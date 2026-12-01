@@ -1964,7 +1964,7 @@ enum D3D12_BARRIER_ACCESS
 
 Default initial access for all resources in a given `ExecuteCommandLists` scope.  Supports any type of access compatible with current layout and resource properties, including no-more than one write access.  For buffers and textures using `D3D12_BARRIER_LAYOUT_COMMON`, `D3D12_BARRIER_ACCESS_COMMON` supports concurrent read and write accesses.
 
-When used as `AccessAfter`, `D3D12_BARRIER_ACCESS_COMMON` may be used to return a resource back to common accessibility.  Note, this may force unnecessary cache flushes if used incorrectly.  When possible, `AccessAfter` should be limited to explicit access bits.
+When used as `AccessAfter`, `D3D12_BARRIER_ACCESS_COMMON` may be used to return a resource back to common accessibility.  Note, this may force unnecessary cache flushes if used incorrectly.  When possible, `AccessAfter` should be limited to explicit access bits.  `D3D12_BARRIER_ACCESS_COMMON` is not a valid `AccessAfter` for a buffer barrier that names an acceleration structure buffer (ASB); see [Raytracing specification](Raytracing.md#acceleration-structure-memory-restrictions).
 
 App developers should avoid using `D3D12_BARRIER_ACCESS_COMMON` as a barrier `AccessBefore` value. Any read-after-write or write-after-write hazards are best handled using explicit `AccessBefore` bits.
 
