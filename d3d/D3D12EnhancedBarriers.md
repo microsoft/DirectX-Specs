@@ -495,6 +495,12 @@ Buffers and Simultaneous-Access Textures (Textures created with the `D3D12_RESOU
 - `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE`
 - `D3D12_BARRIER_ACCESS_PREDICATION`
 
+These barrier-free access allowances, including the subsequent-access
+allowance below, do not authorize non-RTAS writes to buffers that hold
+raytracing acceleration structures, as defined in the
+[Raytracing specification](Raytracing.md#acceleration-structure-memory-restrictions);
+non-RTAS reads remain governed by the rules above.
+
 Subsequent accesses MAY also be made without a barrier with no more than one write access type.  However, with the exception of `D3D12_BARRIER_ACCESS_RENDER_TARGET`, barriers MUST be used to flush sequential writes to the same resource.
 
 ### Self Resource Copy
@@ -708,7 +714,7 @@ Possible but not expected to be common: If aliased memory write flushes were nee
 
 Legacy D3D12 resource creation API's require an initial state.  For texture resources, this initial state implies an initial layout according to the table in [Equivalent `D3D12_BARRIER_LAYOUT` for each `D3D12_RESOURCE_STATES` bit](#equivalent-d3d12_barrier_layout-for-each-d3d12_resource_states-bit).
 
-Despite the fact that legacy resource creation API's have an Initial State, buffers do not have a layout, and thus are treated as though they have an initial state of `D3D12_RESOURCE_STATE_COMMON`.  This includes Upload Heap and Readback Heap buffers, despite being documented as requiring `D3D12_RESOURCE_STATE_GENERIC_READ` and `D3D12_RESOURCE_STATE_COPY_DEST` respectively.  The exception to this is buffers intended to be used as raytracing acceleration structures.  The `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` state is a hint to the runtime, driver and PIX that the resource may only be used as a raytracing acceleration structure.
+Despite the fact that legacy resource creation API's have an Initial State, buffers do not have a layout, and thus are treated as though they have an initial state of `D3D12_RESOURCE_STATE_COMMON`. This includes Upload Heap and Readback Heap buffers, despite being documented as requiring `D3D12_RESOURCE_STATE_GENERIC_READ` and `D3D12_RESOURCE_STATE_COPY_DEST` respectively. The exception to this is buffers intended to be used as raytracing acceleration structures. See [Acceleration structure memory restrictions](Raytracing.md#acceleration-structure-memory-restrictions) for how those buffers are identified and the access restrictions that apply to them.
 
 Swap Chain textures are initially created in `D3D12_BARRIER_LAYOUT_COMMON`. This matches the initial state for swap chains documented in https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#initial-states-for-resources.
 
@@ -1958,7 +1964,7 @@ enum D3D12_BARRIER_ACCESS
 
 Default initial access for all resources in a given `ExecuteCommandLists` scope.  Supports any type of access compatible with current layout and resource properties, including no-more than one write access.  For buffers and textures using `D3D12_BARRIER_LAYOUT_COMMON`, `D3D12_BARRIER_ACCESS_COMMON` supports concurrent read and write accesses.
 
-When used as `AccessAfter`, `D3D12_BARRIER_ACCESS_COMMON` may be used to return a resource back to common accessibility.  Note, this may force unnecessary cache flushes if used incorrectly.  When possible, `AccessAfter` should be limited to explicit access bits.
+When used as `AccessAfter`, `D3D12_BARRIER_ACCESS_COMMON` may be used to return a resource back to common accessibility.  Note, this may force unnecessary cache flushes if used incorrectly.  When possible, `AccessAfter` should be limited to explicit access bits.  `D3D12_BARRIER_ACCESS_COMMON` is not a valid `AccessAfter` for a buffer barrier that names a buffer holding raytracing acceleration structures; see [Raytracing specification](Raytracing.md#acceleration-structure-memory-restrictions).
 
 App developers should avoid using `D3D12_BARRIER_ACCESS_COMMON` as a barrier `AccessBefore` value. Any read-after-write or write-after-write hazards are best handled using explicit `AccessBefore` bits.
 
@@ -2091,7 +2097,7 @@ Indicates a resource is accessible as a resolve source. Runtime barrier validati
 
 #### D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ
 
-Indicates a resource is accessible for read as a raytracing acceleration structure.  The resource MUST have been created using an initial state of `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE`. Runtime barrier validation ensures that `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ` is used with one or more of the following sync bits:
+Indicates a resource is accessible for read as a raytracing acceleration structure. The resource MUST be a buffer that holds raytracing acceleration structures, as defined in [Acceleration structure memory restrictions](Raytracing.md#acceleration-structure-memory-restrictions). Runtime barrier validation ensures that `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ` is used with one or more of the following sync bits:
 
 - `D3D12_BARRIER_SYNC_ALL`
 - `D3D12_BARRIER_SYNC_COMPUTE_SHADING`
@@ -2103,7 +2109,7 @@ Indicates a resource is accessible for read as a raytracing acceleration structu
 
 #### D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE
 
-Indicates a resource is accessible for write as a raytracing acceleration structure.  The resource MUST have been created using an initial state of `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE`. Runtime barrier validation ensures that `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE` is used with one or more of the following sync bits:
+Indicates a resource is accessible for write as a raytracing acceleration structure. The resource MUST be a buffer that holds raytracing acceleration structures, as defined in [Acceleration structure memory restrictions](Raytracing.md#acceleration-structure-memory-restrictions). Runtime barrier validation ensures that `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE` is used with one or more of the following sync bits:
 
 - `D3D12_BARRIER_SYNC_ALL`
 - `D3D12_BARRIER_SYNC_COMPUTE_SHADING`
