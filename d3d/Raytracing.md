@@ -2332,11 +2332,11 @@ acceleration structures must have resource flag
 `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS`. With legacy
 resource-creation APIs, they must also be created in the
 [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](#additional-resource-states)
-state. With enhanced-barrier resource-creation APIs, an ASB is identified
-by `D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE` and may be
-created with initial layout `D3D12_BARRIER_LAYOUT_UNDEFINED`. For the
-following discussion, buffers created with the legacy state or enhanced
-barrier flag are referred to as acceleration structure buffers (ASBs).
+state. With enhanced-barrier resource-creation APIs, they must instead be
+created with `D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE`, and
+may use initial layout `D3D12_BARRIER_LAYOUT_UNDEFINED`. For the following
+discussion, buffers created with that legacy state or that flag are
+referred to as acceleration structure buffers (ASBs).
 
 The `ALLOW_UNORDERED_ACCESS` requirement acknowledges that the system
 will be doing this type of access in its implementation of acceleration
@@ -2401,12 +2401,6 @@ This restriction does not prohibit `AccessAfter` values for
 may also be used to synchronize UAV reads. Other barrier requirements
 still apply. Non-RTAS reads remain governed by their ordinary access
 rules; ASB contents remain opaque.
-
-The binding methods for `TraceRay` and `RayQuery` are unchanged: an ASB can be
-bound as a root SRV containing its GPU virtual address or through a
-descriptor-heap SRV with dimension
-`D3D12_SRV_DIMENSION_RAYTRACING_ACCELERATION_STRUCTURE`. Creating or binding
-either SRV is not itself an access.
 
 Memory can still be reused through resource aliasing or reserved-resource tile
 remapping, subject to the existing restrictions above. Such reuse ends the
@@ -9817,4 +9811,4 @@ v1.47|8/26/2026|<li>Added a way for shaders compiled before Shader Model 6.9 to 
 v1.48|9/8/2026|<li>In [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE](#d3d12_raytracing_acceleration_structure_copy_mode), clarified that tools visualization contains decoded input data but retains external references to built acceleration structures and Opacity Micromap arrays. Distinguished the Cluster BLAS source-liveness requirement from recursively copying referenced CLASes into the visualization result.</li><li>In [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_SERIALIZATION_DESC](#d3d12_raytracing_acceleration_structure_postbuild_info_serialization_desc), clarified that deserialization pointer fixups relocate references to corresponding original objects or copies, not substitute different OMM arrays or acceleration structures. Deserialization is not an OMM linkage update. Referenced objects may still be deserialized in any order.</li>
 v1.49|10/19/2026|<li>Clarified in [Minor intersection shader details](#minor-intersection-shader-details) and [D3D12_RAYTRACING_GEOMETRY_FLAGS](#d3d12_raytracing_geometry_flags) that `D3D12_RAYTRACING_GEOMETRY_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION` prevents implementation-generated redundant intersection-shader invocations for the same ray and procedural primitive instance, without coalescing separate application-authored [ReportHit()](#reporthit) calls. Aligned the [Preservation of triangle set](#preservation-of-triangle-set) duplication exception.</li>
 v1.50|11/30/2026|<li>Aligned [RAY_FLAG_FORCE_OMM_2_STATE](#ray-flags) with the [HLSL Opacity Micromaps](https://github.com/microsoft/hlsl-specs/blob/main/proposals/0024-opacity-micromaps.md) spec: it requires Shader Model 6.9 or above, not Opacity Micromaps support. Drivers without Opacity Micromaps support must ignore the flag, and it has no effect when no Opacity Micromaps are present.</li>
-v1.51|12/1/2026|<li>Clarified enhanced-barrier ASB identity for legacy and enhanced resource creation, prohibited non-RTAS writes while preserving non-RTAS reads and TraceRay/RayQuery bindings, disallowed `D3D12_BARRIER_ACCESS_COMMON` as `AccessAfter` for buffer barriers naming an ASB, and documented UAV-read synchronization and auxiliary-output restrictions. Documented that aliasing and tile remapping end the ASB contents' lifetime and that any complete RTAS write can re-establish those contents.</li>
+v1.51|12/1/2026|<li>Clarified enhanced-barrier ASB identity for legacy and enhanced resource creation, prohibited non-RTAS writes while preserving non-RTAS reads, disallowed `D3D12_BARRIER_ACCESS_COMMON` as `AccessAfter` for buffer barriers naming an ASB, and documented UAV-read synchronization and auxiliary-output restrictions. Documented that aliasing and tile remapping end the ASB contents' lifetime and that any complete RTAS write can re-establish those contents.</li>
