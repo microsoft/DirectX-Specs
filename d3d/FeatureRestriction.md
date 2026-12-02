@@ -51,6 +51,9 @@ interface ID3D12DeviceFactory1 : ID3D12DeviceFactory
         PCWSTR FieldName,
         const void* pValue,
         UINT ValueSize);
+
+    HRESULT SetFeatureRestrictionInfoQueue(
+        ID3D12InfoQueue* pInfoQueue);
 };
 ```
 
@@ -75,7 +78,14 @@ Returns `S_OK` on success. A failed call leaves the existing restrictions unchan
 
 The field name must identify a supported restriction field, and `pValue` must not be `nullptr`. Unconfigured fields retain their native values unless a capability dependency requires a reduction.
 
-See [Error Handling](#error-handling) for restriction HRESULTs and InfoQueue messages.
+`SetFeatureRestrictionInfoQueue` assigns an optional caller supplied `ID3D12InfoQueue` to receive FeatureRestriction errors and warnings on the factory. The factory retains a reference to the assigned queue. The queue receives messages from subsequent restriction setters and `ID3D12DeviceFactory::CreateDevice` calls.
+
+- **Parameters**
+  - `pInfoQueue`: Queue to assign. Passing `nullptr` removes the assigned queue.
+
+Returns `S_OK` on success. A failed call leaves the existing queue unchanged. Replacing or removing the queue releases the factory's reference to the previous queue.
+
+See [Error Handling](#error-handling) for restriction HRESULTs and InfoQueue messages. See [PIX Implementation](#pix-implementation) for standalone queue creation and assignment.
 
 Applications configure all restrictions they want and then create the device through the corresponding factory. They cannot be changed on an existing device and do not automatically affect other factories or devices in the process.
 
@@ -84,6 +94,7 @@ Applications configure all restrictions they want and then create the device thr
 - D3D copies and validates each restriction. If validation fails, existing restrictions remain unchanged.
 - Apps can change restrictions on the same factory for future devices.
 - The factory's restriction mutex protects updates and copying restrictions to a device. Changes made before the copy are included. Later changes do not affect that device's copy.
+- The above mutex protects queue assignment and capture. Each restriction setter and factory `CreateDevice` call captures a queue reference and retains it until the call returns.
 - Existing devices and devices created through an unconfigured factory or the legacy creation path remain unchanged.
 
 #### Example Usage
@@ -132,14 +143,16 @@ ThrowIfFailed(factory1->CreateDevice(
 ```
 
 ### External Tool Usage
-External tools configure restrictions for applications that cannot call the API themselves. PIX and other tools can read a GPU profile and translate its entries into external FeatureRestriction settings. The D3DConfig library stores the settings for the target application. D3DCore reads the settings before device creation and does not read or parse the profile itself.
+External tools configure restrictions for applications that cannot call the API themselves. PIX and other tools can read a GPU profile and translate its entries into external FeatureRestriction settings. The D3DConfig library stores the settings for all listed applications. D3DCore reads the settings before device creation and does not read or parse the profile itself.
 
 #### D3DConfig Registry Settings
 D3DConfig already supports application specific D3D12 registry settings, and D3DCore has the ability to find the settings that match the current application.
 
+D3DConfig applies the same FeatureRestriction settings to all listed applications, rather than configuring different restrictions for each application.
+
 D3DConfig provides shared library functions for reading and modifying its registry backed settings. `d3dconfig.exe` uses this library for its command-line operations, and other tools reuse individual functions where needed. FeatureRestriction settings are exposed through the shared library so PIX or another external tool can configure them without launching `d3dconfig.exe`.
 
-FeatureRestriction uses this existing mechanism. The D3DConfig library stores FeatureRestriction values for the selected application. D3DCore reads those values and converts them into internal restriction entries.
+FeatureRestriction uses this existing mechanism. The D3DConfig library stores FeatureRestriction values for all listed applications. D3DCore reads those values and converts them into internal restriction entries.
 
 The following example registers an application, enables GPU based validation, and disables existing heap support.
 
@@ -157,7 +170,7 @@ The D3DConfig library stores external restrictions as persistent application set
 ### PIX Integration
 PIX owns the GPU profile format, storage, and selection experience. PIX reads a GPU profile and translates its entries into FeatureRestriction settings. Before starting the target application, PIX stores the settings through the shared D3DConfig library. PIX already uses selected functions from this library, including `ResetSettingsToDefault` for its Reset D3D Settings operation. Changing the profile does not affect an existing device.
 
-PIX integration must collect and display restriction error and warning messages from the target process through the DXGI InfoQueue (`IDXGIInfoQueue`), starting before device creation. See [Error Handling](#error-handling).
+PIX integration must collect and display restriction error and warning messages from the target process through a standalone `ID3D12InfoQueue`. For explicit factories, PIX must assign a queue through `SetFeatureRestrictionInfoQueue` when wrapping the factory, before forwarding restriction setters or device creation. PIX must retain its own queue reference and collect messages. SDKLayers is loaded to create the standalone queue, but validation is not enabled. See [Error Handling](#error-handling) for restriction HRESULTs and message contents. See [PIX Implementation](#pix-implementation) for queue creation, factory attachment, and message collection.
 
 ### Responsibilities
 
@@ -192,7 +205,7 @@ Format restrictions are not supported by the current design.
 
 ## Implementation Details
 
-FeatureRestriction is implemented in D3DCore and requires no DDI or IHV driver changes. The D3DConfig library reads and writes registry settings for external tools. It must work even with the debug layer disabled. The DXGI InfoQueue reports errors and warnings when available but does not apply restrictions.
+FeatureRestriction is implemented in D3DCore and requires no DDI or IHV driver changes. The D3DConfig library reads and writes registry settings for external tools. FeatureRestriction works without a queue or the debug layer. D3DCore reports errors and warnings to the `ID3D12InfoQueue` assigned to the factory but does not depend on it to apply restrictions.
 
 ### D3DConfig Library Interface
 
@@ -297,7 +310,7 @@ The declaration above shows D3D12_FEATURE_DATA_D3D12_OPTIONS5. Define each suppo
 
 ### Before Device Creation
 
-API and external restrictions are converted into the same internal restriction entries. Both setters lock the factory's `FeatureRestrictionState`. D3DCore validates the complete input before changing the restriction entries.
+API and external restrictions are converted into the same internal restriction entries. Both restriction setters lock the factory's `FeatureRestrictionState`. D3DCore validates the complete input before changing the restriction entries.
 
 `SetFeatureRestriction` validates the `D3D12_FEATURE` identifier, structure size, and restriction values. It copies the restrictable members into a new typed wrapper, sets their override bits, and replaces the feature's pending entry. Passing `nullptr` with a size of zero removes the feature's entire entry.
 
@@ -347,9 +360,9 @@ HRESULT DeviceConfiguration::SetFeatureRestrictionFieldInternal(
     UINT ValueSize);
 ```
 
-`UpdateFromFeatureRestrictionValues` uses `OpenAppRegKey` to open the matching application key, then reads names and DWORD values from its `FeatureRestriction` subkey. A missing subkey means no external restrictions are configured. It converts feature names to `D3D12_FEATURE` values and each DWORD to the field's declared type, then calls `SetFeatureRestrictionFieldInternal` to validate and store it. Missing fields keep their override bits unset. The loader skips features already configured through the two API setters.
+`UpdateFromFeatureRestrictionValues` uses `OpenAppRegKey` to open the matching application key, then reads names and DWORD values from its `FeatureRestriction` subkey. A missing subkey means no external restrictions are configured. It converts feature names to `D3D12_FEATURE` values and each DWORD to the field's declared type, then calls `SetFeatureRestrictionFieldInternal` to validate and store it. Missing fields keep their override bits unset. The loader skips features already configured through the two restriction setters.
 
-Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader reports the restriction HRESULT through the InfoQueue when available and returns it. Device creation fails with that HRESULT. See [Error Handling](#error-handling).
+Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader reports the restriction HRESULT through the factory's assigned `ID3D12InfoQueue`, if any, and returns it. Device creation fails with that HRESULT. See [Error Handling](#error-handling).
 
 `SetFeatureRestrictionInternal` validates the whole restriction structure and copies its restrictable fields into the factory state. The public `SetFeatureRestriction` method uses this helper.
 
@@ -473,15 +486,25 @@ If an external restriction names a feature or field that is not supported for re
 #### Restriction Results
 
 - **`D3D12_ERROR_FEATURE_RESTRICTION_VALUE_NOT_RESTRICTION`**
-  - The requested value exceeds native capability. The native value stays unchanged and this failure HRESULT is reported during device creation through the InfoQueue when available. It does not itself fail device creation. This HRESULT is not returned by either setter or `CreateDevice`.
+  - The requested value exceeds native capability. The native value stays unchanged and this failure HRESULT is reported during device creation through the factory's assigned `ID3D12InfoQueue`, if any. It does not itself fail device creation. This HRESULT is not returned by either restriction setter or `CreateDevice`.
 - **`D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT`**
   - The caller tried to restrict an excluded field. The setter rejects the restriction. If it came from external settings, device creation fails.
 - **`D3D12_ERROR_FEATURE_RESTRICTION_NOT_UPDATED`**
   - An otherwise valid restriction cannot be applied and no more specific failure HRESULT applies. If discovered during device creation, creation fails.
 
-When the DXGI debug components are available, D3DCore reports restriction failures and unsuccessful outcomes through `IDXGIInfoQueue`. Each message includes the restriction HRESULT and a short explanation identifying the feature and field when known. Rejected restrictions are errors and restrictions above native capability are warnings.
+When an `ID3D12InfoQueue` is assigned to the factory, D3DCore reports restriction failures and unsuccessful outcomes through that queue. Each message description includes the restriction HRESULT and a short explanation identifying the feature and field when known. Rejected restrictions are errors and restrictions above native capability are warnings.
 
 Restrictions that require hardware validation are checked during device creation. If a restriction cannot be applied as per the rules above, device creation fails with the restriction HRESULT instead of creating an unrestricted device.
+
+### PIX Implementation
+
+PIX uses a standalone `ID3D12InfoQueue` to receive FeatureRestriction errors and warnings without enabling the debug layer.
+
+1. Load `d3d12SDKLayers.dll` using `LoadLibrary`.
+2. Resolve `D3D12SDKLayersGetInterface` using `GetProcAddress`.
+3. Call that function with `CLSID_D3D12InfoQueue` and `IID_ID3D12InfoQueue` to create the queue.
+
+PIX can intercept the device factory and assign the queue through `ID3D12DeviceFactory1::SetFeatureRestrictionInfoQueue` for retail output.
 
 ## Testing
 Typed restrictions with different valid and invalid values are tested in `D3D12Func` and other locations to ensure the feature is production ready. PIX tests JSON profile parsing and translation separately. Testing scenarios cover the following:
@@ -499,20 +522,24 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - Unsupported field names, null value pointers, incorrect value sizes, and invalid field values are rejected
   - An external restriction targeting an unsupported feature or field causes device creation to fail.
   - Setters and device creation return the expected HRESULT for a rejected restriction.
-  - A restriction above native capability leaves the native value unchanged and produces an InfoQueue warning when available, without failing device creation.
+  - A restriction above native capability leaves the native value unchanged and produces a warning in the assigned queue, without failing device creation or returning the warning HRESULT.
 - **Isolation**
   - Restrictions configured on one factory do not affect other factories or devices
   - `SetFeatureRestriction` and `SetFeatureRestrictionField` remain usable after device creation. Later changes do not affect restrictions already copied for a device.
 - **Logging**
-  - InfoQueue messages contain the expected HRESULT and feature or field identification.
+  - Messages in the assigned queue contain the expected HRESULT and feature or field identification in their descriptions.
+  - Assigning, replacing, and removing a queue retains and releases the factory's COM references correctly. A failed assignment preserves the existing queue.
+  - Failed restriction setters report errors without changing existing restrictions. Failed creation leaves recorded errors available through the caller's independently held queue.
+  - Without a queue, or when message insertion fails, restriction behavior and operation HRESULTs remain unchanged.
 - **Integration**
   - The feature does not cause system instability
   - External restrictions apply without the application calling `SetFeatureRestriction`.
   - Multiple external fields for the same feature are loaded and applied without replacing one another
   - An API restriction takes precedence when the same feature is configured externally.
   - Clearing FeatureRestriction settings preserves unrelated application settings.
+  - Changing an unrelated D3DConfig setting or adding an application preserves configured FeatureRestriction values. All listed applications, including the newly added application, receive the same restrictions.
   - Changes to external settings do not affect existing devices.
-  - PIX collects and displays restriction InfoQueue messages from the target process, including device creation messages.
+  - Restrictions work without a queue or the debug layer. A standalone queue created by loading SDKLayers receives messages with validation disabled.
 
 ## Telemetry
 
