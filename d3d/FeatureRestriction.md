@@ -1,49 +1,5 @@
 # FeatureRestriction for Direct3D 12
 
-- [FeatureRestriction for Direct3D 12](#featurerestriction-for-direct3d-12)
-  - [Overview](#overview)
-  - [Background](#background)
-  - [Goals](#goals)
-  - [Usage Scenarios](#usage-scenarios)
-  - [Feature Description](#feature-description)
-  - [Using FeatureRestriction](#using-featurerestriction)
-    - [Application Usage](#application-usage)
-      - [API Changes](#api-changes)
-      - [Restriction Scope](#restriction-scope)
-      - [Example Usage](#example-usage)
-    - [External Tool Usage](#external-tool-usage)
-      - [D3DConfig Registry Settings](#d3dconfig-registry-settings)
-      - [Configuration Lifetime](#configuration-lifetime)
-    - [PIX Integration](#pix-integration)
-    - [Responsibilities](#responsibilities)
-  - [Supported Restrictions](#supported-restrictions)
-  - [Implementation Details](#implementation-details)
-    - [D3DConfig Library Interface](#d3dconfig-library-interface)
-    - [FeatureRestrictionState Object](#featurerestrictionstate-object)
-    - [Before Device Creation](#before-device-creation)
-      - [Loading External Restrictions](#loading-external-restrictions)
-    - [At Device Creation](#at-device-creation)
-    - [After Device Creation](#after-device-creation)
-    - [Applying Capability Restrictions](#applying-capability-restrictions)
-      - [GetCaps()](#getcaps)
-      - [CheckFeatureSupport()](#checkfeaturesupport)
-      - [LLOCompleteLayerConstruction()](#llocompletelayerconstruction)
-      - [CacheHeapCaps()](#cacheheapcaps)
-      - [Excluded Features Details](#excluded-features-details)
-    - [Error Handling](#error-handling)
-  - [Testing](#testing)
-  - [Telemetry](#telemetry)
-  - [Appendix A: Supported Feature Data Structures](#appendix-a-supported-feature-data-structures)
-    - [Supported Restriction Inputs](#supported-restriction-inputs)
-    - [Excluded Fields in Supported Structures](#excluded-fields-in-supported-structures)
-    - [Queries Not Accepted as Restriction Inputs](#queries-not-accepted-as-restriction-inputs)
-  - [Appendix B: Capability Integration Reference](#appendix-b-capability-integration-reference)
-    - [GetCaps Mapping](#getcaps-mapping)
-    - [CheckFeatureSupport Mapping](#checkfeaturesupport-mapping)
-    - [LLOCompleteLayerConstruction Mapping](#llocompletelayerconstruction-mapping)
-    - [CacheHeapCaps Mapping](#cacheheapcaps-mapping)
-
-
 ## Overview
 The FeatureRestriction feature allows developers to restrict feature capability reporting in Direct3D 12 without changing drivers or hardware. Without this feature, application development and fallback testing can only query the real hardware capabilities of the GPU driver and physical hardware to determine what features are available. Developers often need to validate fallback paths and ensure compatibility with older hardware. This feature simulates less capable environments to verify application stability. Without a way to reduce the capabilities reported back by the driver and Direct3D, teams are forced to rely on custom driver builds or physical hardware variations, which are costly and time consuming to set up.
 
@@ -71,7 +27,7 @@ FeatureRestriction can only reduce capabilities reported by D3D. It cannot enabl
 
 Device creation fails if the restricted capabilities do not meet the minimum feature level requested by the application.
 
-FeatureRestriction changes capability reporting only. It does not emulate another GPU's behavior or performance, and it does not make invalid workloads valid.
+FeatureRestriction changes capability reporting and runtime validation. It cannot enable unsupported features, emulate another GPU, or translate calls to use other features.
 
 ## Using FeatureRestriction
 This section describes how restrictions are configured through the API and external tools. There are two ways to configure restrictions before device creation. Applications and tests that control device creation use the API. External tools use application settings when the application cannot be modified.
@@ -80,12 +36,10 @@ This section describes how restrictions are configured through the API and exter
 Applications and tests configure restrictions directly on a device factory.
 
 #### API Changes
-FeatureRestriction is configured through a dedicated, versioned interface associated with an `ID3D12DeviceFactory`. Applications obtain `ID3D12FeatureRestrictionConfiguration` by calling `QueryInterface` on the factory. If the runtime does not support FeatureRestriction, the query returns `E_NOINTERFACE`.
+FeatureRestriction is configured through `ID3D12DeviceFactory1`, which extends `ID3D12DeviceFactory`. Applications obtain `ID3D12DeviceFactory1` by calling `QueryInterface` on the factory. If the runtime does not support `ID3D12DeviceFactory1`, the query returns `E_NOINTERFACE`.
 
 ```cpp
-struct D3D12_FEATURE_RESTRICTION_RESULT_DETAILS;
-
-interface ID3D12FeatureRestrictionConfiguration : IUnknown
+interface ID3D12DeviceFactory1 : ID3D12DeviceFactory
 {
     HRESULT SetFeatureRestriction(
         D3D12_FEATURE Feature,
@@ -97,13 +51,10 @@ interface ID3D12FeatureRestrictionConfiguration : IUnknown
         PCWSTR FieldName,
         const void* pValue,
         UINT ValueSize);
-
-    HRESULT GetLastFeatureRestrictionResultDetails(
-        D3D12_FEATURE_RESTRICTION_RESULT_DETAILS* pDetails);
 };
 ```
 
-`SetFeatureRestriction` uses the same `D3D12_FEATURE` identifier and corresponding typed data structure as `CheckFeatureSupport`. Each successful call copies the restrictable field values and replaces all pending restrictions for that feature on the associated factory.
+`SetFeatureRestriction` uses the same `D3D12_FEATURE` identifier and corresponding typed data structure as `CheckFeatureSupport`. Each successful call copies the restrictable field values and replaces all pending restrictions for that feature on the factory.
 
 - **Parameters**
   - `Feature`: Feature being restricted.
@@ -112,7 +63,7 @@ interface ID3D12FeatureRestrictionConfiguration : IUnknown
 
 Returns `S_OK` on success. A failed call leaves the existing restriction unchanged.
 
-`SetFeatureRestrictionField` configures one field in the feature's corresponding typed data structure. Each successful call copies the field value and adds or replaces the pending restriction for that field on the associated factory. Other pending fields remain unchanged.
+`SetFeatureRestrictionField` configures one field in the feature's corresponding typed data structure. Each successful call copies the field value and adds or replaces the pending restriction for that field on the factory. Other pending fields remain unchanged.
 
 - **Parameters**
   - `Feature`: Feature being restricted.
@@ -124,12 +75,7 @@ Returns `S_OK` on success. A failed call leaves the existing restrictions unchan
 
 The field name must identify a supported restriction field, and `pValue` must not be `nullptr`. Unconfigured fields retain their native values unless a capability dependency requires a reduction.
 
-`GetLastFeatureRestrictionResultDetails` retrieves extended information about the most recent restriction result for the associated factory.
-
-- **Parameters**
-  - `pDetails`: Output structure that receives the restriction result details.
-
-Returns an `HRESULT` indicating whether the result details are retrieved successfully. See [Error Handling](#error-handling) for the result structure and restriction errors.
+See [Error Handling](#error-handling) for restriction HRESULTs and journal diagnostics.
 
 Applications configure all restrictions they want and then create the device through the corresponding factory. They cannot be changed on an existing device and do not automatically affect other factories or devices in the process.
 
@@ -146,19 +92,19 @@ The following example restricts shader model, root signature version, and GPU vi
 It also disables `SRVOnlyTiledResourceTier3` through the field method without changing `RenderPassesTier`.
 
 ```cpp
-ComPtr<ID3D12FeatureRestrictionConfiguration> restrictionConfiguration;
-ThrowIfFailed(factory->QueryInterface(IID_PPV_ARGS(&restrictionConfiguration)));
+ComPtr<ID3D12DeviceFactory1> factory1;
+ThrowIfFailed(factory->QueryInterface(IID_PPV_ARGS(&factory1)));
 
 D3D12_FEATURE_DATA_SHADER_MODEL shaderModel = {};
 shaderModel.HighestShaderModel = D3D_SHADER_MODEL_6_0;
-ThrowIfFailed(restrictionConfiguration->SetFeatureRestriction(
+ThrowIfFailed(factory1->SetFeatureRestriction(
     D3D12_FEATURE_SHADER_MODEL,
     &shaderModel,
     sizeof(shaderModel)));
 
 D3D12_FEATURE_DATA_ROOT_SIGNATURE rootSignature = {};
 rootSignature.HighestVersion = D3D_ROOT_SIGNATURE_VERSION_1_0;
-ThrowIfFailed(restrictionConfiguration->SetFeatureRestriction(
+ThrowIfFailed(factory1->SetFeatureRestriction(
     D3D12_FEATURE_ROOT_SIGNATURE,
     &rootSignature,
     sizeof(rootSignature)));
@@ -166,20 +112,20 @@ ThrowIfFailed(restrictionConfiguration->SetFeatureRestriction(
 D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT gpuVirtualAddress = {};
 gpuVirtualAddress.MaxGPUVirtualAddressBitsPerResource = 32;
 gpuVirtualAddress.MaxGPUVirtualAddressBitsPerProcess = 36;
-ThrowIfFailed(restrictionConfiguration->SetFeatureRestriction(
+ThrowIfFailed(factory1->SetFeatureRestriction(
     D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT,
     &gpuVirtualAddress,
     sizeof(gpuVirtualAddress)));
 
 BOOL srvOnlyTiledResourceTier3 = FALSE;
-ThrowIfFailed(restrictionConfiguration->SetFeatureRestrictionField(
+ThrowIfFailed(factory1->SetFeatureRestrictionField(
     D3D12_FEATURE_D3D12_OPTIONS5,
     L"SRVOnlyTiledResourceTier3",
     &srvOnlyTiledResourceTier3,
     sizeof(srvOnlyTiledResourceTier3)));
 
 ComPtr<ID3D12Device> device;
-ThrowIfFailed(factory->CreateDevice(
+ThrowIfFailed(factory1->CreateDevice(
     adapter.Get(),
     D3D_FEATURE_LEVEL_11_0,
     IID_PPV_ARGS(&device)));
@@ -206,10 +152,12 @@ d3dconfig featurerestriction existing-heaps-supported=off
 The shared functions used by external tools are described in [D3DConfig Library Interface](#d3dconfig-library-interface).
 
 #### Configuration Lifetime
-The D3DConfig library stores external restrictions as persistent application settings in the registry, until an external tool (ex. PIX or `d3dconfig.exe`) replaces or clears them. D3DCore only reads the settings and does not modify or remove them. A change applies when D3DCore loads the settings before device creation and does not affect existing factories or devices. If the external tool stops unexpectedly, the settings remain configured, so the tool should provide a user facing way to view or replace them.
+The D3DConfig library stores external restrictions as persistent application settings in the registry, until an external tool (ex. PIX or `d3dconfig.exe`) replaces or clears them. D3DCore only reads the settings and does not modify or remove them. Registry changes apply when D3DCore loads the settings during device creation and do not affect existing devices. API changes affect only the configured factory and do not change other factories or existing devices. If the external tool stops unexpectedly, the settings remain configured, so the tool should provide a user facing way to view or replace them.
 
 ### PIX Integration
 PIX owns the GPU profile format, storage, and selection experience. PIX reads a GPU profile and translates its entries into FeatureRestriction settings. Before starting the target application, PIX stores the settings through the shared D3DConfig library. PIX already uses selected functions from this library, including `ResetSettingsToDefault` for its Reset D3D Settings operation. Changing the profile does not affect an existing device.
+
+PIX starts ETW journal collection for the target process before device creation and displays restriction diagnostics described in [Error Handling](#error-handling). This does not require the debug layer.
 
 ### Responsibilities
 
@@ -401,7 +349,7 @@ HRESULT DeviceConfiguration::SetFeatureRestrictionFieldInternal(
 
 `UpdateFromFeatureRestrictionValues` uses `OpenAppRegKey` to open the matching application key, then reads names and DWORD values from its `FeatureRestriction` subkey. A missing subkey means no external restrictions are configured. It converts feature names to `D3D12_FEATURE` values and each DWORD to the field's declared type, then calls `SetFeatureRestrictionFieldInternal` to validate and store it. Missing fields keep their override bits unset. The loader skips features already configured through the two API setters.
 
-Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader records the result details and returns an error. Device creation fails with that error.
+Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader journals the restriction HRESULT and returns it. Device creation fails with that HRESULT. See [Error Handling](#error-handling).
 
 `SetFeatureRestrictionInternal` validates the whole restriction structure and copies its restrictable fields into the factory state. The public `SetFeatureRestriction` method uses this helper.
 
@@ -424,7 +372,7 @@ Returns `S_OK` on success. A failed call leaves the existing restrictions unchan
 
 ### At Device Creation
 
-Before capability queries begin, D3DCore loads the external restrictions and combines them with the factory's API restrictions. API restrictions take precedence for the same feature. When copying the restrictions for the device, D3DCore takes the factory's restriction mutex and releases it after the copy. The device's copy contains the restrictions present at that point.
+Before capability queries begin, D3DCore loads the external restrictions from the registry and combines them with the factory's API restrictions. API restrictions take precedence for the same feature. When copying the restrictions for the device, D3DCore takes the factory's restriction mutex and releases it after the copy. The device's copy contains the restrictions present at that point.
 
 ```cpp
 struct DeviceFeatureRestrictionState
@@ -512,38 +460,28 @@ See [CacheHeapCaps Mapping](#cacheheapcaps-mapping) for heap capabilities calcul
 [Appendix A](#appendix-a-supported-feature-data-structures) lists excluded features and fields with the reason for each exclusion.
 
 ### Error Handling
-`SetFeatureRestriction()` and `SetFeatureRestrictionField()` return an `HRESULT` if a restriction is invalid. A failed call leaves the existing restrictions unchanged. The field setter rejects unsupported field names, null value pointers, incorrect value sizes, and invalid field values.
+`SetFeatureRestriction()` and `SetFeatureRestrictionField()` return `S_OK` when the restriction is accepted and a failed HRESULT when it is rejected. A failed call leaves the existing restrictions unchanged. Invalid feature identifiers or field names, null pointers other than a supported removal request, incorrect sizes, and invalid field values return `E_INVALIDARG`. An attempt to restrict an excluded field returns `D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT`. Standard failures such as `E_OUTOFMEMORY` keep their existing HRESULTs.
 
 If an external restriction names a feature or field that is not supported for restriction, device creation fails. D3DCore treats the entry as an invalid restriction.
 
-`GetLastFeatureRestrictionResultDetails()` returns extended information about the most recent restriction result for the associated factory. It may be called after either setter or device creation completes, including when a restriction has no effect.
-
-`GetLastFeatureRestrictionResultDetails()` identifies which feature has a restriction problem and why. For example:
-
-- A test checks whether a requested restriction has no effect, rather than assuming it is testing the intended configuration.
-- If device creation fails because a restriction cannot be applied, the application identifies the feature involved.
-- An application or tool with access to the factory shows the developer why a restriction is rejected or has no effect.
-
 ```cpp
-enum FEATURE_RESTRICTION_RESULT
-{
-    FEATURE_RESTRICTION_RESULT_OK = 0,
-    FEATURE_RESTRICTION_RESULT_ERROR_VALUE_NOT_RESTRICTION = 1,
-    FEATURE_RESTRICTION_RESULT_ERROR_CONSTANT = 2,
-    FEATURE_RESTRICTION_RESULT_ERROR_NOT_UPDATED = 3,
-};
-
-struct D3D12_FEATURE_RESTRICTION_RESULT_DETAILS
-{
-    D3D12_FEATURE Feature;
-    HRESULT Result;
-    FEATURE_RESTRICTION_RESULT RestrictionResult;
-};
+#define D3D12_ERROR_FEATURE_RESTRICTION_VALUE_NOT_RESTRICTION _HRESULT_TYPEDEF_(0xXXXXXXXXL)
+#define D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT              _HRESULT_TYPEDEF_(0xXXXXXXXXL)
+#define D3D12_ERROR_FEATURE_RESTRICTION_NOT_UPDATED           _HRESULT_TYPEDEF_(0xXXXXXXXXL)
 ```
 
-A restriction above the native capability leaves the native value unchanged and reports `FEATURE_RESTRICTION_RESULT_ERROR_VALUE_NOT_RESTRICTION`. It does not fail device creation.
+#### Restriction Results
 
-Restrictions that require hardware validation are checked during device creation. If a restriction cannot be applied, device creation fails instead of creating an unrestricted device.
+- **`D3D12_ERROR_FEATURE_RESTRICTION_VALUE_NOT_RESTRICTION`**
+  - The requested value exceeds native capability. The native value stays unchanged and this failure HRESULT is journaled. It does not itself fail device creation. This HRESULT is only journaled during device creation, not returned by either setter or `CreateDevice`.
+- **`D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT`**
+  - The caller tried to restrict an excluded field. The setter rejects the restriction. If it came from external settings, device creation fails.
+- **`D3D12_ERROR_FEATURE_RESTRICTION_NOT_UPDATED`**
+  - An otherwise valid restriction cannot be applied and no more specific failure HRESULT applies. If discovered during device creation, creation fails.
+
+D3DCore records restriction failures and unsuccessful outcomes through `CJournal::RecordHRESULT`. Each entry contains the HRESULT and a short message identifying the feature and field when known. Journal events are available through ETW without the debug layer.
+
+Restrictions that require hardware validation are checked during device creation. If a restriction cannot be applied as per the rules above, device creation fails with the restriction HRESULT instead of creating an unrestricted device.
 
 ## Testing
 Typed restrictions with different valid and invalid values are tested in `D3D12Func` and other locations to ensure the feature is production ready. PIX tests JSON profile parsing and translation separately. Testing scenarios cover the following:
@@ -560,12 +498,13 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - Failed restrictions are not applied and existing restrictions remain unchanged
   - Unsupported field names, null value pointers, incorrect value sizes, and invalid field values are rejected
   - An external restriction targeting an unsupported feature or field causes device creation to fail.
-  - `GetLastFeatureRestrictionResultDetails()` reports the invalid restriction after the failure.
+  - Setters and device creation return the expected HRESULT for a rejected restriction.
+  - A restriction above native capability leaves the native value unchanged and is journaled without failing device creation.
 - **Isolation**
   - Restrictions configured on one factory do not affect other factories or devices
   - `SetFeatureRestriction` and `SetFeatureRestrictionField` remain usable after device creation. Later changes do not affect restrictions already copied for a device.
 - **Logging**
-  - Restrictions that fail or cannot be changed are logged correctly
+  - Restriction failures and unsuccessful outcomes are journaled with the expected HRESULT and feature or field identification
 - **Integration**
   - The feature does not cause system instability
   - External restrictions apply without the application calling `SetFeatureRestriction`.
@@ -573,6 +512,7 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - An API restriction takes precedence when the same feature is configured externally.
   - Clearing FeatureRestriction settings preserves unrelated application settings.
   - Changes to external settings do not affect existing devices.
+  - PIX receives restriction journal events for the target process when ETW collection starts before device creation.
 
 ## Telemetry
 
@@ -583,7 +523,7 @@ The following data is collected:
 - Whether FeatureRestriction was configured for the factory
 - Number of restrictions configured
 - Number of restrictions applied
-- The `FEATURE_RESTRICTION_RESULT` returned
+- Restriction HRESULTs
 - Whether restricted device creation succeeded
 
 ## Appendix A: Supported Feature Data Structures
