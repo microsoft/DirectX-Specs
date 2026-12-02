@@ -1297,7 +1297,7 @@ e.g.:
 ```C++
 D3D12_FEATURE_DATA_D3D12_OPTIONS22 Options; 
 VERIFY_SUCCEEDED(pDevice->CheckFeatureSupport(
-    D3D12_FEATURE_D3D12_OPTIONSNN, &Options, sizeof(Options)));
+    D3D12_FEATURE_D3D12_OPTIONS22, &Options, sizeof(Options)));
 if (!Options.ShaderExecutionReorderingActuallyReorders) {
     // Maybe app wants to do it's own manual sorting.
     // Or maybe a developer just wants to double check what's happening

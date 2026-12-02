@@ -121,7 +121,7 @@ typedef
 enum D3D12_FEATURE
     {
         // ... removed for brevity
-        D3D12_FEATURE_DATA_D3D12_OPTIONS22	= 65 // Options 22
+        D3D12_FEATURE_D3D12_OPTIONS22	= 65 // Options 22
     } 	D3D12_FEATURE;
 
     typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS22
