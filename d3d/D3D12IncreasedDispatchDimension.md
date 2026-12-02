@@ -15,7 +15,7 @@ Version 1.1
 - [Overall Design](#overall-design)
 - [API](#api)
   - [D3D12\_FEATURE](#d3d12_feature)
-  - [D3D12\_FEATURE\_DATA\_D3D12\_OPTIONS25](#d3d12_feature_data_d3d12_options25)
+  - [D3D12\_FEATURE\_DATA\_D3D12\_OPTIONS22](#d3d12_feature_data_d3d12_options22)
   - [Capability Query](#capability-query)
 - [Runtime Behavior](#runtime-behavior)
   - [Dispatch Validation](#dispatch-validation)
@@ -59,21 +59,22 @@ Add new feature enumeration value for querying increased dispatch dimensions:
 ```cpp
 typedef enum D3D12_FEATURE
 {
-    // ... existing values ...
-    D3D12_FEATURE_D3D12_OPTIONS25 = 68,
+    // ... removed for brevity
+    D3D12_FEATURE_DATA_D3D12_OPTIONS22	= 65 // Options 22
 } D3D12_FEATURE;
 ```
 
-### D3D12_FEATURE_DATA_D3D12_OPTIONS25
+### D3D12_FEATURE_DATA_D3D12_OPTIONS22
 
 New feature data structure containing the maximum 1D dispatch dimension:
 
 ```cpp
-typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS25
+typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS22
 {
+    //... removed for brevity
     UINT Max1DDispatchSize;
     UINT Max1DDispatchMeshSize;
-} D3D12_FEATURE_DATA_D3D12_OPTIONS25;
+} D3D12_FEATURE_DATA_D3D12_OPTIONS22;
 ```
 
 **Members:**
@@ -87,9 +88,9 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS25
 Applications query for the maximum 1D dispatch size using the standard `CheckFeatureSupport` API:
 
 ```cpp
-D3D12_FEATURE_DATA_D3D12_OPTIONS25 options = {};
+D3D12_FEATURE_DATA_D3D12_OPTIONS22 options = {};
 HRESULT hr = device->CheckFeatureSupport(
-    D3D12_FEATURE_D3D12_OPTIONS25,
+    D3D12_FEATURE_D3D12_OPTIONS22,
     &options,
     sizeof(options));
 
@@ -156,7 +157,7 @@ In addition, when a command list is recorded through the runtime-bypass path, th
 
 ### Backwards Compatibility
 
-When queried on an existing driver which doesn't support OPTIONS25 the D3D runtime will automatically return 65535 for both `Max1DDispatchSize` and `Max1DDispatchMeshSize` as defined by `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`
+When queried on an existing driver which doesn't support OPTIONS22 the D3D runtime will automatically return 65535 for both `Max1DDispatchSize` and `Max1DDispatchMeshSize` as defined by `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`
 
 ---
 
@@ -196,7 +197,7 @@ typedef struct D3D12DDI_D3D12_OPTIONS_DATA_0XXX
 
 1. **Capability Query:**
    - Verify minimum values are met (>= 65,535 for both fields)
-   - Validate fallback behavior for devices not supporting OPTIONS25
+   - Validate fallback behavior for devices not supporting OPTIONS22
 
 2. **Compute Dispatch Validation (Also Work Graphs with CPU Node Input):**
    - Successful dispatch with X = 65,535, Y = 1, Z = 1 (baseline)
