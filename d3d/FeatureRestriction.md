@@ -75,7 +75,7 @@ Returns `S_OK` on success. A failed call leaves the existing restrictions unchan
 
 The field name must identify a supported restriction field, and `pValue` must not be `nullptr`. Unconfigured fields retain their native values unless a capability dependency requires a reduction.
 
-See [Error Handling](#error-handling) for restriction HRESULTs and journal diagnostics.
+See [Error Handling](#error-handling) for restriction HRESULTs and InfoQueue messages.
 
 Applications configure all restrictions they want and then create the device through the corresponding factory. They cannot be changed on an existing device and do not automatically affect other factories or devices in the process.
 
@@ -157,7 +157,7 @@ The D3DConfig library stores external restrictions as persistent application set
 ### PIX Integration
 PIX owns the GPU profile format, storage, and selection experience. PIX reads a GPU profile and translates its entries into FeatureRestriction settings. Before starting the target application, PIX stores the settings through the shared D3DConfig library. PIX already uses selected functions from this library, including `ResetSettingsToDefault` for its Reset D3D Settings operation. Changing the profile does not affect an existing device.
 
-PIX starts ETW journal collection for the target process before device creation and displays restriction diagnostics described in [Error Handling](#error-handling). This does not require the debug layer.
+PIX integration must collect and display restriction error and warning messages from the target process through the DXGI InfoQueue (`IDXGIInfoQueue`), starting before device creation. See [Error Handling](#error-handling).
 
 ### Responsibilities
 
@@ -192,7 +192,7 @@ Format restrictions are not supported by the current design.
 
 ## Implementation Details
 
-FeatureRestriction is implemented in D3DCore and requires no DDI or IHV driver changes. The D3DConfig library reads and writes registry settings for external tools. It must work even with the debug layer disabled. The debug layer may add diagnostics but does not apply restrictions.
+FeatureRestriction is implemented in D3DCore and requires no DDI or IHV driver changes. The D3DConfig library reads and writes registry settings for external tools. It must work even with the debug layer disabled. The DXGI InfoQueue reports errors and warnings when available but does not apply restrictions.
 
 ### D3DConfig Library Interface
 
@@ -349,7 +349,7 @@ HRESULT DeviceConfiguration::SetFeatureRestrictionFieldInternal(
 
 `UpdateFromFeatureRestrictionValues` uses `OpenAppRegKey` to open the matching application key, then reads names and DWORD values from its `FeatureRestriction` subkey. A missing subkey means no external restrictions are configured. It converts feature names to `D3D12_FEATURE` values and each DWORD to the field's declared type, then calls `SetFeatureRestrictionFieldInternal` to validate and store it. Missing fields keep their override bits unset. The loader skips features already configured through the two API setters.
 
-Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader journals the restriction HRESULT and returns it. Device creation fails with that HRESULT. See [Error Handling](#error-handling).
+Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader reports the restriction HRESULT through the InfoQueue when available and returns it. Device creation fails with that HRESULT. See [Error Handling](#error-handling).
 
 `SetFeatureRestrictionInternal` validates the whole restriction structure and copies its restrictable fields into the factory state. The public `SetFeatureRestriction` method uses this helper.
 
@@ -473,13 +473,13 @@ If an external restriction names a feature or field that is not supported for re
 #### Restriction Results
 
 - **`D3D12_ERROR_FEATURE_RESTRICTION_VALUE_NOT_RESTRICTION`**
-  - The requested value exceeds native capability. The native value stays unchanged and this failure HRESULT is journaled. It does not itself fail device creation. This HRESULT is only journaled during device creation, not returned by either setter or `CreateDevice`.
+  - The requested value exceeds native capability. The native value stays unchanged and this failure HRESULT is reported during device creation through the InfoQueue when available. It does not itself fail device creation. This HRESULT is not returned by either setter or `CreateDevice`.
 - **`D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT`**
   - The caller tried to restrict an excluded field. The setter rejects the restriction. If it came from external settings, device creation fails.
 - **`D3D12_ERROR_FEATURE_RESTRICTION_NOT_UPDATED`**
   - An otherwise valid restriction cannot be applied and no more specific failure HRESULT applies. If discovered during device creation, creation fails.
 
-D3DCore records restriction failures and unsuccessful outcomes through `CJournal::RecordHRESULT`. Each entry contains the HRESULT and a short message identifying the feature and field when known. Journal events are available through ETW without the debug layer.
+When the DXGI debug components are available, D3DCore reports restriction failures and unsuccessful outcomes through `IDXGIInfoQueue`. Each message includes the restriction HRESULT and a short explanation identifying the feature and field when known. Rejected restrictions are errors and restrictions above native capability are warnings.
 
 Restrictions that require hardware validation are checked during device creation. If a restriction cannot be applied as per the rules above, device creation fails with the restriction HRESULT instead of creating an unrestricted device.
 
@@ -499,12 +499,12 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - Unsupported field names, null value pointers, incorrect value sizes, and invalid field values are rejected
   - An external restriction targeting an unsupported feature or field causes device creation to fail.
   - Setters and device creation return the expected HRESULT for a rejected restriction.
-  - A restriction above native capability leaves the native value unchanged and is journaled without failing device creation.
+  - A restriction above native capability leaves the native value unchanged and produces an InfoQueue warning when available, without failing device creation.
 - **Isolation**
   - Restrictions configured on one factory do not affect other factories or devices
   - `SetFeatureRestriction` and `SetFeatureRestrictionField` remain usable after device creation. Later changes do not affect restrictions already copied for a device.
 - **Logging**
-  - Restriction failures and unsuccessful outcomes are journaled with the expected HRESULT and feature or field identification
+  - InfoQueue messages contain the expected HRESULT and feature or field identification.
 - **Integration**
   - The feature does not cause system instability
   - External restrictions apply without the application calling `SetFeatureRestriction`.
@@ -512,7 +512,7 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - An API restriction takes precedence when the same feature is configured externally.
   - Clearing FeatureRestriction settings preserves unrelated application settings.
   - Changes to external settings do not affect existing devices.
-  - PIX receives restriction journal events for the target process when ETW collection starts before device creation.
+  - PIX collects and displays restriction InfoQueue messages from the target process, including device creation messages.
 
 ## Telemetry
 
