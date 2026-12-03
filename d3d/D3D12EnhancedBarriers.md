@@ -515,9 +515,7 @@ In addition to render target and depth/stencil resources, there are similar UAV 
 
 Barriers are queued in forward order (API-call order, barrier-group-index, barrier-array-index).  Multiple barriers on the same subresource must function as though the barriers complete in queued order.
 
-Queued barriers with matching `SyncAfter` scopes that potentially write overlapping underlying memory must complete all writes in queued order, including when the barriers are submitted by separate `Barrier` calls.  An earlier barrier must complete cache flushes, layout transitions, and other memory or metadata writes before a later barrier writes overlapping underlying memory.  This includes ordering a barrier that 'deactivates' a resource before a barrier that 'activates' a different resource backed by overlapping memory using `D3D12_TEXTURE_BARRIER_FLAG_DISCARD`.
-
-Non-overlapping barriers with matching `SyncAfter` scopes may execute concurrently.
+Queued Barriers with matching `SyncAfter` scopes that potentially write to the same memory must complete all writes in queued order.  This is necessary to avoid data races on barriers that support resource aliasing.  For example a barrier that 'deactivates' a resource must flush any caches before another barrier that 'activates' a different resource on the same memory, possible clearing metadata.
 
 ### New Resource Creation API's
 
@@ -697,10 +695,50 @@ For each "after resource":
 - If needed: Specify desired layout.
   - Use `LayoutBefore` of `D3D12_BARRIER_LAYOUT_UNDEFINED` to avoid modifying memory as part of the barrier.
 - If needed: Perform a full-subresource discard using `D3D12_TEXTURE_BARRIER_FLAG_DISCARD`.
-  - If a "before resource" barrier transitions layout or flushes writes to underlying memory that overlaps the "after resource", that barrier and the "after resource" barrier must use matching `SyncAfter` scopes.
+  - Applications must not specify more than one discard initialization for the same underlying memory region in a single `Barrier` call.
 - If needed: Set `AccessBefore` to `D3D12_BARRIER_ACCESS_NO_ACCESS` to 'activate' a subresource previously 'deactivated' in the same `ExecuteCommandLists` scope.
 
+The following example deactivates a buffer and activates a render-target texture that aliases the same memory. The matching `SyncAfter` scopes ensure that the buffer's writes are flushed before the texture metadata is initialized.
+
+```cpp
+// pBuffer and pTexture alias the same underlying memory.
+
+D3D12_BUFFER_BARRIER beforeBarrier[] =
+{
+    CD3DX12_BUFFER_BARRIER(
+        D3D12_BARRIER_SYNC_COPY,          // SyncBefore
+        D3D12_BARRIER_SYNC_RENDER_TARGET, // SyncAfter
+        D3D12_BARRIER_ACCESS_COPY_DEST,   // AccessBefore
+        D3D12_BARRIER_ACCESS_NO_ACCESS,   // AccessAfter: deactivate pBuffer
+        pBuffer)
+};
+
+D3D12_TEXTURE_BARRIER afterBarrier[] =
+{
+    CD3DX12_TEXTURE_BARRIER(
+        D3D12_BARRIER_SYNC_NONE,          // SyncBefore
+        D3D12_BARRIER_SYNC_RENDER_TARGET, // SyncAfter: matches beforeBarrier
+        D3D12_BARRIER_ACCESS_NO_ACCESS,   // AccessBefore: activate pTexture
+        D3D12_BARRIER_ACCESS_RENDER_TARGET,
+        D3D12_BARRIER_LAYOUT_UNDEFINED,
+        D3D12_BARRIER_LAYOUT_RENDER_TARGET,
+        pTexture,
+        CD3DX12_BARRIER_SUBRESOURCE_RANGE(0xffffffff),
+        D3D12_TEXTURE_BARRIER_FLAG_DISCARD)
+};
+
+D3D12_BARRIER_GROUP groups[] =
+{
+    CD3DX12_BARRIER_GROUP(1, beforeBarrier),
+    CD3DX12_BARRIER_GROUP(1, afterBarrier),
+};
+
+pCommandList->Barrier(ARRAYSIZE(groups), groups);
+```
+
 Note that each of these is tagged as 'If needed'.  There are aliasing scenarios where resource aliasing can be accomplished without any barriers at all.  For example: all "before" and "after" resources are buffers (thus no layout), and accesses to all "before" resources occurred in a separate `ExecuteCommandLists` scope than all "after" resources.
+
+Since barriers on different subresources have no guaranteed order, care must be taken to avoid combining barriers that potentially modify the same memory. This includes Layout transitions and barriers using `D3D12_TEXTURE_BARRIER_FLAG_DISCARD`.
 
 ### Initial Resource State
 
