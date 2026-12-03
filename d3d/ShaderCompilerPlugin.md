@@ -650,6 +650,7 @@ The size in bytes of the pTable buffer.
 typedef enum D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE
 {
     D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_CACHE = 0,
+    D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES = 1,
     D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MAX, ;internal
 } D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE;
 ```
@@ -661,6 +662,10 @@ Specifies which table is being set during PFND3D12DDI_COMPILER_SET_CALLBACK_DDI_
 *D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_CACHE*
 
 Sets the D3D12DDI_COMPILER_CACHE_CALLBACKS table that allows for finding and storing cached values.  This table is always set before any compiler objects are created.
+
+*D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES*
+
+Sets the D3D12DDI_COMPILER_MESSAGE_CALLBACKS table that allows the plugin to report messages, such as invalid compiler flags, to the State Object Compiler.  Only set for plugin DDI revision 4 or later.  See [Compiler plugin message callback](DriverCompilerFlags.md#compiler-plugin-message-callback).
 
 #### Function: PFND3D12DDI_COMPILER_SET_CALLBACK_DDI_TABLE
 

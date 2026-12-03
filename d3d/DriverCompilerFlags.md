@@ -63,6 +63,7 @@
       - [State object compilation](#state-object-compilation)
       - [Compiler plugin that does not support compiler flags](#compiler-plugin-that-does-not-support-compiler-flags)
       - [Reporting supported IHV compiler flags from the compiler plugin](#reporting-supported-ihv-compiler-flags-from-the-compiler-plugin)
+      - [Compiler plugin message callback](#compiler-plugin-message-callback)
     - [IHV action checklist](#ihv-action-checklist)
   - [Conformance testing](#conformance-testing)
   - [Telemetry](#telemetry)
@@ -231,7 +232,7 @@ In the runtime, drivers report flag problems through `pfnReportMessageCb`, as de
 - Include the specific flag that caused the problem in `pDescription`, so that developers can correct it.
 - Call `pfnReportMessageCb` only when the driver-reported messages feature is enabled on the device. When it isn't, the driver still applies the same policy but doesn't report anything.
 
-In the compiler plugin, compile functions return an `HRESULT`. The plugin DDI doesn't currently define a message callback for warnings. Microsoft is evaluating a matching plugin message callback, so that the plugin can surface warnings during offline compilation.
+In the compiler plugin, compile functions still return an `HRESULT`, and the plugin reports flag problems through the [compiler plugin message callback](#compiler-plugin-message-callback). The same guidance applies: the plugin uses the same categories, severities, `VendorMessageId` values, and descriptions as the runtime driver for the same problem, and sets `CommandListStateIndex` to `0xFFFFFFFF`. The State Object Compiler adds the messages to its info queue, so they are visible during offline compilation, for example in the `D3D12StateObjectCompiler.exe` output.
 
 ### Compiler flags in SODB capture scenarios
 
@@ -649,7 +650,7 @@ This section describes the driver-facing changes for driver compiler flags in th
 | Runtime UMD DDI | A new DDI build version adds a driver compiler flags payload to pipeline state creation and a new state object subobject type. | Implement the new revision of the pipeline state creation functions and accept the new state object subobject. |
 | Compiler plugin DDI | A new compiler plugin DDI revision, tied to the new runtime DDI version, adds the same payload to offline pipeline state and state object compilation. | Report the new plugin DDI version, and consume the payload the same way the runtime driver does. |
 | Device-level flags | Applications can set default flags for a device. The runtime resolves them, so no new device DDI is required. | No new entry points. The driver receives one effective descriptor per object. |
-| Validation and reporting | The runtime validates the structure. The driver interprets the IHV string and reports problems. | Parse the IHV string safely, never crash on bad input, and report problems through `pfnReportMessageCb`. |
+| Validation and reporting | The runtime validates the structure. The driver interprets the IHV string and reports problems. A new compiler plugin callback table lets the plugin report the same problems during offline compilation. | Parse the IHV string safely, never crash on bad input, and report problems through `pfnReportMessageCb` in the runtime driver and the compiler plugin. |
 | Capability reporting | **Proposed:** a new `D3D12_FEATURE_COMPILER_OPTIONS` `CheckFeatureSupport` feature tells applications whether compiler flags are supported. A second feature, `D3D12_FEATURE_IHV_COMPILER_FLAGS`, lets applications and tools enumerate the IHV-specific flags a driver supports. | None for support, which the runtime derives from the negotiated DDI version. Optionally, report the supported IHV-specific flags through new caps from the driver and the compiler plugin. |
 | Caching | Compiler flags take part in cache value identity. | Include the effective flags in any value key or cache identity the driver or plugin derives. |
 | D3DX12 | New helpers for the PSO stream and the state object subobject. | None. Useful for driver test code. |
@@ -846,6 +847,7 @@ As described in [Plugin DDI Versioning](ShaderCompilerPlugin.md#plugin-ddi-versi
 ```cpp
 // D3D12 Compiler Plugin DDI Release 0, Build rev 4.
 // Adds driver compiler flags for PSO/SO compilation using runtime DDI 0132.
+// Adds the D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES callback table so plugins can report messages.
 #define D3D12DDI_COMPILER_BUILD_VERSION_0004 4
 #define D3D12DDI_COMPILER_SUPPORTED_0004 ((((UINT64)D3D12DDI_COMPILER_INTERFACE_VERSION) << 32) | (((UINT64)D3D12DDI_COMPILER_BUILD_VERSION_0004) << 16))
 ```
@@ -939,6 +941,36 @@ The State Object Compiler exposes the list to tools and developers through:
 
 This lets developers and tools such as PIX discover the IHV-specific flags offline, without an adapter from that IHV.
 
+#### Compiler plugin message callback
+
+A compiler plugin that negotiates revision 4 or later can report messages, such as an ignored or invalid IHV compiler flag, back to the State Object Compiler. The callback is delivered as a new callback table through the existing [PFND3D12DDI_COMPILER_SET_CALLBACK_DDI_TABLE](ShaderCompilerPlugin.md#function-pfnd3d12ddi_compiler_set_callback_ddi_table), so the compiler function tables don't change to add it. Future plugin callbacks can follow the same pattern.
+
+```cpp
+typedef enum D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE
+{
+    D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_CACHE = 0,
+    D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES = 1, // D3D12DDI_COMPILER_MESSAGE_CALLBACKS, plugin DDI rev 4+
+} D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE;
+
+// CommandListStateIndex does not apply to the compiler plugin and must be 0xFFFFFFFF.
+typedef HRESULT (APIENTRY CALLBACK *PFND3D12DDI_COMPILER_REPORT_MESSAGE_CB)(
+    D3D12DDI_HRTCOMPILERDDI hRTCompilerDDI,
+    _In_ CONST D3D12DDI_DRIVER_REPORTED_MESSAGE_0126* pMessage
+    );
+
+typedef struct D3D12DDI_COMPILER_MESSAGE_CALLBACKS
+{
+    PFND3D12DDI_COMPILER_REPORT_MESSAGE_CB pfnReportMessageCb;
+} D3D12DDI_COMPILER_MESSAGE_CALLBACKS;
+```
+
+- **Registration.** When revision 4 or later is negotiated, the State Object Compiler calls `pfnSetCallbackDDITable` with `D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES` after `PFND3D12DDI_COMPILER_SET_SELECTED_VERSION` and before it creates any compiler objects. A revision 4 plugin must accept the table and must check `TableSize`. A plugin that negotiates an earlier revision never receives the table.
+- **Handle.** `hRTCompilerDDI` is the `D3D12DDI_HRTCOMPILERDDI` that the plugin receives in [D3D12DDIARG_COMPILER_OPEN_DDI](ShaderCompilerPlugin.md#struct-d3d12ddiarg_compiler_open_ddi). The plugin can call `pfnReportMessageCb` at any time after the table is set and until `PFND3D12DDI_COMPILER_DESTROY_DDI`, including from compile calls and from capability queries.
+- **Message.** The plugin reuses `D3D12DDI_DRIVER_REPORTED_MESSAGE_0126`, `D3D12DDI_MESSAGE_SEVERITY_0126`, and `D3D12DDI_MESSAGE_CATEGORY_0126` from [Driver Reported Messages](D3D12DriverReportedMessages.md), and follows the guidance in [Reporting problems](#reporting-problems). `pDescription` must be a null-terminated string. It is valid only for the duration of the call, and the State Object Compiler copies it. `CommandListStateIndex` must be `0xFFFFFFFF`.
+- **Result.** The callback returns `E_INVALIDARG` when the message is `NULL`, `pDescription` is `NULL`, or the severity or category is out of range. Reporting a message doesn't change the result of the compile call. The plugin still returns its own `HRESULT` and, under the [validation policy](#driver-and-compiler-plugin-validation), continues compiling with the flags it understands.
+- **Threading.** The callback is thread-safe. The plugin can call it from any thread on which it is processing a call from the State Object Compiler.
+- **Output.** The State Object Compiler adds each message to the info queue of the compiler factory as `D3D12_MESSAGE_ID_DRIVER_REPORTED_MESSAGE`, with the reported severity and category. `D3D12StateObjectCompiler.exe` prints these messages with its other diagnostics.
+
 ### IHV action checklist
 
 Runtime user-mode driver:
@@ -956,6 +988,7 @@ Compiler plugin:
 - [ ] Report `D3D12DDI_COMPILER_SUPPORTED_0004` and implement `PFND3D12DDI_COMPILER_COMPILE_PIPELINE_STATE_0004`.
 - [ ] Accept the compiler flags subobject in the state object compile callbacks.
 - [ ] Interpret flags the same way as the runtime driver.
+- [ ] Accept the `D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES` callback table, and report flag problems through its `pfnReportMessageCb` with the same messages as the runtime driver.
 - [ ] Include the effective flags in any value keys set through the cache session callbacks.
 - [ ] Optional: describe the supported IHV-specific flags for each adapter family through the same caps in `PFND3D12DDI_COMPILER_GET_CAPS`, matching the runtime driver.
 
@@ -1013,3 +1046,4 @@ Telemetry does not record the contents of `IHVCompilerFlagString`. The string is
 | **9/2/2026** | Expands the runtime, offline compiler, SODB, PSDB, capture, merge, and DDI behavior for predefined and IHV-specific compiler flags. Defines device-level and PSO/SO-level flags, override precedence, compiler command-line inputs, compiler identity filtering, separate predefined and IHV-specific associations, direct predefined value storage, internal content-derived IHV flag and filter keys, storage and deletion APIs, effective group lookup with global fallback, maintainer enumeration, validation requirements, PSDB value-key and metadata participation, and merge conflict policies. |
 | **9/25/2026** | Clarifies compiler identity filter ranges, case-insensitive adapter-family prefix matching, normalized filter identity, group and global lookup precedence, most-specific filter selection, overlapping-filter rejection, association uniqueness and deletion, orphan cleanup, and telemetry. Adds a concrete lookup descriptor, group-scoped deletion API, and a worked group and global filter example. Makes filter bounds required values, defines `0` and `UINT64_MAX` as unbounded range sentinels, constrains concrete versions for signed SQLite comparison, clarifies optional filter and lookup validation, explicitly applies case-insensitive adapter-family comparison to equal-specificity filters, and defines the enumeration and exact-deletion workflow for replacing an overlapping association. |
 | **11/18/2026** | Adds the driver and compiler plugin DDI: runtime DDI build 132 with the pipeline state argument, state object subobject, and payload rules; compiler plugin DDI revision 4; driver validation and `pfnReportMessageCb` reporting; `D3D12_FEATURE_COMPILER_OPTIONS` capability reporting and optional IHV compiler flag enumeration; device-level flag resolution for drivers; caching requirements for drivers and plugins; D3DX12 helpers; conformance testing; and an IHV action checklist. |
+| **12/2/2026** | Adds the compiler plugin message callback: a new `D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES` callback table, set through `pfnSetCallbackDDITable` for plugin DDI revision 4 or later, that lets the plugin report invalid or ignored compiler flags during offline compilation through `D3D12DDI_DRIVER_REPORTED_MESSAGE_0126`. |
