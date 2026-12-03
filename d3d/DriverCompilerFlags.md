@@ -53,6 +53,7 @@
       - [D3D12DDI_PREDEFINED_COMPILER_FLAGS](#d3d12ddi_predefined_compiler_flags)
       - [D3D12DDI_DRIVER_COMPILER_FLAGS_DESC_0132](#d3d12ddi_driver_compiler_flags_desc_0132)
       - [DDI pipeline state objects](#ddi-pipeline-state-objects)
+      - [DDI shader creation](#ddi-shader-creation)
       - [DDI state objects](#ddi-state-objects)
       - [Payload rules](#payload-rules)
       - [Reporting supported IHV compiler flags](#reporting-supported-ihv-compiler-flags)
@@ -647,7 +648,7 @@ This section describes the driver-facing changes for driver compiler flags in th
 
 | Area | Change | IHV action |
 | --- | --- | --- |
-| Runtime UMD DDI | A new DDI build version adds a driver compiler flags payload to pipeline state creation and a new state object subobject type. | Implement the new revision of the pipeline state creation functions and accept the new state object subobject. |
+| Runtime UMD DDI | A new DDI build version adds a driver compiler flags payload to pipeline state and shader creation, a runtime shader handle for the shader cache callbacks, and a new state object subobject type. | Implement the new revision of the pipeline state and shader creation functions and accept the new state object subobject. |
 | Compiler plugin DDI | A new compiler plugin DDI revision, tied to the new runtime DDI version, adds the same payload to offline pipeline state and state object compilation. | Report the new plugin DDI version, and consume the payload the same way the runtime driver does. |
 | Device-level flags | Applications can set default flags for a device. The runtime resolves them, so no new device DDI is required. | No new entry points. The driver receives one effective descriptor per object. |
 | Validation and reporting | The runtime validates the structure. The driver interprets the IHV string and reports problems. A new compiler plugin callback table lets the plugin report the same problems during offline compilation. | Parse the IHV string safely, never crash on bad input, and report problems through `pfnReportMessageCb` in the runtime driver and the compiler plugin. |
@@ -759,13 +760,69 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0132)(
     _In_ CONST D3D12DDIARG_CREATE_PIPELINE_STATE_0132*);
 ```
 
-The core device function table is revised to `D3D12DDI_DEVICE_FUNCS_CORE_0132`. Its layout is the same as `D3D12DDI_DEVICE_FUNCS_CORE_0131`, the latest core table, except that `pfnCalcPrivatePipelineStateSize` and `pfnCreatePipelineState` use the `_0132` function types above.
+The core device function table is revised to `D3D12DDI_DEVICE_FUNCS_CORE_0132`. Its layout is the same as `D3D12DDI_DEVICE_FUNCS_CORE_0131`, the latest core table, except that `pfnCalcPrivatePipelineStateSize` and `pfnCreatePipelineState` use the `_0132` function types above, and the shader creation functions use the `_0132` function types in [DDI shader creation](#ddi-shader-creation).
 
 Member | Definition
 --- | ---
 `DriverCompilerFlags` | The effective driver compiler flags for this PSO. When no compiler flags apply, the runtime sets `D3D12PredefinedCompilerFlag` to `D3D12DDI_PREDEFINED_COMPILER_FLAG_NONE` and `IHVCompilerFlagString` to `NULL`. A descriptor that holds only these default values is equivalent to an omitted subobject.
 
 The API-level `D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DRIVER_COMPILER_FLAGS` subobject in the pipeline state stream (see [D3D12_PIPELINE_STATE_SUBOBJECT_TYPE](#d3d12_pipeline_state_subobject_type)) is translated into `DriverCompilerFlags`. The driver never sees the API stream subobject itself.
+
+#### DDI shader creation
+
+Before it creates a PSO, the runtime creates a driver shader object for each shader stage, and the PSO references those shaders by handle. Many drivers compile shaders in these calls, so the shader creation arguments carry the same payload as the PSO. In DDI 0132, the shader creation functions are also given a runtime shader handle, so that the driver can identify the shader in the shader cache callbacks.
+
+```cpp
+D3D10DDI_HRT( D3D12DDI_HRTSHADER_0132 )
+
+typedef enum D3D12DDI_HANDLETYPE
+{
+    ...
+    D3D12DDI_HT_0132_SHADER = 51,
+} D3D12DDI_HANDLETYPE;
+
+typedef struct D3D12DDIARG_CREATE_SHADER_0132
+{
+    D3D12DDI_HROOTSIGNATURE hRootSignature;
+    CONST UINT* pShaderCode;
+    union
+    {
+        CONST D3D12DDIARG_STAGE_IO_SIGNATURES* Standard;
+        CONST D3D12DDIARG_TESSELLATION_IO_SIGNATURES* Tessellation;
+        CONST D3D12DDIARG_MESH_IO_SIGNATURES* Mesh;
+    } IOSignatures;
+    D3D12DDI_CREATE_SHADER_FLAGS Flags;
+    D3D12DDI_LIBRARY_REFERENCE_0010 LibraryReference;
+    D3D12DDI_SHADERCACHE_HASH ShaderCodeHash;
+    D3D12DDI_DRIVER_COMPILER_FLAGS_DESC_0132 DriverCompilerFlags; // New
+} D3D12DDIARG_CREATE_SHADER_0132;
+
+typedef struct D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132
+{
+    D3D12DDIARG_CREATE_SHADER_0132 CreateShader; // Revised
+    CONST D3D12DDIARG_STREAM_OUTPUT_DECLARATION_ENTRY* pOutputStreamDecl;
+    UINT NumEntries;
+    CONST UINT* BufferStridesInBytes;
+    UINT NumStrides;
+    UINT RasterizedStream;
+} D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132;
+
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0132 )(
+    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_SHADER_0132* );
+typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_SHADER_0132 )(
+    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_SHADER_0132*, D3D12DDI_HSHADER, D3D12DDI_HRTSHADER_0132 );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132 )(
+    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132* );
+typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132 )(
+    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132*, D3D12DDI_HSHADER, D3D12DDI_HRTSHADER_0132 );
+```
+
+`D3D12DDIARG_CREATE_SHADER_0132` is identical to `D3D12DDIARG_CREATE_SHADER_0026` except for the new `DriverCompilerFlags` member at the end. In `D3D12DDI_DEVICE_FUNCS_CORE_0132`, every shader size and creation function uses the `_0132` types: `pfnCalcPrivateShaderSize`, `pfnCalcPrivateTessellationShaderSize`, `pfnCalcPrivateMeshShaderSize`, `pfnCalcPrivateGeometryShaderWithStreamOutput`, `pfnCreateVertexShader`, `pfnCreatePixelShader`, `pfnCreateGeometryShader`, `pfnCreateComputeShader`, `pfnCreateHullShader`, `pfnCreateDomainShader`, `pfnCreateAmplificationShader`, `pfnCreateMeshShader`, and `pfnCreateGeometryShaderWithStreamOutput`.
+
+- **Same flags as the PSO.** `DriverCompilerFlags` holds the same effective descriptor that the runtime passes to the PSO that uses the shader. The driver must apply the flags the same way in shader creation and in PSO creation.
+- **Shader object reuse.** The runtime reuses a driver shader object across PSOs only when the bytecode, root signature, pipeline state flags, effective driver compiler flags, and shader cache sessions all match. A shader created with one set of flags is never used in a PSO with different flags.
+- **Shader cache callbacks.** While the driver creates the shader, or later on behalf of that shader, it can pass `{ hRTShader, D3D12DDI_HT_0132_SHADER }` as `hRTObject` to `pfnShaderCacheGetValueCb`, `pfnShaderCacheStoreValueCb`, and `pfnShaderCacheUnusedValueCb`. The runtime then uses the precompiled and application shader caches that belong to the shader, which are the same caches the PSO uses. The handle is valid until the driver's `pfnDestroyShader` for the shader returns. Passing a null `hRTObject` keeps its existing meaning.
+- The [payload rules](#payload-rules) apply to shader creation the same way they apply to PSO creation.
 
 #### DDI state objects
 
@@ -976,6 +1033,7 @@ typedef struct D3D12DDI_COMPILER_MESSAGE_CALLBACKS
 Runtime user-mode driver:
 
 - [ ] Negotiate DDI 0132 and implement `PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0132` and `PFND3D12DDI_CREATE_PIPELINE_STATE_0132`.
+- [ ] Implement the `_0132` shader size and creation functions, apply `DriverCompilerFlags` during shader compilation, and pass `{ hRTShader, D3D12DDI_HT_0132_SHADER }` to the shader cache callbacks made for a shader.
 - [ ] Accept `D3D12DDI_STATE_SUBOBJECT_TYPE_DRIVER_COMPILER_FLAGS` in state object creation and `AddToStateObject`.
 - [ ] Map the predefined optimization levels to IHV compiler settings.
 - [ ] Parse IHV flag strings defensively, apply the agreed validation policy, and report problems through `pfnReportMessageCb`.
@@ -1047,3 +1105,4 @@ Telemetry does not record the contents of `IHVCompilerFlagString`. The string is
 | **9/25/2026** | Clarifies compiler identity filter ranges, case-insensitive adapter-family prefix matching, normalized filter identity, group and global lookup precedence, most-specific filter selection, overlapping-filter rejection, association uniqueness and deletion, orphan cleanup, and telemetry. Adds a concrete lookup descriptor, group-scoped deletion API, and a worked group and global filter example. Makes filter bounds required values, defines `0` and `UINT64_MAX` as unbounded range sentinels, constrains concrete versions for signed SQLite comparison, clarifies optional filter and lookup validation, explicitly applies case-insensitive adapter-family comparison to equal-specificity filters, and defines the enumeration and exact-deletion workflow for replacing an overlapping association. |
 | **11/18/2026** | Adds the driver and compiler plugin DDI: runtime DDI build 132 with the pipeline state argument, state object subobject, and payload rules; compiler plugin DDI revision 4; driver validation and `pfnReportMessageCb` reporting; `D3D12_FEATURE_COMPILER_OPTIONS` capability reporting and optional IHV compiler flag enumeration; device-level flag resolution for drivers; caching requirements for drivers and plugins; D3DX12 helpers; conformance testing; and an IHV action checklist. |
 | **12/2/2026** | Adds the compiler plugin message callback: a new `D3D12DDI_COMPILER_CALLBACK_TABLE_TYPE_MESSAGES` callback table, set through `pfnSetCallbackDDITable` for plugin DDI revision 4 or later, that lets the plugin report invalid or ignored compiler flags during offline compilation through `D3D12DDI_DRIVER_REPORTED_MESSAGE_0126`. |
+| **12/3/2026** | Adds DDI shader creation: DDI 0132 shader size and creation functions that carry `DriverCompilerFlags` and a new `D3D12DDI_HRTSHADER_0132` runtime handle, the `D3D12DDI_HT_0132_SHADER` handle type for the shader cache callbacks, and the rule that shader objects are reused only for matching compiler flags and shader caches. |
