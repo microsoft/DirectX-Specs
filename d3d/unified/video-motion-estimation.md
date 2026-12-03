@@ -369,15 +369,13 @@ Indicates that recording to the command list has finished.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
 Returns **S\_OK** if successful; otherwise, returns one of the following values:
 
 - **E\_FAIL** if the command list has already been closed, or an invalid API was called during command list recording.
 - **E\_OUTOFMEMORY** if the operating system ran out of memory during recording.
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
-See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Runtime validation
 
@@ -407,15 +405,13 @@ A pointer to the [ID3D12CommandAllocator](execution.md#command-storage) object t
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
 Returns **S\_OK** if successful; otherwise, returns one of the following values:
 
 - **E\_FAIL** if the command list was not in the "closed" state when the **Reset** call was made, or the per-device limit would have been exceeded.
 - **E\_OUTOFMEMORY** if the operating system ran out of memory.
 - **E\_INVALIDARG** if the allocator is currently being used with another command list in the "recording" state or if the specified allocator was created with the wrong type.
 
- See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+ See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Recording storage
 
@@ -1284,7 +1280,19 @@ Indicates the protected resource session to use for the motion estimator. This c
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEOMOTIONESTIMATORSIZE_0060 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_MOTION_ESTIMATOR_0060* pArgs);
 ```
 
-The D3D runtime allocates memory for storing the <ins><!-- d3d12-review-inline:begin:video-motion:R-325:0:modified:source-972a2c14126e86d4-0-0 -->driver's CPU<!-- d3d12-review-inline:end:video-motion:R-325:0:modified:source-972a2c14126e86d4-0-0 --></ins> object representing the motion estimator. This method is used to calculate the driver object size.
+The D3D12 runtime allocates memory for storing the <ins><!-- d3d12-review-inline:begin:video-motion:R-325:0:modified:source-972a2c14126e86d4-0-0 -->driver's CPU<!-- d3d12-review-inline:end:video-motion:R-325:0:modified:source-972a2c14126e86d4-0-0 --></ins> object representing the motion estimator. This method is used to calculate the driver object size.
+
+
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEOMOTIONESTIMATORSIZE_0060:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Motion estimator creation description.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEOMOTIONESTIMATORSIZE_0060:0:authored:reference-completion --></ins>
 
 ##### PFND3D12DDI_CREATEVIDEOMOTIONESTIMATOR_0060
 
@@ -1293,6 +1301,22 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEVIDEOMOTIONESTIMATOR_0060 )( D3D12
 ```
 
 Creates the Motion Estimator.
+
+
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_CREATEVIDEOMOTIONESTIMATOR_0060:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Motion estimator creation description.
+
+`hDrvMotionEstimator`
+
+Driver motion estimator handle.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_CREATEVIDEOMOTIONESTIMATOR_0060:0:authored:reference-completion --></ins>
 
 #### Destroy the Motion Estimator
 
@@ -1303,6 +1327,18 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEOMOTIONESTIMATOR_0053 )( D3D12DD
 ```
 
 Destroys the Motion Estimator.
+
+
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_DESTROYVIDEOMOTIONESTIMATOR_0053:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvMotionEstimator`
+
+Driver motion estimator handle.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_DESTROYVIDEOMOTIONESTIMATOR_0053:0:authored:reference-completion --></ins>
 
 ### Motion Estimation Output Object
 
@@ -1372,7 +1408,19 @@ Indicates the protected resource session to use for the motion vector heap. This
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEOMOTIONVECTORHEAPSIZE_0060 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_MOTION_VECTOR_HEAP_0060* pArgs);
 ```
 
-The D3D runtime allocates memory for storing the <ins><!-- d3d12-review-inline:begin:video-motion:R-418:0:modified:source-6ecf5036c73e12ff-0-0 -->driver's CPU<!-- d3d12-review-inline:end:video-motion:R-418:0:modified:source-6ecf5036c73e12ff-0-0 --></ins> object representing the motion vector heap. This method is used to calculate the driver object size.
+The D3D12 runtime allocates memory for storing the <ins><!-- d3d12-review-inline:begin:video-motion:R-418:0:modified:source-6ecf5036c73e12ff-0-0 -->driver's CPU<!-- d3d12-review-inline:end:video-motion:R-418:0:modified:source-6ecf5036c73e12ff-0-0 --></ins> object representing the motion vector heap. This method is used to calculate the driver object size.
+
+
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEOMOTIONVECTORHEAPSIZE_0060:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Motion vector heap creation description.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEOMOTIONVECTORHEAPSIZE_0060:0:authored:reference-completion --></ins>
 
 ##### PFND3D12DDI_CREATEVIDEOMOTIONVECTORHEAP_0060
 
@@ -1381,6 +1429,22 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEVIDEOMOTIONVECTORHEAP_0060 )( D3D1
 ```
 
 Creates the Motion Vector Heap.  This object represents the hardware dependent output of a motion search.
+
+
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_CREATEVIDEOMOTIONVECTORHEAP_0060:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Motion vector heap creation description.
+
+`hDrvMotionEstimator`
+
+Driver motion vector heap handle.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_CREATEVIDEOMOTIONVECTORHEAP_0060:0:authored:reference-completion --></ins>
 
 #### Destroy the Motion Vector Heap
 
@@ -1391,6 +1455,18 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEOMOTIONVECTORHEAP_0053 )( D3D12D
 ```
 
 Destroys the Motion Vector Heap.
+
+
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_DESTROYVIDEOMOTIONVECTORHEAP_0053:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvMotionEstimator`
+
+Driver motion vector heap handle.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_DESTROYVIDEOMOTIONVECTORHEAP_0053:0:authored:reference-completion --></ins>
 
 ### Motion Estimation Operation
 
@@ -1472,6 +1548,26 @@ Driver handle for a video encode command list.
 
 The input arguments for the motion estimation operation. See `D3D12DDI_VIDEO_MOTION_ESTIMATOR_INPUT_0053`.
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_ESTIMATE_MOTION_0053:0:authored:reference-completion -->`hDrvCommandList`
+
+Driver command list for the operation.
+
+`hDrvMotionEstimator`
+
+Driver motion estimator handle.
+
+`pOutputArguments`
+
+Output-resource and operation arguments.
+
+`pInputArguments`
+
+Input-resource and operation arguments.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_ESTIMATE_MOTION_0053:0:authored:reference-completion --></ins>
+
 ### Resolving hardware-dependent output
 
 The resolve operation is expected to be a light-weight translation of hardware dependent output to the API spec'd format.
@@ -1544,3 +1640,19 @@ The output arguments for the resolve operation. See `D3D12DDI_RESOLVE_VIDEO_MOTI
 <ins><!-- d3d12-review-inline:begin:video-motion:R-576:0 -->`pInputArguments`<!-- d3d12-review-inline:end:video-motion:R-576:0 --></ins>
 
 The input arguments for the resolve operation. See `D3D12DDI_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_INPUT_0053`.
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:ddi-parameters-PFND3D12DDI_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_0060:0:authored:reference-completion -->`hDrvCommandList`
+
+Driver command list for the operation.
+
+`pOutputArguments`
+
+Output-resource and operation arguments.
+
+`pInputArguments`
+
+Input-resource and operation arguments.<!-- d3d12-review-inline:end:video-motion-estimation:ddi-parameters-PFND3D12DDI_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_0060:0:authored:reference-completion --></ins>
+

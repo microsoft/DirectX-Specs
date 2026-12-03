@@ -1,6 +1,6 @@
 # Devices, feature levels and capabilities
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:foundation:0:authored:migration-36d4c47a36dd3eea-0 -->A device represents an adapter and exposes its supported Direct3D 12 functionality. An adapter LUID identifies the adapter rather than a particular device, because [independent devices](#independent-devices) can represent the same adapter. A device can contain several linked physical adapters, called nodes. A node index selects one of these nodes within the device.<!-- d3d12-review-inline:end:devices-capabilities:foundation:0:authored:migration-36d4c47a36dd3eea-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:foundation:0:authored:migration-36d4c47a36dd3eea-0 -->A device represents an adapter and exposes its supported D3D12 functionality. An adapter LUID identifies the adapter rather than a particular device, because [independent devices](#independent-devices) can represent the same adapter. A device can contain several linked physical adapters, called nodes. A node index selects one of these nodes within the device.<!-- d3d12-review-inline:end:devices-capabilities:foundation:0:authored:migration-36d4c47a36dd3eea-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:foundation:1:authored:migration-8ff00446cd4a7556-0 -->Device creation selects a minimum feature level. Feature levels group required functionality. Independently queried capabilities describe additional support and tiers.<!-- d3d12-review-inline:end:devices-capabilities:foundation:1:authored:migration-8ff00446cd4a7556-0 --></ins>
 
@@ -77,13 +77,11 @@ Gets a locally unique identifier for the <ins><!-- d3d12-review-inline:begin:dev
 
 #### Return values
 
-Type: **[LUID](https://learn.microsoft.com/en-us/windows/desktop/api/ntdef/ns-ntdef-luid)**
-
-The locally unique identifier for the adapter.
+The [locally unique identifier](https://learn.microsoft.com/en-us/windows/desktop/api/ntdef/ns-ntdef-luid) for the adapter.
 
 #### Context
 
-This method returns a unique identifier for the adapter that is specific to the adapter hardware. Applications can use this identifier to define robust mappings across various APIs (Direct3D 12, DXGI).
+This method returns a unique identifier for the adapter that is specific to the adapter hardware. Applications can use this identifier to define robust mappings across various APIs (D3D12, DXGI).
 
 A locally unique identifier (LUID) is a 64-bit value that is guaranteed to be unique only on the system on which it was generated. The uniqueness of a locally unique identifier (LUID) is guaranteed only until the system is restarted.
 
@@ -102,8 +100,6 @@ UINT GetNodeCount();
 Reports the number of physical adapters (nodes) that are associated with this device.
 
 #### Return values
-
-Type: **[UINT](https://learn.microsoft.com/en-us/windows/desktop/WinProg/windows-data-types)**
 
 The number of physical adapters (nodes) that this device has.
 
@@ -361,9 +357,7 @@ object alive or take ownership of the callback context.<!-- d3d12-review-inline:
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-If this function succeeds, it returns **S_OK**.
+If this function succeeds, it returns [**S_OK**](#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:DN-registration-failures:0:authored:migration-3658acddd426dd24-0 -->A null `callbackFn` returns `DXGI_ERROR_INVALID_CALL` in the current
 runtime; allocation failure returns `E_OUTOFMEMORY`. Failure does
@@ -392,9 +386,7 @@ Unregisters a callback that was registered with [RegisterDestructionCallback](#i
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-If this function succeeds, it returns **S_OK**.
+If this function succeeds, it returns [**S_OK**](#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:DN-unregistration-context:0:authored:migration-ee661cb4c6e2597d-0 -->Successful removal prevents that registration's later destruction
 notification. Removal does not destroy the object or free the
@@ -496,9 +488,7 @@ The minimum [D3D_FEATURE_LEVEL](#d3d-feature-level) required for successful devi
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-This method can return one of the [Direct3D 12 Return Codes](#api-result-codes).
+This method can return one of the [D3D12 Return Codes](#api-result-codes).
 
 Possible return values include those documented for [CreateDXGIFactory1](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-createdxgifactory1) and [IDXGIFactory::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
 
@@ -506,7 +496,7 @@ If **ppDevice** is **NULL** and the function succeeds, **S\_FALSE** is returned,
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-a98271806821a588-0 -->`D3D12CreateDevice` provides a singleton per adapter.<!-- d3d12-review-inline:end:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-a98271806821a588-0 --></ins> <ins><!-- d3d12-review-inline:begin:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-cc123228712b62d0-1 -->If a Direct3D 12 singleton device already exists in the current process for a given adapter,<!-- d3d12-review-inline:end:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-cc123228712b62d0-1 --></ins> then a subsequent call to **D3D12CreateDevice** returns the existing device. If the current Direct3D 12 device is in a removed state (that is, [ID3D12Device::GetDeviceRemovedReason](diagnostics.md#id3d12device-getdeviceremovedreason) returns a failing HRESULT), then **D3D12CreateDevice** fails instead of returning the existing device. The sameness of two adapters (that is, they have the same identity) is determined by comparing their LUIDs, not their pointers.
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-a98271806821a588-0 -->`D3D12CreateDevice` provides a singleton per adapter.<!-- d3d12-review-inline:end:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-a98271806821a588-0 --></ins> <ins><!-- d3d12-review-inline:begin:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-cc123228712b62d0-1 -->If a D3D12 singleton device already exists in the current process for a given adapter,<!-- d3d12-review-inline:end:devices-capabilities:remarks-D3D12CreateDevice:1:modified:migration-cc123228712b62d0-1 --></ins> then a subsequent call to **D3D12CreateDevice** returns the existing device. If the current D3D12 device is in a removed state (that is, [ID3D12Device::GetDeviceRemovedReason](diagnostics.md#id3d12device-getdeviceremovedreason) returns a failing HRESULT), then **D3D12CreateDevice** fails instead of returning the existing device. The sameness of two adapters (that is, they have the same identity) is determined by comparing their LUIDs, not their pointers.
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:singleton-lifetime:0:authored:migration-c0ce72cd08e2cb6a-0 -->A removed singleton cannot be replaced through `D3D12CreateDevice` while references keep it alive. Releasing the singleton and its device children permits a subsequent creation. Creating a device through a [device factory](#independent-devices) provides a separate configuration and recovery boundary.<!-- d3d12-review-inline:end:devices-capabilities:singleton-lifetime:0:authored:migration-c0ce72cd08e2cb6a-0 --></ins>
 
@@ -714,9 +704,7 @@ The `out` parameter that contains the requested interface on return (for example
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [Direct3D 12 return codes](#api-result-codes).
+If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [D3D12 return codes](#api-result-codes).
 
 <a id="id3d12sdkconfiguration-setsdkversion"></a>
 
@@ -740,19 +728,17 @@ The SDK version to set.
 
 `SDKPath`
 
-A NULL-terminated string that provides the relative path to `d3d12core.dll` at the specified *SDKVersion*. The path is relative to the process exe of the caller. If `d3d12core.dll` isn't found, or isn't of the specified *SDKVersion*, then Direct3D 12 device creation fails.
+A NULL-terminated string that provides the relative path to `d3d12core.dll` at the specified *SDKVersion*. The path is relative to the process exe of the caller. If `d3d12core.dll` isn't found, or isn't of the specified *SDKVersion*, then D3D12 device creation fails.
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [Direct3D 12 return codes](#api-result-codes).
+If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [D3D12 return codes](#api-result-codes).
 
 #### Context
 
 This method can be used only in Windows Developer Mode.
 
-To set the SDK version using this API, you must call it before you create the Direct3D 12 device. Calling this API *after* creating the Direct3D 12 device will cause the Direct3D 12 runtime to remove the device.
+To set the SDK version using this API, you must call it before you create the D3D12 device. Calling this API *after* creating the D3D12 device will cause the D3D12 runtime to remove the device.
 
 If the `d3d12core.dll` installed with the OS is newer than the SDK version specified, then the OS version is used instead.
 
@@ -869,7 +855,9 @@ HRESULT SetFlags(D3D12_DEVICE_FACTORY_FLAGS flags);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-SetFlags:0:authored:migration-c5d3809bc108841f-0 -->`flags` supplies the complete factory flag value used for future `CreateDevice` calls. The initial value is `D3D12_DEVICE_FACTORY_FLAG_NONE`.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-SetFlags:0:authored:migration-c5d3809bc108841f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-SetFlags:0:authored:migration-c5d3809bc108841f-0 -->`flags`
+
+Supplies the complete factory flag value used for future `CreateDevice` calls. The initial value is `D3D12_DEVICE_FACTORY_FLAG_NONE`.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-SetFlags:0:authored:migration-c5d3809bc108841f-0 --></ins>
 
 #### Return values
 
@@ -909,7 +897,17 @@ HRESULT GetConfigurationInterface(REFCLSID clsid, REFIID iid, void **ppv);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-GetConfigurationInterface:0:authored:migration-230460e1250677af-0 -->`clsid` identifies the configuration class; `iid` identifies the requested interface. `ppv` receives that interface. The supported configuration classes are `CLSID_D3D12Debug`, `CLSID_D3D12Tools` and `CLSID_D3D12DeviceRemovedExtendedData`. The retrieved interface controls this factory's configuration.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-GetConfigurationInterface:0:authored:migration-230460e1250677af-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-GetConfigurationInterface:0:authored:migration-230460e1250677af-0 -->`clsid`
+
+Identifies the configuration class. The supported configuration classes are `CLSID_D3D12Debug`, `CLSID_D3D12Tools` and `CLSID_D3D12DeviceRemovedExtendedData`.
+
+`iid`
+
+Identifies the requested interface.
+
+`ppv`
+
+Receives that interface. The retrieved interface controls this factory's configuration.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-GetConfigurationInterface:0:authored:migration-230460e1250677af-0 --></ins>
 
 #### Return values
 
@@ -933,7 +931,23 @@ HRESULT EnableExperimentalFeatures(UINT NumFeatures, const IID *pIIDs,
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-EnableExperimentalFeatures:0:authored:migration-167067f09b82e571-0 -->`NumFeatures` is the number of IIDs in `pIIDs`. `pConfigurationStructs` and `pConfigurationStructSizes` provide feature-specific configuration with the same ordering. See the [experimental feature mechanism](#experimental-features) for the pointer and count conventions.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-EnableExperimentalFeatures:0:authored:migration-167067f09b82e571-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-EnableExperimentalFeatures:0:authored:migration-167067f09b82e571-0 -->See the [experimental feature mechanism](#experimental-features) for the pointer and count conventions.
+
+`NumFeatures`
+
+Number of IIDs in `pIIDs`.
+
+`pIIDs`
+
+Feature IIDs, in configuration order.
+
+`pConfigurationStructs`
+
+Feature-specific configuration, in the same order as `pIIDs`.
+
+`pConfigurationStructSizes`
+
+Feature-specific configuration sizes, in the same order as `pIIDs`.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-EnableExperimentalFeatures:0:authored:migration-167067f09b82e571-0 --></ins>
 
 #### Return values
 
@@ -958,7 +972,21 @@ HRESULT CreateDevice(IUnknown *adapter, D3D_FEATURE_LEVEL FeatureLevel,
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-CreateDevice:0:authored:migration-e679ce263b29aff1-0 -->`adapter` selects the adapter; null selects the default adapter. `FeatureLevel` is the minimum required feature level. `riid` identifies the device interface. `ppvDevice` receives that interface. A null output is the support-only creation test.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-CreateDevice:0:authored:migration-e679ce263b29aff1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:factory-parameters-CreateDevice:0:authored:migration-e679ce263b29aff1-0 -->`adapter`
+
+Selects the adapter; null selects the default adapter.
+
+`FeatureLevel`
+
+The minimum required feature level.
+
+`riid`
+
+Identifies the device interface.
+
+`ppvDevice`
+
+Receives that interface. A null output is the support-only creation test.<!-- d3d12-review-inline:end:devices-capabilities:factory-parameters-CreateDevice:0:authored:migration-e679ce263b29aff1-0 --></ins>
 
 #### Return values
 
@@ -985,7 +1013,21 @@ HRESULT CreateDeviceFactory(UINT SDKVersion, LPCSTR SDKPath,
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:sdk-parameters-CreateDeviceFactory:0:authored:migration-4b7f9e07deec7b19-0 -->`SDKVersion` selects the requested SDK. `SDKPath` is the null-terminated narrow string path to its runtime; unlike `SetSDKVersion`, this path is not constrained to be relative to the executable. `riid` requests the factory interface, normally `ID3D12DeviceFactory`. `ppvFactory` receives it. This selection applies to the new factory rather than to global configuration.<!-- d3d12-review-inline:end:devices-capabilities:sdk-parameters-CreateDeviceFactory:0:authored:migration-4b7f9e07deec7b19-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:sdk-parameters-CreateDeviceFactory:0:authored:migration-4b7f9e07deec7b19-0 -->`SDKVersion`
+
+Selects the requested SDK.
+
+`SDKPath`
+
+The null-terminated narrow string path to its runtime; unlike `SetSDKVersion`, this path is not constrained to be relative to the executable.
+
+`riid`
+
+Requests the factory interface, normally `ID3D12DeviceFactory`.
+
+`ppvFactory`
+
+Receives it. This selection applies to the new factory rather than to global configuration.<!-- d3d12-review-inline:end:devices-capabilities:sdk-parameters-CreateDeviceFactory:0:authored:migration-4b7f9e07deec7b19-0 --></ins>
 
 #### Return values
 
@@ -1085,7 +1127,13 @@ HRESULT GetEnabledExperimentalFeatures(GUID *pGuids, UINT NumGuids);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:getexperiments-parameters:0:authored:migration-1e115f02f14a23bf-0 -->`pGuids` is caller-provided output storage and `NumGuids` is its capacity in GUIDs, not bytes. `GetDesc().NumEnabledExperimentalFeatures` supplies the required count. This is not a null pointer size discovery overload.<!-- d3d12-review-inline:end:devices-capabilities:getexperiments-parameters:0:authored:migration-1e115f02f14a23bf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:getexperiments-parameters:0:authored:migration-1e115f02f14a23bf-0 -->`pGuids`
+
+Caller-provided output storage.
+
+`NumGuids`
+
+Its capacity in GUIDs, not bytes. `GetDesc().NumEnabledExperimentalFeatures` supplies the required count. This is not a null pointer size discovery overload.<!-- d3d12-review-inline:end:devices-capabilities:getexperiments-parameters:0:authored:migration-1e115f02f14a23bf-0 --></ins>
 
 #### Return values
 
@@ -1122,9 +1170,7 @@ HRESULT SerializeVersionedRootSignature(const D3D12_VERSIONED_ROOT_SIGNATURE_DES
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](#api-result-codes).
 
 <a id="id3d12deviceconfiguration-createversionedrootsignaturedeserializer"></a>
 
@@ -1161,9 +1207,7 @@ HRESULT CreateVersionedRootSignatureDeserializer(const void *pBlob, SIZE_T Size,
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](#api-result-codes).
 
 <a id="experimental-features"></a>
 
@@ -1205,9 +1249,7 @@ The number of experimental features to enable.
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-This method returns an HRESULT success or error code that can include E\_NOINTERFACE if an unrecognized feature is specified or Developer Mode is not enabled, or E\_INVALIDARG if the configuration of a feature is <ins><!-- d3d12-review-inline:begin:devices-capabilities:Return%20value-D3D12EnableExperimentalFeatures:2:modified:source-1cd45e45fd49b4ba-0-0 -->incorrect<!-- d3d12-review-inline:end:devices-capabilities:Return%20value-D3D12EnableExperimentalFeatures:2:modified:source-1cd45e45fd49b4ba-0-0 --></ins>, the experimental features specified are not compatible, or other errors.
+This method returns an [HRESULT](#api-result-codes) success or error code that can include E\_NOINTERFACE if an unrecognized feature is specified or Developer Mode is not enabled, or E\_INVALIDARG if the configuration of a feature is <ins><!-- d3d12-review-inline:begin:devices-capabilities:Return%20value-D3D12EnableExperimentalFeatures:2:modified:source-1cd45e45fd49b4ba-0-0 -->incorrect<!-- d3d12-review-inline:end:devices-capabilities:Return%20value-D3D12EnableExperimentalFeatures:2:modified:source-1cd45e45fd49b4ba-0-0 --></ins>, the experimental features specified are not compatible, or other errors.
 
 Call this function before device creation.
 
@@ -1254,9 +1296,7 @@ The size of the structure pointed to by the *pFeatureSupportData* parameter.
 
 #### Return values
 
-Type: **[HRESULT](#api-result-codes)**
-
-Returns **S\_OK** if successful. Returns **E\_INVALIDARG** if an unsupported data type is passed to the *pFeatureSupportData* parameter or if a size mismatch is detected for the *FeatureSupportDataSize* parameter.
+Returns [**S\_OK**](#api-result-codes) if successful. Returns **E\_INVALIDARG** if an unsupported data type is passed to the *pFeatureSupportData* parameter or if a size mismatch is detected for the *FeatureSupportDataSize* parameter.
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:dispatch-rules:0:authored:migration-4a74ba5475e3b5ae-0 -->`Feature` selects a payload type, not a variable-length prefix of an arbitrary options structure. `pFeatureSupportData` supplies writable storage for that selected type. It is not optional, and the call has no size-only form. `FeatureSupportDataSize` is `sizeof` that type. The caller also supplies valid storage for indirect arrays and buffers named by the payload. That storage is separate and is not added to this size.<!-- d3d12-review-inline:end:devices-capabilities:dispatch-rules:0:authored:migration-4a74ba5475e3b5ae-0 --></ins>
 
@@ -1437,7 +1477,7 @@ The low-level details should be ignored by a vast majority of single-adapter app
 
 The basic properties of feature levels are:
 
-- <ins><!-- d3d12-review-inline:begin:devices-capabilities:feature-level-basics:1:modified:migration-bac69f873ee5ae37-0 -->Direct3D 12 graphics devices support Feature Level 11\_0 or better.<!-- d3d12-review-inline:end:devices-capabilities:feature-level-basics:1:modified:migration-bac69f873ee5ae37-0 --></ins>
+- <ins><!-- d3d12-review-inline:begin:devices-capabilities:feature-level-basics:1:modified:migration-bac69f873ee5ae37-0 -->D3D12 graphics devices support Feature Level 11\_0 or better.<!-- d3d12-review-inline:end:devices-capabilities:feature-level-basics:1:modified:migration-bac69f873ee5ae37-0 --></ins>
 - A GPU that allows a device to be created meets or exceeds the functionality of that feature level.
 - A feature level always includes the functionality of previous or lower feature levels.
 - A feature level does not imply performance, only functionality. Performance is dependent on hardware implementation.
@@ -1704,13 +1744,13 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS {
 
 `DoublePrecisionFloatShaderOps`
 
-Specifies whether **double** types are allowed for shader operations. If **TRUE**, double types are allowed; otherwise **FALSE**. The supported operations are equivalent to Direct3D 11's **ExtendedDoublesShaderInstructions** member of the [D3D11_FEATURE_DATA_D3D11_OPTIONS](https://learn.microsoft.com/en-us/windows/desktop/api/d3d11/ns-d3d11-d3d11_feature_data_d3d11_options) structure.
+Specifies whether **double** types are allowed for shader operations. If **TRUE**, double types are allowed; otherwise **FALSE**. The supported operations are equivalent to D3D11's **ExtendedDoublesShaderInstructions** member of the [D3D11_FEATURE_DATA_D3D11_OPTIONS](https://learn.microsoft.com/en-us/windows/desktop/api/d3d11/ns-d3d11-d3d11_feature_data_d3d11_options) structure.
 
 To use any HLSL shader that is compiled with a **double** type, the runtime must set **DoublePrecisionFloatShaderOps** to **TRUE**.
 
 `OutputMergerLogicOp`
 
-Specifies whether logic operations are available in blend state. The runtime sets this member to **TRUE** if logic operations are available in blend state and **FALSE** otherwise. <ins><!-- d3d12-review-inline:begin:devices-capabilities:standalone-D3D12_FEATURE_DATA_D3D12_OPTIONS:7:modified:migration-1f0530e9205a9e66-0 -->For Direct3D 12 graphics devices, this member is optional at feature level 11_0 and **TRUE** at feature level 11_1 or higher.<!-- d3d12-review-inline:end:devices-capabilities:standalone-D3D12_FEATURE_DATA_D3D12_OPTIONS:7:modified:migration-1f0530e9205a9e66-0 --></ins>
+Specifies whether logic operations are available in blend state. The runtime sets this member to **TRUE** if logic operations are available in blend state and **FALSE** otherwise. <ins><!-- d3d12-review-inline:begin:devices-capabilities:standalone-D3D12_FEATURE_DATA_D3D12_OPTIONS:7:modified:migration-1f0530e9205a9e66-0 -->For D3D12 graphics devices, this member is optional at feature level 11_0 and **TRUE** at feature level 11_1 or higher.<!-- d3d12-review-inline:end:devices-capabilities:standalone-D3D12_FEATURE_DATA_D3D12_OPTIONS:7:modified:migration-1f0530e9205a9e66-0 --></ins>
 
 `MinPrecisionSupport`
 
@@ -2565,7 +2605,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS22
 
 - **Max1DDispatchMeshSize** - The maximum number of thread groups that can be dispatched in the X dimension for Mesh Shaders (via `DispatchMesh`) when Y = 1 and Z = 1. Must be at least 65,535 (the value of `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`). This value must not exceed 4,194,303 (the value of `D3D12_MS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID`), which is the maximum total number of thread groups allowed for Mesh Shader dispatches.
 
-When queried on an existing driver which <ins><!-- d3d12-review-inline:begin:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-0 -->does not provide the expanded dispatch capabilities the<!-- d3d12-review-inline:end:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-0 --></ins> D3D runtime will automatically return 65535 for both `Max1DDispatchSize` and `Max1DDispatchMeshSize` as defined by `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`<ins><!-- d3d12-review-inline:begin:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-1 -->.<!-- d3d12-review-inline:end:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-1 --></ins>
+When queried on an existing driver which <ins><!-- d3d12-review-inline:begin:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-0 -->does not provide the expanded dispatch capabilities the<!-- d3d12-review-inline:end:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-0 --></ins> D3D12 runtime will automatically return 65535 for both `Max1DDispatchSize` and `Max1DDispatchMeshSize` as defined by `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`<ins><!-- d3d12-review-inline:begin:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-1 -->.<!-- d3d12-review-inline:end:compute:D-older-driver-fallback:0:modified:source-533ade68123ce14b-0-1 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:compute:N-mesh-support:0:authored:migration-7c70a4e1044ae881-0 -->`DispatchMesh` also requires the [mesh shader capability and pipeline](amplification-and-mesh-shaders.md#availability).<!-- d3d12-review-inline:end:compute:N-mesh-support:0:authored:migration-7c70a4e1044ae881-0 --></ins>
 
@@ -2733,7 +2773,9 @@ HRESULT GetApplicationSpecificDriverState(ID3DBlob** ppBlob);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:app-state-get-parameters:0:authored:opus-remove-gpu-work-rebuttal -->`ppBlob` is the required CPU output for a reference-counted blob. On a
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:app-state-get-parameters:0:authored:opus-remove-gpu-work-rebuttal -->`ppBlob`
+
+The required CPU output for a reference-counted blob. On a
 supported driver the runtime obtains its byte size, allocates the blob and
 asks the driver to fill it. Zero bytes returns `S_OK` with a null blob.<!-- d3d12-review-inline:end:devices-capabilities:app-state-get-parameters:0:authored:opus-remove-gpu-work-rebuttal --></ins>
 
@@ -2783,7 +2825,13 @@ HRESULT SetApplicationSpecificDriverState(IUnknown* pAdapter, ID3DBlob* pBlob);
 
 #### Parameters
 
-`pAdapter` is the required adapter identity; `pBlob` supplies that adapter's
+`pAdapter`
+
+The required adapter identity.
+
+`pBlob`
+
+Supplies that adapter's
 captured bytes or null to clear its supplied state, as defined above.
 
 #### Return values
@@ -2837,7 +2885,9 @@ allocation attempt; earlier rejected calls need not have consumed it.<!-- d3d12-
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:AB-id3d12devicetools-setnextallocationaddress-contract:2:authored:migration-b0b2383a100aab8c-0 -->`nextAllocationVirtualAddress` is the desired GPU address. Zero selects ordinary address choice. Required ranges must already be reserved, and the consuming creation must be eligible and supported.<!-- d3d12-review-inline:end:devices-capabilities:AB-id3d12devicetools-setnextallocationaddress-contract:2:authored:migration-b0b2383a100aab8c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:AB-id3d12devicetools-setnextallocationaddress-contract:2:authored:migration-b0b2383a100aab8c-0 -->`nextAllocationVirtualAddress`
+
+The desired GPU address. Zero selects ordinary address choice. Required ranges must already be reserved, and the consuming creation must be eligible and supported.<!-- d3d12-review-inline:end:devices-capabilities:AB-id3d12devicetools-setnextallocationaddress-contract:2:authored:migration-b0b2383a100aab8c-0 --></ins>
 
 #### Return values
 
@@ -2865,7 +2915,13 @@ call is not successful reservation on an already-existing device.<!-- d3d12-revi
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:devices-capabilities:AB-id3d12tools1-reservegpuvarangesatcreate-contract:2:authored:migration-44b59796355c43b4-0 -->`pRanges` supplies `uiNumRanges` `D3D12_GPU_VIRTUAL_ADDRESS_RANGE` elements. Each carries a 64-bit address and byte size. Zero count adds none. Synchronize configuration changes with device creation.<!-- d3d12-review-inline:end:devices-capabilities:AB-id3d12tools1-reservegpuvarangesatcreate-contract:2:authored:migration-44b59796355c43b4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:devices-capabilities:AB-id3d12tools1-reservegpuvarangesatcreate-contract:2:authored:migration-44b59796355c43b4-0 -->`pRanges`
+
+Supplies `uiNumRanges` `D3D12_GPU_VIRTUAL_ADDRESS_RANGE` elements. Each carries a 64-bit address and byte size. Zero count adds none. Synchronize configuration changes with device creation.
+
+`uiNumRanges`
+
+Number of `D3D12_GPU_VIRTUAL_ADDRESS_RANGE` elements supplied by `pRanges`.<!-- d3d12-review-inline:end:devices-capabilities:AB-id3d12tools1-reservegpuvarangesatcreate-contract:2:authored:migration-44b59796355c43b4-0 --></ins>
 
 #### Return values
 
@@ -2897,7 +2953,7 @@ configuration or destroy resources placed in those ranges.<!-- d3d12-review-inli
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B002:0:authored:migration-45a36840171319b2-0 -->One DDI device is associated with each opened UMD adapter object. This does not restrict the number of application devices associated with a physical adapter.<!-- d3d12-review-inline:end:devices-capabilities:B002:0:authored:migration-45a36840171319b2-0 --></ins>
 
-The Direct3D runtime can open multiple graphics adapter objects from a single graphics adapter.
+The D3D12 runtime can open multiple graphics adapter objects from a single graphics adapter.
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B004:0:authored:migration-c72b37d761083a97-0 -->Driver handles identify driver objects or their supplied private storage. Runtime handles identify objects used for callbacks into the runtime.<!-- d3d12-review-inline:end:devices-capabilities:B004:0:authored:migration-c72b37d761083a97-0 --></ins>
 
@@ -2947,6 +3003,14 @@ typedef struct D3D12DDI_ADAPTERFUNCS_0109
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B012:0:authored:migration-1839bb2874d80d0b-0 -->`OpenAdapter12` returns an `HRESULT` indicating whether adapter opening succeeded. Required allocation failure can be reported as `E_OUTOFMEMORY`. The driver owns the adapter object and its allocations. The runtime uses `CloseAdapter` to end its successful opened lifetime.<!-- d3d12-review-inline:end:devices-capabilities:B012:0:authored:migration-1839bb2874d80d0b-0 --></ins>
 
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_OPENADAPTER:0:authored:reference-completion -->`pArgs`
+
+[in, out] Runtime adapter inputs and driver adapter/function-table outputs.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_OPENADAPTER:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_closeadapter"></a>
 
 ##### PFND3D12DDI_CLOSEADAPTER
@@ -2957,6 +3021,14 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_CLOSEADAPTER)(
 ```
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B014:0:authored:migration-4131cd7d2015811d-0 -->CloseAdapter releases the driver adapter and its allocations after its device is no longer in use.<!-- d3d12-review-inline:end:devices-capabilities:B014:0:authored:migration-4131cd7d2015811d-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_CLOSEADAPTER:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_CLOSEADAPTER:0:authored:reference-completion --></ins>
+
+
 
 <a id="interface-versions"></a>
 
@@ -2980,6 +3052,22 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_GETSUPPORTEDVERSIONS)(
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B018:0:authored:migration-e9a88601cd6c7d57-0 -->A null version array pointer queries the number of entries through `puEntries`. For retrieval, `*puEntries` supplies array capacity in `UINT64` elements; on successful retrieval it reports the actual returned count, which does not exceed that capacity. The runtime can accept fewer entries than the preceding size query reported. Returned order does not establish version preference.<!-- d3d12-review-inline:end:devices-capabilities:B018:0:authored:migration-e9a88601cd6c7d57-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B020:0:authored:migration-7eb0bb8983a55a9a-0 -->The selected value is communicated for device sizing and creation through the `Interface` and `Version` fields. Together they represent the selected 64-bit DDI version. If no version is supported by both sides, a device cannot be created for that runtime/driver pair.<!-- d3d12-review-inline:end:devices-capabilities:B020:0:authored:migration-7eb0bb8983a55a9a-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETSUPPORTEDVERSIONS:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.
+
+`puEntries`
+
+[in, out] Input array capacity and returned entry count.
+
+`pSupportedDDIInterfaceVersions`
+
+[out, optional] Receives the supported D3D12 user-mode DDI versions.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETSUPPORTEDVERSIONS:0:authored:reference-completion --></ins>
+
+
 
 <a id="device-storage"></a>
 
@@ -3009,13 +3097,25 @@ typedef enum D3D12DDI_CREATE_DEVICE_FLAGS
 } D3D12DDI_CREATE_DEVICE_FLAGS;
 ```
 
-The CalcPrivateDeviceSize function determines the size of a memory region that the user-mode display driver requires from the Microsoft Direct3D runtime to store frequently-accessed data.
+The CalcPrivateDeviceSize function determines the size of a memory region that the user-mode display driver requires from the Microsoft D3D12 runtime to store frequently-accessed data.
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B023:0:authored:migration-f47b6f58d1ba3a67-0 -->The size query describes the selected DDI version and creation flags. Its flags request disabling implicit multi-GPU operation or creating a debuggable driver device.<!-- d3d12-review-inline:end:devices-capabilities:B023:0:authored:migration-f47b6f58d1ba3a67-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B024:0:authored:migration-4950fc8da9d021eb-0 -->The runtime allocates and frees the reported private device region. The driver initializes that storage through `hDrvDevice` and owns any auxiliary allocations it makes. The storage supplied for creation must satisfy the size requirement for the actual creation parameters.<!-- d3d12-review-inline:end:devices-capabilities:B024:0:authored:migration-4950fc8da9d021eb-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B025:0:authored:migration-18fba0b0db450ddf-0 -->Private device storage is aligned to `MEMORY_ALLOCATION_ALIGNMENT`, which is 16 bytes on Win64 and 8 bytes on Win32.<!-- d3d12-review-inline:end:devices-capabilities:B025:0:authored:migration-18fba0b0db450ddf-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_CALCPRIVATEDEVICESIZE:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.
+
+`pArgs`
+
+[in] Device creation inputs used for private-storage sizing.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_CALCPRIVATEDEVICESIZE:0:authored:reference-completion --></ins>
+
+
 
 <a id="device-creation"></a>
 
@@ -3079,6 +3179,18 @@ Ranges provided to `CreateDevice` are not processed in any way and may or may no
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B035:0:authored:migration-3e81b88110304771-0 -->The driver reports creation completion through the `HRESULT`. A failing creation must clean up the driver's partial work and auxiliary allocations. It cannot depend on `DestroyDevice` being called to finish a failed creation.<!-- d3d12-review-inline:end:devices-capabilities:B035:0:authored:migration-3e81b88110304771-0 --></ins>
 
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_CREATEDEVICE_0109:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.
+
+`pArgs`
+
+[in] Device creation description.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_CREATEDEVICE_0109:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_destroydevice"></a>
 
 ##### PFND3D12DDI_DESTROYDEVICE
@@ -3093,6 +3205,14 @@ typedef VOID (APIENTRY *PFND3D12DDI_DESTROYDEVICE)(
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B038:0:authored:migration-183dc92301c7d53d-0 -->Successful DDI device creation establishes a destruction obligation even if the application device is not yet complete. If a subsequent initialization DDI fails and initial creation is abandoned, the runtime calls `DestroyDevice` before closing the adapter. This does not make a later failure of a delay-loaded feature a device creation failure.<!-- d3d12-review-inline:end:devices-capabilities:B038:0:authored:migration-183dc92301c7d53d-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B039:0:authored:migration-0aaf39dd4ac0e2e5-0 -->DestroyDevice is an adapter table entry, so cleanup does not require successful device table initialization.<!-- d3d12-review-inline:end:devices-capabilities:B039:0:authored:migration-0aaf39dd4ac0e2e5-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_DESTROYDEVICE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_DESTROYDEVICE:0:authored:reference-completion --></ins>
+
+
 
 <a id="capability-queries"></a>
 
@@ -3119,6 +3239,18 @@ typedef struct D3D12DDIARG_GETCAPS
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B041:0:authored:migration-146082d7888ade3a-0 -->`Type` selects the driver capability query. `pInfo` and `pData` carry its query-specific information and payload. Their inputs, outputs and permitted null values are defined by that query. `DataSize` describes the `pData` payload size in bytes. The function returns an `HRESULT` reporting the query result.<!-- d3d12-review-inline:end:devices-capabilities:B041:0:authored:migration-146082d7888ade3a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B042:0:authored:migration-9e0e5144443fd147-0 -->This is an adapter level interface, not a one-to-one dispatch of an application `CheckFeatureSupport` call. Runtime capability results can be cached, combined or translated. [Feature level reporting](devices-and-capabilities.md#driver-responsibilities) defines concrete query/result mappings, including the input and output fields of the 3D-pipeline support query.<!-- d3d12-review-inline:end:devices-capabilities:B042:0:authored:migration-9e0e5144443fd147-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETCAPS:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.
+
+`pArgs`
+
+[in] Capability selector and payload description.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETCAPS:0:authored:reference-completion --></ins>
+
+
 
 <a id="shared-driver-options"></a>
 
@@ -3277,6 +3409,22 @@ typedef struct D3D12DDI_TABLE_REQUEST
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B049:0:authored:migration-00bf91ccd041ad5e-0 -->These are alternative dispatch table instances. The driver can select an appropriate instance for a command list through the [table selection callback](#table-selection).<!-- d3d12-review-inline:end:devices-capabilities:B049:0:authored:migration-00bf91ccd041ad5e-0 --></ins>
 
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETOPTIONALDDITTABLES:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.
+
+`puEntries`
+
+[in, out] Input array capacity and returned entry count.
+
+`pRequests`
+
+[out, optional] Receives the optional DDI table requests.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETOPTIONALDDITTABLES:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_fillddittable"></a>
 
 ##### PFND3D12DDI_FILLDDITTABLE
@@ -3299,6 +3447,34 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_FILLDDITTABLE)(
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B054:0:authored:migration-bed4474d1eb7aa78-0 -->For 3D command list tables, `hRTTable` is the opaque runtime identity used for table selection. Its validity lasts until device destruction. It must not be interpreted as ownership of, or a right to retain or modify, the output buffer.<!-- d3d12-review-inline:end:devices-capabilities:B054:0:authored:migration-bed4474d1eb7aa78-0 --></ins>
 
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_FILLDDITTABLE:0:authored:reference-completion -->`hAdapter`
+
+Driver adapter receiving the call.
+
+`tableType`
+
+Function-table kind.
+
+`pTable`
+
+[in, out] Function-table storage.
+
+`tableSize`
+
+Size of the function-table storage, in bytes.
+
+`tableNum`
+
+Index of the requested table instance.
+
+`hRTTable`
+
+[in, optional] Runtime handle associated with the function table.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_FILLDDITTABLE:0:authored:reference-completion --></ins>
+
+
+
 <a id="table-selection"></a>
 
 ##### PFND3D12DDI_SETCOMMANDLISTDDITABLE_CB
@@ -3312,6 +3488,18 @@ typedef VOID (APIENTRY CALLBACK *PFND3D12DDI_SETCOMMANDLISTDDITABLE_CB)(
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B056:0:authored:migration-68e53dc41cc0916c-0 -->The driver calls this runtime callback to select which populated 3D command list table is used for the specified runtime command list object. That selection may change during the command list's lifetime.<!-- d3d12-review-inline:end:devices-capabilities:B056:0:authored:migration-68e53dc41cc0916c-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B057:0:authored:migration-1677428e99dd28c2-0 -->The stable identity is the supplied runtime handle, not the transient table population buffer.<!-- d3d12-review-inline:end:devices-capabilities:B057:0:authored:migration-1677428e99dd28c2-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_SETCOMMANDLISTDDITABLE_CB:0:authored:reference-completion -->`hRTCommandList`
+
+Runtime command list handle.
+
+`hRTTable`
+
+Runtime handle associated with the function table.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_SETCOMMANDLISTDDITABLE_CB:0:authored:reference-completion --></ins>
+
+
 
 <a id="extended-features"></a>
 
@@ -3380,6 +3568,26 @@ on their version numbers.<!-- d3d12-review-inline:end:devices-capabilities:B067:
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B068:0:authored:migration-cca843ade8385354-0 -->Feature retrieval requires storage for the complete reported list.<!-- d3d12-review-inline:end:devices-capabilities:B068:0:authored:migration-cca843ade8385354-0 --></ins>
 
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_SUPPORTED_EXTENDED_FEATURES_0096:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`HighestAllowedFeatureNumber`
+
+Highest extended feature number the runtime accepts in the enumeration.
+
+`puFeatures`
+
+[in, out] Input array capacity and returned extended-feature count.
+
+`pFeatures`
+
+[out, optional] Receives the supported extended feature identifiers.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_SUPPORTED_EXTENDED_FEATURES_0096:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_get_supported_extended_feature_versions_0020"></a>
 
 ##### PFND3D12DDI_GET_SUPPORTED_EXTENDED_FEATURE_VERSIONS_0020
@@ -3395,6 +3603,26 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_GET_SUPPORTED_EXTENDED_FEATURE_VERSIONS_0
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B070:0:authored:migration-3e40a17f27248027-0 -->For an advertised `Feature`, queries its supported exact version values. A null version array obtains the element count. A corresponding fetch supplies that count for the same device and feature. The reported count must remain consistent. An advertised feature has at least one supported version.<!-- d3d12-review-inline:end:devices-capabilities:B070:0:authored:migration-3e40a17f27248027-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B071:0:authored:migration-9ad4a0d8b9c38a75-0 -->The returned `UINT32` values are the feature's versions, not core DDI version values or feature IDs. A selected version must be explicitly advertised and recognized by the runtime. If no version is supported by both sides, that feature cannot be activated through this protocol.<!-- d3d12-review-inline:end:devices-capabilities:B071:0:authored:migration-9ad4a0d8b9c38a75-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_SUPPORTED_EXTENDED_FEATURE_VERSIONS_0020:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Feature`
+
+Extended feature being queried or enabled.
+
+`puFeatureVersions`
+
+[in, out] Input array capacity and returned feature-version count.
+
+`pFeatureVersions`
+
+[out, optional] Receives the supported versions of the selected extended feature.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_SUPPORTED_EXTENDED_FEATURE_VERSIONS_0020:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_enable_extended_feature_0020"></a>
 
@@ -3413,6 +3641,22 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_ENABLE_EXTENDED_FEATURE_0020)(
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B076:0:authored:migration-50cc5ae4187a4436-0 -->Some feature table initialization is delayed until the feature is used through the API. It need not occur before application device creation completes. Failure of eager feature initialization fails device creation and follows the [creation cleanup obligation](#device-creation). Failure of deferred initialization is handled by the triggering operation's API/feature error contract.<!-- d3d12-review-inline:end:devices-capabilities:B076:0:authored:migration-50cc5ae4187a4436-0 --></ins>
 
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_ENABLE_EXTENDED_FEATURE_0020:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Feature`
+
+Extended feature being queried or enabled.
+
+`FeatureVersion`
+
+Version of the extended feature to enable.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_ENABLE_EXTENDED_FEATURE_0020:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_set_extended_feature_callbacks_0021"></a>
 
 ##### PFND3D12DDI_SET_EXTENDED_FEATURE_CALLBACKS_0021
@@ -3428,6 +3672,26 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_SET_EXTENDED_FEATURE_CALLBACKS_0021)(
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B078:0:authored:migration-cb92fd66cc41759e-0 -->Installs the runtime callback table identified by `Table` for an enabled feature. `pTable` supplies that feature/version's callback layout. `TableSize` is its size in bytes.<!-- d3d12-review-inline:end:devices-capabilities:B078:0:authored:migration-cb92fd66cc41759e-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:B079:0:authored:migration-7b2e5e60694fad85-0 -->The driver may retain the runtime callback table pointer for its [specified lifetime](#callback-storage). FillDDITable's output buffer is instead borrowed for the call.<!-- d3d12-review-inline:end:devices-capabilities:B079:0:authored:migration-7b2e5e60694fad85-0 --></ins>
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_SET_EXTENDED_FEATURE_CALLBACKS_0021:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Table`
+
+Extended-feature callback table kind.
+
+`pTable`
+
+[in] Function-table storage.
+
+`TableSize`
+
+Size of the function-table storage, in bytes.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_SET_EXTENDED_FEATURE_CALLBACKS_0021:0:authored:reference-completion --></ins>
+
+
 
 <a id="callback-storage"></a>
 
@@ -3453,7 +3717,7 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_SET_EXTENDED_FEATURE_CALLBACKS_0021)(
 
 ### Driver and runtime responsibilities
 
-The Direct3D 12 UMD DDI has an enumeration, D3D12DDI_3DPIPELINELEVEL, for describing feature levels. This enumeration has a value for <ins><!-- d3d12-review-inline:begin:devices-capabilities:12-2-ddi:1:modified:opus-feature-level-numbering -->feature level 12_2<!-- d3d12-review-inline:end:devices-capabilities:12-2-ddi:1:modified:opus-feature-level-numbering --></ins>:
+The D3D12 UMD DDI has an enumeration, D3D12DDI_3DPIPELINELEVEL, for describing feature levels. This enumeration has a value for <ins><!-- d3d12-review-inline:begin:devices-capabilities:12-2-ddi:1:modified:opus-feature-level-numbering -->feature level 12_2<!-- d3d12-review-inline:end:devices-capabilities:12-2-ddi:1:modified:opus-feature-level-numbering --></ins>:
 
 ```cpp
 typedef enum D3D12DDI_3DPIPELINELEVEL
@@ -3511,9 +3775,9 @@ The WriteBufferImmediateSupportFlags capability D3D12_COMMAND_LIST_SUPPORT_FLAG_
 ```cpp
 #define D3D12DDI_NODE_MAP_HIDE_NODE 0xffffffff
 
-typedef VOID ( APIENTRY* PFND3D12DDI_QUERY_NODE_MAP )(D3D12DDI_HDEVICE, UINT NumPhysicalAdapters, _Out_writes_( NumPhysicalAdapters) UINT* pMap);
+typedef VOID ( APIENTRY* PFND3D12DDI_QUERY_NODE_MAP )(D3D12DDI_HDEVICE hDevice, UINT NumPhysicalAdapters, _Out_writes_( NumPhysicalAdapters) UINT* pMap);
 
-typedef UINT ( APIENTRY* PFND3D12DDI_GETIMPLICITPHYSICALADAPTERMASK )( D3D12DDI_HDEVICE );
+typedef UINT ( APIENTRY* PFND3D12DDI_GETIMPLICITPHYSICALADAPTERMASK )( D3D12DDI_HDEVICE hDevice );
 ```
 
 <ins><!-- d3d12-review-inline:begin:devices-capabilities:CS-node-mapping:0:authored:migration-3f20603f397da879-0 -->`QueryNodeMap` writes `NumPhysicalAdapters` UINT entries. Entry `pMap[i]`
@@ -3560,3 +3824,69 @@ or retain the caller's storage. The runtime constructs the API blob.
 Status returns the driver enum's defined values, not a success/failure flag.
 The runtime passes supplied application-specific state to the driver
 during device creation.<!-- d3d12-review-inline:end:devices-capabilities:driver-state-ddis:0:authored:opus-remove-rebuttals --></ins>
+
+
+#### PFND3D12DDI_QUERY_NODE_MAP
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_QUERY_NODE_MAP:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`NumPhysicalAdapters`
+
+Number of physical adapters represented by `pMap`.
+
+`pMap`
+
+[out] Receives the node map for `NumPhysicalAdapters` physical adapters.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_QUERY_NODE_MAP:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_GETIMPLICITPHYSICALADAPTERMASK
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETIMPLICITPHYSICALADAPTERMASK:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GETIMPLICITPHYSICALADAPTERMASK:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_STATE_BLOB_SIZE_0113
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_STATE_BLOB_SIZE_0113:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_STATE_BLOB_SIZE_0113:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_STATE_0113
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_STATE_0113:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pApplicationSpecificDriverBlob`
+
+[out] Receives the application-specific driver state blob.
+
+`ApplicationSpecificDriverBlobSizeInBytes`
+
+Capacity of `pApplicationSpecificDriverBlob`, in bytes.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_STATE_0113:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS_0113
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS_0113:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.<!-- d3d12-review-inline:end:devices-and-capabilities:ddi-parameters-PFND3D12DDI_GET_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS_0113:0:authored:reference-completion --></ins>
+

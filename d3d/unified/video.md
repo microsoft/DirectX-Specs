@@ -6,7 +6,7 @@
 
 ## Device and capability model
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:migration-9c5305079ce5e2e7-0 -->`ID3D12VideoDevice` is obtained through `QueryInterface` on the Direct3D 12
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:migration-9c5305079ce5e2e7-0 -->`ID3D12VideoDevice` is obtained through `QueryInterface` on the D3D12
 device and derives directly from `IUnknown`. Its
 [`CheckFeatureSupport`](video-decode.md#video-check-feature-support) takes
 `D3D12_FEATURE_VIDEO` and video-specific payloads. It is not
@@ -44,9 +44,9 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT
 
 ## Decoders, decoder heaps and frame decoding
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 -->A Direct3D 12 video decoder<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-1beb11135b15fe9d-1 -->contains<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-1beb11135b15fe9d-1 --></ins> resolution-independent resources and state for performing the decode operation.
+<ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 -->A D3D12 video decoder<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-1beb11135b15fe9d-1 -->contains<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-1beb11135b15fe9d-1 --></ins> resolution-independent resources and state for performing the decode operation.
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 -->A Direct3D 12 video decoder heap<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-dddea14732078a71-1 -->contains<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-dddea14732078a71-1 --></ins> resolution-dependent resources and state for performing the decode operation.
+<ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 -->A D3D12 video decoder heap<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-dddea14732078a71-1 -->contains<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-dddea14732078a71-1 --></ins> resolution-dependent resources and state for performing the decode operation.
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:section-20261117-decode-objects -->Decoder and decoder heap objects derive from `ID3D12Pageable`.<!-- d3d12-review-inline:end:video-foundation:N-discovery:0:authored:section-20261117-decode-objects --></ins>
 

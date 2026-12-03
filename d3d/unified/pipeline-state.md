@@ -1318,7 +1318,7 @@ The globally unique identifier (**GUID**) for the pipeline state interface ([ID3
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <a id="id3d12device-createcomputepipelinestate"></a>
 
@@ -1354,7 +1354,7 @@ The globally unique identifier (**GUID**) for the pipeline state interface ([ID3
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <a id="id3d12device2-createpipelinestate"></a>
 
@@ -1394,7 +1394,7 @@ The pipeline state object is an immutable state object.
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <a id="pipeline-root-signature-retrieval"></a>
 <a id="retrieving-a-pipeline-states-root-signature"></a>
@@ -1417,7 +1417,13 @@ HRESULT GetRootSignature(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:2:authored:migration-60eea2d96a579b31-0 -->`riid` selects an interface. `ppvRootSignature` receives the caller-owned COM reference.<!-- d3d12-review-inline:end:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:2:authored:migration-60eea2d96a579b31-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:2:authored:migration-60eea2d96a579b31-0 -->`riid`
+
+Selects an interface.
+
+`ppvRootSignature`
+
+Receives the caller-owned COM reference.<!-- d3d12-review-inline:end:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:2:authored:migration-60eea2d96a579b31-0 --></ins>
 
 #### Return values
 
@@ -1648,12 +1654,40 @@ inline D3D12DDI_HPIPELINESTATE GetDriverPipelineStateHandle(D3D12DDI_API_HPIPELI
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE )(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_HPIPELINESTATE );
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HPIPELINESTATE hPipelineState );
 
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE_0114 )(D3D12DDI_API_HCOMMANDLIST, D3D12DDI_API_HPIPELINESTATE );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_API_HPIPELINESTATE hApiPipelineState );
 ```
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PS-pso-object-values:0:authored:migration-e0adb61da9bd5879-0 -->`GetDriverPipelineStateHandle` obtains the driver PSO from the API handle's runtime bypass header.<!-- d3d12-review-inline:end:pipeline:PS-pso-object-values:0:authored:migration-e0adb61da9bd5879-0 --></ins> <ins><!-- d3d12-review-inline:begin:pipeline:PS-pso-object-values:1:authored:migration-ab4c0e4e0a6f4837-0 -->The helper requires a non-null `ApiHandle`.<!-- d3d12-review-inline:end:pipeline:PS-pso-object-values:1:authored:migration-ab4c0e4e0a6f4837-0 --></ins>
+
+#### PFND3D12DDI_SET_PIPELINE_STATE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hPipelineState`
+
+Driver pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SET_PIPELINE_STATE_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`hApiPipelineState`
+
+Runtime API pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE_0114:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-object-lifetime"></a>
 
@@ -2362,12 +2396,24 @@ typedef struct D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026
 
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_BLEND_DESC_0010* );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_BLEND_DESC_0010* pDesc );
 ```
 
 ##### Behavior
 
 The CalcPrivateBlendStateSize function determines the size of the user-mode display driver's private region of memory (that is, the size of internal driver structures, not the size of the resource video memory) for a blend state.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Blend state description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calcprivatedepthstencilstatesize-0095"></a>
 
@@ -2377,8 +2423,20 @@ The CalcPrivateBlendStateSize function determines the size of the user-mode disp
 
 ```cpp
 typedef SIZE_T(APIENTRY* PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095)(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_DEPTH_STENCIL_DESC_0095*);
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_DEPTH_STENCIL_DESC_0095* pDesc);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Depth/stencil state description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calcprivateelementlayoutsize-0010"></a>
 
@@ -2388,12 +2446,24 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095)(
 
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATEELEMENTLAYOUT_0010* );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATEELEMENTLAYOUT_0010* pArgs );
 ```
 
 ##### Behavior
 
 The CalcPrivateElementLayoutSize function determines the size of the user-mode display driver's private region of memory (that is, the size of internal driver structures, not the size of the resource video memory) for an element layout.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Input layout creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calcprivaterasterizerstatesize-0102"></a>
 
@@ -2403,8 +2473,20 @@ The CalcPrivateElementLayoutSize function determines the size of the user-mode d
 
 ```cpp
 typedef SIZE_T(APIENTRY* PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102)(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_RASTERIZER_DESC_0102*);
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_RASTERIZER_DESC_0102* pDesc);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Rasterizer state description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calc-private-geometry-shader-with-stream-output-0026"></a>
 
@@ -2414,12 +2496,24 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102)(
 
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026* );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026* pArgs );
 ```
 
 ##### Behavior
 
 Calculates the <ins><!-- d3d12-review-inline:begin:pipeline:PC-primary-PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:source-d04883676065374f-0-0 -->private size for a <!-- d3d12-review-inline:end:pipeline:PC-primary-PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:source-d04883676065374f-0-0 --></ins>geometry shader with stream output.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Geometry shader and stream output creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calc-private-pipeline-state-size-0119"></a>
 
@@ -2428,8 +2522,20 @@ Calculates the <ins><!-- d3d12-review-inline:begin:pipeline:PC-primary-PFND3D12D
 ##### Declaration
 
 ```cpp
-typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119)(D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_STATE_0119*);
+typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119)(D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_STATE_0119* pArgs);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Pipeline state creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calc-private-shader-size-0026"></a>
 
@@ -2439,12 +2545,24 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119)(D3D1
 
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_SHADER_0026* );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_SHADER_0026* pArgs );
 ```
 
 ##### Behavior
 
 Determines the size of the user-mode display driver's private region of memory (that is, the size of internal driver structures, not the size of the resource video memory) for a shader.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Shader creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-createblendstate-0010"></a>
 
@@ -2454,12 +2572,28 @@ Determines the size of the user-mode display driver's private region of memory (
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_CREATEBLENDSTATE_0010 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_BLEND_DESC_0010*, D3D12DDI_HBLENDSTATE );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_BLEND_DESC_0010* pDesc, D3D12DDI_HBLENDSTATE hBlendState );
 ```
 
 ##### Behavior
 
 Creates a blend state.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEBLENDSTATE_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Blend state description.
+
+`hBlendState`
+
+Driver blend state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEBLENDSTATE_0010:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-createdepthstencilstate-0095"></a>
 
@@ -2469,9 +2603,25 @@ Creates a blend state.
 
 ```cpp
 typedef VOID(APIENTRY* PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095)(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_DEPTH_STENCIL_DESC_0095*,
-    D3D12DDI_HDEPTHSTENCILSTATE);
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_DEPTH_STENCIL_DESC_0095* pDesc,
+    D3D12DDI_HDEPTHSTENCILSTATE hDepthStencilState);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Depth/stencil state description.
+
+`hDepthStencilState`
+
+Driver depth/stencil state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-createelementlayout-0010"></a>
 
@@ -2481,12 +2631,28 @@ typedef VOID(APIENTRY* PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095)(
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_CREATEELEMENTLAYOUT_0010 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATEELEMENTLAYOUT_0010*, D3D12DDI_HELEMENTLAYOUT );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATEELEMENTLAYOUT_0010* pArgs, D3D12DDI_HELEMENTLAYOUT hElementLayout );
 ```
 
 ##### Behavior
 
 Creates an element layout.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEELEMENTLAYOUT_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Input layout creation description.
+
+`hElementLayout`
+
+Driver input layout handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEELEMENTLAYOUT_0010:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-createrasterizerstate-0102"></a>
 
@@ -2496,8 +2662,24 @@ Creates an element layout.
 
 ```cpp
 typedef VOID(APIENTRY* PFND3D12DDI_CREATERASTERIZERSTATE_0102)(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_RASTERIZER_DESC_0102*, D3D12DDI_HRASTERIZERSTATE);
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_RASTERIZER_DESC_0102* pDesc, D3D12DDI_HRASTERIZERSTATE hRasterizerState);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATERASTERIZERSTATE_0102:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Rasterizer state description.
+
+`hRasterizerState`
+
+Driver rasterizer state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATERASTERIZERSTATE_0102:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-create-geometry-shader-with-stream-output-0026"></a>
 
@@ -2507,8 +2689,24 @@ typedef VOID(APIENTRY* PFND3D12DDI_CREATERASTERIZERSTATE_0102)(
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026*, D3D12DDI_HSHADER );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026* pArgs, D3D12DDI_HSHADER hShader );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Geometry shader and stream output creation description.
+
+`hShader`
+
+Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-create-pipeline-state-0119"></a>
 
@@ -2517,8 +2715,28 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0
 ##### Declaration
 
 ```cpp
-typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_PIPELINE_STATE_0119) (D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_STATE_0119*, D3D12DDI_HPIPELINESTATE, D3D12DDI_HRTPIPELINESTATE);
+typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_PIPELINE_STATE_0119) (D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_STATE_0119* pArgs, D3D12DDI_HPIPELINESTATE hPipelineState, D3D12DDI_HRTPIPELINESTATE hRTPipelineState);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_PIPELINE_STATE_0119:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Pipeline state creation description.
+
+`hPipelineState`
+
+Driver pipeline state handle.
+
+`hRTPipelineState`
+
+Runtime pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_PIPELINE_STATE_0119:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-create-shader-0026"></a>
 
@@ -2528,12 +2746,28 @@ typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_PIPELINE_STATE_0119) (D3D12DDI_HDEV
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_SHADER_0026 )(
-    D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_SHADER_0026*, D3D12DDI_HSHADER );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_SHADER_0026* pArgs, D3D12DDI_HSHADER hShader );
 ```
 
 ##### Behavior
 
 The user-mode display driver's **PFND3D12DDI_CREATE_SHADER_0026** function creates a shader.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_SHADER_0026:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Shader creation description.
+
+`hShader`
+
+Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_SHADER_0026:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-destroyblendstate"></a>
 
@@ -2543,12 +2777,24 @@ The user-mode display driver's **PFND3D12DDI_CREATE_SHADER_0026** function creat
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYBLENDSTATE )(
-    D3D12DDI_HDEVICE, D3D12DDI_HBLENDSTATE );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HBLENDSTATE hBlendState );
 ```
 
 ##### Behavior
 
 Destroys a blend state.
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYBLENDSTATE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hBlendState`
+
+Driver blend state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYBLENDSTATE:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-destroydepthstencilstate"></a>
 
@@ -2558,12 +2804,24 @@ Destroys a blend state.
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYDEPTHSTENCILSTATE )(
-    D3D12DDI_HDEVICE, D3D12DDI_HDEPTHSTENCILSTATE );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HDEPTHSTENCILSTATE hDepthStencilState );
 ```
 
 ##### Behavior
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-destroy-behavior:0:preserved-repair:depth-stencil -->Destroys a depth stencil state.<!-- d3d12-review-inline:end:pipeline:PC-destroy-behavior:0:preserved-repair:depth-stencil --></ins>
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYDEPTHSTENCILSTATE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hDepthStencilState`
+
+Driver depth/stencil state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYDEPTHSTENCILSTATE:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-destroyelementlayout"></a>
 
@@ -2573,12 +2831,24 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYDEPTHSTENCILSTATE )(
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYELEMENTLAYOUT )(
-    D3D12DDI_HDEVICE, D3D12DDI_HELEMENTLAYOUT );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HELEMENTLAYOUT hElementLayout );
 ```
 
 ##### Behavior
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-destroy-behavior:0:preserved-repair:element-layout -->Destroys an element layout.<!-- d3d12-review-inline:end:pipeline:PC-destroy-behavior:0:preserved-repair:element-layout --></ins>
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYELEMENTLAYOUT:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hElementLayout`
+
+Driver input layout handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYELEMENTLAYOUT:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-destroyrasterizerstate"></a>
 
@@ -2588,12 +2858,24 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYELEMENTLAYOUT )(
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYRASTERIZERSTATE )(
-    D3D12DDI_HDEVICE, D3D12DDI_HRASTERIZERSTATE );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HRASTERIZERSTATE hRasterizerState );
 ```
 
 ##### Behavior
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-destroy-behavior:0:preserved-repair:rasterizer -->Destroys a rasterizer state.<!-- d3d12-review-inline:end:pipeline:PC-destroy-behavior:0:preserved-repair:rasterizer --></ins>
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYRASTERIZERSTATE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hRasterizerState`
+
+Driver rasterizer state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYRASTERIZERSTATE:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-destroyshader"></a>
 
@@ -2603,12 +2885,24 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYRASTERIZERSTATE )(
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSHADER )(
-    D3D12DDI_HDEVICE, D3D12DDI_HSHADER );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HSHADER hShader );
 ```
 
 ##### Behavior
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-destroy-behavior:0:preserved-repair:shader -->Destroys a shader.<!-- d3d12-review-inline:end:pipeline:PC-destroy-behavior:0:preserved-repair:shader --></ins>
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYSHADER:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hShader`
+
+Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYSHADER:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-destroy-pipeline-state"></a>
 
@@ -2617,9 +2911,21 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSHADER )(
 ##### Declaration
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_PIPELINE_STATE ) ( D3D12DDI_HDEVICE, D3D12DDI_HPIPELINESTATE );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_PIPELINE_STATE ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HPIPELINESTATE hPipelineState );
 ```
 
 ##### Behavior
 
 Destroys the pipeline state.
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROY_PIPELINE_STATE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hPipelineState`
+
+Driver pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROY_PIPELINE_STATE:0:authored:reference-completion --></ins>
+

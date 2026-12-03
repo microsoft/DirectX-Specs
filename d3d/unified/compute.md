@@ -361,13 +361,57 @@ Dispatch records work on DIRECT and COMPUTE command lists and BUNDLE recordings,
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH )(
-    D3D12DDI_HCOMMANDLIST, UINT, UINT, UINT );
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
 ```
 
 `PFND3D12DDI_DISPATCH` implements [Dispatch](#dispatch). Its three `UINT` arguments are `ThreadGroupCountX`, `ThreadGroupCountY` and `ThreadGroupCountZ` in that order.
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT, UINT, UINT );
+typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
 ```
 
 The `_0114` entry participates in [runtime bypass](execution.md#work-command-handles). Its arguments otherwise match the [ordinary dispatch DDI](#driver-dispatch).
+
+
+#### PFND3D12DDI_DISPATCH
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`ThreadGroupCountX`
+
+Number of thread groups in the X dimension.
+
+`ThreadGroupCountY`
+
+Number of thread groups in the Y dimension.
+
+`ThreadGroupCountZ`
+
+Number of thread groups in the Z dimension.
+
+
+
+#### PFND3D12DDI_DISPATCH_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`ThreadGroupCountX`
+
+Number of thread groups in the X dimension.
+
+`ThreadGroupCountY`
+
+Number of thread groups in the Y dimension.
+
+`ThreadGroupCountZ`
+
+Number of thread groups in the Z dimension.
+

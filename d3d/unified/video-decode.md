@@ -275,8 +275,13 @@ a different protection context.<!-- d3d12-review-inline:end:video-decode:AB-id3d
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:2:authored:migration-b0397b7ea2d90e3c-0 -->`riid` selects an interface on the associated protected resource session.
-`ppProtectedSession` receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:2:authored:migration-b0397b7ea2d90e3c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:2:authored:migration-b0397b7ea2d90e3c-0 -->`riid`
+
+Selects an interface on the associated protected resource session.
+
+`ppProtectedSession`
+
+Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:2:authored:migration-b0397b7ea2d90e3c-0 --></ins>
 
 #### Return values
 
@@ -324,8 +329,13 @@ a different protection context.<!-- d3d12-review-inline:end:video-decode:AB-id3d
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:2:authored:migration-170b8a969556fe0c-0 -->`riid` selects an interface on the associated protected resource session.
-`ppProtectedSession` receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:2:authored:migration-170b8a969556fe0c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:2:authored:migration-170b8a969556fe0c-0 -->`riid`
+
+Selects an interface on the associated protected resource session.
+
+`ppProtectedSession`
+
+Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:2:authored:migration-170b8a969556fe0c-0 --></ins>
 
 #### Return values
 
@@ -386,7 +396,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory during recording.
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
-See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Remarks
 
@@ -425,7 +435,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory.
 - **E\_INVALIDARG** if the allocator is currently being used with another command list in the "recording" state or if the specified allocator was created with the wrong type.
 
-See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-reset:0:authored:migration-086a9c7c4f96dbb4-0 -->`pAllocator` must have the video decode type and must be available for
 recording with this list. Successful Reset puts the list into the recording
@@ -1978,7 +1988,7 @@ profile list.<!-- d3d12-review-inline:end:video-decode:N-codec-boundary:2:author
 
 ### Video capability query
 
-The D3D runtime calls a client driver's **PFND3D12DDI\_VIDEO\_GETCAPS** function to query for video-related support provided by the driver for a specified type.
+The D3D12 runtime calls a client driver's **PFND3D12DDI\_VIDEO\_GETCAPS** function to query for video-related support provided by the driver for a specified type.
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-ddi-overview:0:authored:migration-d812726a28cf864c-0 -->The runtime can cache and translate the driver's capability results.<!-- d3d12-review-inline:end:video-decode:N-ddi-overview:0:authored:migration-d812726a28cf864c-0 --></ins>
 
@@ -2003,9 +2013,23 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_VIDEO_GETCAPS)(
 
 If this function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESULT** error code.
 
+
+
+#### PFND3D12DDI_VIDEO_GETCAPS
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_VIDEO_GETCAPS:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video capability selector and payload description.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_VIDEO_GETCAPS:0:authored:reference-completion --></ins>
+
 ### Decoder private CPU object sizing
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-ddi-size-decoder-summary:0:modified:migration-20d8a805cc39d86e-0 -->`PFND3D12DDI_CALCPRIVATEVIDEODECODERSIZE_0072` calculates the size of a video decoder. The D3D runtime allocates memory for storing the driver's CPU object representing the video decoder.<!-- d3d12-review-inline:end:video-decode:P-ddi-size-decoder-summary:0:modified:migration-20d8a805cc39d86e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:P-ddi-size-decoder-summary:0:modified:migration-20d8a805cc39d86e-0 -->`PFND3D12DDI_CALCPRIVATEVIDEODECODERSIZE_0072` calculates the size of a video decoder. The D3D12 runtime allocates memory for storing the driver's CPU object representing the video decoder.<!-- d3d12-review-inline:end:video-decode:P-ddi-size-decoder-summary:0:modified:migration-20d8a805cc39d86e-0 --></ins>
 
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEODECODERSIZE_0072 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_DECODER_0072* pArgs);
@@ -2029,9 +2053,23 @@ Returns the size of the video decoder in bytes.
 
 The runtime allocates memory for storing the driver CPU object that represents the video decoder. This method is used to calculate the driver object size.
 
+
+
+#### PFND3D12DDI_CALCPRIVATEVIDEODECODERSIZE_0072
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEODECODERSIZE_0072:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video decoder creation description.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEODECODERSIZE_0072:0:authored:reference-completion --></ins>
+
 ### Decoder heap private CPU object sizing
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-ddi-size-heap-summary:0:modified:migration-b393c5a4e8d4c7af-0 -->`PFND3D12DDI_CALCPRIVATEVIDEODECODERHEAPSIZE_0072` calculates the size of a video decoder heap. The D3D runtime allocates memory for storing the driver's CPU object representing the video decoder heap.<!-- d3d12-review-inline:end:video-decode:P-ddi-size-heap-summary:0:modified:migration-b393c5a4e8d4c7af-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:P-ddi-size-heap-summary:0:modified:migration-b393c5a4e8d4c7af-0 -->`PFND3D12DDI_CALCPRIVATEVIDEODECODERHEAPSIZE_0072` calculates the size of a video decoder heap. The D3D12 runtime allocates memory for storing the driver's CPU object representing the video decoder heap.<!-- d3d12-review-inline:end:video-decode:P-ddi-size-heap-summary:0:modified:migration-b393c5a4e8d4c7af-0 --></ins>
 
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEODECODERHEAPSIZE_0072 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0072* pArgs);
@@ -2050,6 +2088,20 @@ The arguments used to create a video decoder heap.
 #### Return values
 
 Returns the size of the heap in bytes.
+
+
+
+#### PFND3D12DDI_CALCPRIVATEVIDEODECODERHEAPSIZE_0072
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEODECODERHEAPSIZE_0072:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video decoder heap creation description.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEODECODERHEAPSIZE_0072:0:authored:reference-completion --></ins>
 
 ### Decoder creation
 
@@ -2073,12 +2125,30 @@ The arguments used to create a video decoder.
 
 The video decoder.
 
+
+
+#### PFND3D12DDI_CREATEVIDEODECODER_0072
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_CREATEVIDEODECODER_0072:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video decoder creation description.
+
+`hDrvVideoDecoder`
+
+Driver video decoder handle.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_CREATEVIDEODECODER_0072:0:authored:reference-completion --></ins>
+
 ### Decoder heap creation
 
 <ins><!-- d3d12-review-inline:begin:video-decode:P-ddi-create-heap-summary:0:modified:migration-1cec249409d459e9-0 -->`PFND3D12DDI_CREATEVIDEODECODERHEAP_0072` creates a video decoder heap.<!-- d3d12-review-inline:end:video-decode:P-ddi-create-heap-summary:0:modified:migration-1cec249409d459e9-0 --></ins>
 
 ```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEVIDEODECODERHEAP_0072 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0072*, D3D12DDI_HVIDEODECODERHEAP_0032 hDrvVideoDecoderHeap );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEVIDEODECODERHEAP_0072 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0072* pArgs, D3D12DDI_HVIDEODECODERHEAP_0032 hDrvVideoDecoderHeap );
 ```
 
 #### Parameters
@@ -2094,6 +2164,24 @@ The arguments used to create a video decoder heap.
 `hDrvVideoDecoderHeap`
 
 The video decoder heap.
+
+#### PFND3D12DDI_CREATEVIDEODECODERHEAP_0072
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_CREATEVIDEODECODERHEAP_0072:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video decoder heap creation description.
+
+`hDrvVideoDecoderHeap`
+
+Driver video decoder heap handle.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_CREATEVIDEODECODERHEAP_0072:0:authored:reference-completion --></ins>
+
+
 
 <a id="decode-frame-recording-callback"></a>
 
@@ -2137,6 +2225,28 @@ Specifies the input bit stream, parameters, reference frames, and other input pa
 #### Return values
 
 None
+
+#### PFND3D12DDI_VIDEO_DECODE_FRAME_0041_1
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_VIDEO_DECODE_FRAME_0041_1:0:authored:reference-completion -->`hDrvCommandList`
+
+Driver command list for the operation.
+
+`hDrvDecoder`
+
+Driver video decoder handle.
+
+`pOutputStreamParameters`
+
+Output stream description.
+
+`pInputStreamParameters`
+
+Input stream descriptions.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_VIDEO_DECODE_FRAME_0041_1:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-argument-layouts"></a>
 
@@ -2294,6 +2404,34 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEODECODER_0021 )( D3D12DDI_HDEVIC
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEODECODERHEAP_0032 )( D3D12DDI_HDEVICE hDrvDevice, D3D12DDI_HVIDEODECODERHEAP_0032 hDrvVideoDecoderHeap );
 ```
+
+#### PFND3D12DDI_DESTROYVIDEODECODER_0021
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_DESTROYVIDEODECODER_0021:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvVideoDecoder`
+
+Driver video decoder handle.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_DESTROYVIDEODECODER_0021:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROYVIDEODECODERHEAP_0032
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-decode:ddi-parameters-PFND3D12DDI_DESTROYVIDEODECODERHEAP_0032:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvVideoDecoderHeap`
+
+Driver video decoder heap handle.<!-- d3d12-review-inline:end:video-decode:ddi-parameters-PFND3D12DDI_DESTROYVIDEODECODERHEAP_0032:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-capability-payloads"></a>
 

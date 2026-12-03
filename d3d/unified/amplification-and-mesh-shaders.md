@@ -214,7 +214,19 @@ If there is an amplification shader, it will internally use an HLSL version of D
 
 ### Parameters
 
-`ThreadGroupCountX`, `ThreadGroupCountY` and `ThreadGroupCountZ` give the number of groups in each dimension of the dispatch grid. With AS active this is the AS grid, otherwise it is the MS grid. Note that these describe the grid of groups, with each group independently containing threads according to `numthreads` annotation.
+The dispatch grid is the AS grid when AS is active, otherwise it is the MS grid. Each group independently contains threads according to the `numthreads` annotation.
+
+`ThreadGroupCountX`
+
+Number of groups in the X dimension of the dispatch grid.
+
+`ThreadGroupCountY`
+
+Number of groups in the Y dimension of the dispatch grid.
+
+`ThreadGroupCountZ`
+
+Number of groups in the Z dimension of the dispatch grid.
 
 ### Return values
 
@@ -977,7 +989,7 @@ with the exception of the arbitrary ordering of mesh shader rasterization retire
 
 ## Pipeline statistics
 
-The [pipeline statistics result, capability and invocation units](counters-queries-and-predication.md#mesh-statistics) are defined in the general query chapter.
+The [pipeline statistics result, capability and invocation units](counters-queries-and-predication.md#mesh-statistics) are defined in the general query chapter. See [view-instance counting](vertex-processing.md#view-instancing-statistics) for view instancing's effect on `MSPrimitives`.
 
 <a id="render-target-array-index"></a>
 
@@ -994,7 +1006,7 @@ and has support for full 11-bit render target array indexing.
 >
 > 11-bit indexing is the maximum needed, because Direct3D defines the max slices for an array texture as 2048.
 
-Direct3D 12 has a queryable capability allowing applications to know if the target hardware supports
+D3D12 has a queryable capability allowing applications to know if the target hardware supports
 values of SV_RenderTargetArrayIndex which are 8 or greater. This capability is expressed through the
 `MeshShaderSupportsFullRangeRenderTargetArrayIndex` field of `D3D12_FEATURE_DATA_D3D12_OPTIONS9`.
 
@@ -1025,29 +1037,29 @@ Drivers report `MeshShaderSupportsFullRangeRenderTargetArrayIndex`. Drivers that
 PFND3D12DDI_DISPATCH_MESH_0074 Pfnd3d12ddiDispatchMesh0074;
 
 VOID Pfnd3d12ddiDispatchMesh0074(
-  D3D12DDI_HCOMMANDLIST unnamedParam1,
-  UINT unnamedParam2,
-  UINT unnamedParam3,
-  UINT unnamedParam4
+  D3D12DDI_HCOMMANDLIST hCommandList,
+  UINT ThreadGroupCountX,
+  UINT ThreadGroupCountY,
+  UINT ThreadGroupCountZ
 )
 {...}
 ```
 
 #### Parameters
 
-`unnamedParam1`
+`hCommandList`
 
 A handle to the command list.
 
-`unnamedParam2`
+`ThreadGroupCountX`
 
 Thread group count in X direction.
 
-`unnamedParam3`
+`ThreadGroupCountY`
 
 Thread group count in Y direction.
 
-`unnamedParam4`
+`ThreadGroupCountZ`
 
 Thread group count in Z direction.
 
@@ -1064,7 +1076,29 @@ The `_0114` form of [DispatchMesh](#dispatchmesh) participates in [runtime bypas
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_MESH_0074 )(
-    D3D12DDI_HCOMMANDLIST, UINT, UINT, UINT );
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
 
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_MESH_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT, UINT, UINT );
+typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_MESH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
 ```
+
+
+#### PFND3D12DDI_DISPATCH_MESH_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`ThreadGroupCountX`
+
+Number of thread groups in the X dimension.
+
+`ThreadGroupCountY`
+
+Number of thread groups in the Y dimension.
+
+`ThreadGroupCountZ`
+
+Number of thread groups in the Z dimension.
+

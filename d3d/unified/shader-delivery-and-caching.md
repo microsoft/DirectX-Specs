@@ -310,7 +310,7 @@ Creates an object that grants access to a shader cache, potentially opening an e
 
 #### Return values
 
-If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT`](devices-and-capabilities.md#api-result-codes) [error code](devices-and-capabilities.md#api-result-codes).
+If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT` error code](devices-and-capabilities.md#api-result-codes).
 
 <!-- d3d12-review-alert:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-returns:2:modified:migration-f0f8f35927869912-0 -->
 
@@ -373,7 +373,7 @@ Looks up an entry in the cache whose key exactly matches the provided key.
 
 #### Return values
 
-If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT`](devices-and-capabilities.md#api-result-codes) [error code](devices-and-capabilities.md#api-result-codes).
+If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT` error code](devices-and-capabilities.md#api-result-codes).
 
 |Return value|Description|
 | --- | --- |
@@ -435,7 +435,7 @@ Adds an entry to the cache.
 
 #### Return values
 
-If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT`](devices-and-capabilities.md#api-result-codes) [error code](devices-and-capabilities.md#api-result-codes).
+If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT` error code](devices-and-capabilities.md#api-result-codes).
 
 |Return value|Description|
 | --- | --- |
@@ -514,7 +514,7 @@ HRESULT ShaderCacheControl(D3D12_SHADER_CACHE_KIND_FLAGS Kinds, D3D12_SHADER_CAC
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-ShaderCacheControl-description:1 -->Modifies the behavior of caches used internally by Direct3D or by the driver.
+<ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-ShaderCacheControl-description:1 -->Modifies the behavior of caches used internally by D3D12 or by the driver.
 `CLEAR` alone is permitted without developer mode when
 `D3D12_SHADER_CACHE_SUPPORT_SHADER_CONTROL_CLEAR` is reported.
 `ENABLE` and `DISABLE` require developer mode, including when combined with
@@ -622,7 +622,7 @@ portable shader or standalone PSO description.<!-- d3d12-review-inline:end:shade
 
 #### Return values
 
-If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT`](devices-and-capabilities.md#api-result-codes) [error code](devices-and-capabilities.md#api-result-codes), including `E_INVALIDARG` if the blob is corrupted or unrecognized, `D3D12_ERROR_DRIVER_VERSION_MISMATCH` if the provided data came from an old driver or runtime, and `D3D12_ERROR_ADAPTER_NOT_FOUND` if the data came from different hardware.
+If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT` error code](devices-and-capabilities.md#api-result-codes), including `E_INVALIDARG` if the blob is corrupted or unrecognized, `D3D12_ERROR_DRIVER_VERSION_MISMATCH` if the provided data came from an old driver or runtime, and `D3D12_ERROR_ADAPTER_NOT_FOUND` if the data came from different hardware.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device1-CreatePipelineLibrary-returns:2 -->If you pass `nullptr` for `ppPipelineLibrary` then the runtime still performs the validation of the blob but avoids creating the actual library and returns `S_FALSE` if the library would have been created.<!-- d3d12-review-inline:end:shader-cache:ID3D12Device1-CreatePipelineLibrary-returns:2 --></ins>
 
@@ -947,7 +947,7 @@ Gets the cached blob representing the pipeline state.
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="ownership-and-legacy-behavior"></a>
 
@@ -985,7 +985,7 @@ typedef enum D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080
 } D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080;
 
 typedef void ( APIENTRY* PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080 )(
-    D3D12DDI_HDEVICE, D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080 );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080 Flags );
 ```
 
 ```cpp
@@ -995,9 +995,9 @@ typedef struct D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010
     CONST VOID* pInitialData;
 } D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010;
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010*, D3D12DDI_HPIPELINELIBRARY );
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010 )( D3D12DDI_HDEVICE, D3D12DDI_HPIPELINELIBRARY );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010* pArgs, D3D12DDI_HPIPELINELIBRARY hPipelineLibrary );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010 )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HPIPELINELIBRARY hPipelineLibrary );
 
 typedef HRESULT ( APIENTRY* PFND3D12DDI_ADD_PIPELINE_STATE_TO_LIBRARY_0010 )(
     D3D12DDI_HDEVICE hDevice,
@@ -1013,6 +1013,106 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_SERIALIZE_LIBRARY_0010 )(
     _Out_ VOID *pBlob );
 ```
 
+#### PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Pipeline library creation description.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Pipeline library creation description.
+
+`hPipelineLibrary`
+
+Driver pipeline library handle.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hPipelineLibrary`
+
+Driver pipeline library handle.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_ADD_PIPELINE_STATE_TO_LIBRARY_0010
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_ADD_PIPELINE_STATE_TO_LIBRARY_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hLibrary`
+
+Driver pipeline library handle.
+
+`hPipelineState`
+
+Driver pipeline state handle.
+
+`PipelineIndex`
+
+Index assigned to the pipeline state within the library.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_ADD_PIPELINE_STATE_TO_LIBRARY_0010:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CALC_SERIALIZED_LIBRARY_SIZE_0010
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_CALC_SERIALIZED_LIBRARY_SIZE_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hLibrary`
+
+Driver pipeline library handle.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_CALC_SERIALIZED_LIBRARY_SIZE_0010:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SERIALIZE_LIBRARY_0010
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_SERIALIZE_LIBRARY_0010:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hLibrary`
+
+Driver pipeline library handle.
+
+`pBlob`
+
+[out] Destination storage for the serialized pipeline library.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_SERIALIZE_LIBRARY_0010:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-implicit-cache-control"></a>
 
 ### PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080
@@ -1024,6 +1124,18 @@ If the driver reports true for `DriverManagedShaderCachePresent`, then the drive
 The runtime calls **pfnImplicitShaderCacheControl** in response to an application request for cache control. These application requests are considered as hints to the driver.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 -->Device initialization can convey an already configured disabled cache state.<!-- d3d12-review-inline:end:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Flags`
+
+Implicit shader-cache control flags.<!-- d3d12-review-inline:end:shader-delivery-and-caching:ddi-parameters-PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-pfnd3d12ddi-calc-private-pipeline-library-size-0010"></a>
 <a id="ddi-pfnd3d12ddi-create-pipeline-library-0010"></a>

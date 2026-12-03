@@ -4,13 +4,13 @@
 
 ## Resource identity and storage
 
-<ins><!-- d3d12-review-inline:begin:resources:R-model:0 -->Resources are the D3D concept which abstracts the usage of GPU physical memory. Resources require GPU virtual address (VA) space to access physical memory.<!-- d3d12-review-inline:end:resources:R-model:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:R-model:0 -->Resources are the D3D12 concept which abstracts the usage of GPU physical memory. Resources require GPU virtual address (VA) space to access physical memory.<!-- d3d12-review-inline:end:resources:R-model:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-model:0 -->Resources are associated with virtual memory functionality, while heaps are associated with physical memory functionality. These associations are honored more at the DDI, to encourage driver simplification and ease DDI evolution. But, the associations are more loosely honored at the API, to simplify application concepts and avoid leveraging the available orthogonality implied by the DDI design.<!-- d3d12-review-inline:end:resources:RH-model:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:RH-no-physical-addresses:0:modified:source-dd473173b71af70c-0-0 -->Physical address (PA) control through heaps<!-- d3d12-review-inline:end:resources:RH-no-physical-addresses:0:modified:source-dd473173b71af70c-0-0 --></ins> <ins><!-- d3d12-review-inline:begin:resources:RH-no-physical-addresses:0:modified:migration-940b128e74b819fc-1 -->does not mean<!-- d3d12-review-inline:end:resources:RH-no-physical-addresses:0:modified:migration-940b128e74b819fc-1 --></ins> that a game can reference actual physical addresses directly. For the most part, it refers to the fact that the game has control over how much physical memory is available (assuming it is under budget) and how it has the ability to explicitly map GPU VA (in the form of DX12 resources) to it.
+<ins><!-- d3d12-review-inline:begin:resources:RH-no-physical-addresses:0:modified:source-dd473173b71af70c-0-0 -->Physical address (PA) control through heaps<!-- d3d12-review-inline:end:resources:RH-no-physical-addresses:0:modified:source-dd473173b71af70c-0-0 --></ins> <ins><!-- d3d12-review-inline:begin:resources:RH-no-physical-addresses:0:modified:migration-940b128e74b819fc-1 -->does not mean<!-- d3d12-review-inline:end:resources:RH-no-physical-addresses:0:modified:migration-940b128e74b819fc-1 --></ins> that a game can reference actual physical addresses directly. For the most part, it refers to the fact that the game has control over how much physical memory is available (assuming it is under budget) and how it has the ability to explicitly map GPU VA (in the form of D3D12 resources) to it.
 
-The concept of "Heaps" in "Resource Heaps" is not to be confused with the other DX12 concepts of "Heaps" in the "Descriptor Heaps" or "Query Heaps" features.
+The concept of "Heaps" in "Resource Heaps" is not to be confused with the other D3D12 concepts of "Heaps" in the "Descriptor Heaps" or "Query Heaps" features.
 
 Resources are aligned closer to the notion of a GPU virtual address range than physical video memory; but there is some flexibility for the driver. It can choose whether each resource typically reuses both virtual address range and physical memory, or if each resource has its own virtual address range mapped to the same physical memory.
 
@@ -120,7 +120,7 @@ UINT D3D12CalcSubresource(
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-heap-allocation:0:modified:source-ffb99bb2647d857b-0-0 -->For resource backing in D3D12, the<!-- d3d12-review-inline:end:resources:RH-heap-allocation:0:modified:source-ffb99bb2647d857b-0-0 --></ins> way to allocate physical video memory is by creating a heap. This can be done in one of two ways: implicitly by using `CreateCommittedResource`, or explicitly using `CreateHeap`.
 
-`CreateHeap` <ins><!-- d3d12-review-inline:begin:resources:RH-heap-no-resource:0:modified:source-a7bbd7f502b37b8d-0-0 -->creates backing storage<!-- d3d12-review-inline:end:resources:RH-heap-no-resource:0:modified:source-a7bbd7f502b37b8d-0-0 --></ins> without creating a valid D3D resource. In order to use that newly created heap memory, an application is then expected to create a placed resource within that heap or map a reserved resource to that heap.
+`CreateHeap` <ins><!-- d3d12-review-inline:begin:resources:RH-heap-no-resource:0:modified:source-a7bbd7f502b37b8d-0-0 -->creates backing storage<!-- d3d12-review-inline:end:resources:RH-heap-no-resource:0:modified:source-a7bbd7f502b37b8d-0-0 --></ins> without creating a valid D3D12 resource. In order to use that newly created heap memory, an application is then expected to create a placed resource within that heap or map a reserved resource to that heap.
 
 For typical scenarios, in order to make a resource available to the GPU for rendering, both a resource and heap memory backing that resource need to exist; the resource for binding to the GPU and the heap to contain the actual data.
 
@@ -178,7 +178,7 @@ In the case of reserved resources however, since there is no heap space actually
 the storage for the Resource contents is not allocated. Instead, when a Tiled Resource is created at the API, the system makes an address space reservation
 for the tiled surface's area only, and then allows the mapping of the tiles to be controlled by the application. The "mapping" of a tile is simply
 the physical location in memory that a logical tile in a resource points to (or NULL for an unmapped tile).
-This is not to be confused with the notion of mapping a D3D resource for CPU access, which despite using the same name is completely independent. Reserved resources cannot be CPU-mapped with `ID3D12Resource::Map`.
+This is not to be confused with the notion of mapping a D3D12 resource for CPU access, which despite using the same name is completely independent. Reserved resources cannot be CPU-mapped with `ID3D12Resource::Map`.
 The application can define and change the mapping of each tile individually as needed, knowing that all tiles for a surface don't need to be
 mapped at a time, thereby making effective use of the amount of memory available.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.1:0 --></ins>
 
@@ -957,15 +957,13 @@ An optional pointer to a memory block that receives the requested interface poin
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an [**HRESULT**](devices-and-capabilities.md#api-result-codes)[error code](devices-and-capabilities.md#api-result-codes).
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESULT** error code.
 
 | Return value | Description |
 | --- | --- |
 | E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
 
-See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Operation requirements
 
@@ -1038,15 +1036,13 @@ An optional pointer to a memory block that receives the requested interface poin
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an [**HRESULT**](devices-and-capabilities.md#api-result-codes)[error code](devices-and-capabilities.md#api-result-codes).
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESULT** error code.
 
 | Return value | Description |
 | --- | --- |
 | E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
 
-See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Operation requirements
 
@@ -1123,15 +1119,13 @@ An optional pointer to a memory block that receives the requested interface poin
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an [**HRESULT**](devices-and-capabilities.md#api-result-codes)[error code](devices-and-capabilities.md#api-result-codes).
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESULT** error code.
 
 | Return value | Description |
 | --- | --- |
 | E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
 
-See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Operation requirements
 
@@ -1892,7 +1886,7 @@ However, your application should avoid setting this flag when multiple readers a
 
 ### D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE:0 -->Requires the DirectX 12 Agility SDK 1.608.0 or later. Indicates that a buffer is to be used as a raytracing acceleration structure. When using D3D12 Enhanced Barriers, this flag serves as a replacement for `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE`, since buffers have no layout in the enhanced barrier model. Requires `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS` to be set.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE:0 -->Requires the DirectX Agility SDK 1.608.0 or later. Indicates that a buffer is to be used as a raytracing acceleration structure. When using D3D12 Enhanced Barriers, this flag serves as a replacement for `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE`, since buffers have no layout in the enhanced barrier model. Requires `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS` to be set.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE:0 --></ins>
 
 ### D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT
 
@@ -2606,7 +2600,7 @@ A pointer to a memory block that contains an array of [ID3D12Pageable](#residenc
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Allocation and paging
 
@@ -2644,7 +2638,7 @@ A pointer to a memory block that contains an array of [ID3D12Pageable](#residenc
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Backing storage ownership
 
@@ -2695,7 +2689,7 @@ An unsigned 64-bit value signaled to the fence when the work is done.
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Completion and ordering
 
@@ -2882,7 +2876,7 @@ A null pointer is valid and is useful to cache a CPU virtual address range for m
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Nested mapping and address lifetime
 
@@ -3047,10 +3041,21 @@ D3D12_RESOURCE_ALLOCATION_INFO GetResourceAllocationInfo1(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N006:0:authored:migration-11a8b4011a2d1282-0 -->`visibleMask`, `numResourceDescs` and `pResourceDescs` follow the
-[base query](#get-resource-allocation-info). The optional
-`pResourceAllocationInfo1` array receives the
-[per-resource results](#allocation-info-variants), in input order.<!-- d3d12-review-inline:end:resources:RQ-N006:0:authored:migration-11a8b4011a2d1282-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N006:0:authored:migration-11a8b4011a2d1282-0 -->`visibleMask`
+
+See `visibleMask` in [base query](#get-resource-allocation-info).
+
+`numResourceDescs`
+
+See `numResourceDescs` in [base query](#get-resource-allocation-info).
+
+`pResourceDescs`
+
+See `pResourceDescs` in [base query](#get-resource-allocation-info).
+
+`pResourceAllocationInfo1`
+
+Optional array that receives the [per-resource results](#allocation-info-variants), in input order.<!-- d3d12-review-inline:end:resources:RQ-N006:0:authored:migration-11a8b4011a2d1282-0 --></ins>
 
 #### Return values
 
@@ -3079,10 +3084,21 @@ mip region fields.<!-- d3d12-review-inline:end:resources:RQ-N009:0:authored:migr
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N010:0:authored:migration-220a874917db5ad7-0 -->The node/count and optional per-resource output parameters follow
-[GetResourceAllocationInfo1](#get-resource-allocation-info1).
-`pResourceDescs` is an input array of `numResourceDescs`
-[`D3D12_RESOURCE_DESC1`](#extended-description) structures.<!-- d3d12-review-inline:end:resources:RQ-N010:0:authored:migration-220a874917db5ad7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N010:0:authored:migration-220a874917db5ad7-0 -->`visibleMask`
+
+See `visibleMask` in [GetResourceAllocationInfo1](#get-resource-allocation-info1).
+
+`numResourceDescs`
+
+See `numResourceDescs` in [GetResourceAllocationInfo1](#get-resource-allocation-info1).
+
+`pResourceDescs`
+
+Input array of `numResourceDescs` [`D3D12_RESOURCE_DESC1`](#extended-description) structures.
+
+`pResourceAllocationInfo1`
+
+See `pResourceAllocationInfo1` in [GetResourceAllocationInfo1](#get-resource-allocation-info1).<!-- d3d12-review-inline:end:resources:RQ-N010:0:authored:migration-220a874917db5ad7-0 --></ins>
 
 #### Return values
 
@@ -3114,13 +3130,29 @@ resource creation.<!-- d3d12-review-inline:end:resources:RQ-N013:0:authored:migr
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N014:0:authored:migration-84a084d4e60a164b-0 -->The description, node/count and optional output arrays follow
-[GetResourceAllocationInfo2](#get-resource-allocation-info2).
-`pNumCastableFormats`, when supplied, has one count per resource description.
-`ppCastableFormats`, when supplied, has one pointer to that resource's
-contiguous `DXGI_FORMAT` list. Each count and list must agree and satisfy
-the [resource format-casting contract](formats.md#cast-lists).
-Omitted lists use the ordinary no-explicit-list rules.<!-- d3d12-review-inline:end:resources:RQ-N014:0:authored:migration-84a084d4e60a164b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N014:0:authored:migration-84a084d4e60a164b-0 -->`visibleMask`
+
+See `visibleMask` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).
+
+`numResourceDescs`
+
+See `numResourceDescs` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).
+
+`pResourceDescs`
+
+See `pResourceDescs` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).
+
+`pNumCastableFormats`
+
+When supplied, has one count per resource description.
+
+`ppCastableFormats`
+
+When supplied, has one pointer to each resource's contiguous `DXGI_FORMAT` list. Each count and list must agree and satisfy the [resource format-casting contract](formats.md#cast-lists). Omitted lists use the ordinary no-explicit-list rules.
+
+`pResourceAllocationInfo1`
+
+See `pResourceAllocationInfo1` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).<!-- d3d12-review-inline:end:resources:RQ-N014:0:authored:migration-84a084d4e60a164b-0 --></ins>
 
 #### Return values
 
@@ -3194,19 +3226,41 @@ queries by allowing each output pointer to be omitted independently.<!-- d3d12-r
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N021:0:authored:migration-16a1e11ce1a71a9f-0 -->`pResourceDesc` supplies the resource description. A nonempty range starting
-at `FirstSubresource` and containing `NumSubresources` entries must fit the
-resource's actual [subresource count](#subresources).<!-- d3d12-review-inline:end:resources:RQ-N021:0:authored:migration-16a1e11ce1a71a9f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N021:0:authored:migration-16a1e11ce1a71a9f-0 -->`pResourceDesc`
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N022:0:authored:migration-9f0a6a416de3cf83-0 -->`BaseOffset` is added to each returned placed offset. `pLayouts`,
-`pNumRows` and `pRowSizeInBytes`, when supplied, each have
-`NumSubresources` entries. They receive the placed footprints, number of
-rows and unpadded row byte sizes respectively. Block-compressed rows and
-format planes must not be interpreted as ordinary pixel rows.<!-- d3d12-review-inline:end:resources:RQ-N022:0:authored:migration-9f0a6a416de3cf83-0 --></ins>
+Supplies the resource description.
+
+`FirstSubresource`
+
+First subresource in the selected range.
+
+`NumSubresources`
+
+Number of entries in the selected range. A nonempty range starting at `FirstSubresource` and containing `NumSubresources` entries must fit the resource's actual [subresource count](#subresources).<!-- d3d12-review-inline:end:resources:RQ-N021:0:authored:migration-16a1e11ce1a71a9f-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N022:0:authored:migration-9f0a6a416de3cf83-0 -->`BaseOffset`
+
+Added to each returned placed offset.
+
+`pLayouts`
+
+Optional output array of `NumSubresources` placed footprints.
+
+`pNumRows`
+
+Optional output array of `NumSubresources` row counts.
+
+`pRowSizeInBytes`
+
+Optional output array of `NumSubresources` unpadded row byte sizes. Block-compressed rows and format planes must not be interpreted as ordinary pixel rows.<!-- d3d12-review-inline:end:resources:RQ-N022:0:authored:migration-9f0a6a416de3cf83-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N023:0:authored:migration-136ec6b750ac3a7a-0 -->`pRowSizeInBytes` and `RowPitch` are distinct: a 32-pixel-wide row with four
 bytes per pixel has 128 unpadded bytes but a 256-byte pitch under the ordinary
-pitch alignment rule. `pTotalBytes`, when supplied, receives the total
+pitch alignment rule.
+
+`pTotalBytes`
+
+When supplied, receives the total
 [transfer span](#copyable-footprints), not an adapter allocation size.<!-- d3d12-review-inline:end:resources:RQ-N023:0:authored:migration-136ec6b750ac3a7a-0 --></ins>
 
 #### Return values
@@ -3240,9 +3294,37 @@ with an extended resource description.<!-- d3d12-review-inline:end:resources:RQ-
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N027:0:authored:migration-3973f7af41c32ecf-0 -->`pResourceDesc` points to a `D3D12_RESOURCE_DESC1`. The other inputs, optional
-output arrays, row size/pitch distinction and base-offset handling follow
-[GetCopyableFootprints](#get-copyable-footprints).<!-- d3d12-review-inline:end:resources:RQ-N027:0:authored:migration-3973f7af41c32ecf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N027:0:authored:migration-3973f7af41c32ecf-0 -->`pResourceDesc`
+
+Points to a `D3D12_RESOURCE_DESC1`.
+
+`FirstSubresource`
+
+See `FirstSubresource` in [GetCopyableFootprints](#get-copyable-footprints).
+
+`NumSubresources`
+
+See `NumSubresources` in [GetCopyableFootprints](#get-copyable-footprints).
+
+`BaseOffset`
+
+See `BaseOffset` in [GetCopyableFootprints](#get-copyable-footprints).
+
+`pLayouts`
+
+See `pLayouts` in [GetCopyableFootprints](#get-copyable-footprints).
+
+`pNumRows`
+
+See `pNumRows` in [GetCopyableFootprints](#get-copyable-footprints).
+
+`pRowSizeInBytes`
+
+See `pRowSizeInBytes` in [GetCopyableFootprints](#get-copyable-footprints).
+
+`pTotalBytes`
+
+See `pTotalBytes` in [GetCopyableFootprints](#get-copyable-footprints).<!-- d3d12-review-inline:end:resources:RQ-N027:0:authored:migration-3973f7af41c32ecf-0 --></ins>
 
 #### Return values
 
@@ -3267,8 +3349,13 @@ Divulges the equivalent custom heap properties that are used for non-custom heap
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N030:0:authored:migration-e38759969eb30c75-0 -->`nodeMask` selects one API-visible node; zero selects node zero.
-`heapType` must be a recognized non-custom type, not
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N030:0:authored:migration-e38759969eb30c75-0 -->`nodeMask`
+
+Selects one API-visible node; zero selects node zero.
+
+`heapType`
+
+Must be a recognized non-custom type, not
 `D3D12_HEAP_TYPE_CUSTOM`. The method derives properties from the selected
 node's architecture.<!-- d3d12-review-inline:end:resources:RQ-N030:0:authored:migration-e38759969eb30c75-0 --></ins>
 
@@ -3338,7 +3425,7 @@ Gets the resource description.
 
 #### Return value
 
-A Direct3D 12 resource description structure.
+A D3D12 resource description structure.
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-R04:0:authored:migration-36ece8192a83baf2-0 -->For resources created through the legacy initial state path, the returned
 `Flags` omit `D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE`. This
@@ -3388,10 +3475,15 @@ Retrieves the properties of the resource heap, for placed and committed resource
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N040:0:authored:migration-833a0d179fc2ee38-0 -->Either output may be omitted. On success, `pHeapProperties` receives the
-public backing heap properties and `pHeapFlags` receives its public flags.
-This follows the public [heap description](#heap-get-desc), not hidden
-driver properties, and does not return a heap interface.<!-- d3d12-review-inline:end:resources:RQ-N040:0:authored:migration-833a0d179fc2ee38-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N040:0:authored:migration-833a0d179fc2ee38-0 -->Either output may be omitted. This follows the public [heap description](#heap-get-desc), not hidden driver properties, and does not return a heap interface.
+
+`pHeapProperties`
+
+On success, receives the public backing heap properties.
+
+`pHeapFlags`
+
+On success, receives the public backing heap flags.<!-- d3d12-review-inline:end:resources:RQ-N040:0:authored:migration-833a0d179fc2ee38-0 --></ins>
 
 #### Return values
 
@@ -3452,11 +3544,27 @@ Uses the CPU to copy data into a subresource, enabling the CPU to modify the con
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N047:0:authored:migration-62d74a21b807dd3a-0 -->`DstSubresource` selects the destination texture subresource. `pDstBox`
-selects its destination region, or null for the full subresource.
-`pSrcData` points to the linear source data; `SrcRowPitch` and
-`SrcDepthPitch` are byte distances between successive rows and depth slices.
-The [common CPU copy requirements](#cpu-subresource-transfers) apply.<!-- d3d12-review-inline:end:resources:RQ-N047:0:authored:migration-62d74a21b807dd3a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N047:0:authored:migration-62d74a21b807dd3a-0 -->The [common CPU copy requirements](#cpu-subresource-transfers) apply.
+
+`DstSubresource`
+
+Selects the destination texture subresource.
+
+`pDstBox`
+
+Selects its destination region, or null for the full subresource.
+
+`pSrcData`
+
+Points to the linear source data.
+
+`SrcRowPitch`
+
+Byte distance between successive rows.
+
+`SrcDepthPitch`
+
+Byte distance between successive depth slices.<!-- d3d12-review-inline:end:resources:RQ-N047:0:authored:migration-62d74a21b807dd3a-0 --></ins>
 
 #### Return values
 
@@ -3484,11 +3592,27 @@ Uses the CPU to copy data from a subresource, enabling the CPU to read the conte
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N050:0:authored:migration-76edd8c404f633ee-0 -->`SrcSubresource` and optional `pSrcBox` select the source texture subresource
-and source region. Null selects the full source subresource, not a destination
-region. `pDstData` points to the linear destination; `DstRowPitch` and
-`DstDepthPitch` are its byte distances between rows and depth slices.
-The [common CPU copy requirements](#cpu-subresource-transfers) apply.<!-- d3d12-review-inline:end:resources:RQ-N050:0:authored:migration-76edd8c404f633ee-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N050:0:authored:migration-76edd8c404f633ee-0 -->The [common CPU copy requirements](#cpu-subresource-transfers) apply.
+
+`pDstData`
+
+Points to the linear destination.
+
+`DstRowPitch`
+
+Byte distance between successive rows.
+
+`DstDepthPitch`
+
+Byte distance between successive depth slices.
+
+`SrcSubresource`
+
+Selects the source texture subresource.
+
+`pSrcBox`
+
+Optional. Selects the source region. Null selects the full source subresource, not a destination region.<!-- d3d12-review-inline:end:resources:RQ-N050:0:authored:migration-76edd8c404f633ee-0 --></ins>
 
 #### Return values
 
@@ -3663,13 +3787,13 @@ An optional pointer to a memory block that receives the requested interface poin
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:API-heap-returns:0 -->If an object is created successfully, the method returns `S_OK`; successful validation with a null output pointer returns `S_FALSE`. Otherwise, it returns an [**HRESULT**](devices-and-capabilities.md#api-result-codes)[error code](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:resources:API-heap-returns:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:API-heap-returns:0 -->If an object is created successfully, the method returns `S_OK`; successful validation with a null output pointer returns `S_FALSE`. Otherwise, it returns an **HRESULT** error code.<!-- d3d12-review-inline:end:resources:API-heap-returns:0 --></ins>
 
 | Return value | Description |
 | --- | --- |
 | `E_OUTOFMEMORY` | There is insufficient memory to create the heap. |
 
-See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Lifetime
 
@@ -3742,13 +3866,13 @@ An optional pointer to a memory block that receives the requested interface poin
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:API-committed-returns:0 -->If an object is created successfully, the method returns `S_OK`; successful validation with a null output pointer returns `S_FALSE`. Otherwise, it returns an [**HRESULT**](devices-and-capabilities.md#api-result-codes)[error code](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:resources:API-committed-returns:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:API-committed-returns:0 -->If an object is created successfully, the method returns `S_OK`; successful validation with a null output pointer returns `S_FALSE`. Otherwise, it returns an **HRESULT** error code.<!-- d3d12-review-inline:end:resources:API-committed-returns:0 --></ins>
 
 | Return value | Description |
 | --- | --- |
 | `E_OUTOFMEMORY` | There is insufficient memory to create the resource. |
 
-See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Storage, residency and lifetime
 
@@ -3823,7 +3947,7 @@ The **REFIID**, or **GUID**, of the interface to the resource can be obtained by
 
 #### Return values
 
-This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the resource. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the resource. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Storage and initialization
 
@@ -4097,7 +4221,7 @@ The address used to create the heap.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-return:0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to open the existing heap. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-return:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-return:0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-return:0 --></ins>
 
 #### Backing and resource use
 
@@ -4136,7 +4260,21 @@ does not reject otherwise valid write-watch memory.<!-- d3d12-review-inline:end:
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device13-openexistingheapfromaddress1-contract:2:authored:migration-c058a3d3f7212504-0 -->`pAddress` supplies the page/region-aligned address, not necessarily the VirtualAlloc allocation base required by `OpenExistingHeapFromAddress`. `size` is nonzero bytes. `riid` selects the heap interface and `ppvHeap` receives it. A null output supports validation-only.<!-- d3d12-review-inline:end:resources:AB-id3d12device13-openexistingheapfromaddress1-contract:2:authored:migration-c058a3d3f7212504-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device13-openexistingheapfromaddress1-contract:2:authored:migration-c058a3d3f7212504-0 -->`pAddress`
+
+Supplies the page/region-aligned address, not necessarily the VirtualAlloc allocation base required by `OpenExistingHeapFromAddress`.
+
+`size`
+
+Nonzero bytes.
+
+`riid`
+
+Selects the heap interface.
+
+`ppvHeap`
+
+Receives it. A null output supports validation-only.<!-- d3d12-review-inline:end:resources:AB-id3d12device13-openexistingheapfromaddress1-contract:2:authored:migration-c058a3d3f7212504-0 --></ins>
 
 #### Return values
 
@@ -4177,7 +4315,7 @@ A pointer to a memory block. On success, the D3D12 runtime will write a pointer 
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-return:0 -->This method returns **E_OUTOFMEMORY** if there is insufficient memory to open the existing heap. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-return:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-return:0 -->This method returns **E_OUTOFMEMORY** if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-return:0 --></ins>
 
 #### Backing and resource use
 
@@ -4322,7 +4460,17 @@ independent hardware protection domain.<!-- d3d12-review-inline:end:resources:AB
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device4-createprotectedresourcesession-contract:2:authored:migration-706fc9c34bfba854-0 -->`pDesc` supplies a single-node API NodeMask and the defined flags (`NONE`). `riid` selects the session interface. `ppSession` receives the COM reference. The session can be used with the supported protected creation/sharing paths.<!-- d3d12-review-inline:end:resources:AB-id3d12device4-createprotectedresourcesession-contract:2:authored:migration-706fc9c34bfba854-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device4-createprotectedresourcesession-contract:2:authored:migration-706fc9c34bfba854-0 -->`pDesc`
+
+Supplies a single-node API NodeMask and the defined flags (`NONE`).
+
+`riid`
+
+Selects the session interface.
+
+`ppSession`
+
+Receives the COM reference. The session can be used with the supported protected creation/sharing paths.<!-- d3d12-review-inline:end:resources:AB-id3d12device4-createprotectedresourcesession-contract:2:authored:migration-706fc9c34bfba854-0 --></ins>
 
 #### Return values
 
@@ -4353,7 +4501,17 @@ a session association, not allocation of application picture resources.<!-- d3d1
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 -->`pDesc` is `D3D12_PROTECTED_RESOURCE_SESSION_DESC1` (NodeMask, Flags, ProtectionType). `riid` requests the interface and `ppSession` receives its reference. A zero API NodeMask denotes the single-node/default node convention. Otherwise exactly one applicable node bit is selected.<!-- d3d12-review-inline:end:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 -->`pDesc`
+
+`D3D12_PROTECTED_RESOURCE_SESSION_DESC1` (NodeMask, Flags, ProtectionType). A zero API NodeMask denotes the single-node/default node convention. Otherwise exactly one applicable node bit is selected.
+
+`riid`
+
+Requests the interface.
+
+`ppSession`
+
+Receives its reference.<!-- d3d12-review-inline:end:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 --></ins>
 
 #### Return values
 
@@ -4443,8 +4601,13 @@ a different protection context.<!-- d3d12-review-inline:end:resources:AB-id3d12r
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12resource1-getprotectedresourcesession-contract:2:authored:migration-c4b921662e7e55ec-0 -->`riid` selects an interface on the associated protected resource session.
-`ppProtectedSession` receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:resources:AB-id3d12resource1-getprotectedresourcesession-contract:2:authored:migration-c4b921662e7e55ec-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12resource1-getprotectedresourcesession-contract:2:authored:migration-c4b921662e7e55ec-0 -->`riid`
+
+Selects an interface on the associated protected resource session.
+
+`ppProtectedSession`
+
+Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:resources:AB-id3d12resource1-getprotectedresourcesession-contract:2:authored:migration-c4b921662e7e55ec-0 --></ins>
 
 #### Return values
 
@@ -4472,8 +4635,13 @@ a different protection context.<!-- d3d12-review-inline:end:resources:AB-id3d12h
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12heap1-getprotectedresourcesession-contract:2:authored:migration-62184f5bc4d043dd-0 -->`riid` selects an interface on the associated protected resource session.
-`ppProtectedSession` receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:resources:AB-id3d12heap1-getprotectedresourcesession-contract:2:authored:migration-62184f5bc4d043dd-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12heap1-getprotectedresourcesession-contract:2:authored:migration-62184f5bc4d043dd-0 -->`riid`
+
+Selects an interface on the associated protected resource session.
+
+`ppProtectedSession`
+
+Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:resources:AB-id3d12heap1-getprotectedresourcesession-contract:2:authored:migration-62184f5bc4d043dd-0 --></ins>
 
 #### Return values
 
@@ -4505,7 +4673,9 @@ application promise that any arbitrary address can be used for replay.<!-- d3d12
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 -->`pAllocation` receives the StartAddress and byte SizeInBytes of `D3D12_GPU_VIRTUAL_ADDRESS_RANGE`.<!-- d3d12-review-inline:end:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 -->`pAllocation`
+
+Receives the StartAddress and byte SizeInBytes of `D3D12_GPU_VIRTUAL_ADDRESS_RANGE`.<!-- d3d12-review-inline:end:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 --></ins>
 
 #### Return values
 
@@ -4589,7 +4759,9 @@ context differs.<!-- d3d12-review-inline:end:resources:AB-id3d12device15-registe
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device15-registertrimnotificationcallback-contract:2:authored:migration-ad9123f04135403a-0 -->`pData` points to D3D12_REGISTER_TRIM_NOTIFICATION. pfnCallback is required; pContext is opaque caller data. CallbackCookie is output. Valid successful cookies include zero and other values below `DWORD_MAX`.<!-- d3d12-review-inline:end:resources:AB-id3d12device15-registertrimnotificationcallback-contract:2:authored:migration-ad9123f04135403a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device15-registertrimnotificationcallback-contract:2:authored:migration-ad9123f04135403a-0 -->`pData`
+
+Points to D3D12_REGISTER_TRIM_NOTIFICATION. pfnCallback is required; pContext is opaque caller data. CallbackCookie is output. Valid successful cookies include zero and other values below `DWORD_MAX`.<!-- d3d12-review-inline:end:resources:AB-id3d12device15-registertrimnotificationcallback-contract:2:authored:migration-ad9123f04135403a-0 --></ins>
 
 #### Return values
 
@@ -4614,7 +4786,9 @@ with outstanding callback activity. Do not call this method inside a callback.<!
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device15-unregistertrimnotificationcallback-contract:2:authored:migration-bfc3876f067ae98a-0 -->`CallbackCookie` identifies the device's registration; zero is a valid cookie if registration succeeded.<!-- d3d12-review-inline:end:resources:AB-id3d12device15-unregistertrimnotificationcallback-contract:2:authored:migration-bfc3876f067ae98a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device15-unregistertrimnotificationcallback-contract:2:authored:migration-bfc3876f067ae98a-0 -->`CallbackCookie`
+
+Identifies the device's registration; zero is a valid cookie if registration succeeded.<!-- d3d12-review-inline:end:resources:AB-id3d12device15-unregistertrimnotificationcallback-contract:2:authored:migration-bfc3876f067ae98a-0 --></ins>
 
 #### Return values
 
@@ -4677,18 +4851,18 @@ typedef struct D3D12DDI_HEAP_AND_RESOURCE_SIZES
 
 ```cpp
 typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111)(
-    D3D12DDI_HDEVICE,
-    _In_opt_ CONST D3D12DDIARG_CREATEHEAP_0001*,
-    _In_opt_ CONST D3D12DDIARG_CREATERESOURCE_0111*,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030
+    D3D12DDI_HDEVICE hDevice,
+    _In_opt_ CONST D3D12DDIARG_CREATEHEAP_0001* pHeapArgs,
+    _In_opt_ CONST D3D12DDIARG_CREATERESOURCE_0111* pResourceArgs,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession
 );
 ```
 
 ```cpp
 typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043 )(
-    D3D12DDI_HDEVICE,
-    _In_ CONST D3D12DDIARG_OPENHEAP_0003*,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030
+    D3D12DDI_HDEVICE hDevice,
+    _In_ CONST D3D12DDIARG_OPENHEAP_0003* pOpenArgs,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession
 );
 ```
 
@@ -4702,14 +4876,14 @@ typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEOPEN
 
 ```cpp
 typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEHEAPANDRESOURCE_0111)(
-    D3D12DDI_HDEVICE,
-    _In_opt_ CONST D3D12DDIARG_CREATEHEAP_0001*,
-    D3D12DDI_HHEAP,
-    D3D12DDI_HRTRESOURCE,
-    _In_opt_ CONST D3D12DDIARG_CREATERESOURCE_0111*,
-    _In_opt_ CONST D3D12DDI_CLEAR_VALUES*,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030,
-    D3D12DDI_HRESOURCE
+    D3D12DDI_HDEVICE hDevice,
+    _In_opt_ CONST D3D12DDIARG_CREATEHEAP_0001* pHeapArgs,
+    D3D12DDI_HHEAP hHeap,
+    D3D12DDI_HRTRESOURCE hRTResource,
+    _In_opt_ CONST D3D12DDIARG_CREATERESOURCE_0111* pResourceArgs,
+    _In_opt_ CONST D3D12DDI_CLEAR_VALUES* pClearValues,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession,
+    D3D12DDI_HRESOURCE hResource
 );
 ```
 
@@ -4727,12 +4901,12 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEHEAPANDRESOURCE_0111)(
 
 ```cpp
 typedef HRESULT ( APIENTRY* PFND3D12DDI_OPENHEAPANDRESOURCE_0043 )(
-    D3D12DDI_HDEVICE,
-    _In_ CONST D3D12DDIARG_OPENHEAP_0003*,
-    D3D12DDI_HHEAP,
-    D3D12DDI_HRTRESOURCE,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030,
-    D3D12DDI_HRESOURCE
+    D3D12DDI_HDEVICE hDevice,
+    _In_ CONST D3D12DDIARG_OPENHEAP_0003* pOpenArgs,
+    D3D12DDI_HHEAP hHeap,
+    D3D12DDI_HRTRESOURCE hRTResource,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession,
+    D3D12DDI_HRESOURCE hResource
 );
 ```
 
@@ -4760,9 +4934,9 @@ typedef struct D3D12DDIARG_OPENHEAP_0003
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYHEAPANDRESOURCE )(
-    D3D12DDI_HDEVICE,
-    D3D12DDI_HHEAP,
-    D3D12DDI_HRESOURCE
+    D3D12DDI_HDEVICE hDevice,
+    D3D12DDI_HHEAP hHeap,
+    D3D12DDI_HRESOURCE hResource
 );
 ```
 
@@ -4951,6 +5125,132 @@ typedef struct D3D12DDIARG_CREATERESOURCE_0111
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-va-address:0:modified:migration-c55f7cff525fc87b-0 -->The driver must capture the effective GPU virtual address of the underlying `ReuseBufferGPUVA.BaseAddress.UMD.hResource`, modified by the `ReuseBufferGPUVA.BaseAddress.UMD.Offset`; and re-use it for the newly created resource. Such a resource cannot be used with [UpdateTileMappings](#update-tile-mappings).<!-- d3d12-review-inline:end:resources:RL-va-address:0:modified:migration-c55f7cff525fc87b-0 --></ins>
 
+#### PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pHeapArgs`
+
+[in, optional] Heap creation description.
+
+`pResourceArgs`
+
+[in, optional] Resource creation description.
+
+`hProtectedResourceSession`
+
+Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pOpenArgs`
+
+[in] Description of the heap/resource objects being opened.
+
+`hProtectedResourceSession`
+
+Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATEHEAPANDRESOURCE_0111
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CREATEHEAPANDRESOURCE_0111:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pHeapArgs`
+
+[in, optional] Heap creation description.
+
+`hHeap`
+
+Driver heap handle.
+
+`hRTResource`
+
+Runtime resource handle.
+
+`pResourceArgs`
+
+[in, optional] Resource creation description.
+
+`pClearValues`
+
+[in, optional] Optimized clear values associated with the resource.
+
+`hProtectedResourceSession`
+
+Driver protected resource session handle.
+
+`hResource`
+
+Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CREATEHEAPANDRESOURCE_0111:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OPENHEAPANDRESOURCE_0043
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OPENHEAPANDRESOURCE_0043:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pOpenArgs`
+
+[in] Description of the heap/resource objects being opened.
+
+`hHeap`
+
+Driver heap handle.
+
+`hRTResource`
+
+Runtime resource handle.
+
+`hProtectedResourceSession`
+
+Driver protected resource session handle.
+
+`hResource`
+
+Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OPENHEAPANDRESOURCE_0043:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROYHEAPANDRESOURCE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_DESTROYHEAPANDRESOURCE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hHeap`
+
+Driver heap handle.
+
+`hResource`
+
+Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_DESTROYHEAPANDRESOURCE:0:authored:reference-completion --></ins>
+
+
+
 <a id="allocation-reflection-driver"></a>
 
 ### Allocation reflection and resolved layouts
@@ -5086,26 +5386,26 @@ typedef struct D3D12DDIARG_EVICT
 
 ```cpp
 typedef HRESULT ( APIENTRY* PFND3D12DDI_MAKERESIDENT_0001 )(
-     D3D12DDI_HDEVICE, D3D12DDIARG_MAKERESIDENT_0001* );
+     D3D12DDI_HDEVICE hDevice, D3D12DDIARG_MAKERESIDENT_0001* pArgs );
 ```
 
 ```cpp
 typedef HRESULT ( APIENTRY* PFND3D12DDI_EVICT2 )(
-     D3D12DDI_HDEVICE, CONST D3D12DDIARG_EVICT* );
+     D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_EVICT* pArgs );
 ```
 
 ```cpp
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_MAKERESIDENT_CB)(
     _In_    D3D12DDI_HRTDEVICE hRTDevice,
     _In_    D3D12DDI_HRTPAGINGQUEUE hRTPagingQueue,
-    _Inout_ D3DDDI_MAKERESIDENT*
+    _Inout_ D3DDDI_MAKERESIDENT* pArgs
     );
 ```
 
 ```cpp
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_EVICT_CB)(
     _In_    D3D12DDI_HRTDEVICE hRTDevice,
-    _In_ const D3DDDICB_EVICT*
+    _In_ const D3DDDICB_EVICT* pArgs
     );
 ```
 
@@ -5143,6 +5443,66 @@ paging wait. Other failed `HRESULT`s report failure.<!-- d3d12-review-inline:end
 - The other option is to batch calls internally to the callback routine. While this is discouraged if the previous method can be done, it may be unavoidable to achieve optimal performance requirements. In this case it is absolutely critical that the driver cleanup all failure cases. This means that if the array is translated to two batches, and the callback routine returns an error on the second batch, the driver must manually call `EvictCb` on the first batch.
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-residency-failure-scope:0:authored:migration-a2b552b5bbc5481d-0 -->The driver batching rule applies to residency work and rollback of its allocation batches. It does not imply that a later failure while submitting an asynchronous completion signal rolls back all earlier successful residency operations.<!-- d3d12-review-inline:end:resources:RH-residency-failure-scope:0:authored:migration-a2b552b5bbc5481d-0 --></ins>
+
+
+
+##### PFND3D12DDI_MAKERESIDENT_CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_CB:0:authored:reference-completion -->`hRTDevice`
+
+[in] Runtime device callback context.
+
+`hRTPagingQueue`
+
+[in] Runtime paging queue for the allocation residency work.
+
+`pArgs`
+
+[in, out] Kernel allocation residency request and returned paging fence information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_CB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3D12DDI_EVICT_CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_EVICT_CB:0:authored:reference-completion -->`hRTDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Kernel allocation eviction request.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_EVICT_CB:0:authored:reference-completion --></ins>
+
+#### PFND3D12DDI_MAKERESIDENT_0001
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_0001:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Residency request and result storage.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_0001:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_EVICT2
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_EVICT2:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Eviction request.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_EVICT2:0:authored:reference-completion --></ins>
+
+
 
 <a id="resident-destruction-driver"></a>
 
@@ -5292,22 +5652,22 @@ typedef struct D3D12DDI_TILE_REGION_SIZE
 #### Mapping, mip packing and capability DDIs
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_UPDATETILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE, D3D12DDI_HRESOURCE,
+typedef VOID ( APIENTRY* PFND3D12DDI_UPDATETILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDI_HRESOURCE hResource,
     UINT NumTiledResourceRegions,
     _In_reads_(NumTiledResourceRegions) const D3D12DDI_TILED_RESOURCE_COORDINATE* pResourceRegionStartCoords,
     _In_reads_opt_(NumTiledResourceRegions) const D3D12DDI_TILE_REGION_SIZE* pResourceRegionSizes,
-    D3D12DDI_HHEAP, UINT NumRanges,
-    _In_reads_opt_(NumRanges) const D3D12DDI_TILE_RANGE_FLAGS*,
+    D3D12DDI_HHEAP hHeap, UINT NumRanges,
+    _In_reads_opt_(NumRanges) const D3D12DDI_TILE_RANGE_FLAGS* pRangeFlags,
     _In_reads_opt_(NumRanges) const UINT* pHeapStartOffsets,
     _In_reads_opt_(NumRanges) const UINT* pRangeTileCounts,
-    D3D12DDI_TILE_MAPPING_FLAGS );
+    D3D12DDI_TILE_MAPPING_FLAGS Flags );
 ```
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_COPYTILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE,
+typedef VOID ( APIENTRY* PFND3D12DDI_COPYTILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE hCommandQueue,
     D3D12DDI_HRESOURCE hDstResource, _In_ const D3D12DDI_TILED_RESOURCE_COORDINATE* pDstRegionStartCoord,
     D3D12DDI_HRESOURCE hSrcResource, _In_ const D3D12DDI_TILED_RESOURCE_COORDINATE* pSrcRegionStartCoord,
-    _In_ const D3D12DDI_TILE_REGION_SIZE*, D3D12DDI_TILE_MAPPING_FLAGS );
+    _In_ const D3D12DDI_TILE_REGION_SIZE* pRegionSize, D3D12DDI_TILE_MAPPING_FLAGS Flags );
 ```
 
 ```cpp
@@ -5372,16 +5732,122 @@ typedef enum D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-tiled-creation-forward:0:authored:migration-a5c3aa286bfeeed7-0 -->Tiled resource creation uses the common [creation payload](#heap-resource-driver-types), [lifecycle](#heap-resource-lifecycle-ddis) and [allocation query](#resource-query-ddis).<!-- d3d12-review-inline:end:resources:RL-tiled-creation-forward:0:authored:migration-a5c3aa286bfeeed7-0 --></ins>
 
+#### PFND3D12DDI_UPDATETILEMAPPINGS
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_UPDATETILEMAPPINGS:0:authored:reference-completion -->`hCommandQueue`
+
+Driver command queue for the operation.
+
+`hResource`
+
+Driver resource handle.
+
+`NumTiledResourceRegions`
+
+Number of tiled-resource regions.
+
+`pResourceRegionStartCoords`
+
+[in] Starting coordinate of each tiled-resource region.
+
+`pResourceRegionSizes`
+
+[in, optional] Extent of each tiled-resource region.
+
+`hHeap`
+
+Driver heap handle.
+
+`NumRanges`
+
+Number of heap tile ranges.
+
+`pRangeFlags`
+
+[in, optional] Tile range flags for each heap range.
+
+`pHeapStartOffsets`
+
+[in, optional] Starting heap tile offset for each range.
+
+`pRangeTileCounts`
+
+[in, optional] Number of tiles in each heap range.
+
+`Flags`
+
+Tile mapping flags.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_UPDATETILEMAPPINGS:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_COPYTILEMAPPINGS
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_COPYTILEMAPPINGS:0:authored:reference-completion -->`hCommandQueue`
+
+Driver command queue for the operation.
+
+`hDstResource`
+
+Driver resource handle.
+
+`pDstRegionStartCoord`
+
+[in] Starting coordinate of the destination tiled-resource region.
+
+`hSrcResource`
+
+Driver resource handle.
+
+`pSrcRegionStartCoord`
+
+[in] Starting coordinate of the source tiled-resource region.
+
+`pRegionSize`
+
+[in] Extent of the tiled-resource region.
+
+`Flags`
+
+Tile mapping flags.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_COPYTILEMAPPINGS:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_GETMIPPACKING
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_GETMIPPACKING:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hTiledResource`
+
+Driver resource handle.
+
+`pNumPackedMips`
+
+[out] Receives the number of packed mip levels.
+
+`pNumTilesForPackedMips`
+
+[out] Receives the number of tiles occupied by packed mip levels.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_GETMIPPACKING:0:authored:reference-completion --></ins>
+
+
+
 <a id="heap-mapping-ddis"></a>
 
 ### Heap mapping driver interfaces
 
 ```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_MAPHEAP )( D3D12DDI_HDEVICE, D3D12DDI_HHEAP, _Out_ VOID** );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_MAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HHEAP hHeap, _Out_ VOID** ppData );
 ```
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE, D3D12DDI_HHEAP );
+typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HHEAP hHeap );
 ```
 
 <ins><!-- d3d12-review-inline:begin:resources:RM-map-roles:1:authored:migration-8d1a19a10d6f3875-0 -->The runtime caches the successful heap mapping and serializes/ref counts mapping references. Nested resource Maps need not produce repeated MapHeap calls. The final reference causes UnmapHeap.<!-- d3d12-review-inline:end:resources:RM-map-roles:1:authored:migration-8d1a19a10d6f3875-0 --></ins>
@@ -5389,6 +5855,38 @@ typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE, D3D12DDI_HHE
 <ins><!-- d3d12-review-inline:begin:resources:RM-map-roles:2:authored:migration-385ea3711ad0434e-0 -->MapHeap receives no application read/write range, subresource index or discard/DO_NOT_WAIT mode.<!-- d3d12-review-inline:end:resources:RM-map-roles:2:authored:migration-385ea3711ad0434e-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-map-busy-heap:0:modified:source-84c44bd8c813a5a7-0-0 -->CPU-accessible heaps can<!-- d3d12-review-inline:end:resources:RH-map-busy-heap:0:modified:source-84c44bd8c813a5a7-0-0 --></ins> be mapped at the DDI level, even while the GPU is busy reading or writing to the resource. The runtime will understand how to handle the lack of I/O coherence.
+
+#### PFND3D12DDI_MAPHEAP
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_MAPHEAP:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hHeap`
+
+Driver heap handle.
+
+`ppData`
+
+[out] Receives the CPU address of the mapped heap.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_MAPHEAP:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_UNMAPHEAP
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_UNMAPHEAP:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hHeap`
+
+Driver heap handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_UNMAPHEAP:0:authored:reference-completion --></ins>
+
+
 
 <a id="resource-query-ddis"></a>
 
@@ -5398,18 +5896,48 @@ typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE, D3D12DDI_HHE
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111)(
-    D3D12DDI_HDEVICE,
-    _In_ CONST D3D12DDIARG_CREATERESOURCE_0111*,
-    D3D12DDI_RESOURCE_OPTIMIZATION_FLAGS,
+    D3D12DDI_HDEVICE hDevice,
+    _In_ CONST D3D12DDIARG_CREATERESOURCE_0111* pResourceArgs,
+    D3D12DDI_RESOURCE_OPTIMIZATION_FLAGS OptimizationFlags,
     UINT32 AlignmentRestriction,
     UINT VisibleNodeMask,
-    _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022*
+    _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* pAllocationInfo
 );
 ```
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N054:0:authored:migration-dbd6ee03be91f7b1-0 -->This query also prepares resource creation. Its output describes resource storage and optional additional-data regions, including resolved layout and swizzle transitions.<!-- d3d12-review-inline:end:resources:RQ-N054:0:authored:migration-dbd6ee03be91f7b1-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N055:0:authored:migration-d2a28bbc73c67ce3-0 -->The query shares `D3D12DDIARG_CREATERESOURCE_0111` with creation and receives a 32-bit alignment restriction.<!-- d3d12-review-inline:end:resources:RQ-N055:0:authored:migration-d2a28bbc73c67ce3-0 --></ins>
+
+#### PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pResourceArgs`
+
+[in] Resource creation description.
+
+`OptimizationFlags`
+
+Resource optimization flags used for the allocation query.
+
+`AlignmentRestriction`
+
+Alignment restriction for the resource allocation query.
+
+`VisibleNodeMask`
+
+Visibility mask for the allocation query.
+
+`pAllocationInfo`
+
+[out] Receives the resource allocation requirements.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111:0:authored:reference-completion --></ins>
+
+
 
 <a id="subresource-info-ddi"></a>
 
@@ -5426,7 +5954,7 @@ typedef struct D3D12DDI_SUBRESOURCE_INFO
     UINT16 DepthPreSwizzleOffset;
 } D3D12DDI_SUBRESOURCE_INFO;
 
-typedef VOID ( APIENTRY* PFND3D12DDI_CHECKSUBRESOURCEINFO )( D3D12DDI_HDEVICE, D3D12DDI_HRESOURCE, UINT Subresource, _Out_ D3D12DDI_SUBRESOURCE_INFO* );
+typedef VOID ( APIENTRY* PFND3D12DDI_CHECKSUBRESOURCEINFO )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource, UINT Subresource, _Out_ D3D12DDI_SUBRESOURCE_INFO* pSubresourceInfo );
 ```
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N057:0:authored:migration-b0dd290d3295c75c-0 -->The runtime supplies the UMD device, an existing driver resource handle and
@@ -5437,16 +5965,36 @@ copyable footprint. The runtime uses them for mapping and CPU re-layout;
 the DDI does not perform the CPU transfer and returns no `HRESULT`. There is
 no corresponding one-to-one ReadFromSubresource or WriteToSubresource copy DDI.<!-- d3d12-review-inline:end:resources:RQ-N057:0:authored:migration-b0dd290d3295c75c-0 --></ins>
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKSUBRESOURCEINFO:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hResource`
+
+Driver resource handle.
+
+`Subresource`
+
+Subresource index being queried.
+
+`pSubresourceInfo`
+
+[out] Receives the subresource layout information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKSUBRESOURCEINFO:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-allocation-services"></a>
 
 ### Driver allocation, offer/reclaim and allocation queries
 
 ```cpp
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_ALLOCATE_CB_0022)(
-    _In_ D3D12DDI_HRTDEVICE, _Inout_ D3D12DDICB_ALLOCATE_0022* );
+    _In_ D3D12DDI_HRTDEVICE hRTDevice, _Inout_ D3D12DDICB_ALLOCATE_0022* pArgs );
 
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_DEALLOCATE_CB_0022)(
-    _In_ D3D12DDI_HRTDEVICE, _In_ CONST D3D12DDICB_DEALLOCATE_0022* );
+    _In_ D3D12DDI_HRTDEVICE hRTDevice, _In_ CONST D3D12DDICB_DEALLOCATE_0022* pArgs );
 
 typedef struct D3D12DDICB_ALLOCATE_0022
 {
@@ -5499,13 +6047,13 @@ typedef enum D3D12DDI_DEALLOCATE_FLAGS_0022
 
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_OFFERALLOCATIONS_CB)(
     _In_ D3D12DDI_HRTDEVICE hRTDevice,
-    _In_ CONST D3D12DDICB_OFFERALLOCATIONS*
+    _In_ CONST D3D12DDICB_OFFERALLOCATIONS* pArgs
     );
 
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_RECLAIMALLOCATIONS2_CB)(
     _In_    D3D12DDI_HRTDEVICE hRTDevice,
     _In_    D3D12DDI_HRTPAGINGQUEUE hRTPagingQueue,
-    _Inout_ D3D12DDICB_RECLAIMALLOCATIONS2*
+    _Inout_ D3D12DDICB_RECLAIMALLOCATIONS2* pArgs
     );
 
 typedef struct _D3D12DDICB_OFFERALLOCATIONS
@@ -5525,10 +6073,10 @@ typedef struct _D3D12DDICB_RECLAIMALLOCATIONS2
 } D3D12DDICB_RECLAIMALLOCATIONS2;
 
 typedef HRESULT ( APIENTRY* PFND3D12DDI_OFFERRESOURCES )(
-     D3D12DDI_HDEVICE, CONST D3D12DDIARG_OFFERRESOURCES* );
+     D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_OFFERRESOURCES* pArgs );
 
 typedef HRESULT ( APIENTRY* PFND3D12DDI_RECLAIMRESOURCES_0001 )(
-     D3D12DDI_HDEVICE, D3D12DDIARG_RECLAIMRESOURCES_0001* );
+     D3D12DDI_HDEVICE hDevice, D3D12DDIARG_RECLAIMRESOURCES_0001* pArgs );
 
 typedef struct D3D12DDIARG_OFFERRESOURCES
 {
@@ -5552,12 +6100,12 @@ typedef struct D3D12DDIARG_RECLAIMRESOURCES_0001
     UINT WaitMask;                                          // out: Bit "i" is set if PagingFenceValue[i] is valid.  Valid when ReclaimResources returns E_PENDING.
 } D3D12DDIARG_RECLAIMRESOURCES_0001;
 
-typedef D3D12DDI_GPU_VIRTUAL_ADDRESS ( APIENTRY* PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS )( D3D12DDI_HDEVICE, D3D12DDI_HRESOURCE  );
+typedef D3D12DDI_GPU_VIRTUAL_ADDRESS ( APIENTRY* PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource  );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022 )(
-    D3D12DDI_HDEVICE, D3D12DDI_HRESOURCE, _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource, _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* pAllocationInfo );
 
-typedef D3DKMT_HANDLE ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE )( D3D12DDI_HDEVICE, D3D10DDI_HRESOURCE );
+typedef D3DKMT_HANDLE ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE )( D3D12DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE hResource );
 
 typedef struct D3D12DDI_RESOURCE_ALLOCATION_INFO_0022
 {
@@ -5573,7 +6121,7 @@ typedef struct D3D12DDI_RESOURCE_ALLOCATION_INFO_0022
 } D3D12DDI_RESOURCE_ALLOCATION_INFO_0022;
 
 typedef void (APIENTRY* PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054)(
-    D3D12DDI_HDEVICE, UINT NodeIndex, D3D12DDI_MEMORY_SEGMENT_GROUP_0054 MemorySegmentGroup, _Out_ D3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054* pVideoMemoryInfo);
+    D3D12DDI_HDEVICE hDevice, UINT NodeIndex, D3D12DDI_MEMORY_SEGMENT_GROUP_0054 MemorySegmentGroup, _Out_ D3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054* pVideoMemoryInfo);
 
 typedef struct D3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054
 {
@@ -5612,6 +6160,162 @@ are separate from whether contents survived an offer.<!-- d3d12-review-inline:en
 <ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 -->CheckResourceAllocationHandle returns a kernel allocation handle and retains the published `D3D10DDI_HRESOURCE` parameter type.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:2:authored:migration-457c0892bf74c268-0 -->The downlevel QueryVideoMemoryInfo output consists of `Budget` and `CurrentUsage` byte counts, rather than the larger DXGI result structure.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:2:authored:migration-457c0892bf74c268-0 --></ins>
+
+#### PFND3D12DDI_OFFERRESOURCES
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OFFERRESOURCES:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Resource offer request.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OFFERRESOURCES:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_RECLAIMRESOURCES_0001
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_RECLAIMRESOURCES_0001:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Resource reclaim request and result storage.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_RECLAIMRESOURCES_0001:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hResource`
+
+Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hResource`
+
+Driver resource handle.
+
+`pAllocationInfo`
+
+[out] Receives the resource allocation requirements.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hResource`
+
+Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`NodeIndex`
+
+Node whose video memory information is queried.
+
+`MemorySegmentGroup`
+
+Memory segment group whose budget and usage are queried.
+
+`pVideoMemoryInfo`
+
+[out] Receives video memory budget and usage information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054:0:authored:reference-completion --></ins>
+
+#### PFND3D12DDI_ALLOCATE_CB_0022
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_ALLOCATE_CB_0022:0:authored:reference-completion -->`hRTDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Allocation inputs and returned kernel allocation information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_ALLOCATE_CB_0022:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DEALLOCATE_CB_0022
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_DEALLOCATE_CB_0022:0:authored:reference-completion -->`hRTDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Resource and allocation handles and deallocation flags.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_DEALLOCATE_CB_0022:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OFFERALLOCATIONS_CB
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OFFERALLOCATIONS_CB:0:authored:reference-completion -->`hRTDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Allocation handles and offer priority.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OFFERALLOCATIONS_CB:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_RECLAIMALLOCATIONS2_CB
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_RECLAIMALLOCATIONS2_CB:0:authored:reference-completion -->`hRTDevice`
+
+[in] Runtime device callback context.
+
+`hRTPagingQueue`
+
+[in] Runtime paging queue for the allocation residency work.
+
+`pArgs`
+
+[in, out] Allocation handles and returned discard and paging fence information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_RECLAIMALLOCATIONS2_CB:0:authored:reference-completion --></ins>
+
+
+
+
 
 <a id="protected-session-driver-lifecycle"></a>
 
@@ -5711,3 +6415,103 @@ The separate `D3D12DDI_CONTENT_PROTECTION_CALLBACKS_0030` table supplies
 <ins><!-- d3d12-review-inline:begin:resources:AB-protected-driver-lifetime:2:authored:migration-da015889de7e8a97-0 -->The driver copies call-borrowed metadata needed afterward. It unwinds failed construction. Successfully constructed objects receive destruction, which releases driver-owned state without freeing runtime-provided private storage.<!-- d3d12-review-inline:end:resources:AB-protected-driver-lifetime:2:authored:migration-da015889de7e8a97-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-protected-driver-lifetime:3:authored:migration-154071f08eb67baa-0 -->Opening uses the shared session's kernel-provided private bytes to reconstruct a local driver object for that session.<!-- d3d12-review-inline:end:resources:AB-protected-driver-lifetime:3:authored:migration-154071f08eb67baa-0 --></ins>
+
+
+#### PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Protected resource session creation description.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Protected resource session creation description.
+
+`hDrvProtectedResourceSession`
+
+Driver protected resource session handle.
+
+`hRtProtectedSession`
+
+Runtime protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Protected resource session opening description.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Protected resource session opening description.
+
+`hDrvProtectedResourceSession`
+
+Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvProtectedResourceSession`
+
+Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`hRTProtectedSession`
+
+Runtime protected resource session handle.
+
+`pArgs`
+
+[in] Protected session creation inputs and returned OS session information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030:0:authored:reference-completion --></ins>
+

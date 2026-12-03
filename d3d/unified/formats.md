@@ -347,7 +347,7 @@ for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 a
 >
 > [out] Indicates whether or not unaligned block-compressed textures are supported.
 >
-> If `false`, then Direct3D 12 requires that the dimensions of the top-level mip of a block-compressed texture are aligned to multiples of 4 (such alignment requirements do not apply to less-detailed mips). If `true`, then no such alignment requirement applies to any mip level of a block-compressed texture.
+> If `false`, then D3D12 requires that the dimensions of the top-level mip of a block-compressed texture are aligned to multiples of 4 (such alignment requirements do not apply to less-detailed mips). If `true`, then no such alignment requirement applies to any mip level of a block-compressed texture.
 >
 > BC format surfaces are stored as full blocks, each block representing 4x4 pixels. The sizes for the lower level maps are computed as they are for all mipmapped surfaces, and thus may not be a multiple of 4, for example a top level map of 20 results in a second level map size of 10. For these cases, there is a differing 'physical' size and a 'virtual' size. The virtual size is that computed for each mip level without adjustment, which is 10 for the example. The physical size is the virtual size rounded up to the next multiple of 4, which is 12 for the example, and describes the texels covered by the stored blocks. The sampling hardware will apply texture address processing based on the virtual size (using, for example, border color if specified for accesses beyond 10), and thus for the example case will not access the 11th and 12th row of the resource. So for mipmap chains when an axis becomes < 4 in size, only texels 'a','b','e','f' (see the [memory layout diagram](#bc-memory-layout)) are used for a 2x2 map, and texel 'a' is used for 1x1. Note that this is similar to, but distinct from, the surface pitch, which can encompass additional padding beyond the physical surface size.
 >
@@ -509,7 +509,7 @@ for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 a
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> BC2U/BC2G (DXGI\_FORMAT\_BC2\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT2 and D3DFMT\_DXT3, where DXT2 is the same as DXT3 except whether or not the color data is assumed to be pre-multiplied by alpha. This pre-multiplied alpha distinction is meaningless to the graphics system, as the hardware doesn't care about pre-multiplied alpha. It is up to application to change Shader code if appropriate for handling the distinction. Separate format names are not used in Direct3D 12 to distinguish pre-multiplied alpha from non-pre-multiplied alpha. If applications want to keep track of whether a format contains pre-multiplied alpha, that can be done by other means (such as storing private data for resources), which would work equally well for all formats, and not just the Block Compression formats. Note that in contrast to the pre-multiplied alpha property, the distinction of whether the resource contains SRGB data or not is indeed important for hardware, so separate formats are used for linear vs SRGB data where appropriate.
+> BC2U/BC2G (DXGI\_FORMAT\_BC2\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT2 and D3DFMT\_DXT3, where DXT2 is the same as DXT3 except whether or not the color data is assumed to be pre-multiplied by alpha. This pre-multiplied alpha distinction is meaningless to the graphics system, as the hardware doesn't care about pre-multiplied alpha. It is up to application to change Shader code if appropriate for handling the distinction. Separate format names are not used in D3D12 to distinguish pre-multiplied alpha from non-pre-multiplied alpha. If applications want to keep track of whether a format contains pre-multiplied alpha, that can be done by other means (such as storing private data for resources), which would work equally well for all formats, and not just the Block Compression formats. Note that in contrast to the pre-multiplied alpha property, the distinction of whether the resource contains SRGB data or not is indeed important for hardware, so separate formats are used for linear vs SRGB data where appropriate.
 >
 > ![BC2 block layout](../archive/images/d3d11/D3D11_3_BC2.png)
 >
@@ -553,7 +553,7 @@ for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 a
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> BC3U/BC3G (DXGI\_FORMAT\_BC3\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT4 and D3DFMT\_DXT5, where DXT4 is the same as DXT5 except whether or not the color data is assumed to be pre-multiplied by alpha. This pre-multiplied alpha distinction is meaningless to the graphics system, as the hardware doesn't care about pre-multiplied alpha. It is up to the application to change Shader code if appropriate for handling the distinction. Separate format names are not used in Direct3D 12 to distinguish pre-multiplied alpha from non-pre-multiplied alpha. If applications want to keep track of whether a format contains pre-multiplied alpha, that can be done by other means (such as storing private data for resources), which would work equally well for all formats, and not just the Block Compression formats. Note that in contrast to the pre-multiplied alpha property, the distinction of whether the resource contains SRGB data or not is indeed important for hardware, so separate format names distinguish linear vs SRGB data where appropriate.
+> BC3U/BC3G (DXGI\_FORMAT\_BC3\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT4 and D3DFMT\_DXT5, where DXT4 is the same as DXT5 except whether or not the color data is assumed to be pre-multiplied by alpha. This pre-multiplied alpha distinction is meaningless to the graphics system, as the hardware doesn't care about pre-multiplied alpha. It is up to the application to change Shader code if appropriate for handling the distinction. Separate format names are not used in D3D12 to distinguish pre-multiplied alpha from non-pre-multiplied alpha. If applications want to keep track of whether a format contains pre-multiplied alpha, that can be done by other means (such as storing private data for resources), which would work equally well for all formats, and not just the Block Compression formats. Note that in contrast to the pre-multiplied alpha property, the distinction of whether the resource contains SRGB data or not is indeed important for hardware, so separate format names distinguish linear vs SRGB data where appropriate.
 >
 > ![BC3 block layout](../archive/images/d3d11/D3D11_3_BC3.png)
 >
@@ -2158,7 +2158,7 @@ typedef enum D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 } D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAGS;
 
 typedef VOID ( APIENTRY* PFND3D12DDI_CHECKFORMATSUPPORT )(
-    D3D12DDI_HDEVICE, DXGI_FORMAT, _Out_ UINT* );
+    D3D12DDI_HDEVICE hDevice, DXGI_FORMAT Format, _Out_ UINT* pFormatSupport );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS )(
     D3D12DDI_HDEVICE hDevice,
@@ -2229,6 +2229,22 @@ Implemented by the client driver to check the format support.
 
 <ins><!-- d3d12-review-inline:begin:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 -->Below DDI revision `_0107`, optional render target/UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is not reported regardless of the driver bits. Its shader resource support is unchanged. For eligible drivers, see [R9G9B9E5 optional view support](#shared-exponent-support) for all-or-nothing and derived-resolve rules.<!-- d3d12-review-inline:end:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 --></ins>
 
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:formats:ddi-parameters-PFND3D12DDI_CHECKFORMATSUPPORT:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Format`
+
+Format for the capability query.
+
+`pFormatSupport`
+
+[out] Receives format-support flags.<!-- d3d12-review-inline:end:formats:ddi-parameters-PFND3D12DDI_CHECKFORMATSUPPORT:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-multisample-quality"></a>
 
 #### PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS
@@ -2241,4 +2257,28 @@ Implemented by the client driver to check multi-sample quality levels.
 
 <ins><!-- d3d12-review-inline:begin:formats:FQ-quality-reporting:2:authored:migration-6b9dfe48862381fa-0 -->Format/tiled resource capability can reduce the exposed quality count to zero after a positive driver result. The runtime caps the exposed count at `0x80000000`, reserving the upper half of the `UINT` quality value range for standard/custom sample pattern values.<!-- d3d12-review-inline:end:formats:FQ-quality-reporting:2:authored:migration-6b9dfe48862381fa-0 --></ins>
 
+
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:formats:ddi-parameters-PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Format`
+
+Format for the capability query.
+
+`SampleCount`
+
+Multisample count being queried.
+
+`Flags`
+
+Flags selecting the multisample quality query.
+
+`pNumQualityLevels`
+
+[out] Receives the number of supported multisample quality levels.<!-- d3d12-review-inline:end:formats:ddi-parameters-PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS:0:authored:reference-completion --></ins>
 

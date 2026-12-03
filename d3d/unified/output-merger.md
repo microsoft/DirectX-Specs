@@ -95,7 +95,7 @@ Depth Buffer format, or no Depth Buffer bound, then the stencil test always pass
 
 <ins><!-- d3d12-review-inline:begin:output-merger:N-stencil-face:0:authored:migration-397ef36a143632a2-0 -->Stencil storage is eight bits in the supported depth/stencil formats. The selected reference is the face's dynamic reference, except where the [pixel shader stencil reference interface](pixel-shaders.md#stencil-reference) replaces it. The shader-supplied reference is used for both the test and `REPLACE`. `StencilWriteMask` applies to the resulting store. [Forced-early tests](pixel-shaders.md#early-depth-stencil) use the early interface instead of late depth/stencil exports.<!-- d3d12-review-inline:end:output-merger:N-stencil-face:0:authored:migration-397ef36a143632a2-0 --></ins>
 
-For each <ins><!-- d3d12-review-inline:begin:output-merger:P-stencil-test:0:modified:source-7b00c94118896964-0-0 -->covered sample, the output merger<!-- d3d12-review-inline:end:output-merger:P-stencil-test:0:modified:source-7b00c94118896964-0-0 --></ins> performs a test using the corresponding value in the stencil buffer, a stencil reference value, and a stencil mask value. If the test passes, Direct3D performs an action. The test is performed using the following steps.
+For each <ins><!-- d3d12-review-inline:begin:output-merger:P-stencil-test:0:modified:source-7b00c94118896964-0-0 -->covered sample, the output merger<!-- d3d12-review-inline:end:output-merger:P-stencil-test:0:modified:source-7b00c94118896964-0-0 --></ins> performs a test using the corresponding value in the stencil buffer, a stencil reference value, and a stencil mask value. If the test passes, D3D12 performs an action. The test is performed using the following steps.
 
 1. Perform a bitwise AND operation of the stencil reference value with the stencil mask.
 2. Perform a bitwise AND operation of the stencil buffer value for the current pixel with the stencil mask.
@@ -1357,7 +1357,7 @@ A **BOOL**. **TRUE** to preserve the resolve source, otherwise **FALSE**.
 #### Resolve modes and regional constraints
 
 <ins><!-- d3d12-review-inline:begin:output-merger:S-pass-resolve-modes:0 -->The resolve operation can be specified -- MIN, MAX, AVERAGE (all
-following D3D arithmetic precision rules):<!-- d3d12-review-inline:end:output-merger:S-pass-resolve-modes:0 --></ins>
+following Direct3D arithmetic precision rules):<!-- d3d12-review-inline:end:output-merger:S-pass-resolve-modes:0 --></ins>
 
 - <ins><!-- d3d12-review-inline:begin:output-merger:S-pass-resolve-modes:1 -->MIN or MAX can be used with any RenderTarget or DepthStencil<!-- d3d12-review-inline:end:output-merger:S-pass-resolve-modes:1 --></ins>
     format (depth or stencil plane)
@@ -1638,16 +1638,16 @@ Marks the ending of a render pass.
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETBLENDFACTOR )(
-    D3D12DDI_HCOMMANDLIST, CONST FLOAT[4] );
+    D3D12DDI_HCOMMANDLIST hCommandList, CONST FLOAT BlendFactor[4] );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETSTENCILREF )(
-    D3D12DDI_HCOMMANDLIST, UINT );
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT StencilRef );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETDEPTHBOUNDS_0025 )(
-    D3D12DDI_HCOMMANDLIST, FLOAT Min, FLOAT Max);
+    D3D12DDI_HCOMMANDLIST hCommandList, FLOAT Min, FLOAT Max);
 
 typedef VOID ( APIENTRY* PFND3D12DDI_OM_SET_RENDER_TARGETS_0003 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     _In_ UINT NumRenderTargetDescriptors,
     _In_ CONST D3D12DDI_CPU_DESCRIPTOR_HANDLE* pRenderTargetDescriptors,
     _In_ BOOL RTsSingleHandleToDescriptorRange,
@@ -1679,10 +1679,10 @@ typedef VOID ( APIENTRY* PFND3D12DDI_OM_SET_RENDER_TARGETS_0003 )(
 <!-- d3d12-review-alert:end:output-merger:OB-current-roles:2:authored:migration-37ea721d8e60d39d-0 -->
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETBLENDFACTOR_0114 )(D3D12DDI_API_HCOMMANDLIST, CONST FLOAT[4] );
-typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETSTENCILREF_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT );
-typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT, UINT );
-typedef VOID ( APIENTRY* PFND3D12DDI_OM_SET_RENDER_TARGETS_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ UINT NumRenderTargetDescriptors, _In_ CONST D3D12DDI_CPU_DESCRIPTOR_HANDLE* pRenderTargetDescriptors, _In_ BOOL RTsSingleHandleToDescriptorRange, _In_opt_ CONST D3D12DDI_CPU_DESCRIPTOR_HANDLE* pDepthStencilDescriptor);
+typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETBLENDFACTOR_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, CONST FLOAT BlendFactor[4] );
+typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETSTENCILREF_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT StencilRef );
+typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT FrontStencilRef, UINT BackStencilRef );
+typedef VOID ( APIENTRY* PFND3D12DDI_OM_SET_RENDER_TARGETS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ UINT NumRenderTargetDescriptors, _In_ CONST D3D12DDI_CPU_DESCRIPTOR_HANDLE* pRenderTargetDescriptors, _In_ BOOL RTsSingleHandleToDescriptorRange, _In_opt_ CONST D3D12DDI_CPU_DESCRIPTOR_HANDLE* pDepthStencilDescriptor);
 ```
 
 <ins><!-- d3d12-review-inline:begin:output-merger:OB-blend-values:0:authored:migration-7c402fab6650739f-0 -->The driver must accept a null blend factor pointer, which selects `{1,1,1,1}`. The driver captures non-null array values during the call.<!-- d3d12-review-inline:end:output-merger:OB-blend-values:0:authored:migration-7c402fab6650739f-0 --></ins>
@@ -1711,7 +1711,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_OM_SET_RENDER_TARGETS_0114 )(D3D12DDI_API_H
 <!-- d3d12-review-alert:end:output-merger:FC-depth-roles:2:authored:migration-005109c083e91ba9-0 -->
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETDEPTHBOUNDS_0114 )(D3D12DDI_API_HCOMMANDLIST, FLOAT Min, FLOAT Max);
+typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETDEPTHBOUNDS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, FLOAT Min, FLOAT Max);
 ```
 
 <ins><!-- d3d12-review-inline:begin:output-merger:FC-depth-values:1:authored:migration-d41896635ff7174c-0 -->The `_0114` depth bounds DDI must replace each NaN `Min` or `Max` with zero itself, because the runtime does not convert values for bypassed calls.<!-- d3d12-review-inline:end:output-merger:FC-depth-values:1:authored:migration-d41896635ff7174c-0 --></ins>
@@ -1720,8 +1720,188 @@ Support for independent front-face and back-face <ins><!-- d3d12-review-inline:b
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0095 )(
-      D3D12DDI_HCOMMANDLIST, /*FrontStencilRef*/ UINT, /*BackStencilRef*/ UINT );
+      D3D12DDI_HCOMMANDLIST hCommandList, /*FrontStencilRef*/ UINT FrontStencilRef, /*BackStencilRef*/ UINT BackStencilRef );
 ```
+
+#### PFND3D12DDI_OM_SETBLENDFACTOR
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETBLENDFACTOR:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`BlendFactor`
+
+Four-component blend factor.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETBLENDFACTOR:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETSTENCILREF
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETSTENCILREF:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`StencilRef`
+
+Stencil reference value.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETSTENCILREF:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETDEPTHBOUNDS_0025
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETDEPTHBOUNDS_0025:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Min`
+
+Lower depth bound.
+
+`Max`
+
+Upper depth bound.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETDEPTHBOUNDS_0025:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SET_RENDER_TARGETS_0003
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SET_RENDER_TARGETS_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`NumRenderTargetDescriptors`
+
+[in] Number of render target descriptors.
+
+`pRenderTargetDescriptors`
+
+[in] CPU descriptor handles of the render target views.
+
+`RTsSingleHandleToDescriptorRange`
+
+[in] Indicates whether the render target descriptors form one contiguous descriptor range.
+
+`pDepthStencilDescriptor`
+
+[in, optional] CPU descriptor handle of the depth/stencil view.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SET_RENDER_TARGETS_0003:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETBLENDFACTOR_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETBLENDFACTOR_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`BlendFactor`
+
+Four-component blend factor.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETBLENDFACTOR_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETSTENCILREF_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETSTENCILREF_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`StencilRef`
+
+Stencil reference value.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETSTENCILREF_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`FrontStencilRef`
+
+Front-face stencil reference value.
+
+`BackStencilRef`
+
+Back-face stencil reference value.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SET_RENDER_TARGETS_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SET_RENDER_TARGETS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`NumRenderTargetDescriptors`
+
+[in] Number of render target descriptors.
+
+`pRenderTargetDescriptors`
+
+[in] CPU descriptor handles of the render target views.
+
+`RTsSingleHandleToDescriptorRange`
+
+[in] Indicates whether the render target descriptors form one contiguous descriptor range.
+
+`pDepthStencilDescriptor`
+
+[in, optional] CPU descriptor handle of the depth/stencil view.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SET_RENDER_TARGETS_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETDEPTHBOUNDS_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETDEPTHBOUNDS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`Min`
+
+Lower depth bound.
+
+`Max`
+
+Upper depth bound.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETDEPTHBOUNDS_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0095
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:output-merger:ddi-parameters-PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0095:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`FrontStencilRef`
+
+Front-face stencil reference value.
+
+`BackStencilRef`
+
+Back-face stencil reference value.<!-- d3d12-review-inline:end:output-merger:ddi-parameters-PFND3D12DDI_OM_SETFRONTANDBACKSTENCILREF_0095:0:authored:reference-completion --></ins>
+
+
 
 <a id="render-pass-driver-declarations"></a>
 
@@ -1904,14 +2084,14 @@ typedef struct D3D12DDI_RENDER_PASS_FUNCS_0053 {
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_BEGIN_RENDER_PASS_0053 ) (
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT NumRenderTargets,
     _In_reads_opt_(NumRenderTargets) CONST D3D12DDIARG_RENDER_PASS_RENDER_TARGET_DESC_0053* pRenderTargets,
     _In_opt_ CONST D3D12DDIARG_RENDER_PASS_DEPTH_STENCIL_DESC_0053* pDepthStencil,
     D3D12DDIARG_RENDER_PASS_FLAGS_0053 Flags);
 
 typedef VOID ( APIENTRY* PFND3D12DDI_END_RENDER_PASS_0053 ) (
-    D3D12DDI_HCOMMANDLIST);
+    D3D12DDI_HCOMMANDLIST hCommandList);
 ```
 
 <ins><!-- d3d12-review-inline:begin:output-merger:RP-current-role-contract:0:authored:migration-26867e99f0a20d37-0 -->The render pass begin/end DDIs do not participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:output-merger:RP-current-role-contract:0:authored:migration-26867e99f0a20d37-0 --></ins>
@@ -1926,7 +2106,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_END_RENDER_PASS_0053 ) (
 
 ```cpp
 VOID Pfnd3d12ddiBeginRenderPass0053(
-  D3D12DDI_HCOMMANDLIST unnamedParam1,
+  D3D12DDI_HCOMMANDLIST hCommandList,
   UINT NumRenderTargets,
   const D3D12DDIARG_RENDER_PASS_RENDER_TARGET_DESC_0053 *pRenderTargets,
   const D3D12DDIARG_RENDER_PASS_DEPTH_STENCIL_DESC_0053 *pDepthStencil,
@@ -1940,7 +2120,7 @@ This version of the user-mode display driver's (UMD) **pfnBeginRenderPass** func
 
 #### Parameters
 
-`unnamedParam1`
+`hCommandList`
 
 [in] A D3D12DDI\_HCOMMANDLIST handle through which to reference the command list.
 
@@ -1987,7 +2167,7 @@ For more information, see [D3D12 Render Passes](#render-passes).
 
 ```cpp
 VOID Pfnd3d12ddiEndRenderPass0053(
-  D3D12DDI_HCOMMANDLIST unnamedParam1
+  D3D12DDI_HCOMMANDLIST hCommandList
 );
 ```
 
@@ -1997,7 +2177,7 @@ The user-mode display driver's (UMD) **pfnEndRenderPass** function marks the end
 
 #### Parameters
 
-`unnamedParam1`
+`hCommandList`
 
 A D3D12DDI\_HCOMMANDLIST (command list) that contains the Render Pass.
 

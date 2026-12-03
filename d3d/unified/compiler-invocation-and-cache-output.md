@@ -1696,6 +1696,10 @@ Determine the size of the driver compiler object.
 
 #### Parameters
 
+`hCompilerDDI`
+
+Compiler-plugin DDI object.
+
 `pTarget`
 
 Contains the adapter family and ABI version.  See [D3D12DDI_COMPILER_TARGET](compiler-plugin-foundation.md#ddi-target-descriptions).
@@ -1718,6 +1722,10 @@ Create the driver compiler object.
 
 #### Parameters
 
+`hCompilerDDI`
+
+Compiler-plugin DDI object.
+
 `pTarget`
 
 Contains the adapter family and ABI version.  See [D3D12DDI_COMPILER_TARGET](compiler-plugin-foundation.md#ddi-target-descriptions).
@@ -1737,6 +1745,10 @@ storage using the reported byte size; destruction ends the placed plugin
 object before that storage is reclaimed. A failing `HRESULT` from plugin
 creation fails compiler creation.
 
+`hRTCompiler`
+
+Compiler runtime handle.
+
 <a id="pfnd3d12ddi_compiler_destroy_compiler"></a>
 
 ### PFND3D12DDI_COMPILER_DESTROY_COMPILER
@@ -1746,6 +1758,10 @@ creation fails compiler creation.
 Destroy the plugin object placed in the caller-provided private allocation. The caller reclaims that allocation after placement destruction.
 
 #### Parameters
+
+`hCompilerDDI`
+
+Compiler-plugin DDI object.
 
 `hCompiler`
 

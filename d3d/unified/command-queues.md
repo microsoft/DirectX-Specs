@@ -59,9 +59,9 @@ and [queue fence operation broadcast](execution.md#queue-signal-wait).
 
 ## Creator IDs and grouping
 
-When multiple components in the same process are sharing a single Direct3D 12 device, often they will end up with separate workloads on independent command queues. In some hardware implementations, independent queues can run in parallel only with specific other command queues.
+When multiple components in the same process are sharing a single D3D12 device, often they will end up with separate workloads on independent command queues. In some hardware implementations, independent queues can run in parallel only with specific other command queues.
 
-Direct3D 12 applies a first-come, first-serve grouping for queues, which might not work well for all application or component designs. To help inform Direct3D 12's grouping of queues, applications can specify a *creator ID* (which is unique per component) that restricts the grouping to other queues with the same ID. When possible, a component should choose the same unique ID for all of its queues. Microsoft has reserved a few well-known creator IDs for use by Microsoft-developed implementations of APIs on top of Direct3D 12.
+D3D12 applies a first-come, first-serve grouping for queues, which might not work well for all application or component designs. To help inform D3D12's grouping of queues, applications can specify a *creator ID* (which is unique per component) that restricts the grouping to other queues with the same ID. When possible, a component should choose the same unique ID for all of its queues. Microsoft has reserved a few well-known creator IDs for use by Microsoft-developed implementations of APIs on top of D3D12.
 
 [`CreateCommandQueue`](#id3d12device-createcommandqueue) uses the zero creator GUID.
 [`CreateCommandQueue1`](#id3d12device9-createcommandqueue1) supplies the component's chosen creator GUID.
@@ -288,7 +288,9 @@ Sets a [`Priority`](#dynamic-priority-values) for this queue for the current pro
 
 ### Parameters
 
-`Priority` is one of the two declared `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY`
+`Priority`
+
+One of the two declared `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY`
 values. It is not a `D3D12_COMMAND_QUEUE_PRIORITY` creation value or an
 arbitrary OS priority integer.
 
@@ -321,7 +323,9 @@ the queue's context owner.
 
 ### Parameters
 
-`pOutValue` is a required writable pointer that receives the cached
+`pOutValue`
+
+A required writable pointer that receives the cached
 `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY`.
 
 ### Return values
@@ -346,7 +350,9 @@ Sets a global [`Priority`](#dynamic-priority-values) for this queue. On `S_OK`, 
 
 ### Parameters
 
-`Priority` is a declared `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY` value.
+`Priority`
+
+A declared `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY` value.
 Unnamed integers, including numeric gaps between declared values, are invalid.
 These D3D12 enum values are not OS priority encodings.
 
@@ -379,7 +385,9 @@ the queue's context owner.
 
 ### Parameters
 
-`pOutValue` is a required writable pointer that receives the cached
+`pOutValue`
+
+A required writable pointer that receives the cached
 `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY`.
 
 ### Return values
@@ -455,8 +463,8 @@ The `pfnCalcPrivateCommandQueueSize` DDI is used to calculate the size of a priv
 
 ```cpp
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATECOMMANDQUEUESIZE_0050 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATECOMMANDQUEUE_0050* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATECOMMANDQUEUE_0050 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATECOMMANDQUEUE_0050*, D3D12DDI_HCOMMANDQUEUE, D3D12DDI_HRTCOMMANDQUEUE);
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATECOMMANDQUEUESIZE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATECOMMANDQUEUE_0050* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATECOMMANDQUEUE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATECOMMANDQUEUE_0050* pArgs, D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDI_HRTCOMMANDQUEUE hRTCommandQueue);
 ```
 
 Creation receives the driver-private queue handle as the third argument
@@ -481,10 +489,58 @@ queue to use the same context or hardware queue submission path.
 Destroys a command queue.
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYCOMMANDQUEUE )( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDQUEUE );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYCOMMANDQUEUE )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDQUEUE hCommandQueue );
 ```
 
 DestroyCommandQueue releases driver-owned queue state before the runtime tears down its managed contexts and group association. It must not free runtime-provided private storage or destroy a group still used by other queues.
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hCommandQueue`
+
+Driver command queue for the operation.
+
+
+
+#### PFND3D12DDI_CALCPRIVATECOMMANDQUEUESIZE_0050
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command queue creation description.
+
+
+
+#### PFND3D12DDI_CREATECOMMANDQUEUE_0050
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command queue creation description.
+
+`hCommandQueue`
+
+Driver command queue for the operation.
+
+`hRTCommandQueue`
+
+Runtime command queue handle.
+
+
 
 <a id="scheduling-group-lifecycle"></a>
 
@@ -496,8 +552,8 @@ typedef struct D3D12DDIARG_CREATESCHEDULINGGROUP_0050
     UINT                         NodeMask;
 } D3D12DDIARG_CREATESCHEDULINGGROUP_0050;
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATESCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050*, D3D12DDI_HSCHEDULINGGROUP_0050, D3D12DDI_HRTSCHEDULINGGROUP_0050 );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATESCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* pArgs, D3D12DDI_HSCHEDULINGGROUP_0050 hSchedulingGroup, D3D12DDI_HRTSCHEDULINGGROUP_0050 hRTSchedulingGroup );
 ```
 
 Scheduling group creation receives driver and runtime group handles. The driver uses the runtime handle for [group-associated context creation](#context-creation-callbacks).
@@ -522,10 +578,58 @@ group's lifetime.
 Destroys a hardware scheduling group.
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE, D3D12DDI_HSCHEDULINGGROUP_0050 );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HSCHEDULINGGROUP_0050 hSchedulingGroup );
 ```
 
 DestroySchedulingGroup is called after successful creation and after member queues no longer need the group. The driver releases group state before the runtime reclaims associated contexts and private storage.
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hSchedulingGroup`
+
+Driver scheduling group handle.
+
+
+
+#### PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Scheduling group creation description.
+
+
+
+#### PFND3D12DDI_CREATESCHEDULINGGROUP_0050
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Scheduling group creation description.
+
+`hSchedulingGroup`
+
+Driver scheduling group handle.
+
+`hRTSchedulingGroup`
+
+Runtime scheduling group handle.
+
+
 
 <a id="context-creation-callbacks"></a>
 
@@ -540,22 +644,22 @@ owning runtime handle, not a UMD private object handle or an OS device handle.
 ```cpp
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_CREATECONTEXT_CB)(
     _In_    D3D12DDI_HRTCOMMANDQUEUE hRTCommandQueue,
-    _Inout_ D3DDDICB_CREATECONTEXT*
+    _Inout_ D3DDDICB_CREATECONTEXT* pArgs
     );
 
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_CREATECONTEXTVIRTUAL_CB)(
     _In_    D3D12DDI_HRTCOMMANDQUEUE hRTCommandQueue,
-    _Inout_ D3DDDICB_CREATECONTEXTVIRTUAL*
+    _Inout_ D3DDDICB_CREATECONTEXTVIRTUAL* pArgs
     );
 
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_CREATESCHEDULINGGROUPCONTEXT_CB_0050)(
     _In_    D3D12DDI_HRTSCHEDULINGGROUP_0050 hRTSchedulingGroup,
-    _Inout_ D3DDDICB_CREATECONTEXT*
+    _Inout_ D3DDDICB_CREATECONTEXT* pArgs
     );
 
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_CREATESCHEDULINGGROUPCONTEXTVIRTUAL_CB_0050)(
     _In_    D3D12DDI_HRTSCHEDULINGGROUP_0050 hRTSchedulingGroup,
-    _Inout_ D3DDDICB_CREATECONTEXTVIRTUAL*
+    _Inout_ D3DDDICB_CREATECONTEXTVIRTUAL* pArgs
     );
 ```
 
@@ -585,6 +689,62 @@ the owning creation DDI has returned are not permitted. This is a requirement
 of these D3D12 object-associated callbacks, not a general threading rule for
 all common device callbacks.
 
+#### PFND3D12DDI_CREATECONTEXT_CB
+
+##### Parameters
+
+`hRTCommandQueue`
+
+[in] Runtime command queue handle.
+
+`pArgs`
+
+[in, out] Context creation inputs and returned context and submission buffer information.
+
+
+
+#### PFND3D12DDI_CREATECONTEXTVIRTUAL_CB
+
+##### Parameters
+
+`hRTCommandQueue`
+
+[in] Runtime command queue handle.
+
+`pArgs`
+
+[in, out] Virtual-address context creation inputs and returned context handle.
+
+
+
+#### PFND3D12DDI_CREATESCHEDULINGGROUPCONTEXT_CB_0050
+
+##### Parameters
+
+`hRTSchedulingGroup`
+
+[in] Runtime scheduling group handle.
+
+`pArgs`
+
+[in, out] Context creation inputs and returned context and submission buffer information.
+
+
+
+#### PFND3D12DDI_CREATESCHEDULINGGROUPCONTEXTVIRTUAL_CB_0050
+
+##### Parameters
+
+`hRTSchedulingGroup`
+
+[in] Runtime scheduling group handle.
+
+`pArgs`
+
+[in, out] Virtual-address context creation inputs and returned context handle.
+
+
+
 <a id="hardware-queue-creation"></a>
 
 ### Hardware queue creation callback
@@ -598,7 +758,7 @@ calls as the [context creation window](#context-creation-window).
 ```cpp
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_CREATEHWQUEUE_CB_0050)(
     _In_    D3D12DDI_HRTCOMMANDQUEUE hRTCommandQueue,
-    _Inout_ D3DDDICB_CREATEHWQUEUE*
+    _Inout_ D3DDDICB_CREATEHWQUEUE* pArgs
     );
 ```
 
@@ -614,6 +774,20 @@ runtime hardware queue handle, not the raw OS hardware queue handle.
 The payload also returns `hHwQueueProgressFence` and the progress fence's CPU
 and GPU virtual addresses. That OS fence handle is a different handle domain
 from `hHwQueue`.
+
+#### PFND3D12DDI_CREATEHWQUEUE_CB_0050
+
+##### Parameters
+
+`hRTCommandQueue`
+
+[in] Runtime command queue handle.
+
+`pArgs`
+
+[in, out] Hardware queue creation inputs and returned queue and progress fence information.
+
+
 
 <a id="context-hardware-queue-lifetime"></a>
 
@@ -636,7 +810,7 @@ an exact physical reclamation time.
 ```cpp
 typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_DESTROYCONTEXT_CB)(
     _In_    D3D12DDI_HRTCOMMANDQUEUE hRTCommandQueue,
-    _In_ const D3DDDICB_DESTROYCONTEXT*
+    _In_ const D3DDDICB_DESTROYCONTEXT* pArgs
     );
 ```
 
@@ -647,3 +821,17 @@ destroy or invalidate that context or transfer cleanup responsibility to the
 UMD. Its success is not evidence that resources were released. This behavior
 is specific to the D3D12 callback above, not a contract for the similarly
 named common device destruction callbacks.
+
+
+##### PFND3D12DDI_DESTROYCONTEXT_CB
+
+###### Parameters
+
+`hRTCommandQueue`
+
+[in] Runtime command queue handle.
+
+`pArgs`
+
+[in] Compatibility request identifying the context.
+

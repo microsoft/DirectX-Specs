@@ -799,7 +799,7 @@ given the defined semantics.
 
 Here are the behaviors with ForcedSampleCount > 0.
 
-- <ins><!-- d3d12-review-inline:begin:rasterization:A-forced-behavior:2:modified:section-20261117-1 -->In the absence of a programmable position override, ForcedSampleCount identifies a D3D standard sample pattern of 1, 4, 8 or 16 samples (0 means no override). A matching [programmable sample pattern](#programmable-samples) replaces those default positions.<!-- d3d12-review-inline:end:rasterization:A-forced-behavior:2:modified:section-20261117-1 --></ins>
+- <ins><!-- d3d12-review-inline:begin:rasterization:A-forced-behavior:2:modified:section-20261117-1 -->In the absence of a programmable position override, ForcedSampleCount identifies a Direct3D standard sample pattern of 1, 4, 8 or 16 samples (0 means no override). A matching [programmable sample pattern](#programmable-samples) replaces those default positions.<!-- d3d12-review-inline:end:rasterization:A-forced-behavior:2:modified:section-20261117-1 --></ins>
 
 - If ForcedSampleCount is greater than 1, any RTVs that are bound while rendering must only have a single sample, otherwise rendering behavior is undefined.
 
@@ -901,7 +901,7 @@ Conservative Rasterization. There is also the concept of Underestimated
 Conservative Rasterization, which means that only pixels that are fully
 covered by a rendered primitive are rasterized. Underestimated
 Conservative Rasterization is only exposed via the InnerCoverage
-System Generated Value, described later. The D3D Rasterizer's
+System Generated Value, described later. The Direct3D Rasterizer's
 Conservative Rasterization mode specified here is only Overestimated
 Conservative Rasterization.<!-- d3d12-review-inline:end:rasterization:C-overview:1 --></ins>
 
@@ -1696,11 +1696,17 @@ void RSSetDepthBias(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:rasterization:N-dynamic-bias-parameters:0:authored:migration-cdd2f7818aef8914-0 -->`DepthBias`: float constant bias value used by the [depth bias equation](#depth-bias).<!-- d3d12-review-inline:end:rasterization:N-dynamic-bias-parameters:0:authored:migration-cdd2f7818aef8914-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:rasterization:N-dynamic-bias-parameters:0:authored:migration-cdd2f7818aef8914-0 -->`DepthBias`
 
-<ins><!-- d3d12-review-inline:begin:rasterization:N-dynamic-bias-parameters:1:authored:migration-3e8be64708113597-0 -->`DepthBiasClamp`: signed clamp on the calculated bias; zero disables bias clamping.<!-- d3d12-review-inline:end:rasterization:N-dynamic-bias-parameters:1:authored:migration-3e8be64708113597-0 --></ins>
+Float constant bias value used by the [depth bias equation](#depth-bias).<!-- d3d12-review-inline:end:rasterization:N-dynamic-bias-parameters:0:authored:migration-cdd2f7818aef8914-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:rasterization:N-dynamic-bias-parameters:2:authored:migration-bd745c012b2f84c5-0 -->`SlopeScaledDepthBias`: coefficient multiplied by the maximum depth slope when nonzero.<!-- d3d12-review-inline:end:rasterization:N-dynamic-bias-parameters:2:authored:migration-bd745c012b2f84c5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:rasterization:N-dynamic-bias-parameters:1:authored:migration-3e8be64708113597-0 -->`DepthBiasClamp`
+
+Signed clamp on the calculated bias; zero disables bias clamping.<!-- d3d12-review-inline:end:rasterization:N-dynamic-bias-parameters:1:authored:migration-3e8be64708113597-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-dynamic-bias-parameters:2:authored:migration-bd745c012b2f84c5-0 -->`SlopeScaledDepthBias`
+
+Coefficient multiplied by the maximum depth slope when nonzero.<!-- d3d12-review-inline:end:rasterization:N-dynamic-bias-parameters:2:authored:migration-bd745c012b2f84c5-0 --></ins>
 
 <a id="return-values-2"></a>
 
@@ -1814,7 +1820,7 @@ typedef RECT D3D12_RECT;
 
 ```cpp
 typedef VOID(APIENTRY* PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099)(
-    D3D12DDI_HCOMMANDLIST, FLOAT DepthBias, FLOAT DepthBiasClamp, FLOAT SlopeScaledDepthBias);
+    D3D12DDI_HCOMMANDLIST hCommandList, FLOAT DepthBias, FLOAT DepthBiasClamp, FLOAT SlopeScaledDepthBias);
 ```
 
 <a id="driver-state"></a>
@@ -1843,13 +1849,13 @@ typedef RECT D3D12DDI_RECT;
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETVIEWPORTS_0003 )(
-    D3D12DDI_HCOMMANDLIST, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_VIEWPORT* );
+    D3D12DDI_HCOMMANDLIST hCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_VIEWPORT* pViewports );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETSCISSORRECTS_0003 )(
-    D3D12DDI_HCOMMANDLIST, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_RECT* );
+    D3D12DDI_HCOMMANDLIST hCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_RECT* pRects );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_SETSAMPLEPOSITIONS_0027 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT NumSamplesPerPixel,
     UINT NumPixels,
     __in_ecount(NumSamplesPerPixel*NumPixels) D3D12DDI_SAMPLE_POSITION* pSamplePositions
@@ -1879,12 +1885,172 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SETSAMPLEPOSITIONS_0027 )(
 <!-- d3d12-review-alert:end:rasterization:FC-raster-roles:1:authored:migration-aceb910fc94f3bb8-0 -->
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETVIEWPORTS_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_VIEWPORT* );
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETSCISSORRECTS_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_RECT* );
-typedef VOID ( APIENTRY* PFND3D12DDI_SETSAMPLEPOSITIONS_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT NumSamplesPerPixel, UINT NumPixels, __in_ecount(NumSamplesPerPixel*NumPixels) D3D12DDI_SAMPLE_POSITION* pSamplePositions);
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114)(D3D12DDI_API_HCOMMANDLIST, FLOAT, FLOAT, FLOAT);
+typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETVIEWPORTS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_VIEWPORT* pViewports );
+typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETSCISSORRECTS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_RECT* pRects );
+typedef VOID ( APIENTRY* PFND3D12DDI_SETSAMPLEPOSITIONS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT NumSamplesPerPixel, UINT NumPixels, __in_ecount(NumSamplesPerPixel*NumPixels) D3D12DDI_SAMPLE_POSITION* pSamplePositions);
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114)(D3D12DDI_API_HCOMMANDLIST hApiCommandList, FLOAT DepthBias, FLOAT DepthBiasClamp, FLOAT SlopeScaledDepthBias);
 ```
 
 <ins><!-- d3d12-review-inline:begin:rasterization:FC-array-values:1:authored:migration-0f89f5e713fcddef-0 -->The driver captures custom sample positions during the call.<!-- d3d12-review-inline:end:rasterization:FC-array-values:1:authored:migration-0f89f5e713fcddef-0 --></ins>
 
+
+
+
+### PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`DepthBias`
+
+Constant depth bias.
+
+`DepthBiasClamp`
+
+Clamp applied to the calculated depth bias.
+
+`SlopeScaledDepthBias`
+
+Coefficient applied to the maximum depth slope.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_RS_SETVIEWPORTS_0003
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_RS_SETVIEWPORTS_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Count`
+
+[in] Number of entries in `pViewports`.
+
+`pViewports`
+
+[in] Array of `Count` viewport descriptions.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_RS_SETVIEWPORTS_0003:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_RS_SETSCISSORRECTS_0003
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_RS_SETSCISSORRECTS_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Count`
+
+[in] Number of entries in `pRects`.
+
+`pRects`
+
+[in] Array of `Count` scissor rectangles.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_RS_SETSCISSORRECTS_0003:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_SETSAMPLEPOSITIONS_0027
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_SETSAMPLEPOSITIONS_0027:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`NumSamplesPerPixel`
+
+Number of sample positions for each pixel.
+
+`NumPixels`
+
+Number of pixels represented by the sample-position array.
+
+`pSamplePositions`
+
+[in] Sample positions for `NumPixels` pixels and `NumSamplesPerPixel` samples per pixel.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_SETSAMPLEPOSITIONS_0027:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_RS_SETVIEWPORTS_0114
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_RS_SETVIEWPORTS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`Count`
+
+[in] Number of entries in `pViewports`.
+
+`pViewports`
+
+[in] Array of `Count` viewport descriptions.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_RS_SETVIEWPORTS_0114:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_RS_SETSCISSORRECTS_0114
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_RS_SETSCISSORRECTS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`Count`
+
+[in] Number of entries in `pRects`.
+
+`pRects`
+
+[in] Array of `Count` scissor rectangles.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_RS_SETSCISSORRECTS_0114:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_SETSAMPLEPOSITIONS_0114
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_SETSAMPLEPOSITIONS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`NumSamplesPerPixel`
+
+Number of sample positions for each pixel.
+
+`NumPixels`
+
+Number of pixels represented by the sample-position array.
+
+`pSamplePositions`
+
+[in] Sample positions for `NumPixels` pixels and `NumSamplesPerPixel` samples per pixel.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_SETSAMPLEPOSITIONS_0114:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`DepthBias`
+
+Constant depth bias.
+
+`DepthBiasClamp`
+
+Clamp applied to the calculated depth bias.
+
+`SlopeScaledDepthBias`
+
+Coefficient applied to the maximum depth slope.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114:0:authored:reference-completion --></ins>
 

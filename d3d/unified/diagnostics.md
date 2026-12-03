@@ -20,9 +20,9 @@ HRESULT GetDeviceRemovedReason();
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
 This method returns the reason that the device was removed.
+
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for return code definitions.
 
 #### Context
 
@@ -42,7 +42,7 @@ void RemoveDevice();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Device5-RemoveDevice-behavior:0:authored:migration-96b8f9bdce9e7fcf-0 -->Indicates to the Direct3D 12 runtime that this device encountered a problem and can no longer be used. The method forces removal of this device. It does not intentionally remove unrelated devices on the adapter.<!-- d3d12-review-inline:end:diagnostics:ID3D12Device5-RemoveDevice-behavior:0:authored:migration-96b8f9bdce9e7fcf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Device5-RemoveDevice-behavior:0:authored:migration-96b8f9bdce9e7fcf-0 -->Indicates to the D3D12 runtime that this device encountered a problem and can no longer be used. The method forces removal of this device. It does not intentionally remove unrelated devices on the adapter.<!-- d3d12-review-inline:end:diagnostics:ID3D12Device5-RemoveDevice-behavior:0:authored:migration-96b8f9bdce9e7fcf-0 --></ins>
 
 #### Return values
 
@@ -94,9 +94,7 @@ Gets a debug interface.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
@@ -316,7 +314,7 @@ void SetEnableSynchronizedCommandQueueValidation(BOOL Enable);
 
 #### Behavior
 
-Enables or disables dependent command queue synchronization when using a Direct3D 12 device with the debug layer enabled.
+Enables or disables dependent command queue synchronization when using a D3D12 device with the debug layer enabled.
 
 #### Parameters
 
@@ -410,7 +408,7 @@ void
 
 #### Context
 
-When Auto-Naming is enabled, the D3D12 runtime composes a descriptive name for many D3D object types that are reported in debug and DRED output.  These names are only reported in debug output when the object is unnamed at the time the debug output is generated.
+When Auto-Naming is enabled, the D3D12 runtime composes a descriptive name for many D3D12 object types that are reported in debug and DRED output.  These names are only reported in debug output when the object is unnamed at the time the debug output is generated.
 
 Auto-Naming is disabled by default.
 
@@ -438,7 +436,9 @@ void SetForceLegacyBarrierValidation(BOOL Enable);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:legacy-validation-parameters:0:authored:migration-d6896785fbd34c5b-0 -->`Enable` is an input `BOOL`. The default is `FALSE`; configure this startup option before creating the device. It changes diagnostic validation, not the [legacy or enhanced barrier execution contract](synchronization.md).<!-- d3d12-review-inline:end:diagnostics:legacy-validation-parameters:0:authored:migration-d6896785fbd34c5b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:legacy-validation-parameters:0:authored:migration-d6896785fbd34c5b-0 -->`Enable`
+
+An input `BOOL`. The default is `FALSE`; configure this startup option before creating the device. It changes diagnostic validation, not the [legacy or enhanced barrier execution contract](synchronization.md).<!-- d3d12-review-inline:end:diagnostics:legacy-validation-parameters:0:authored:migration-d6896785fbd34c5b-0 --></ins>
 
 #### Return values
 
@@ -524,9 +524,7 @@ Associates a name with the device object. This name is for use in debug diagnost
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
@@ -574,8 +572,17 @@ void SetMarker(UINT Metadata, const void* pData, UINT Size);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-parameters:0:authored:migration-3eb13f19304377e7-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-parameters:0:authored:migration-3eb13f19304377e7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-parameters:0:authored:migration-3eb13f19304377e7-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-parameters:0:authored:migration-3eb13f19304377e7-0 --></ins>
 
 #### Return values
 
@@ -597,8 +604,17 @@ void BeginEvent(UINT Metadata, const void* pData, UINT Size);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-parameters:0:authored:migration-a79cf9004ae3f54e-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-parameters:0:authored:migration-a79cf9004ae3f54e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-parameters:0:authored:migration-a79cf9004ae3f54e-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-parameters:0:authored:migration-a79cf9004ae3f54e-0 --></ins>
 
 #### Return values
 
@@ -638,8 +654,17 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-parameters:0:authored:migration-be365a4585ec6033-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-parameters:0:authored:migration-be365a4585ec6033-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-parameters:0:authored:migration-be365a4585ec6033-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-parameters:0:authored:migration-be365a4585ec6033-0 --></ins>
 
 #### Return values
 
@@ -661,8 +686,17 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-parameters:0:authored:migration-7361bab831c8cbad-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-parameters:0:authored:migration-7361bab831c8cbad-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-parameters:0:authored:migration-7361bab831c8cbad-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-parameters:0:authored:migration-7361bab831c8cbad-0 --></ins>
 
 #### Return values
 
@@ -702,8 +736,17 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-parameters:0:authored:migration-fa13c5f553067f60-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-parameters:0:authored:migration-fa13c5f553067f60-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-parameters:0:authored:migration-fa13c5f553067f60-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-parameters:0:authored:migration-fa13c5f553067f60-0 --></ins>
 
 #### Return values
 
@@ -725,8 +768,17 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-parameters:0:authored:migration-8c192941730f6214-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-parameters:0:authored:migration-8c192941730f6214-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-parameters:0:authored:migration-8c192941730f6214-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-parameters:0:authored:migration-8c192941730f6214-0 --></ins>
 
 #### Return values
 
@@ -766,8 +818,17 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-parameters:0:authored:migration-aab8a1768b585eb0-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-parameters:0:authored:migration-aab8a1768b585eb0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-parameters:0:authored:migration-aab8a1768b585eb0-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-parameters:0:authored:migration-aab8a1768b585eb0-0 --></ins>
 
 #### Return values
 
@@ -789,8 +850,17 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-parameters:0:authored:migration-6d3e4445d4030251-0 -->`Metadata`, `pData` and `Size` use the
-[internal list annotation parameter contract](#list-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-parameters:0:authored:migration-6d3e4445d4030251-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-parameters:0:authored:migration-6d3e4445d4030251-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-parameters:0:authored:migration-6d3e4445d4030251-0 --></ins>
 
 #### Return values
 
@@ -845,8 +915,17 @@ void SetMarker(UINT Metadata, const void* pData, UINT Size);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-SetMarker-parameters:0:authored:migration-118177b4535985b3-0 -->`Metadata`, optional input `pData`, and `Size` use the
-[internal annotation argument contract](#queue-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:QA-SetMarker-parameters:0:authored:migration-118177b4535985b3-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:QA-SetMarker-parameters:0:authored:migration-118177b4535985b3-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal annotation argument contract](#queue-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:QA-SetMarker-parameters:0:authored:migration-118177b4535985b3-0 --></ins>
 
 #### Return values
 
@@ -868,8 +947,17 @@ void BeginEvent(UINT Metadata, const void* pData, UINT Size);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-BeginEvent-parameters:0:authored:migration-d8fea27c44cd4f92-0 -->`Metadata`, optional input `pData`, and `Size` use the
-[internal annotation argument contract](#queue-annotation-payload).<!-- d3d12-review-inline:end:diagnostics:QA-BeginEvent-parameters:0:authored:migration-d8fea27c44cd4f92-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:QA-BeginEvent-parameters:0:authored:migration-d8fea27c44cd4f92-0 -->`Metadata`
+
+Internal metadata. The instrumentation runtime defines its encoding. See the [internal annotation argument contract](#queue-annotation-payload).
+
+`pData`
+
+Optional input payload bytes.
+
+`Size`
+
+Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:QA-BeginEvent-parameters:0:authored:migration-d8fea27c44cd4f92-0 --></ins>
 
 #### Return values
 
@@ -1095,7 +1183,9 @@ void SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT Enablement);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:breadcrumb-context-setting:2:authored:migration-c3506737e5cea564-0 -->`Enablement` is a `D3D12_DRED_ENABLEMENT` value and defaults to `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED`.<!-- d3d12-review-inline:end:diagnostics:breadcrumb-context-setting:2:authored:migration-c3506737e5cea564-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:breadcrumb-context-setting:2:authored:migration-c3506737e5cea564-0 -->`Enablement`
+
+A `D3D12_DRED_ENABLEMENT` value. Defaults to `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED`.<!-- d3d12-review-inline:end:diagnostics:breadcrumb-context-setting:2:authored:migration-c3506737e5cea564-0 --></ins>
 
 #### Return values
 
@@ -1117,7 +1207,9 @@ void UseMarkersOnlyAutoBreadcrumbs(BOOL MarkersOnly);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:markers-only:2:authored:migration-fc85d82e35e2791c-0 -->`MarkersOnly` is an input `BOOL`: `TRUE` selects markers-only recording; `FALSE` records the normal operation history. The default is `FALSE`.<!-- d3d12-review-inline:end:diagnostics:markers-only:2:authored:migration-fc85d82e35e2791c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:markers-only:2:authored:migration-fc85d82e35e2791c-0 -->`MarkersOnly`
+
+An input `BOOL`: `TRUE` selects markers-only recording; `FALSE` records the normal operation history. The default is `FALSE`.<!-- d3d12-review-inline:end:diagnostics:markers-only:2:authored:migration-fc85d82e35e2791c-0 --></ins>
 
 #### Return values
 
@@ -1153,11 +1245,13 @@ Retrieves the Device Removed Extended Data (DRED) auto-breadcrumbs output after 
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-parameters:0:authored:migration-5c3f0a436776b072-0 -->`pOutput` points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-parameters:0:authored:migration-5c3f0a436776b072-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-parameters:0:authored:migration-5c3f0a436776b072-0 -->`pOutput`
+
+Points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-parameters:0:authored:migration-5c3f0a436776b072-0 --></ins>
 
 #### Return values
 
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-0 -->[HRESULT](devices-and-capabilities.md#api-result-codes) [error code](devices-and-capabilities.md#api-result-codes)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-0 --></ins>. Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if auto-breadcrumbs have not been enabled with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-1 -->[ID3D12DeviceRemovedExtendedDataSettings::SetAutoBreadcrumbsEnablement](#id3d12deviceremovedextendeddatasettings-setautobreadcrumbsenablement)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-1 --></ins>.
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-0 -->[HRESULT error code](devices-and-capabilities.md#api-result-codes)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-0 --></ins>. Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if auto-breadcrumbs have not been enabled with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-1 -->[ID3D12DeviceRemovedExtendedDataSettings::SetAutoBreadcrumbsEnablement](#id3d12deviceremovedextendeddatasettings-setautobreadcrumbsenablement)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-1 --></ins>.
 
 <a id="id3d12deviceremovedextendeddata-getpagefaultallocationoutput"></a>
 
@@ -1175,11 +1269,13 @@ Retrieves the Device Removed Extended Data (DRED) page fault data, including mat
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-parameters:0:authored:migration-5193c6265e5f91ac-0 -->`pOutput` points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-parameters:0:authored:migration-5193c6265e5f91ac-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-parameters:0:authored:migration-5193c6265e5f91ac-0 -->`pOutput`
+
+Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-parameters:0:authored:migration-5193c6265e5f91ac-0 --></ins>
 
 #### Return values
 
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-0 -->[HRESULT](devices-and-capabilities.md#api-result-codes) [error code](devices-and-capabilities.md#api-result-codes)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-0 --></ins>. Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if page fault reporting has not been enabled with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-1 -->[ID3D12DeviceRemovedExtendedDataSettings::SetPageFaultEnablement](#id3d12deviceremovedextendeddatasettings-setpagefaultenablement)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-1 --></ins>.
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-0 -->[HRESULT error code](devices-and-capabilities.md#api-result-codes)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-0 --></ins>. Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if page fault reporting has not been enabled with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-1 -->[ID3D12DeviceRemovedExtendedDataSettings::SetPageFaultEnablement](#id3d12deviceremovedextendeddatasettings-setpagefaultenablement)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-1 --></ins>.
 
 <a id="id3d12deviceremovedextendeddata1-getautobreadcrumbsoutput1"></a>
 
@@ -1197,7 +1293,9 @@ Gets the DRED v1.2 auto-breadcrumbs output.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-parameters:0:authored:migration-9638bc25b4e7059d-0 -->`pOutput` points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-parameters:0:authored:migration-9638bc25b4e7059d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-parameters:0:authored:migration-9638bc25b4e7059d-0 -->`pOutput`
+
+Points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-parameters:0:authored:migration-9638bc25b4e7059d-0 --></ins>
 
 #### Return values
 
@@ -1219,7 +1317,9 @@ HRESULT GetPageFaultAllocationOutput1(D3D12_DRED_PAGE_FAULT_OUTPUT1 *pOutput);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-parameters:0:authored:migration-acb366ad490c0c43-0 -->`pOutput` points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-parameters:0:authored:migration-acb366ad490c0c43-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-parameters:0:authored:migration-acb366ad490c0c43-0 -->`pOutput`
+
+Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-parameters:0:authored:migration-acb366ad490c0c43-0 --></ins>
 
 #### Return values
 
@@ -1263,7 +1363,9 @@ HRESULT GetPageFaultAllocationOutput2(D3D12_DRED_PAGE_FAULT_OUTPUT2 *pOutput);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-parameters:0:authored:migration-5a0dcbed7c8b2536-0 -->`pOutput` points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT2` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-parameters:0:authored:migration-5a0dcbed7c8b2536-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-parameters:0:authored:migration-5a0dcbed7c8b2536-0 -->`pOutput`
+
+Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT2` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-parameters:0:authored:migration-5a0dcbed7c8b2536-0 --></ins>
 
 #### Return values
 
@@ -1923,9 +2025,7 @@ Adds a user-defined message to the message queue and sends that message to debug
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-addmessage"></a>
 
@@ -1961,9 +2061,7 @@ Adds a debug message to the message queue and sends that message to debug output
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
@@ -1991,9 +2089,7 @@ HRESULT AddRetrievalFilterEntries(D3D12_INFO_QUEUE_FILTER* pFilter);
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
@@ -2049,9 +2145,7 @@ HRESULT AddStorageFilterEntries(D3D12_INFO_QUEUE_FILTER* pFilter);
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-clearretrievalfilter"></a>
 
@@ -2129,8 +2223,6 @@ BOOL GetBreakOnCategory(D3D12_MESSAGE_CATEGORY Category);
 
 #### Return values
 
-Type: **BOOL**
-
 Whether this breaking condition is turned on or off (true for on, false for off).
 
 <a id="id3d12infoqueue-getbreakonid"></a>
@@ -2155,8 +2247,6 @@ BOOL GetBreakOnID(D3D12_MESSAGE_ID ID);
 
 #### Return values
 
-Type: **BOOL**
-
 Whether this breaking condition is turned on or off (true for on, false for off).
 
 <a id="id3d12infoqueue-getbreakonseverity"></a>
@@ -2180,8 +2270,6 @@ BOOL GetBreakOnSeverity(D3D12_MESSAGE_SEVERITY Severity);
 (input) Message severity level to break on.
 
 #### Return values
-
-Type: **BOOL**
 
 Whether this breaking condition is turned on or off (true for on, false for off).
 
@@ -2285,8 +2373,6 @@ Get the maximum number of messages that can be added to the message queue.
 
 #### Return values
 
-Type: **UINT64**
-
 Maximum number of messages that can be added to the queue. -1 means no limit.
 
 When the number of messages in the message queue has reached the maximum limit, new messages coming in will push old messages out.
@@ -2307,8 +2393,6 @@ Get a boolean that determines if debug output is on or off.
 
 #### Return values
 
-Type: **BOOL**
-
 <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMuteDebugOutput-Return-value:2 -->Whether debug output is muted (`TRUE` for muted, `FALSE` for unmuted).<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMuteDebugOutput-Return-value:2 --></ins>
 
 <a id="id3d12infoqueue-getnummessagesallowedbystoragefilter"></a>
@@ -2326,8 +2410,6 @@ UINT64 GetNumMessagesAllowedByStorageFilter();
 Get the number of messages that were allowed to pass through a storage filter.
 
 #### Return values
-
-Type: **UINT64**
 
 Number of messages allowed by a storage filter.
 
@@ -2347,8 +2429,6 @@ Get the number of messages that were denied passage through a storage filter.
 
 #### Return values
 
-Type: **UINT64**
-
 Number of messages denied by a storage filter.
 
 <a id="id3d12infoqueue-getnummessagesdiscardedbymessagecountlimit"></a>
@@ -2366,8 +2446,6 @@ UINT64 GetNumMessagesDiscardedByMessageCountLimit();
 Get the number of messages that were discarded due to the message count limit.
 
 #### Return values
-
-Type: **UINT64**
 
 Number of messages discarded.
 
@@ -2391,8 +2469,6 @@ Get the number of messages currently stored in the message queue.
 
 #### Return values
 
-Type: **UINT64**
-
 Number of messages currently stored in the message queue.
 
 <a id="id3d12infoqueue-getnumstoredmessagesallowedbyretrievalfilter"></a>
@@ -2410,8 +2486,6 @@ UINT64 GetNumStoredMessagesAllowedByRetrievalFilter();
 Get the number of messages that are able to pass through a retrieval filter.
 
 #### Return values
-
-Type: **UINT64**
 
 Number of messages allowed by a retrieval filter.
 
@@ -2476,8 +2550,6 @@ Get the <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetRetri
 
 #### Return values
 
-Type: **UINT**
-
 <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetRetrievalFilterStackSize-Return-value:2:modified:source-6484d91b6a327a1d-0-0 -->Number of filters in the retrieval filter stack<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetRetrievalFilterStackSize-Return-value:2:modified:source-6484d91b6a327a1d-0-0 --></ins>.
 
 <a id="id3d12infoqueue-getstoragefilter"></a>
@@ -2541,8 +2613,6 @@ Get the <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetStora
 
 #### Return values
 
-Type: **UINT**
-
 <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetStorageFilterStackSize-Return-value:2:modified:source-f94d155a2943f02c-0-0 -->Number of filters in the storage filter stack<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetStorageFilterStackSize-Return-value:2:modified:source-f94d155a2943f02c-0-0 --></ins>.
 
 <a id="id3d12infoqueue-popretrievalfilter"></a>
@@ -2597,9 +2667,7 @@ Push a copy of retrieval filter currently on the top of the <ins><!-- d3d12-revi
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-pushcopyofstoragefilter"></a>
 
@@ -2617,9 +2685,7 @@ Push a copy of storage filter currently on the top of the <ins><!-- d3d12-review
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-pushemptyretrievalfilter"></a>
 
@@ -2637,9 +2703,7 @@ Push an empty retrieval filter onto the <ins><!-- d3d12-review-inline:begin:diag
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
@@ -2661,9 +2725,7 @@ Push an empty storage filter onto the <ins><!-- d3d12-review-inline:begin:diagno
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
@@ -2691,9 +2753,7 @@ Push a retrieval filter onto the <ins><!-- d3d12-review-inline:begin:diagnostics
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-pushstoragefilter"></a>
 
@@ -2717,9 +2777,7 @@ Push a storage filter onto the <ins><!-- d3d12-review-inline:begin:diagnostics:S
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-setbreakoncategory"></a>
 
@@ -2747,9 +2805,7 @@ Set a message category to break on when a message with that category passes thro
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-setbreakonid"></a>
 
@@ -2777,9 +2833,7 @@ Set a message identifier to break on when a message with that identifier passes 
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-setbreakonseverity"></a>
 
@@ -2807,9 +2861,7 @@ Set a message severity level to break on when a message with that severity level
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-setmessagecountlimit"></a>
 
@@ -2835,9 +2887,7 @@ When the number of messages in the message queue has reached the maximum limit, 
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12infoqueue-setmutedebugoutput"></a>
 
@@ -3109,11 +3159,11 @@ RegisterMessageCallback registers a callback that is called at the time a debug 
 
 | Return Type | Description |
 |--------|-------------|
-| `HRESULT` | Returns E_OUTOFMEMORY if there is insufficient memory to register the callback. [See Direct3D 12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
+| `HRESULT` | Returns E_OUTOFMEMORY if there is insufficient memory to register the callback. [See D3D12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
 
 #### Context
 
-Apps should not rely on callbacks being invoked on the same thread that the API call was made. In particular callbacks could be invoked from internal debug layer threads related to queue virtualization and GPU-Based Validation. <ins><!-- d3d12-review-inline:begin:diagnostics:callback-RegisterMessageCallback:7:modified:source-9a3ef7809dc17d07-0-0 -->Callback<!-- d3d12-review-inline:end:diagnostics:callback-RegisterMessageCallback:7:modified:source-9a3ef7809dc17d07-0-0 --></ins> implementations must not make any D3D API calls. If multiple callbacks are active, they will be called sequentially in the same order that the callbacks were registered.
+Apps should not rely on callbacks being invoked on the same thread that the API call was made. In particular callbacks could be invoked from internal debug layer threads related to queue virtualization and GPU-Based Validation. <ins><!-- d3d12-review-inline:begin:diagnostics:callback-RegisterMessageCallback:7:modified:source-9a3ef7809dc17d07-0-0 -->Callback<!-- d3d12-review-inline:end:diagnostics:callback-RegisterMessageCallback:7:modified:source-9a3ef7809dc17d07-0-0 --></ins> implementations must not make any Direct3D API calls. If multiple callbacks are active, they will be called sequentially in the same order that the callbacks were registered.
 
 #### Validation and results
 
@@ -3145,7 +3195,7 @@ UnregisterMessageCallback unregisters a previously registered callback.
 
 | Return Type | Description |
 |--------|-------------|
-| `HRESULT` | Returns E_INVALIDARG if the provided cookie is not associated with any registered callbacks. [See Direct3D 12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
+| `HRESULT` | Returns E_INVALIDARG if the provided cookie is not associated with any registered callbacks. [See D3D12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
 
 #### Context
 
@@ -3187,7 +3237,7 @@ typedef enum D3D12_MESSAGE_CALLBACK_FLAGS
 
 ### Reentrancy restrictions
 
-Callbacks may be invoked with the internal runtimes in states which are unsafe to make other D3D calls. Any D3D API calls from a callback implementation could result in deadlocks and crashes.
+Callbacks may be invoked with the internal runtimes in states which are unsafe to make other Direct3D calls. Any Direct3D API calls from a callback implementation could result in deadlocks and crashes.
 
 <a id="object-scoped-validation"></a>
 
@@ -3224,7 +3274,7 @@ typedef enum D3D12_RLDO_FLAGS
 > | `D3D12_RLDO_NONE` | `0`. No report. |
 > | `D3D12_RLDO_SUMMARY` | `0x1`. Obtain a summary about a live device object's lifetime. |
 > | `D3D12_RLDO_DETAIL` | `0x2`. Obtain detailed information about a live device object's lifetime. |
-> | `D3D12_RLDO_IGNORE_INTERNAL` | `0x4`. This flag indicates to ignore objects which have no external refcounts keeping them alive. D3D objects are printed using an external refcount and an internal refcount. Typically, all objects are printed. This flag means ignore the objects whose external refcount is 0, because the application is not responsible for keeping them alive. |
+> | `D3D12_RLDO_IGNORE_INTERNAL` | `0x4`. This flag indicates to ignore objects which have no external refcounts keeping them alive. D3D12 objects are printed using an external refcount and an internal refcount. Typically, all objects are printed. This flag means ignore the objects whose external refcount is 0, because the application is not responsible for keeping them alive. |
 
 <!-- d3d12-review-alert:end:diagnostics:D107-D3D12_RLDO_FLAGS-meanings:0:modified:migration-f6a763b977939330-0 -->
 
@@ -3560,9 +3610,7 @@ A value from the [D3D12_RLDO_FLAGS](#d3d12-rldo-flags) enumeration. This method 
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-Return-value:1 -->This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-Return-value:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-Return-value:1 -->This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-Return-value:1 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-report-contract:0:authored:migration-a0f31d896a6a35c5-0 -->See [live object report options](#live-object-report-options) for flag validation and results.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-report-contract:0:authored:migration-a0f31d896a6a35c5-0 --></ins>
 
@@ -3582,7 +3630,9 @@ HRESULT SetFeatureMask(D3D12_DEBUG_FEATURE Mask);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-parameters:0:authored:migration-ce54588c5f0c2afe-0 -->`Mask` is ignored.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-parameters:0:authored:migration-ce54588c5f0c2afe-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-parameters:0:authored:migration-ce54588c5f0c2afe-0 -->`Mask`
+
+Ignored.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-parameters:0:authored:migration-ce54588c5f0c2afe-0 --></ins>
 
 #### Return values
 
@@ -3604,7 +3654,7 @@ Feature-mask flags, as a bitwise-OR'd combination of [D3D12_DEBUG_FEATURE](#d3d1
 
 Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-Return-value:1 -->This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-Return-value:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-Return-value:1 -->This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-Return-value:1 --></ins>
 
 <a id="id3d12debugdevice1-getdebugparameter"></a>
 
@@ -3636,9 +3686,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-GetDebugParameter-typed-contract:0:authored:migration-44eaee3d53619a81-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-GetDebugParameter-typed-contract:0:authored:migration-44eaee3d53619a81-0 --></ins>
 
@@ -3664,9 +3712,7 @@ A value from the [D3D12_RLDO_FLAGS](#d3d12-rldo-flags) enumeration. This method 
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-ReportLiveDeviceObjects-report-contract:0:authored:migration-d9d655415bb06be7-0 -->See [live object report options](#live-object-report-options) for flag validation and results.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-ReportLiveDeviceObjects-report-contract:0:authored:migration-d9d655415bb06be7-0 --></ins>
 
@@ -3700,9 +3746,7 @@ Size in bytes of the data pointed to by *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-SetDebugParameter-typed-contract:0:authored:migration-0f138ac7c9dad3cb-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors, and [validation payloads and patch settings](#object-gbv-settings) for when GPU-based validation settings apply.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-SetDebugParameter-typed-contract:0:authored:migration-0f138ac7c9dad3cb-0 --></ins>
 
@@ -3736,9 +3780,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice2-GetDebugParameter-typed-contract:0:authored:migration-7e285d1e59a8edec-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice2-GetDebugParameter-typed-contract:0:authored:migration-7e285d1e59a8edec-0 --></ins>
 
@@ -3772,9 +3814,7 @@ Size in bytes of the data pointed to by *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice2-SetDebugParameter-typed-contract:0:authored:migration-25266b1b5a0aefdd-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors, and [validation payloads and patch settings](#object-gbv-settings) for when GPU-based validation settings apply.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice2-SetDebugParameter-typed-contract:0:authored:migration-25266b1b5a0aefdd-0 --></ins>
 
@@ -3808,9 +3848,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-Returns `S_OK` if successful, otherwise `E_INVALIDARG`.
+Returns [`S_OK`](devices-and-capabilities.md#api-result-codes) if successful, otherwise `E_INVALIDARG`.
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList1-GetDebugParameter-typed-contract:0:authored:migration-cb124c5e721f6499-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList1-GetDebugParameter-typed-contract:0:authored:migration-cb124c5e721f6499-0 --></ins>
 
@@ -3844,9 +3882,7 @@ Specifies the size in bytes of the debug parameter *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Debug layer
 
@@ -3888,9 +3924,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-Returns `S_OK` if successful, otherwise `E_INVALIDARG`.
+Returns [`S_OK`](devices-and-capabilities.md#api-result-codes) if successful, otherwise `E_INVALIDARG`.
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList2-GetDebugParameter-typed-contract:0:authored:migration-65f2ef73e68419e4-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList2-GetDebugParameter-typed-contract:0:authored:migration-65f2ef73e68419e4-0 --></ins>
 
@@ -3924,9 +3958,7 @@ Specifies the size in bytes of the debug parameter *pData*.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Debug layer
 
@@ -3984,7 +4016,9 @@ HRESULT SetFeatureMask(D3D12_DEBUG_FEATURE Mask);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-parameters:0:authored:migration-2f7a3218413ee356-0 -->`Mask` is ignored.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-parameters:0:authored:migration-2f7a3218413ee356-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-parameters:0:authored:migration-2f7a3218413ee356-0 -->`Mask`
+
+Ignored.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-parameters:0:authored:migration-2f7a3218413ee356-0 --></ins>
 
 #### Return values
 
@@ -4006,7 +4040,7 @@ A combination of feature-mask flags that are combined by using a bitwise OR oper
 
 Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="object-resource-assertions"></a>
 
@@ -4048,8 +4082,6 @@ Specifies the state to check for. This can be one or more D3D12\_RESOURCE\_STATE
 
 #### Return values
 
-Type: **BOOL**
-
 This method returns true if the resource or subresource is in the specified state, false otherwise.
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-AssertResourceState-model-qualification:0:authored:migration-db431e8b77abac28-0 -->`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-AssertResourceState-model-qualification:0:authored:migration-db431e8b77abac28-0 --></ins>
@@ -4086,8 +4118,6 @@ Specifies the state to check for. This can be one or more [D3D12_RESOURCE_STATES
 
 #### Return values
 
-Type: **BOOL**
-
 This method returns **true** if the tracked state of the resource or subresource matches the specified state, **false** otherwise.
 
 #### Debug layer
@@ -4118,7 +4148,17 @@ void AssertResourceAccess(ID3D12Resource* pResource, UINT Subresource, D3D12_BAR
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-parameters:0:authored:migration-a704b570486782ea-0 -->`pResource` identifies the live resource to assert. `Subresource` selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions). `Access` specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-parameters:0:authored:migration-a704b570486782ea-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-parameters:0:authored:migration-a704b570486782ea-0 -->`pResource`
+
+Identifies the live resource to assert.
+
+`Subresource`
+
+Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions).
+
+`Access`
+
+Specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-parameters:0:authored:migration-a704b570486782ea-0 --></ins>
 
 #### Return values
 
@@ -4140,7 +4180,17 @@ void AssertTextureLayout(ID3D12Resource* pResource, UINT Subresource, D3D12_BARR
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-parameters:0:authored:migration-f2dff0df84c3d82d-0 -->`pResource` identifies the live resource to assert. `Subresource` selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions). `Layout` specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-parameters:0:authored:migration-f2dff0df84c3d82d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-parameters:0:authored:migration-f2dff0df84c3d82d-0 -->`pResource`
+
+Identifies the live resource to assert.
+
+`Subresource`
+
+Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions).
+
+`Layout`
+
+Specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-parameters:0:authored:migration-f2dff0df84c3d82d-0 --></ins>
 
 #### Return values
 
@@ -4176,8 +4226,6 @@ Specifies the state to check for. This can be one or more D3D12\_RESOURCE\_STATE
 
 #### Return values
 
-Type: **BOOL**
-
 This method returns true if the resource or subresource is in the specified state, false otherwise.
 
 #### Debug layer
@@ -4204,7 +4252,17 @@ void AssertResourceAccess(ID3D12Resource* pResource, UINT Subresource, D3D12_BAR
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-parameters:0:authored:migration-bf32dc29f65e88c3-0 -->`pResource` identifies the live resource to assert. `Subresource` selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions). `Access` specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-parameters:0:authored:migration-bf32dc29f65e88c3-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-parameters:0:authored:migration-bf32dc29f65e88c3-0 -->`pResource`
+
+Identifies the live resource to assert.
+
+`Subresource`
+
+Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions).
+
+`Access`
+
+Specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-parameters:0:authored:migration-bf32dc29f65e88c3-0 --></ins>
 
 #### Return values
 
@@ -4226,7 +4284,17 @@ void AssertTextureLayout(ID3D12Resource* pResource, UINT Subresource, D3D12_BARR
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-parameters:0:authored:migration-21dd766dfc41c40f-0 -->`pResource` identifies the live resource to assert. `Subresource` selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions). `Layout` specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-parameters:0:authored:migration-21dd766dfc41c40f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-parameters:0:authored:migration-21dd766dfc41c40f-0 -->`pResource`
+
+Identifies the live resource to assert.
+
+`Subresource`
+
+Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined in [Resource assertions](#object-resource-assertions).
+
+`Layout`
+
+Specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-parameters:0:authored:migration-21dd766dfc41c40f-0 --></ins>
 
 #### Return values
 
@@ -4265,7 +4333,17 @@ HRESULT GetGBVEntireSubresourceStatesData(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:2:authored:migration-1e6520896908c37c-0 -->`pResource` is the queried resource. `pData` is the output buffer and `DataSize` is bytes, not an int element count. Capacity must cover the selected word layout; insufficient capacity fails.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:2:authored:migration-1e6520896908c37c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:2:authored:migration-1e6520896908c37c-0 -->`pResource`
+
+The queried resource.
+
+`pData`
+
+The output buffer.
+
+`DataSize`
+
+Size in bytes, not an int element count. Capacity must cover the selected word layout; insufficient capacity fails.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:2:authored:migration-1e6520896908c37c-0 --></ins>
 
 #### Return values
 
@@ -4290,7 +4368,17 @@ HRESULT GetGBVSubresourceState(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:2:authored:migration-31649f4ec7f384f5-0 -->`pResource` selects the resource. `Subresource` must be in range. `pData` receives one state word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:2:authored:migration-31649f4ec7f384f5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:2:authored:migration-31649f4ec7f384f5-0 -->`pResource`
+
+Selects the resource.
+
+`Subresource`
+
+Must be in range.
+
+`pData`
+
+Receives one state word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:2:authored:migration-31649f4ec7f384f5-0 --></ins>
 
 #### Return values
 
@@ -4314,7 +4402,13 @@ HRESULT GetGBVResourceUniformState(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:2:authored:migration-a83d7c92bc139b6e-0 -->`pResource` identifies the resource. `pData` receives one diagnostic state word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:2:authored:migration-a83d7c92bc139b6e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:2:authored:migration-a83d7c92bc139b6e-0 -->`pResource`
+
+Identifies the resource.
+
+`pData`
+
+Receives one diagnostic state word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:2:authored:migration-a83d7c92bc139b6e-0 --></ins>
 
 #### Return values
 
@@ -4340,7 +4434,21 @@ HRESULT GetGBVResourceInfo(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:2:authored:migration-5f3b9e3673f42420-0 -->`pResource` is required. Each of pResourceDesc, pResourceHash and pSubresourceStatesByteOffset is optional output storage. The offset is into the diagnostic state database, not the resource's allocation.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:2:authored:migration-5f3b9e3673f42420-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:2:authored:migration-5f3b9e3673f42420-0 -->`pResource`
+
+Required resource.
+
+`pResourceDesc`
+
+Optional output storage.
+
+`pResourceHash`
+
+Optional output storage.
+
+`pSubresourceStatesByteOffset`
+
+Optional output storage. The offset is into the diagnostic state database, not the resource's allocation.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:2:authored:migration-5f3b9e3673f42420-0 --></ins>
 
 #### Return values
 
@@ -4369,7 +4477,9 @@ This method enables tools such as PIX to instrument shaders.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:2:authored:migration-2087cc1ebb2a5aa9-0 -->`bEnable` selects enabled/disabled. This tools-only method requires developer mode.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:2:authored:migration-2087cc1ebb2a5aa9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:2:authored:migration-2087cc1ebb2a5aa9-0 -->`bEnable`
+
+Selects enabled/disabled. This tools-only method requires developer mode.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:2:authored:migration-2087cc1ebb2a5aa9-0 --></ins>
 
 #### Return values
 
@@ -4412,7 +4522,9 @@ void DisableFailuresFromStricterValidationInAppLocalRuntime(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:2:authored:migration-7c6f25b77cd45a44-0 -->`bDisable` is `TRUE` to disable these failures, or `FALSE` to leave them enabled. Set it before creating the devices that are intended to use it.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:2:authored:migration-7c6f25b77cd45a44-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:2:authored:migration-7c6f25b77cd45a44-0 -->`bDisable`
+
+`TRUE` to disable these failures, or `FALSE` to leave them enabled. Set it before creating the devices that are intended to use it.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:2:authored:migration-7c6f25b77cd45a44-0 --></ins>
 
 #### Return values
 
@@ -4461,7 +4573,17 @@ Notifies diagnostic tools about an end-of-frame operation without the use of a s
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-present-contract:2:authored:migration-73cde4bdb1ef922b-0 -->`pResource` identifies the final-frame resource. `Subresource` selects its subresource. `window` optionally identifies a tool UI target.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-present-contract:2:authored:migration-73cde4bdb1ef922b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-present-contract:2:authored:migration-73cde4bdb1ef922b-0 -->`pResource`
+
+Identifies the final-frame resource.
+
+`Subresource`
+
+Selects its subresource.
+
+`window`
+
+Optionally identifies a tool UI target.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-present-contract:2:authored:migration-73cde4bdb1ef922b-0 --></ins>
 
 <a id="api-id3d12sharingcontract-sharedfencesignal"></a>
 
@@ -4477,11 +4599,17 @@ void SharedFenceSignal(
 
 #### Behavior
 
-Signals a shared fence between the D3D layers and diagnostics tools.
+Signals a shared fence between the D3D12 layers and diagnostics tools.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:2:authored:migration-f98ecf995f128a55-0 -->`pFence` must be a shared fence. `FenceValue` is its signal value.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:2:authored:migration-f98ecf995f128a55-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:2:authored:migration-f98ecf995f128a55-0 -->`pFence`
+
+Must be a shared fence.
+
+`FenceValue`
+
+Its signal value.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:2:authored:migration-f98ecf995f128a55-0 --></ins>
 
 #### Return values
 
@@ -4504,7 +4632,9 @@ void BeginCapturableWork(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:2:authored:migration-ef8fce32c7c82bb1-0 -->`guid` identifies the capture work category; begin/end delimit that logical region.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:2:authored:migration-ef8fce32c7c82bb1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:2:authored:migration-ef8fce32c7c82bb1-0 -->`guid`
+
+Identifies the capture work category; begin/end delimit that logical region.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:2:authored:migration-ef8fce32c7c82bb1-0 --></ins>
 
 #### Return values
 
@@ -4527,14 +4657,16 @@ void EndCapturableWork(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:2:authored:migration-c5cdfa1cfe1a5619-0 -->`guid` identifies the capture work category; begin/end delimit that logical region.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:2:authored:migration-c5cdfa1cfe1a5619-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:2:authored:migration-c5cdfa1cfe1a5619-0 -->`guid`
+
+Identifies the capture work category; begin/end delimit that logical region.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:2:authored:migration-c5cdfa1cfe1a5619-0 --></ins>
 
 <a id="driver-marker-allocation-comment"></a>
 
 ## Driver marker, allocation and shader comment queries
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_MARKER )( D3D12DDI_HCOMMANDLIST, UINT64 );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_MARKER )( D3D12DDI_HCOMMANDLIST hCommandList, UINT64 Marker );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014 )(
     D3D12DDI_HDEVICE hDevice,
@@ -4561,7 +4693,7 @@ typedef struct D3D12DDI_DEBUG_KMT_ALLOCATION_INFO_0014
 } D3D12DDI_DEBUG_KMT_ALLOCATION_INFO_0014;
 
 typedef HRESULT ( APIENTRY* PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003 )(
-    D3D12DDI_HDEVICE, D3D12DDI_HPIPELINESTATE, _Out_writes_z_(*CharacterCountIncludingNullTerminator) WCHAR * pBuffer, _Inout_ SIZE_T * CharacterCountIncludingNullTerminator );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HPIPELINESTATE hPipelineState, _Out_writes_z_(*CharacterCountIncludingNullTerminator) WCHAR * pBuffer, _Inout_ SIZE_T * CharacterCountIncludingNullTerminator );
 ```
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:CS-diagnostic-services:0:authored:migration-0f74eed9b78da542-0 -->SetMarker receives a `UINT64` runtime marker sequence number, not the application's metadata/pointer/byte count tuple. Its ordinary-handle signature is retained in both 3D layouts and the selected video tables.<!-- d3d12-review-inline:end:diagnostics:CS-diagnostic-services:0:authored:migration-0f74eed9b78da542-0 --></ins>
@@ -4569,3 +4701,69 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003 )(
 <ins><!-- d3d12-review-inline:begin:diagnostics:CS-diagnostic-services:1:authored:migration-945fba59a49b5dd1-0 -->GetDebugAllocationInfo reports per-physical-adapter GPU ranges and kernel allocation records through independent count/array pairs. Null arrays query sizes. The driver reports current counts even if they changed since an earlier query and must not exceed supplied capacities.<!-- d3d12-review-inline:end:diagnostics:CS-diagnostic-services:1:authored:migration-945fba59a49b5dd1-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:diagnostics:CS-diagnostic-services:2:authored:migration-a4f19dae2e35a219-0 -->RetrieveShaderComment counts `WCHAR` elements including the terminator. The runtime converts the byte count used by `WKPDID_CommentStringW`.<!-- d3d12-review-inline:end:diagnostics:CS-diagnostic-services:2:authored:migration-a4f19dae2e35a219-0 --></ins>
+
+
+### PFND3D12DDI_SET_MARKER
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:diagnostics:ddi-parameters-PFND3D12DDI_SET_MARKER:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Marker`
+
+Runtime marker sequence number.<!-- d3d12-review-inline:end:diagnostics:ddi-parameters-PFND3D12DDI_SET_MARKER:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:diagnostics:ddi-parameters-PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`Object`
+
+Driver object handle and object kind identifying the allocation query target.
+
+`pNumVirtualAddressInfos`
+
+[in, out] Input array capacity and returned GPU address-range count.
+
+`pVirtualAddressInfos`
+
+[out, optional] Receives GPU virtual address-range records.
+
+`pNumKMTInfos`
+
+[in, out] Input array capacity and returned kernel allocation-record count.
+
+`pKMTInfos`
+
+[out, optional] Receives kernel allocation records.<!-- d3d12-review-inline:end:diagnostics:ddi-parameters-PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:diagnostics:ddi-parameters-PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hPipelineState`
+
+Driver pipeline state handle.
+
+`pBuffer`
+
+[out] Destination storage for the shader comment string.
+
+`CharacterCountIncludingNullTerminator`
+
+[in, out] Input character capacity and returned character count, including the terminating `WCHAR`.<!-- d3d12-review-inline:end:diagnostics:ddi-parameters-PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003:0:authored:reference-completion --></ins>
+

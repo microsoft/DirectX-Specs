@@ -578,12 +578,12 @@ which are indexable 1D arrays of elements. Temporary storage is read/write, and 
 Shader execution instance. Reads of temporary storage that has not been previously written within a Shader execution
 instance return undefined values, but cannot return data outside of the GPU process context.
 
-Temporary registers are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_tempDCL) r#, and can be used as a temporary operand in Direct3D 12 instructions.
+Temporary registers are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_tempDCL) r#, and can be used as a temporary operand in D3D12 instructions.
 
 Temporary arrays are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_indexableTempDCL) as x#[n], where “n” is the array length (indexed with 0..n-1).
 Temporary arrays must be indexed by an r# scalar, statically indexed x# scalar, and/or an optional immediate constant (literal),
 and can have only one level of index nesting (e.g. x0[x1[r0.x+1].x+1] is not legal, but x0[x1[1].x+1] is legal). A temporary array reference, x#[?], can be used
-as a temporary operand in Direct3D 12 instructions (i.e. anywhere an r# can be used). Out of bounds access to x#[?] is undefined, except that
+as a temporary operand in D3D12 instructions (i.e. anywhere an r# can be used). Out of bounds access to x#[?] is undefined, except that
 data outside the GPU process context is never visible.
 
 The total quantity of temporary storage per Shader execution instance is 4096 elements, which can be utilized in
@@ -751,7 +751,7 @@ This instruction assumes that an unsigned 32-bit integer value exists in r2.x, a
 
 ### Floating-point operations
 
-Floating-point operations must follow the Direct3D 12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1).
+Floating-point operations must follow the D3D12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1).
 
 <a id="archive-7-9-1"></a>
 <a id="float-rounding"></a>
@@ -1072,7 +1072,7 @@ corresponding to a temporary value in an active lane.
 
 For well-defined gradient calculations on temporary values,
 all lanes in the quad must be active.
-This is a weaker requirement than *<ins><!-- d3d12-review-inline:begin:common-shader-internals:uniformity:3:modified:wave-scope -->wave-uniform control flow<!-- d3d12-review-inline:end:common-shader-internals:uniformity:3:modified:wave-scope --></ins>* called *quad-uniform control flow*.
+This is a weaker requirement than *wave-uniform control flow* called *quad-uniform control flow*.
 Quad-uniform control flow may still be *divergent* across a wave,
 but it satisfies the requirements for well-defined gradient calculations on each active quad,
 since each gradient operation will only read from other lanes in the same quad.
@@ -1120,7 +1120,7 @@ These algorithms describe texture sampling operations, including sampling with i
 
 Unless otherwise noted, all texture sampling address operations are performed according to the arithmetic processing rules described in the [Numeric and data rules](numeric-and-data-rules.md#numeric-3-1) section.
 
-The following sections do not fully or exactly specify every required texture filtering algorithm. They explicitly define only a subset of the filtering features available in Direct3D 12.
+The following sections do not fully or exactly specify every required texture filtering algorithm. They explicitly define only a subset of the filtering features available in D3D12.
 
 <a id="archive-7-18-4"></a>
 
@@ -1145,7 +1145,7 @@ Using range reduction to decouple texture coordinate magnitude from supportable 
 theoretical maximum texture dimension permitted by the addressing precision is 2^15. This limit is
 derived starting with 24 bits of float32 fractional precision for the original texture coordinate, subtracting required subtexel precision
 (8 bits), and subtracting 1 more bit due to the factor of 2 scaling in the reduced range: `24 - 8 - 1 = 15`.
-Direct3D 12 fixes the maximum dimension of 1D and 2D textures at 16384 texels. Implementations must support this limit and may not expose larger dimensions. See [Texture dimension limits](resources.md#texture-dimension-limits).
+D3D12 fixes the maximum dimension of 1D and 2D textures at 16384 texels. Implementations must support this limit and may not expose larger dimensions. See [Texture dimension limits](resources.md#texture-dimension-limits).
 
 <a id="archive-7-18-5"></a>
 
@@ -1411,10 +1411,10 @@ hardware will truncate or clamp.
 
 <a id="border-color-component-mapping-order"></a>
 
-**Note**: D3D does not currently define an ordering between retrieving
+**Note**: Direct3D does not currently define an ordering between retrieving
 border color values and applying SRV swizzles, and different hardware
 may apply these in opposite orders. Additionally, for stencil data,
-D3D defines that the shader should retrieve the value in the G channel,
+Direct3D defines that the shader should retrieve the value in the G channel,
 which some hardware may achieve by using SRV swizzles. Therefore, it
 is possible that when sampling stencil and passing out-of-bounds coordinates
 to return a border color, the border value returned to the shader in the G
@@ -1518,7 +1518,7 @@ This section describes how LOD is computed as part of texture sampling operation
   ```
 - Given a pair of partial derivative vectors representing an elliptical transform, it is important to calculate LOD using a proper orthogonal Jacobian matrix,
   as described by [Heckbert 89]. When performing anisotropic filtering, it is also important to use these modified vectors to calculate the proper filtering
-  footprint. Direct3D 12 will allow approximations to this effect. The following describes the ideal transformation, given 2 dimensional vectors:
+  footprint. D3D12 will allow approximations to this effect. The following describes the ideal transformation, given 2 dimensional vectors:
 
   ```
       Implicit ellipse coefficients:
@@ -1967,7 +1967,7 @@ Min/Max Reduction filtering is a mode on Samplers that fetches the same set of t
 but instead of blending the values to produce an answer, it returns the min() or max() of the texels fetched, on a per-component basis (e.g. the min of all the R values,
 separately from the min of all the G values etc.)
 
-The min/max operations follow D3D arithmetic precision rules. The order of comparisons does not matter.
+The min/max operations follow Direct3D arithmetic precision rules. The order of comparisons does not matter.
 
 During filter operations that are not min/max, sometimes the weight of a given texel ends up being 0.0. An example is a linear sample with texture coordinates that fall directly on a texel center -
 3 other texels (which ones they are may vary by hardware) contribute to the filter but with 0 weight. For any of these texels that would be 0 weight on a non-min/max filter, if the filter is
@@ -2432,9 +2432,9 @@ and how it relates to texture coordinate precision.
 
 #### Texture Filtering Arithmetic Precision
 
-All of the texture filtering operations in Direct3D 12, when being performed
+All of the texture filtering operations in D3D12, when being performed
 on floating point formats (regardless of format width), are required to
-follow the Direct3D 12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1), with one exception: When a filter
+follow the D3D12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1), with one exception: When a filter
 weight of 0.0 is encountered, NaN's or signed zeros may or may not be propagated from the source texture.
 
 Texture filtering operations performed on fixed point formats must be done with at least as much precision

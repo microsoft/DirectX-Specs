@@ -323,8 +323,13 @@ a different protection context.<!-- d3d12-review-inline:end:video-process:AB-id3
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:2:authored:migration-8bd70e5deebd23e7-0 -->`riid` selects an interface on the associated protected resource session.
-`ppProtectedSession` receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:2:authored:migration-8bd70e5deebd23e7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:2:authored:migration-8bd70e5deebd23e7-0 -->`riid`
+
+Selects an interface on the associated protected resource session.
+
+`ppProtectedSession`
+
+Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inline:end:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:2:authored:migration-8bd70e5deebd23e7-0 --></ins>
 
 #### Return values
 
@@ -388,15 +393,13 @@ Indicates that recording to the command list has finished.
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
 Returns **S\_OK** if successful; otherwise, returns one of the following values:
 
 - **E\_FAIL** if the command list has already been closed, or an invalid API was called during command list recording.
 - **E\_OUTOFMEMORY** if the operating system ran out of memory during recording.
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
-See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Remarks
 
@@ -426,15 +429,13 @@ A pointer to the [ID3D12CommandAllocator](execution.md#command-storage) object t
 
 #### Return values
 
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
 Returns **S\_OK** if successful; otherwise, returns one of the following values:
 
 - **E\_FAIL** if the command list was not in the "closed" state when the **Reset** call was made, or the per-device limit would have been exceeded.
 - **E\_OUTOFMEMORY** if the operating system ran out of memory.
 - **E\_INVALIDARG** if the allocator is currently being used with another command list in the "recording" state or if the specified allocator was created with the wrong type.
 
-See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <a id="api-id3d12videoprocesscommandlist2-setprotectedresourcesession"></a>
 
@@ -2295,6 +2296,18 @@ typedef struct D3D12DDIARG_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS_0032
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEOPROCESSOR_0021 )( D3D12DDI_HDEVICE hDrvDevice, D3D12DDI_HVIDEOPROCESSOR_0020 hDrvVideoProcessor );
 ```
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-processing:ddi-parameters-PFND3D12DDI_DESTROYVIDEOPROCESSOR_0021:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvVideoProcessor`
+
+Driver video processor handle.<!-- d3d12-review-inline:end:video-processing:ddi-parameters-PFND3D12DDI_DESTROYVIDEOPROCESSOR_0021:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi-video-process-frame-0032"></a>
 
 <a id="pfnd3d12ddi-video-process-frame-0043"></a>
@@ -2307,7 +2320,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEOPROCESSOR_0021 )( D3D12DDI_HDEV
 
 #### Driver processor sizing
 
-<ins><!-- d3d12-review-inline:begin:video-process:P-ddi-size-summary:0:modified:source-07fb10e0933b44e4-0-0 -->The *pfnCalcPrivateVideoProcessorSize* function calculates the driver object size. The Direct3D runtime allocates memory for storing the driver's<!-- d3d12-review-inline:end:video-process:P-ddi-size-summary:0:modified:source-07fb10e0933b44e4-0-0 --></ins> CPU object that represents the video processor.
+<ins><!-- d3d12-review-inline:begin:video-process:P-ddi-size-summary:0:modified:source-07fb10e0933b44e4-0-0 -->The *pfnCalcPrivateVideoProcessorSize* function calculates the driver object size. The D3D12 runtime allocates memory for storing the driver's<!-- d3d12-review-inline:end:video-process:P-ddi-size-summary:0:modified:source-07fb10e0933b44e4-0-0 --></ins> CPU object that represents the video processor.
 
 ##### Parameters
 
@@ -2403,6 +2416,32 @@ The count of input streams.
 ##### Return values
 
 None
+
+#### PFND3D12DDI_VIDEO_PROCESS_FRAME_0106
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-processing:ddi-parameters-PFND3D12DDI_VIDEO_PROCESS_FRAME_0106:0:authored:reference-completion -->`hDrvCommandList`
+
+Driver command list for the operation.
+
+`hDrvVideoProcessor`
+
+Driver video processor handle.
+
+`pOutputParameters`
+
+Output stream description.
+
+`pInputStreamParameters`
+
+Array of `NumInputStreams` input stream descriptions.
+
+`NumInputStreams`
+
+Number of video input streams in `pInputStreamParameters`.<!-- d3d12-review-inline:end:video-processing:ddi-parameters-PFND3D12DDI_VIDEO_PROCESS_FRAME_0106:0:authored:reference-completion --></ins>
+
+
 
 <a id="current-processor-abi"></a>
 
@@ -2564,3 +2603,35 @@ and output simultaneous stream limit.
 appropriate to the selected DDI version, with input creation description and
 output L0 and L1 sizes. The runtime performs these capability exchanges through
 the device table's `pfnGetCaps` function.<!-- d3d12-review-inline:end:video-process:N-ddi-table:1:authored:migration-9434527b82b2ce92-0 --></ins>
+
+
+#### PFND3D12DDI_CALCPRIVATEVIDEOPROCESSORSIZE_0106
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-processing:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEOPROCESSORSIZE_0106:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video processor creation description.<!-- d3d12-review-inline:end:video-processing:ddi-parameters-PFND3D12DDI_CALCPRIVATEVIDEOPROCESSORSIZE_0106:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATEVIDEOPROCESSOR_0106
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-processing:ddi-parameters-PFND3D12DDI_CREATEVIDEOPROCESSOR_0106:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Video processor creation description.
+
+`hDrvVideoProcessor`
+
+Driver video processor handle.<!-- d3d12-review-inline:end:video-processing:ddi-parameters-PFND3D12DDI_CREATEVIDEOPROCESSOR_0106:0:authored:reference-completion --></ins>
+

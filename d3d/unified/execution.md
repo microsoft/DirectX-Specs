@@ -159,15 +159,21 @@ it at a time. See [allocator storage and reuse](#command-storage),
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:D189-004:0:authored:migration-c0f8b328fbf2d39d-0 -->`type` specifies the command list type for the allocator: DIRECT, BUNDLE,
+<ins><!-- d3d12-review-inline:begin:execution:D189-004:0:authored:migration-c0f8b328fbf2d39d-0 -->`type`
+
+Specifies the command list type for the allocator: DIRECT, BUNDLE,
 COMPUTE, COPY, VIDEO_DECODE, VIDEO_PROCESS or VIDEO_ENCODE. The type must be
 supported by the device. Video types require the corresponding video support.
 The allocator type must match the type of the command list that records to it.<!-- d3d12-review-inline:end:execution:D189-004:0:authored:migration-c0f8b328fbf2d39d-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:D189-005:0:authored:migration-dc5b1984805cd8f7-0 -->`riid` identifies the requested interface on the command allocator, normally
+<ins><!-- d3d12-review-inline:begin:execution:D189-005:0:authored:migration-dc5b1984805cd8f7-0 -->`riid`
+
+Identifies the requested interface on the command allocator, normally
 `ID3D12CommandAllocator`.<!-- d3d12-review-inline:end:execution:D189-005:0:authored:migration-dc5b1984805cd8f7-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:D189-006:0:authored:migration-85e59bbd80a66897-0 -->`ppCommandAllocator` is a required output pointer that receives the requested
+<ins><!-- d3d12-review-inline:begin:execution:D189-006:0:authored:migration-85e59bbd80a66897-0 -->`ppCommandAllocator`
+
+A required output pointer that receives the requested
 interface on the created allocator.<!-- d3d12-review-inline:end:execution:D189-006:0:authored:migration-85e59bbd80a66897-0 --></ins>
 
 #### Return values
@@ -177,7 +183,7 @@ command list type returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:execution:
 
 <ins><!-- d3d12-review-inline:begin:execution:D189-008:0:modified:migration-e24c1c365e3cf428-0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the command allocator.<!-- d3d12-review-inline:end:execution:D189-008:0:modified:migration-e24c1c365e3cf428-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:D189-009:0:authored:opus-allocator-other-results -->See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:D189-009:0:authored:opus-allocator-other-results --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:D189-009:0:authored:opus-allocator-other-results -->See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:D189-009:0:authored:opus-allocator-other-results --></ins>
 
 <a id="command-list-get-type"></a>
 
@@ -411,7 +417,7 @@ It's undefined behavior to call **Reset** on a command allocator while it has a 
 
 <ins><!-- d3d12-review-inline:begin:execution:A10:0:authored:migration-0135b082f3aab547-0 -->Returns `S_OK` on success.<!-- d3d12-review-inline:end:execution:A10:0:authored:migration-0135b082f3aab547-0 --></ins>
 
-This method returns `E_FAIL` if there is an actively recording command list referencing the command allocator. The debug layer will also issue an error in this case. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns `E_FAIL` if there is an actively recording command list referencing the command allocator. The debug layer will also issue an error in this case. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 #### Debug layer
 
@@ -442,7 +448,9 @@ Resets the state of a direct <ins><!-- d3d12-review-inline:begin:execution:AB-pr
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12graphicscommandlist-clearstate-contract:2:authored:migration-d108f0a0ff7ad979-0 -->`pPipelineState` supplies the graphics/compute PSO to select. Null selects the
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12graphicscommandlist-clearstate-contract:2:authored:migration-d108f0a0ff7ad979-0 -->`pPipelineState`
+
+Supplies the graphics/compute PSO to select. Null selects the
 appropriate default state, not an application shader program.<!-- d3d12-review-inline:end:execution:AB-id3d12graphicscommandlist-clearstate-contract:2:authored:migration-d108f0a0ff7ad979-0 --></ins>
 
 #### Return values
@@ -475,7 +483,9 @@ DIRECT/COMPUTE/COPY lists, bundle setter exclusion and render pass restrictions.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12graphicscommandlist3-setprotectedresourcesession-contract:2:authored:migration-bc99a6596041982f-0 -->`pProtectedResourceSession` is an optional session interface; null disables protected access for subsequent work. Passing it transfers no caller-owned COM reference.<!-- d3d12-review-inline:end:execution:AB-id3d12graphicscommandlist3-setprotectedresourcesession-contract:2:authored:migration-bc99a6596041982f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12graphicscommandlist3-setprotectedresourcesession-contract:2:authored:migration-bc99a6596041982f-0 -->`pProtectedResourceSession`
+
+An optional session interface; null disables protected access for subsequent work. Passing it transfers no caller-owned COM reference.<!-- d3d12-review-inline:end:execution:AB-id3d12graphicscommandlist3-setprotectedresourcesession-contract:2:authored:migration-bc99a6596041982f-0 --></ins>
 
 #### Return values
 
@@ -665,11 +675,17 @@ Retrieves the fence for the protected session. From the fence, you can retrieve 
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12protectedsession-getstatusfence-contract:2:authored:migration-32cedbc907064941-0 -->`riid` requests an interface on the status fence. `ppFence` receives a caller-owned COM reference, which the caller releases.<!-- d3d12-review-inline:end:execution:AB-id3d12protectedsession-getstatusfence-contract:2:authored:migration-32cedbc907064941-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12protectedsession-getstatusfence-contract:2:authored:migration-32cedbc907064941-0 -->`riid`
+
+Requests an interface on the status fence.
+
+`ppFence`
+
+Receives a caller-owned COM reference, which the caller releases.<!-- d3d12-review-inline:end:execution:AB-id3d12protectedsession-getstatusfence-contract:2:authored:migration-32cedbc907064941-0 --></ins>
 
 ##### Return values
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 -->Returns `S_OK` on success, or `E_NOINTERFACE` if the status fence does not support `riid`. See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 -->Returns `S_OK` on success, or `E_NOINTERFACE` if the status fence does not support `riid`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 --></ins>
 
 <a id="fence-flags"></a>
 
@@ -797,7 +813,7 @@ A pointer to a memory block that receives a pointer to the [ID3D12Fence](#comple
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:execution:create-fence-returns:0:modified:opus-create-fence-results -->Returns `S_OK` if a fence is created, or `S_FALSE` if `ppFence` is NULL and flag validation succeeds. Failures return one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:execution:create-fence-returns:0:modified:opus-create-fence-results --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:create-fence-returns:0:modified:opus-create-fence-results -->Returns `S_OK` if a fence is created, or `S_FALSE` if `ppFence` is NULL and flag validation succeeds. Failures return one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:execution:create-fence-returns:0:modified:opus-create-fence-results --></ins>
 
 <a id="fence-creation-flags"></a>
 
@@ -850,7 +866,7 @@ The value to set the fence to.
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:execution:F-queue-signal-result:0:authored:migration-be169bef254a2f6a-0 -->A successful return on a device that has not failed queues the signal. It does not wait for the GPU to reach it. See [Fence values and timelines](#fence-operations) for when the signal completes. A [native UMD device failure report](execution.md#native-queue-errors) need not be reflected as failure from this call.<!-- d3d12-review-inline:end:execution:F-queue-signal-result:0:authored:migration-be169bef254a2f6a-0 --></ins>
 
@@ -887,7 +903,7 @@ A pointer to the [ID3D12Fence](#completion) object.
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-wait-error-result:0:authored:migration-75a57957a442e24e-0 -->A [native UMD device failure report](execution.md#native-queue-errors)
 need not cause this call to fail.<!-- d3d12-review-inline:end:execution:QF-wait-error-result:0:authored:migration-75a57957a442e24e-0 --></ins>
@@ -918,7 +934,7 @@ The value to set the fence to.
 
 #### Return values
 
-This method returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12fencegetcompletedvalue"></a>
 
@@ -971,7 +987,7 @@ A handle to the event object.
 
 #### Return values
 
-This method returns `E_OUTOFMEMORY` if the kernel components don’t have sufficient memory to store the event in a list. See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns `E_OUTOFMEMORY` if the kernel components don’t have sufficient memory to store the event in a list. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <ins><!-- d3d12-review-inline:begin:execution:F-event-results:0:authored:migration-9a79c1a63a5eb695-0 -->If the method fails, including with a NULL `hEvent`, it can return before the fence reaches `Value`. Device removal can also satisfy a notification. See [Completion, device removal, and lifetime](#completion-lifetime). [Command list scoped fences](#command-list-scoped-fences) do not support this notification.<!-- d3d12-review-inline:end:execution:F-event-results:0:authored:migration-9a79c1a63a5eb695-0 --></ins>
 
@@ -1138,7 +1154,17 @@ Creating a tracker does not attach it to arbitrary existing objects.<!-- d3d12-r
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12device5-createlifetimetracker-contract:2:authored:migration-963b20beff0f89c3-0 -->`pOwner` supplies the lifetime callback object retained by the tracker. `riid` selects the tracker interface and `ppvTracker` receives its COM reference.<!-- d3d12-review-inline:end:execution:AB-id3d12device5-createlifetimetracker-contract:2:authored:migration-963b20beff0f89c3-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12device5-createlifetimetracker-contract:2:authored:migration-963b20beff0f89c3-0 -->`pOwner`
+
+Supplies the lifetime callback object retained by the tracker.
+
+`riid`
+
+Selects the tracker interface.
+
+`ppvTracker`
+
+Receives its COM reference.<!-- d3d12-review-inline:end:execution:AB-id3d12device5-createlifetimetracker-contract:2:authored:migration-963b20beff0f89c3-0 --></ins>
 
 ##### Return values
 
@@ -1169,7 +1195,9 @@ valid while the tracker can notify.<!-- d3d12-review-inline:end:execution:AB-id3
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimeowner-lifetimestateupdated-contract:2:authored:migration-3e14ed6312b519ed-0 -->`NewState` is `D3D12_LIFETIME_STATE_IN_USE` or `D3D12_LIFETIME_STATE_NOT_IN_USE`.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimeowner-lifetimestateupdated-contract:2:authored:migration-3e14ed6312b519ed-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimeowner-lifetimestateupdated-contract:2:authored:migration-3e14ed6312b519ed-0 -->`NewState`
+
+`D3D12_LIFETIME_STATE_IN_USE` or `D3D12_LIFETIME_STATE_NOT_IN_USE`.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimeowner-lifetimestateupdated-contract:2:authored:migration-3e14ed6312b519ed-0 --></ins>
 
 ##### Return values
 
@@ -1198,11 +1226,13 @@ object as a new reusable resource merely because a COM pointer still exists.<!--
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:2:authored:migration-68dc74786c67cf3c-0 -->`pObject` identifies the device child belonging to this tracker, not an arbitrary device child or shared handle.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:2:authored:migration-68dc74786c67cf3c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:2:authored:migration-68dc74786c67cf3c-0 -->`pObject`
+
+Identifies the device child belonging to this tracker, not an arbitrary device child or shared handle.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:2:authored:migration-68dc74786c67cf3c-0 --></ins>
 
 ##### Return values
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 -->Returns `S_OK` for the owned-object destruction request. An object not in this tracker's ownership set returns `E_INVALIDARG`. See [Direct3D 12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 -->Returns `S_OK` for the owned-object destruction request. An object not in this tracker's ownership set returns `E_INVALIDARG`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 --></ins>
 
 <a id="threading"></a>
 
@@ -1267,7 +1297,7 @@ processing or GPU submission.<!-- d3d12-review-inline:end:execution:CS-backgroun
 
 Developers and profiling tools can adjust this behavior using combinations of the above enums.  The BACKGROUND_PROCESSING_MODE parameter indicates what level of dynamic profiling and shader recompilation is enabled:
 
-**ALLOWED** is the default state, in which drivers may instrument workloads in any manner of their choosing, and may submit CPU tasks (typically PSO recompiles) to the D3D runtime for low priority execution.  The goal of this mode is to enable dynamic optimizations, but without impacting foreground rendering performance.
+**ALLOWED** is the default state, in which drivers may instrument workloads in any manner of their choosing, and may submit CPU tasks (typically PSO recompiles) to the D3D12 runtime for low priority execution.  The goal of this mode is to enable dynamic optimizations, but without impacting foreground rendering performance.
 
 **ALLOW_INTRUSIVE_MEASUREMENTS** hints that the driver should prioritize richness and completeness of instrumentation over avoiding glitches, because the rendering currently taking place is being done specifically for training purposes and does not need to execute with usual smooth performance.  This kind of heavy-weight profiling will be used by analysis tools such as PIX.  It could also be used by benchmarks to warm the optimization state before taking their actual performance measurements, or directly by games at appropriate times (eg. pre-training the driver by rendering invisible content behind a menu).
 
@@ -1293,7 +1323,7 @@ If the UMD has been gathering statistics about eg. commonly used constant values
 
 If the COMMIT_RESULTS or COMMIT_RESULTS_HIGH_PRIORITY modes are not used, <ins><!-- d3d12-review-inline:begin:execution:CS-background-primary-behavior:13:modified:source-9263b2f2e371bc81-0-0 -->hEventToSignalUponCompletion<!-- d3d12-review-inline:end:execution:CS-background-primary-behavior:13:modified:source-9263b2f2e371bc81-0-0 --></ins> must be null.
 
-**COMMIT_RESULTS_HIGH_PRIORITY** is a superset of the COMMIT_RESULTS mode which modifies the thread scheduling behavior.  This indicates that getting background compiles done fast is more important than avoiding glitches, so the D3D runtime will schedule more than one task simultaneously using multiple threads, and execute these at higher than idle priority.  This boost lasts until all tasks generated by the commit have finished executing.
+**COMMIT_RESULTS_HIGH_PRIORITY** is a superset of the COMMIT_RESULTS mode which modifies the thread scheduling behavior.  This indicates that getting background compiles done fast is more important than avoiding glitches, so the D3D12 runtime will schedule more than one task simultaneously using multiple threads, and execute these at higher than idle priority.  This boost lasts until all tasks generated by the commit have finished executing.
 
 The high priority mode is only valid when developer mode is enabled.
 
@@ -1309,9 +1339,21 @@ requiring an idle transition must establish GPU completion separately.<!-- d3d12
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:execution:CS-background-api-tail:1:authored:migration-135a02da869e0a07-0 -->`hEventToSignalUponCompletion` tracks completion of that commit's background
-tasks, not GPU work. `pbFurtherMeasurementsDesired` is optional and receives
-whether the driver wants further training.<!-- d3d12-review-inline:end:execution:CS-background-api-tail:1:authored:migration-135a02da869e0a07-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:CS-background-api-tail:1:authored:migration-135a02da869e0a07-0 -->`Mode`
+
+Selects the [background processing mode](#background-processing).
+
+`MeasurementsAction`
+
+Selects the action for previous measurements, as described under [background processing](#background-processing).
+
+`hEventToSignalUponCompletion`
+
+Tracks completion of that commit's background tasks, not GPU work.
+
+`pbFurtherMeasurementsDesired`
+
+Optional output that receives whether the driver wants further training.<!-- d3d12-review-inline:end:execution:CS-background-api-tail:1:authored:migration-135a02da869e0a07-0 --></ins>
 
 #### Return values
 
@@ -1356,10 +1398,24 @@ have been destroyed.
 
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030 )( D3D12DDI_HCOMMANDLIST, D3D12DDI_HPROTECTEDRESOURCESESSION_0030 );
+typedef VOID ( APIENTRY* PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030 )( D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession );
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:CS-recording-error-protection:1:authored:migration-7806e5ee03f91e43-0 -->SetProtectedResourceSession uses ordinary driver command list and session handles in both 3D layouts and the selected video tables. A null session handle clears the association.<!-- d3d12-review-inline:end:execution:CS-recording-error-protection:1:authored:migration-7806e5ee03f91e43-0 --></ins>
+
+#### PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hProtectedResourceSession`
+
+Driver protected resource session handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion --></ins>
+
+
 
 <a id="bundle-driver"></a>
 
@@ -1367,12 +1423,24 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030 )( D3D12DD
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_EXECUTE_BUNDLE )(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_HCOMMANDLIST );
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HCOMMANDLIST hBundle );
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:EF-bundle-driver-contract:0:authored:migration-860758548cfc7060-0 -->The first `D3D12DDI_HCOMMANDLIST` is the parent direct command list. The second is the closed bundle. Both `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnExecuteBundle` and `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnExecuteBundle` use this same signature and these ordinary driver handles.<!-- d3d12-review-inline:end:execution:EF-bundle-driver-contract:0:authored:migration-860758548cfc7060-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:execution:EF-bundle-driver-contract:1:authored:migration-39b83c4ac0464d2c-0 -->The UMD records execution of the selected bundle generation under the [ExecuteBundle contract](#executebundle). The ABI does not require either CPU expansion or one particular GPU indirection strategy. The driver must preserve the selected recording's meaning when the bundle object is later reset. This `VOID` DDI uses [recording error reporting](#lifecycle-driver-errors).<!-- d3d12-review-inline:end:execution:EF-bundle-driver-contract:1:authored:migration-39b83c4ac0464d2c-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_EXECUTE_BUNDLE:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hBundle`
+
+Driver command list handle of the bundle to execute.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_EXECUTE_BUNDLE:0:authored:reference-completion --></ins>
+
+
 
 <a id="lifecycle-driver"></a>
 <a id="driver-responsibilities-and-error-reporting"></a>
@@ -1390,7 +1458,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_EXECUTE_BUNDLE )(
 #### Deferred recording errors
 
 ```cpp
-typedef VOID (APIENTRY CALLBACK *PFND3D12DDI_SETCOMMANDLISTERROR_CB)( D3D12DDI_HRTCOMMANDLIST, HRESULT );
+typedef VOID (APIENTRY CALLBACK *PFND3D12DDI_SETCOMMANDLISTERROR_CB)( D3D12DDI_HRTCOMMANDLIST hRTCommandList, HRESULT Error );
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:P42:0 -->`SetCommandListErrorCb` is used for errors encountered while executing
@@ -1408,6 +1476,20 @@ list.
 <ins><!-- d3d12-review-inline:begin:execution:A12:0:authored:migration-6e47056a30e897b0-0 -->A successful command list Reset starts a new recording, but errors reported through the command list error callback while initializing that recording are stored for Close to report. Reset's HRESULT does not replace the requirement to check Close.<!-- d3d12-review-inline:end:execution:A12:0:authored:migration-6e47056a30e897b0-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:execution:A12:1:authored:migration-36b60a52240c3524-0 -->Driver-reported errors are translated before the resulting command list error is stored. A driver-reported `E_OUTOFMEMORY` remains `E_OUTOFMEMORY` unless the device has already been removed. Driver-reported device removal or application error removes the device and is translated to `DXGI_ERROR_DEVICE_REMOVED`. The more specific device reason is available from [GetDeviceRemovedReason](diagnostics.md#id3d12device-getdeviceremovedreason). If an earlier command list error has already been recorded, it remains the error returned by Close and later Reset. Device removal does not replace that earlier stored error.<!-- d3d12-review-inline:end:execution:A12:1:authored:migration-36b60a52240c3524-0 --></ins>
+
+##### PFND3D12DDI_SETCOMMANDLISTERROR_CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_SETCOMMANDLISTERROR_CB:0:authored:reference-completion -->`hRTCommandList`
+
+Runtime command list handle.
+
+`Error`
+
+Failure code reported to the runtime.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_SETCOMMANDLISTERROR_CB:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-recording-objects"></a>
 
@@ -1607,10 +1689,10 @@ typedef struct D3D12DDIARG_CREATE_COMMAND_POOL_0040
     D3D12DDI_COMMAND_POOL_FLAGS PoolFlags;
 } D3D12DDIARG_CREATE_COMMAND_POOL_0040;
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_POOL_SIZE_0040 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_POOL_0040* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_POOL_0040 ) ( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_POOL_0040*, D3D12DDI_HCOMMANDPOOL_0040 );
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_COMMAND_POOL_0040 ) ( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDPOOL_0040 );
-typedef VOID ( APIENTRY* PFND3D12DDI_RESET_COMMAND_POOL_0040 ) ( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDPOOL_0040 );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_POOL_SIZE_0040 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_POOL_0040* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_POOL_0040 ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_POOL_0040* pArgs, D3D12DDI_HCOMMANDPOOL_0040 hCommandPool );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_COMMAND_POOL_0040 ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDPOOL_0040 hCommandPool );
+typedef VOID ( APIENTRY* PFND3D12DDI_RESET_COMMAND_POOL_0040 ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDPOOL_0040 hCommandPool );
 ```
 
 <a id="command-recorders"></a>
@@ -1631,10 +1713,10 @@ typedef struct D3D12DDIARG_CREATE_COMMAND_RECORDER_0040
     D3D12DDI_COMMAND_RECORDER_FLAGS RecorderFlags;
 } D3D12DDIARG_CREATE_COMMAND_RECORDER_0040;
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_RECORDER_SIZE_0040 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_RECORDER_0040* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_RECORDER_0040 ) ( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_RECORDER_0040*, D3D12DDI_HCOMMANDRECORDER_0040 );
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_COMMAND_RECORDER_0040 ) ( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDRECORDER_0040 );
-typedef VOID ( APIENTRY* PFND3D12DDI_COMMAND_RECORDER_SET_COMMAND_POOL_AS_TARGET_0040 ) ( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDRECORDER_0040, D3D12DDI_HCOMMANDPOOL_0040 );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_RECORDER_SIZE_0040 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_RECORDER_0040* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_RECORDER_0040 ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_RECORDER_0040* pArgs, D3D12DDI_HCOMMANDRECORDER_0040 hCommandRecorder );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_COMMAND_RECORDER_0040 ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDRECORDER_0040 hCommandRecorder );
+typedef VOID ( APIENTRY* PFND3D12DDI_COMMAND_RECORDER_SET_COMMAND_POOL_AS_TARGET_0040 ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDRECORDER_0040 hCommandRecorder, D3D12DDI_HCOMMANDPOOL_0040 hCommandPool );
 ```
 
 <a id="command-lists"></a>
@@ -1668,12 +1750,210 @@ typedef struct D3D12DDIARG_RESETCOMMANDLIST_0040
     D3D12DDI_COMMAND_LIST_FLAGS      CommandListFlags;
 } D3D12DDIARG_RESETCOMMANDLIST_0040;
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_LIST_SIZE_0040 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_LIST_0040* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_LIST_0040 ) ( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_LIST_0040*, D3D12DDI_HCOMMANDLIST, D3D12DDI_HRTCOMMANDLIST );
-typedef VOID ( APIENTRY* PFND3D12DDI_RESETCOMMANDLIST_0040 )( D3D12DDI_HCOMMANDLIST, _In_ CONST D3D12DDIARG_RESETCOMMANDLIST_0040*);
-typedef VOID ( APIENTRY* PFND3D12DDI_CLOSECOMMANDLIST )( D3D12DDI_HCOMMANDLIST );
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYCOMMANDLIST ) ( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDLIST );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_LIST_SIZE_0040 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_LIST_0040* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_LIST_0040 ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_LIST_0040* pArgs, D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HRTCOMMANDLIST hRTCommandList );
+typedef VOID ( APIENTRY* PFND3D12DDI_RESETCOMMANDLIST_0040 )( D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDIARG_RESETCOMMANDLIST_0040* pArgs);
+typedef VOID ( APIENTRY* PFND3D12DDI_CLOSECOMMANDLIST )( D3D12DDI_HCOMMANDLIST hCommandList );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYCOMMANDLIST ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDLIST hCommandList );
 ```
+
+#### PFND3D12DDI_CALC_PRIVATE_COMMAND_POOL_SIZE_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_POOL_SIZE_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command pool creation description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_POOL_SIZE_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATE_COMMAND_POOL_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_POOL_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command pool creation description.
+
+`hCommandPool`
+
+Driver command pool handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_POOL_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROY_COMMAND_POOL_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_DESTROY_COMMAND_POOL_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hCommandPool`
+
+Driver command pool handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_DESTROY_COMMAND_POOL_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_RESET_COMMAND_POOL_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_RESET_COMMAND_POOL_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hCommandPool`
+
+Driver command pool handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_RESET_COMMAND_POOL_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CALC_PRIVATE_COMMAND_RECORDER_SIZE_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_RECORDER_SIZE_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command recorder creation description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_RECORDER_SIZE_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATE_COMMAND_RECORDER_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_RECORDER_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command recorder creation description.
+
+`hCommandRecorder`
+
+Driver command recorder handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_RECORDER_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROY_COMMAND_RECORDER_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_DESTROY_COMMAND_RECORDER_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hCommandRecorder`
+
+Driver command recorder handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_DESTROY_COMMAND_RECORDER_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_COMMAND_RECORDER_SET_COMMAND_POOL_AS_TARGET_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_COMMAND_RECORDER_SET_COMMAND_POOL_AS_TARGET_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hCommandRecorder`
+
+Driver command recorder handle.
+
+`hCommandPool`
+
+Driver command pool handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_COMMAND_RECORDER_SET_COMMAND_POOL_AS_TARGET_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CALC_PRIVATE_COMMAND_LIST_SIZE_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_LIST_SIZE_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command list creation description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_LIST_SIZE_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATE_COMMAND_LIST_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_LIST_0040:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command list creation description.
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`hRTCommandList`
+
+Runtime command list handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_LIST_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_RESETCOMMANDLIST_0040
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_RESETCOMMANDLIST_0040:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pArgs`
+
+[in] Command list reset description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_RESETCOMMANDLIST_0040:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CLOSECOMMANDLIST
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CLOSECOMMANDLIST:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CLOSECOMMANDLIST:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROYCOMMANDLIST
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_DESTROYCOMMANDLIST:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hCommandList`
+
+Driver command list for the operation.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_DESTROYCOMMANDLIST:0:authored:reference-completion --></ins>
+
+
 
 <a id="work-command-handles"></a>
 <a id="current-work-command-handle-representations"></a>
@@ -1729,7 +2009,7 @@ UMD's `PFND3D12DDI_EXECUTECOMMANDLISTS` function executes an array of command li
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_EXECUTECOMMANDLISTS ) (
-    D3D12DDI_HCOMMANDQUEUE,
+    D3D12DDI_HCOMMANDQUEUE hCommandQueue,
     UINT Count,
     _In_reads_(Count) CONST D3D12DDI_HCOMMANDLIST* pCommandLists
     );
@@ -1754,6 +2034,22 @@ value. Callback failures may be handled within the execution attempt, but
 do not provide a recoverable execution error return channel to the application.
 See [completion and device removal](execution.md#completion-lifetime) for how
 applications observe device removal.<!-- d3d12-review-inline:end:execution:QT-N04:0:authored:migration-2aee6c96187e4490-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_EXECUTECOMMANDLISTS:0:authored:reference-completion -->`hCommandQueue`
+
+Driver command queue for the operation.
+
+`Count`
+
+Number of entries in `pCommandLists`.
+
+`pCommandLists`
+
+[in] Array of `Count` driver command list handles to execute.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_EXECUTECOMMANDLISTS:0:authored:reference-completion --></ins>
+
+
 
 <a id="submission-driver"></a>
 
@@ -1791,15 +2087,15 @@ does not independently establish a healthy device.<!-- d3d12-review-inline:end:e
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_CREATECONTEXTCB)(
-    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATECONTEXT*);
+    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATECONTEXT* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_CREATECONTEXTVIRTUALCB)(
-    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATECONTEXTVIRTUAL*);
+    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATECONTEXTVIRTUAL* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_DESTROYCONTEXTCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_DESTROYCONTEXT*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_DESTROYCONTEXT* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_CREATEHWQUEUECB)(
-    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATEHWQUEUE*);
+    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATEHWQUEUE* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_DESTROYHWQUEUECB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_DESTROYHWQUEUE*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_DESTROYHWQUEUE* pArgs);
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QT-N09:0:authored:migration-2496c0c943e10fb6-0 -->The common CreateContext forms create device-associated contexts for driver
@@ -1828,17 +2124,87 @@ objects.<!-- d3d12-review-inline:end:execution:QT-N11:0:authored:migration-bfa7c
 
 If the specified context has not finished the work that is currently queued to it, the `pfnDestroyContextCb` function blocks until the context finishes its work and then returns.
 
+##### PFND3DDDI_CREATECONTEXTCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_CREATECONTEXTCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Context creation inputs and returned context and submission buffer information.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_CREATECONTEXTCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_CREATECONTEXTVIRTUALCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_CREATECONTEXTVIRTUALCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Virtual-address context creation inputs and returned context handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_CREATECONTEXTVIRTUALCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_DESTROYCONTEXTCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_DESTROYCONTEXTCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Context destruction request.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_DESTROYCONTEXTCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_CREATEHWQUEUECB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_CREATEHWQUEUECB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Hardware queue creation inputs and returned queue and progress fence information.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_CREATEHWQUEUECB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_DESTROYHWQUEUECB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_DESTROYHWQUEUECB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Hardware queue destruction request.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_DESTROYHWQUEUECB:0:authored:reference-completion --></ins>
+
+
+
 <a id="kernel-submission"></a>
 
 #### Kernel-mediated command buffer submission
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_RENDERCB)(
-    _In_ HANDLE hDevice, _Inout_ D3DDDICB_RENDER*);
+    _In_ HANDLE hDevice, _Inout_ D3DDDICB_RENDER* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SUBMITCOMMANDCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITCOMMAND*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITCOMMAND* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SUBMITCOMMANDTOHWQUEUECB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITCOMMANDTOHWQUEUE*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITCOMMANDTOHWQUEUE* pArgs);
 ```
 
 The <ins><!-- d3d12-review-inline:begin:execution:QT-I05:0:modified:migration-fc422c33364c5f50-0 -->`pfnRenderCb`<!-- d3d12-review-inline:end:execution:QT-I05:0:modified:migration-fc422c33364c5f50-0 --></ins> function submits the current command buffer for rendering to the display miniport driver.
@@ -1863,6 +2229,48 @@ Although the user mode driver doesn<ins><!-- d3d12-review-inline:begin:execution
 <!-- d3d12-review-alert:end:execution:QT-N13:0:authored:migration-3e9f020e9f13d96a-0 -->
 
 <ins><!-- d3d12-review-inline:begin:execution:QT-N14:0:authored:migration-f4d00d8e0f68f7be-0 -->Submission private data is input to the KMD. The runtime may augment the submitted written-primary set with tracked application references.<!-- d3d12-review-inline:end:execution:QT-N14:0:authored:migration-f4d00d8e0f68f7be-0 --></ins>
+
+##### PFND3DDDI_RENDERCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_RENDERCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Command submission inputs and returned recording buffer and list information.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_RENDERCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SUBMITCOMMANDCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SUBMITCOMMANDCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] GPU virtual-address command submission request.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SUBMITCOMMANDCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SUBMITCOMMANDTOHWQUEUECB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SUBMITCOMMANDTOHWQUEUECB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Hardware queue command submission request.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SUBMITCOMMANDTOHWQUEUECB:0:authored:reference-completion --></ins>
+
+
 
 <a id="fence-driver-objects"></a>
 
@@ -1939,7 +2347,7 @@ description fields are valid during sizing, independently of creation.<!-- d3d12
 #### Fence private size queries
 
 ```cpp
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEFENCESIZE_0116 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_FENCE_0116* );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEFENCESIZE_0116 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_FENCE_0116* pArgs );
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-S03:0:authored:migration-820d6a265bb94d68-0 -->Within the `_0116` creation description supplied to the size query,
@@ -1967,9 +2375,9 @@ request. The function pointer revision alone does not choose `FenceType`.<!-- d3
 
 ```cpp
 
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEFENCE_0116 )( D3D12DDI_HDEVICE, D3D12DDI_HFENCE, D3D12DDI_HRTFENCE, _In_ CONST D3D12DDIARG_CREATE_FENCE_0116* );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEFENCE_0116 )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HFENCE hFence, D3D12DDI_HRTFENCE hRTFence, _In_ CONST D3D12DDIARG_CREATE_FENCE_0116* pArgs );
 
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYFENCE )( D3D12DDI_HDEVICE, D3D12DDI_HFENCE );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYFENCE )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HFENCE hFence );
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-FN05:0:authored:migration-6448b71e13625df4-0 -->The runtime supplies private fence storage aligned to 16 bytes on Win64 and 8 bytes on Win32. The driver initializes it and must not free it.<!-- d3d12-review-inline:end:execution:QF-FN05:0:authored:migration-6448b71e13625df4-0 --></ins>
@@ -2084,6 +2492,92 @@ perform that cleanup.<!-- d3d12-review-inline:end:execution:QF-C05:0:authored:mi
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-C07:0:authored:migration-1809760909d56bde-0 -->The runtime releases adopted OS objects when creation is abandoned and before retrying another representation. A retry must meet the [private sizing requirements](#fence-private-sizing).<!-- d3d12-review-inline:end:execution:QF-C07:0:authored:migration-1809760909d56bde-0 --></ins>
 
+
+
+##### PFND3D12DDI_CREATENATIVEFENCE_CB_0112
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CREATENATIVEFENCE_CB_0112:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`hRTFence`
+
+Runtime fence handle.
+
+`pArgs`
+
+[in, out] Native fence creation inputs and returned OS fence information.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CREATENATIVEFENCE_CB_0112:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3D12DDI_OPENNATIVEFENCE_CB_0116
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_OPENNATIVEFENCE_CB_0116:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`hRTFence`
+
+Runtime fence handle.
+
+`pArgs`
+
+[in, out] Shared fence NT handle, private data and returned OS fence information.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_OPENNATIVEFENCE_CB_0116:0:authored:reference-completion --></ins>
+
+#### PFND3D12DDI_CALCPRIVATEFENCESIZE_0116
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CALCPRIVATEFENCESIZE_0116:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Fence creation description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CALCPRIVATEFENCESIZE_0116:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_CREATEFENCE_0116
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CREATEFENCE_0116:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hFence`
+
+Driver fence handle.
+
+`hRTFence`
+
+Runtime fence handle.
+
+`pArgs`
+
+[in] Fence creation description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CREATEFENCE_0116:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DESTROYFENCE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_DESTROYFENCE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hFence`
+
+Driver fence handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_DESTROYFENCE:0:authored:reference-completion --></ins>
+
+
+
 <a id="queue-signal-wait"></a>
 
 ### Queue Signal and Wait DDIs
@@ -2104,8 +2598,8 @@ typedef struct D3D12DDIARG_FENCE_OPERATION
     UINT PhysicalAdapterMask;
 } D3D12DDIARG_FENCE_OPERATION;
 
-typedef void( APIENTRY* PFND3D12DDI_SIGNAL_FENCE )( D3D12DDI_HCOMMANDQUEUE, D3D12DDIARG_FENCE_OPERATION*);
-typedef void( APIENTRY* PFND3D12DDI_WAIT_FOR_FENCE )( D3D12DDI_HCOMMANDQUEUE, D3D12DDIARG_FENCE_OPERATION*);
+typedef void( APIENTRY* PFND3D12DDI_SIGNAL_FENCE )( D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDIARG_FENCE_OPERATION* pArgs);
+typedef void( APIENTRY* PFND3D12DDI_WAIT_FOR_FENCE )( D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDIARG_FENCE_OPERATION* pArgs);
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-T03:0:authored:migration-4190a55c3e135e65-0 -->For native fences, the UMD is responsible for the requested signal or wait,
@@ -2140,7 +2634,7 @@ path. This is device failure reporting, not a command list recording error
 deferred until Close.<!-- d3d12-review-inline:end:execution:QF-E01:0:authored:migration-2b0c878e236238b2-0 --></ins>
 
 ```cpp
-typedef VOID (APIENTRY CALLBACK *PFND3D12DDI_SETERROR_CB)( D3D10DDI_HRTDEVICE, HRESULT );
+typedef VOID (APIENTRY CALLBACK *PFND3D12DDI_SETERROR_CB)( D3D10DDI_HRTDEVICE hRTDevice, HRESULT Error );
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-E03:0:authored:migration-691b6c4338db954e-0 -->The first callback argument identifies the runtime device context. The
@@ -2156,6 +2650,48 @@ independently of that return.<!-- d3d12-review-inline:end:execution:QF-E04:0:aut
 <ins><!-- d3d12-review-inline:begin:execution:QF-E05:0:authored:migration-890f8c01500d0674-0 -->The runtime's own validation and non-native transport work can return
 their normal `HRESULT` failures, including recoverable allocation failures.<!-- d3d12-review-inline:end:execution:QF-E05:0:authored:migration-890f8c01500d0674-0 --></ins>
 
+
+
+##### PFND3D12DDI_SETERROR_CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_SETERROR_CB:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`Error`
+
+Failure code reported to the runtime.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_SETERROR_CB:0:authored:reference-completion --></ins>
+
+#### PFND3D12DDI_SIGNAL_FENCE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_SIGNAL_FENCE:0:authored:reference-completion -->`hCommandQueue`
+
+Driver command queue for the operation.
+
+`pArgs`
+
+Fence handle and value for the queue operation.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_SIGNAL_FENCE:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_WAIT_FOR_FENCE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_WAIT_FOR_FENCE:0:authored:reference-completion -->`hCommandQueue`
+
+Driver command queue for the operation.
+
+`pArgs`
+
+Fence handle and value for the queue operation.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_WAIT_FOR_FENCE:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-synchronization-transport"></a>
 
 ### Driver synchronization transport
@@ -2166,11 +2702,11 @@ their normal `HRESULT` failures, including recoverable allocation failures.<!-- 
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_CREATESYNCHRONIZATIONOBJECTCB)(
-    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATESYNCHRONIZATIONOBJECT*);
+    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATESYNCHRONIZATIONOBJECT* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_CREATESYNCHRONIZATIONOBJECT2CB)(
-    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATESYNCHRONIZATIONOBJECT2*);
+    _In_ HANDLE hDevice, _Inout_ D3DDDICB_CREATESYNCHRONIZATIONOBJECT2* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_DESTROYSYNCHRONIZATIONOBJECTCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_DESTROYSYNCHRONIZATIONOBJECT*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_DESTROYSYNCHRONIZATIONOBJECT* pArgs);
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QT-N16:0:authored:migration-8b35b29a82f84105-0 -->The creation callbacks take `Info` describing the synchronization object
@@ -2183,29 +2719,71 @@ its OS handle through DestroySynchronizationObject.<!-- d3d12-review-inline:end:
 it knows the OS handle. See the
 [native fence association and cleanup contract](execution.md#native-fence-callbacks).<!-- d3d12-review-inline:end:execution:QT-N17:0:authored:migration-bd2111b98a8510e8-0 --></ins>
 
+##### PFND3DDDI_CREATESYNCHRONIZATIONOBJECTCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_CREATESYNCHRONIZATIONOBJECTCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Creation inputs and returned OS synchronization object handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_CREATESYNCHRONIZATIONOBJECTCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_CREATESYNCHRONIZATIONOBJECT2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_CREATESYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Creation inputs and returned OS synchronization object handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_CREATESYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_DESTROYSYNCHRONIZATIONOBJECTCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_DESTROYSYNCHRONIZATIONOBJECTCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] OS synchronization object to destroy.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_DESTROYSYNCHRONIZATIONOBJECTCB:0:authored:reference-completion --></ins>
+
+
+
 <a id="context-sync-callbacks"></a>
 
 #### Context stream and CPU synchronization
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECT*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECT* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECT*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECT* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECT2CB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECT2*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECT2* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECT2CB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECT2*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECT2* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMCPUCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMCPU*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMCPU* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMCPUCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMCPU*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMCPU* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMGPUCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMGPU*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_WAITFORSYNCHRONIZATIONOBJECTFROMGPU* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPUCB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMGPU*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMGPU* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2CB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2* pArgs);
 ```
 
 <!-- d3d12-review-alert:begin:execution:QT-N19:0:authored:migration-034ab6b344d1aec9-0 -->
@@ -2226,15 +2804,141 @@ typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SIGNALSYNCHRONIZATI
 
 <!-- d3d12-review-alert:end:execution:QT-N19:0:authored:migration-034ab6b344d1aec9-0 -->
 
+##### PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Context and OS synchronization objects for the wait.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Context, OS synchronization objects and signal flags.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECT2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Context, OS synchronization objects and fence threshold.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECT2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Signal request with broadcast contexts and flag-selected fence or event data.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMCPUCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMCPUCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] CPU wait request with OS objects, fence values and optional notification event.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMCPUCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMCPUCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMCPUCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] CPU signal request with OS objects and fence values.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMCPUCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMGPUCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMGPUCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] GPU context wait request with OS objects and fence thresholds.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_WAITFORSYNCHRONIZATIONOBJECTFROMGPUCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPUCB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPUCB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] GPU context signal request with OS objects and fence values.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPUCB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] GPU signal request with broadcast contexts and flag-selected fence or event data.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SIGNALSYNCHRONIZATIONOBJECTFROMGPU2CB:0:authored:reference-completion --></ins>
+
+
+
 <a id="hardware-queue-sync"></a>
 
 #### Hardware queue synchronization
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SUBMITWAITFORSYNCOBJECTSTOHWQUEUECB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITWAITFORSYNCOBJECTSTOHWQUEUE* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_SUBMITSIGNALSYNCOBJECTSTOHWQUEUECB)(
-    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE*);
+    _In_ HANDLE hDevice, _In_ CONST D3DDDICB_SUBMITSIGNALSYNCOBJECTSTOHWQUEUE* pArgs);
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QT-N22:0:authored:migration-27dd8c34d53b0527-0 -->The wait callback supplies one runtime hardware queue handle and counted
@@ -2246,13 +2950,41 @@ wait has been satisfied or a signal reached by the GPU before return.
 The [native versus non-native queue fence routing](execution.md#queue-signal-wait)
 determines which party arranges an application's operation.<!-- d3d12-review-inline:end:execution:QT-N22:0:authored:migration-27dd8c34d53b0527-0 --></ins>
 
+##### PFND3DDDI_SUBMITWAITFORSYNCOBJECTSTOHWQUEUECB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SUBMITWAITFORSYNCOBJECTSTOHWQUEUECB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Hardware queue, OS objects and fence values for the wait.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SUBMITWAITFORSYNCOBJECTSTOHWQUEUECB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3DDDI_SUBMITSIGNALSYNCOBJECTSTOHWQUEUECB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_SUBMITSIGNALSYNCOBJECTSTOHWQUEUECB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Hardware queues, OS objects and fence values for signaling.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_SUBMITSIGNALSYNCOBJECTSTOHWQUEUECB:0:authored:reference-completion --></ins>
+
+
+
 <a id="native-shared-callback"></a>
 
 #### Native fence callback selection
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3DDDI_CREATENATIVEFENCECB)(
-    _In_ HANDLE hDevice, _Inout_ D3DKMT_CREATENATIVEFENCE*);
+    _In_ HANDLE hDevice, _Inout_ D3DKMT_CREATENATIVEFENCE* pArgs);
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QT-N24:0:authored:migration-a6a144d9688c1d5c-0 -->The D3D12 common callback table does not supply
@@ -2262,17 +2994,31 @@ for the documented associated or UMD-internal native fence operations.
 The generic typedef is not an alias for the D3D12 callback with an additional
 runtime fence association.<!-- d3d12-review-inline:end:execution:QT-N24:0:authored:migration-a6a144d9688c1d5c-0 --></ins>
 
+##### PFND3DDDI_CREATENATIVEFENCECB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3DDDI_CREATENATIVEFENCECB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Native fence creation inputs and returned OS fence information.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3DDDI_CREATENATIVEFENCECB:0:authored:reference-completion --></ins>
+
+
+
 <a id="downlevel-sync-callbacks"></a>
 
 #### Downlevel synchronization callback table
 
 ```cpp
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3D12DDI_CREATESYNCHRONIZATIONOBJECT2CB)(
-    _In_ D3D12DDI_HRTDEVICE hDevice, _Inout_ D3D12DDICB_CREATESYNCHRONIZATIONOBJECT2*);
+    _In_ D3D12DDI_HRTDEVICE hDevice, _Inout_ D3D12DDICB_CREATESYNCHRONIZATIONOBJECT2* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3D12DDI_WAITFORSYNCHRONIZATIONOBJECT2CB)(
-    _In_ D3D12DDI_HRTDEVICE hDevice, _In_ CONST D3D12DDICB_WAITFORSYNCHRONIZATIONOBJECT2*);
+    _In_ D3D12DDI_HRTDEVICE hDevice, _In_ CONST D3D12DDICB_WAITFORSYNCHRONIZATIONOBJECT2* pArgs);
 typedef _Check_return_ HRESULT (APIENTRY CALLBACK *PFND3D12DDI_SIGNALSYNCHRONIZATIONOBJECT2CB)(
-    _In_ D3D12DDI_HRTDEVICE hDevice, _In_ CONST D3D12DDICB_SIGNALSYNCHRONIZATIONOBJECT2*);
+    _In_ D3D12DDI_HRTDEVICE hDevice, _In_ CONST D3D12DDICB_SIGNALSYNCHRONIZATIONOBJECT2* pArgs);
 ```
 
 <ins><!-- d3d12-review-inline:begin:execution:QT-N26:0:authored:migration-bf55ee200ef8ee38-0 -->These three signatures belong to `D3D12DDI_DOWNLEVEL_SUPPORT_CALLBACKS_0054`,
@@ -2287,12 +3033,54 @@ Signal supplies context/object arrays, broadcast contexts and flags selecting
 a fence value or CPU event. The callbacks return an `HRESULT` for the
 requested operation.<!-- d3d12-review-inline:end:execution:QT-N27:0:authored:migration-75cd42cb943a8fa0-0 --></ins>
 
+##### PFND3D12DDI_CREATESYNCHRONIZATIONOBJECT2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_CREATESYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in, out] Creation inputs and returned OS synchronization object handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_CREATESYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3D12DDI_WAITFORSYNCHRONIZATIONOBJECT2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_WAITFORSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Context, OS synchronization objects and fence threshold.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_WAITFORSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion --></ins>
+
+
+
+##### PFND3D12DDI_SIGNALSYNCHRONIZATIONOBJECT2CB
+
+###### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_SIGNALSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion -->`hDevice`
+
+[in] Runtime device callback context.
+
+`pArgs`
+
+[in] Signal request with broadcast contexts and flag-selected fence or event data.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_SIGNALSYNCHRONIZATIONOBJECT2CB:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-runtime-services"></a>
 
 ### Driver presentation services
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_BLT ) ( D3D12DDI_HCOMMANDLIST, _In_ CONST D3D12DDIARG_BLT* );
+typedef VOID ( APIENTRY* PFND3D12DDI_BLT ) ( D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDIARG_BLT* pArgs );
 
 typedef struct D3D12DDIARG_BLT
 {
@@ -2312,7 +3100,7 @@ typedef struct D3D12DDIARG_BLT
     DXGI_DDI_MODE_ROTATION      Rotate;
 } D3D12DDIARG_BLT;
 
-typedef UINT ( APIENTRY* PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE ) ( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_PRESENT_0001* );
+typedef UINT ( APIENTRY* PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_PRESENT_0001* pArgs );
 
 typedef struct D3D12DDI_ARG_PRESENTSURFACE
 {
@@ -2336,8 +3124,8 @@ typedef struct D3D12DDIARG_PRESENT_0001
     BOOL                                OptimizeForComposition;
 } D3D12DDIARG_PRESENT_0001;
 
-typedef VOID ( APIENTRY* PFND3D12DDI_PRESENT_0051 ) ( D3D12DDI_HCOMMANDLIST, D3D12DDI_HCOMMANDQUEUE, _In_ CONST D3D12DDIARG_PRESENT_0001*,
-    _Out_ D3D12DDI_PRESENT_0051*, _Out_opt_ D3D12DDI_PRESENT_CONTEXTS_0051*, _Out_opt_ D3D12DDI_PRESENT_HWQUEUES_0051* );
+typedef VOID ( APIENTRY* PFND3D12DDI_PRESENT_0051 ) ( D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HCOMMANDQUEUE hCommandQueue, _In_ CONST D3D12DDIARG_PRESENT_0001* pArgs,
+    _Out_ D3D12DDI_PRESENT_0051* pPresent, _Out_opt_ D3D12DDI_PRESENT_CONTEXTS_0051* pPresentContexts, _Out_opt_ D3D12DDI_PRESENT_HWQUEUES_0051* pPresentHwQueues );
 
 typedef struct D3D12DDI_PRESENT_0051
 {
@@ -2380,6 +3168,64 @@ no private data storage.<!-- d3d12-review-inline:end:execution:CS-presentation-s
 #### Driver clock calibration
 
 <ins><!-- d3d12-review-inline:begin:execution:XC06-clock-calibration-forward:0:authored:migration-bf96ed8907c081a7-0 -->See the [downlevel clock calibration driver interface and data](counters-queries-and-predication.md#ddi-clock-calibration).<!-- d3d12-review-inline:end:execution:XC06-clock-calibration-forward:0:authored:migration-bf96ed8907c081a7-0 --></ins>
+
+
+
+#### PFND3D12DDI_BLT
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_BLT:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pArgs`
+
+[in] Presentation blit description.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_BLT:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Presentation inputs.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_PRESENT_0051
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_PRESENT_0051:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hCommandQueue`
+
+Driver command queue for the operation.
+
+`pArgs`
+
+[in] Presentation inputs.
+
+`pPresent`
+
+[out] Receives the driver's presentation result description.
+
+`pPresentContexts`
+
+[out, optional] Receives the contexts used for presentation.
+
+`pPresentHwQueues`
+
+[out, optional] Receives the hardware queues used for presentation.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_PRESENT_0051:0:authored:reference-completion --></ins>
 
 ### Driver background scheduling
 
@@ -2439,3 +3285,57 @@ synchronize GPU execution.<!-- d3d12-review-inline:end:execution:CS-background-d
 The runtime is responsible for cleaning up threads during device destruction. The runtime may, or may not, call any existing queued work.  <ins><!-- d3d12-review-inline:begin:execution:CS-background-primary-lifetime:0:modified:migration-212f41f7124afc43-0 -->If a queued work item is canceled (i.e. pfnCallback is skipped), its pfnCancel method will be called instead if one was supplied.<!-- d3d12-review-inline:end:execution:CS-background-primary-lifetime:0:modified:migration-212f41f7124afc43-0 --></ins>  <ins><!-- d3d12-review-inline:begin:execution:CS-background-primary-lifetime:0:modified:migration-fa9a4cd9179a9dd5-1 -->Execution and cancellation are mutually exclusive for each successfully queued work item.<!-- d3d12-review-inline:end:execution:CS-background-primary-lifetime:0:modified:migration-fa9a4cd9179a9dd5-1 --></ins>
 
 A hard guarantee is that the runtime will let the UMD complete any in-progress work items (the runtime won't call TerminateThread on the thread), and will wait until all in-flight work items are completed before calling pfnDestroyDevice.
+
+
+#### PFND3D12DDI_UMD_CALLBACK_METHOD
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_UMD_CALLBACK_METHOD:0:authored:reference-completion -->`pContext`
+
+Context supplied to the callback.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_UMD_CALLBACK_METHOD:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SET_BACKGROUND_PROCESSING_MODE_0063
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_SET_BACKGROUND_PROCESSING_MODE_0063:0:authored:reference-completion -->`hRTDevice`
+
+Driver device receiving the call.
+
+`Mode`
+
+Background processing mode.
+
+`MeasurementsAction`
+
+Action to take on previously collected optimization measurements.
+
+`pbFurtherMeasurementsDesired`
+
+[out] Receives whether the driver requests further optimization measurements.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_SET_BACKGROUND_PROCESSING_MODE_0063:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_QUEUEPROCESSINGWORK_CB_0062
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:execution:ddi-parameters-PFND3D12DDI_QUEUEPROCESSINGWORK_CB_0062:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`pfnCallback`
+
+[in] Driver method that performs the queued processing work.
+
+`pfnCancel`
+
+[in, optional] Driver method called if queued work is canceled.
+
+`pContext`
+
+[in, optional] Driver context passed to the work or cancellation method.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D12DDI_QUEUEPROCESSINGWORK_CB_0062:0:authored:reference-completion --></ins>
+

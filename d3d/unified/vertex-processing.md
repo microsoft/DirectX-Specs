@@ -1232,6 +1232,22 @@ dependent code.
 
 <ins><!-- d3d12-review-inline:begin:geometry:STAGES-view-tier3:0:modified:migration-a87690e12765843f-0 -->At Tier 3, the implementation of view instancing always occurs at the first shader stage that references SV_ViewID (or rasterizer, whichever is earliest). This indicates that redundant non SV_ViewID dependent shader work across view instances is relatively minimal. Redundant shading is limited to just the first SV_ViewID dependent shader stage's code, if not avoided completely.<!-- d3d12-review-inline:end:geometry:STAGES-view-tier3:0:modified:migration-a87690e12765843f-0 --></ins>
 
+<a id="view-instancing-statistics"></a>
+
+### Pipeline statistics
+
+<ins><!-- d3d12-review-inline:begin:geometry:view-statistics:0:modified:common-tier-counting -->View instances contribute to the [traditional graphics pipeline's per-stage statistics](counters-queries-and-predication.md#d3d12-query-data-pipeline-statistics) and to [`MSPrimitives`](counters-queries-and-predication.md#mesh-statistics) according to the device's `D3D12_VIEW_INSTANCING_TIER` and where `SV_ViewID` is first referenced. Let *X* be the first shader stage that references `SV_ViewID`.
+
+| View instancing tier | Statistics for stages before *X* | Statistics for *X* and later stages |
+|---|---|---|
+| Tier 1 | View instances increase the counts. | View instances increase the counts. |
+| Tier 2 | View instances may or may not increase the counts. | View instances increase the counts. |
+| Tier 3 | View instances do not increase the counts. | View instances increase the counts. |
+
+For `MSPrimitives`, the stage used for this comparison is the mesh shader. At Tier 3, for example, if only the pixel shader references `SV_ViewID`, view instances increase `PSInvocations` but not the earlier traditional graphics pipeline counts or `MSPrimitives`.<!-- d3d12-review-inline:end:geometry:view-statistics:0:modified:common-tier-counting --></ins>
+
+On D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED devices, view instancing doesn't affect MSPrimitives.
+
 <a id="geometry-view-uav"></a>
 
 ### UAV accesses
@@ -1248,7 +1264,7 @@ that loops draws to implement view instancing will run all UAV memory
 accesses per-view. But at Tier 3, implementations must assume the
 results of UAV reads before the rasterizer are not SV_ViewID dependent.
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-mesh-view-contribution:0:authored:migration-f7f52f8d2ba1b198-0 -->Mesh shading adds [ViewID-dependent output and groupshared limits](amplification-and-mesh-shaders.md#sv_viewid), [aligned output space accounting](amplification-and-mesh-shaders.md#mesh-shader-output-size-limits), [per-view primitive culling](amplification-and-mesh-shaders.md#sv_cullprimitive), [rasterization ordering](amplification-and-mesh-shaders.md#rasterization-order) and [MSPrimitives view counting](counters-queries-and-predication.md#msprimitives-and-view-instancing). For mesh stage dependency analysis, a global memory read at a ViewID-dependent address is dependent. The preceding ordinary-geometry UAV result assumption does not override that mesh-specific rule. AS does not receive ViewID.<!-- d3d12-review-inline:end:geometry:N-mesh-view-contribution:0:authored:migration-f7f52f8d2ba1b198-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:N-mesh-view-contribution:0:authored:migration-f7f52f8d2ba1b198-0 -->Mesh shading adds [ViewID-dependent output and groupshared limits](amplification-and-mesh-shaders.md#sv_viewid), [aligned output space accounting](amplification-and-mesh-shaders.md#mesh-shader-output-size-limits), [per-view primitive culling](amplification-and-mesh-shaders.md#sv_cullprimitive), [rasterization ordering](amplification-and-mesh-shaders.md#rasterization-order) and [MSPrimitives view counting](#view-instancing-statistics). For mesh stage dependency analysis, a global memory read at a ViewID-dependent address is dependent. The preceding ordinary-geometry UAV result assumption does not override that mesh-specific rule. AS does not receive ViewID.<!-- d3d12-review-inline:end:geometry:N-mesh-view-contribution:0:authored:migration-f7f52f8d2ba1b198-0 --></ins>
 
 <a id="geometry-view-tessellation"></a>
 
@@ -1339,7 +1355,9 @@ the distinct bundle input/output behavior.<!-- d3d12-review-inline:end:geometry:
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:geometry:GS-view-mask-parameters:0:authored:migration-31a1f74a2fc9e677-0 -->`Mask` supplies the view-enable bits, numbered from the least-significant bit.<!-- d3d12-review-inline:end:geometry:GS-view-mask-parameters:0:authored:migration-31a1f74a2fc9e677-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:GS-view-mask-parameters:0:authored:migration-31a1f74a2fc9e677-0 -->`Mask`
+
+Supplies the view-enable bits, numbered from the least-significant bit.<!-- d3d12-review-inline:end:geometry:GS-view-mask-parameters:0:authored:migration-31a1f74a2fc9e677-0 --></ins>
 
 #### Return values
 
@@ -1395,22 +1413,22 @@ typedef enum D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_IA_SETTOPOLOGY_0003 )(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_PRIMITIVE_TOPOLOGY );
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_PRIMITIVE_TOPOLOGY Topology );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_INDEX_BUFFER )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     _In_opt_ CONST D3D12DDI_INDEX_BUFFER_VIEW* pDesc);
 
 typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     _In_ UINT StartSlot,
     _In_ UINT NumViews,
     _In_reads_opt_(NumViews) CONST D3D12DDI_VERTEX_BUFFER_VIEW * pViews );
 
 typedef VOID(APIENTRY* PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099)(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue);
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue);
 
-typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0033 )( D3D12DDI_HCOMMANDLIST, UINT Mask );
+typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0033 )( D3D12DDI_HCOMMANDLIST hCommandList, UINT Mask );
 ```
 
 <ins><!-- d3d12-review-inline:begin:geometry:GS-I-roles:0:authored:migration-791631ee4eb874f6-0 -->The driver consumes input buffer view structures during the call and copies any values it needs afterward.<!-- d3d12-review-inline:end:geometry:GS-I-roles:0:authored:migration-791631ee4eb874f6-0 --></ins>
@@ -1436,10 +1454,10 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0033 )( D3D12DDI_HCOMMA
 <!-- d3d12-review-alert:end:geometry:IF-role-map:0:authored:migration-be30339fc385ca33-0 -->
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_IA_SETTOPOLOGY_0114 )(D3D12DDI_API_HCOMMANDLIST, D3D12DDI_PRIMITIVE_TOPOLOGY );
-typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_INDEX_BUFFER_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ CONST D3D12DDI_INDEX_BUFFER_VIEW* pDesc);
-typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ UINT StartSlot, _In_ UINT NumViews, _In_reads_opt_(NumViews) CONST D3D12DDI_VERTEX_BUFFER_VIEW * pViews );
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114)(D3D12DDI_API_HCOMMANDLIST, D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue);
+typedef VOID ( APIENTRY* PFND3D12DDI_IA_SETTOPOLOGY_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_PRIMITIVE_TOPOLOGY Topology );
+typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_INDEX_BUFFER_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ CONST D3D12DDI_INDEX_BUFFER_VIEW* pDesc);
+typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ UINT StartSlot, _In_ UINT NumViews, _In_reads_opt_(NumViews) CONST D3D12DDI_VERTEX_BUFFER_VIEW * pViews );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114)(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue);
 ```
 
 <ins><!-- d3d12-review-inline:begin:geometry:IF-topology-contract:0:authored:migration-dbcd0f2d458c2b25-0 -->For the values admitted by the [API topology enumeration](#topology-enumeration), corresponding named `D3D12DDI_PRIMITIVE_TOPOLOGY` values have the same numeric values.<!-- d3d12-review-inline:end:geometry:IF-topology-contract:0:authored:migration-dbcd0f2d458c2b25-0 --></ins>
@@ -1512,8 +1530,164 @@ typedef enum D3D12DDI_PRIMITIVE_TOPOLOGY
 <!-- d3d12-review-alert:end:geometry:FC-view-roles:1:authored:migration-c10fe261eca41f5e-0 -->
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0114 )( D3D12DDI_API_HCOMMANDLIST, UINT Mask );
+typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0114 )( D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT Mask );
 ```
+
+#### PFND3D12DDI_IA_SETTOPOLOGY_0003
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SETTOPOLOGY_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Topology`
+
+Input primitive topology.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SETTOPOLOGY_0003:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_IA_SET_INDEX_BUFFER
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_INDEX_BUFFER:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pDesc`
+
+[in, optional] Index buffer view description.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_INDEX_BUFFER:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`StartSlot`
+
+[in] First buffer binding slot to update.
+
+`NumViews`
+
+[in] Number of buffer view descriptions in `pViews`.
+
+`pViews`
+
+[in, optional] Array of `NumViews` vertex buffer views.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`IBStripCutValue`
+
+Index-buffer strip-cut selection.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SETVIEWINSTANCEMASK_0033
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_SETVIEWINSTANCEMASK_0033:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Mask`
+
+View-enable bit mask.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_SETVIEWINSTANCEMASK_0033:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_IA_SETTOPOLOGY_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SETTOPOLOGY_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`Topology`
+
+Input primitive topology.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SETTOPOLOGY_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_IA_SET_INDEX_BUFFER_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_INDEX_BUFFER_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`pDesc`
+
+[in] Index buffer view description.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_INDEX_BUFFER_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`StartSlot`
+
+[in] First buffer binding slot to update.
+
+`NumViews`
+
+[in] Number of buffer view descriptions in `pViews`.
+
+`pViews`
+
+[in, optional] Array of `NumViews` vertex buffer views.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`IBStripCutValue`
+
+Index-buffer strip-cut selection.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SETVIEWINSTANCEMASK_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_SETVIEWINSTANCEMASK_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`Mask`
+
+View-enable bit mask.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_SETVIEWINSTANCEMASK_0114:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-draw"></a>
 
@@ -1521,10 +1695,10 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0114 )( D3D12DDI_API_HC
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINSTANCED )(
-    D3D12DDI_HCOMMANDLIST, UINT, UINT, UINT, UINT );
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINDEXEDINSTANCED )(
-    D3D12DDI_HCOMMANDLIST, UINT, UINT, UINT, INT, UINT );
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation );
 ```
 
 <!-- d3d12-review-alert:begin:geometry:WE-draw-associations:0:authored:migration-b3ccded73df64d24-0 -->
@@ -1540,10 +1714,122 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINDEXEDINSTANCED )(
 <!-- d3d12-review-alert:end:geometry:WE-draw-associations:0:authored:migration-b3ccded73df64d24-0 -->
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINSTANCED_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT, UINT, UINT, UINT );
-typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINDEXEDINSTANCED_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT, UINT, UINT, INT, UINT );
+typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINSTANCED_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation );
+typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINDEXEDINSTANCED_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation );
 ```
 
 <ins><!-- d3d12-review-inline:begin:geometry:EF-api-draw-contract:0:authored:migration-361d9f6367c7d609-0 -->The `_0114` draw entries participate in [runtime bypass](execution.md#work-command-handles). Their remaining parameters match the [ordinary draw DDIs](#driver-draw), including the signed `BaseVertexLocation`.<!-- d3d12-review-inline:end:geometry:EF-api-draw-contract:0:authored:migration-361d9f6367c7d609-0 --></ins>
 
+
+
+
+#### PFND3D12DDI_DRAWINSTANCED
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINSTANCED:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`VertexCountPerInstance`
+
+Number of vertices for each draw instance.
+
+`InstanceCount`
+
+Number of draw instances.
+
+`StartVertexLocation`
+
+First vertex used by the draw.
+
+`StartInstanceLocation`
+
+First draw instance.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINSTANCED:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DRAWINDEXEDINSTANCED
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINDEXEDINSTANCED:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`IndexCountPerInstance`
+
+Number of indices for each draw instance.
+
+`InstanceCount`
+
+Number of draw instances.
+
+`StartIndexLocation`
+
+Index of the first index-buffer element used by the draw.
+
+`BaseVertexLocation`
+
+Signed offset added to each vertex index.
+
+`StartInstanceLocation`
+
+First draw instance.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINDEXEDINSTANCED:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DRAWINSTANCED_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINSTANCED_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`VertexCountPerInstance`
+
+Number of vertices for each draw instance.
+
+`InstanceCount`
+
+Number of draw instances.
+
+`StartVertexLocation`
+
+First vertex used by the draw.
+
+`StartInstanceLocation`
+
+First draw instance.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINSTANCED_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DRAWINDEXEDINSTANCED_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINDEXEDINSTANCED_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`IndexCountPerInstance`
+
+Number of indices for each draw instance.
+
+`InstanceCount`
+
+Number of draw instances.
+
+`StartIndexLocation`
+
+Index of the first index-buffer element used by the draw.
+
+`BaseVertexLocation`
+
+Signed offset added to each vertex index.
+
+`StartInstanceLocation`
+
+First draw instance.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINDEXEDINSTANCED_0114:0:authored:reference-completion --></ins>
 

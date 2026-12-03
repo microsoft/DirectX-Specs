@@ -492,14 +492,58 @@ typedef struct D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW
 } D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW;
 
 typedef VOID ( APIENTRY* PFND3D12DDI_SO_SET_TARGETS_0003 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     _In_ UINT StartSlot,
     _In_ UINT NumViews,
     _In_reads_opt_(NumViews) CONST D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW* pViews );
 
-typedef VOID ( APIENTRY* PFND3D12DDI_SO_SET_TARGETS_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ UINT StartSlot, _In_ UINT NumViews, _In_reads_opt_(NumViews) CONST D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW* pViews );
+typedef VOID ( APIENTRY* PFND3D12DDI_SO_SET_TARGETS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ UINT StartSlot, _In_ UINT NumViews, _In_reads_opt_(NumViews) CONST D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW* pViews );
 ```
 
 <ins><!-- d3d12-review-inline:begin:gs-so:SF-view-values:0:authored:migration-11c0fcbec469f94b-0 -->The driver consumes `pViews` during the call and copies any values it needs afterward.<!-- d3d12-review-inline:end:gs-so:SF-view-values:0:authored:migration-11c0fcbec469f94b-0 --></ins>
 
+
+
+
+#### PFND3D12DDI_SO_SET_TARGETS_0003
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:geometry-shaders-and-stream-output:ddi-parameters-PFND3D12DDI_SO_SET_TARGETS_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`StartSlot`
+
+[in] First buffer binding slot to update.
+
+`NumViews`
+
+[in] Number of buffer view descriptions in `pViews`.
+
+`pViews`
+
+[in, optional] Array of `NumViews` stream output views.<!-- d3d12-review-inline:end:geometry-shaders-and-stream-output:ddi-parameters-PFND3D12DDI_SO_SET_TARGETS_0003:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SO_SET_TARGETS_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:geometry-shaders-and-stream-output:ddi-parameters-PFND3D12DDI_SO_SET_TARGETS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`StartSlot`
+
+[in] First buffer binding slot to update.
+
+`NumViews`
+
+[in] Number of buffer view descriptions in `pViews`.
+
+`pViews`
+
+[in, optional] Array of `NumViews` stream output views.<!-- d3d12-review-inline:end:geometry-shaders-and-stream-output:ddi-parameters-PFND3D12DDI_SO_SET_TARGETS_0114:0:authored:reference-completion --></ins>
 

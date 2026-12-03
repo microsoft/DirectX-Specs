@@ -1961,7 +1961,7 @@ Incrementally add to an existing state object.  This incurs lower CPU overhead t
 
 The reasons for lower overhead are:
 
-- <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:2 -->The D3D runtime doesn't have to re-validate the correctness of the existing state object.  It only needs to check that what is being added is valid and doesn't conflict with what is already in the state object.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:2 --></ins>
+- <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:2 -->The D3D12 runtime doesn't have to re-validate the correctness of the existing state object.  It only needs to check that what is being added is valid and doesn't conflict with what is already in the state object.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:2 --></ins>
 
 - The driver ideally only needs to compile the shaders that have been added, and even that is avoided if what is being added happens to be an existing [collection](#collection-state-object).  In a clean driver implementation, there need only be a lightweight high level link step for the overall state object.
 
@@ -2125,7 +2125,9 @@ Identifies a [program](#program) for the purpose of setting it on a command list
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-program-lookup-result:0:authored:migration-62afddc34d3956e0-0 -->`pProgramName` identifies a program in an executable state object.<!-- d3d12-review-inline:end:state-objects:N-program-lookup-result:0:authored:migration-62afddc34d3956e0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-program-lookup-result:0:authored:migration-62afddc34d3956e0-0 -->`pProgramName`
+
+Identifies a program in an executable state object.<!-- d3d12-review-inline:end:state-objects:N-program-lookup-result:0:authored:migration-62afddc34d3956e0-0 --></ins>
 
 #### Return values
 
@@ -2185,7 +2187,17 @@ HRESULT GetGlobalRootSignatureForProgram(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:2:authored:migration-a7f2d86b48b37c31-0 -->`pProgramName` is required. `riid` selects the root signature interface and `ppvRootSignature` is required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:2:authored:migration-a7f2d86b48b37c31-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:2:authored:migration-a7f2d86b48b37c31-0 -->`pProgramName`
+
+Required.
+
+`riid`
+
+Selects the root signature interface.
+
+`ppvRootSignature`
+
+Required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:2:authored:migration-a7f2d86b48b37c31-0 --></ins>
 
 #### Return values
 
@@ -2210,7 +2222,17 @@ HRESULT GetGlobalRootSignatureForShader(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:2:authored:migration-a446368d2f5ee27b-0 -->`pExportName` is required. `riid` selects the root signature interface and `ppvRootSignature` is required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:2:authored:migration-a446368d2f5ee27b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:2:authored:migration-a446368d2f5ee27b-0 -->`pExportName`
+
+Required.
+
+`riid`
+
+Selects the root signature interface.
+
+`ppvRootSignature`
+
+Required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:2:authored:migration-a446368d2f5ee27b-0 --></ins>
 
 #### Return values
 
@@ -3023,24 +3045,68 @@ typedef struct D3D12DDIARG_CREATE_STATE_OBJECT_0054
 #### PFND3D12DDI_DESTROY_STATE_OBJECT_0054
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_STATE_OBJECT_0054 ) ( D3D12DDI_HDEVICE, D3D12DDI_HSTATEOBJECT_0054 );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_STATE_OBJECT_0054 ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HSTATEOBJECT_0054 hStateObject );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_DESTROY_STATE_OBJECT_0054:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hStateObject`
+
+Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_DESTROY_STATE_OBJECT_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_create_state_object_0054"></a>
 
 #### PFND3D12DDI_CREATE_STATE_OBJECT_0054
 
 ```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_STATE_OBJECT_0054 ) ( D3D12DDI_HDEVICE, CONST D3D12DDIARG_CREATE_STATE_OBJECT_0054*, D3D12DDI_HSTATEOBJECT_0054, D3D12DDI_HRTSTATEOBJECT_0054 );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_STATE_OBJECT_0054 ) ( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_CREATE_STATE_OBJECT_0054* pArgs, D3D12DDI_HSTATEOBJECT_0054 hStateObject, D3D12DDI_HRTSTATEOBJECT_0054 hRTStateObject );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_CREATE_STATE_OBJECT_0054:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+State object creation description.
+
+`hStateObject`
+
+Driver state object handle.
+
+`hRTStateObject`
+
+Runtime state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_CREATE_STATE_OBJECT_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_calc_private_state_object_size_0054"></a>
 
 #### PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054
 
 ```cpp
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054 )( D3D12DDI_HDEVICE, CONST D3D12DDIARG_CREATE_STATE_OBJECT_0054* );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054 )( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_CREATE_STATE_OBJECT_0054* pArgs );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+State object creation description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_get_shader_identifier_0054"></a>
 
@@ -3048,9 +3114,21 @@ typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054 )( D3
 
 ```cpp
 typedef void* ( APIENTRY* PFND3D12DDI_GET_SHADER_IDENTIFIER_0054 )(
-    D3D12DDI_HSTATEOBJECT_0054,
+    D3D12DDI_HSTATEOBJECT_0054 hStateObject,
     LPCWSTR pExportName);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_IDENTIFIER_0054:0:authored:reference-completion -->`hStateObject`
+
+Driver state object handle.
+
+`pExportName`
+
+Name of the shader export being queried.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_IDENTIFIER_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_get_shader_stack_size_0054"></a>
 
@@ -3058,9 +3136,21 @@ typedef void* ( APIENTRY* PFND3D12DDI_GET_SHADER_IDENTIFIER_0054 )(
 
 ```cpp
 typedef UINT ( APIENTRY* PFND3D12DDI_GET_SHADER_STACK_SIZE_0054 )(
-    D3D12DDI_HSTATEOBJECT_0054,
+    D3D12DDI_HSTATEOBJECT_0054 hStateObject,
     LPCWSTR pExportName);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_STACK_SIZE_0054:0:authored:reference-completion -->`hStateObject`
+
+Driver state object handle.
+
+`pExportName`
+
+Name of the shader export being queried.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_STACK_SIZE_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_get_pipeline_stack_size_0054"></a>
 
@@ -3068,8 +3158,16 @@ typedef UINT ( APIENTRY* PFND3D12DDI_GET_SHADER_STACK_SIZE_0054 )(
 
 ```cpp
 typedef UINT ( APIENTRY* PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054 )(
-    D3D12DDI_HSTATEOBJECT_0054);
+    D3D12DDI_HSTATEOBJECT_0054 hStateObject);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion -->`hStateObject`
+
+Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_set_pipeline_stack_size_0054"></a>
 
@@ -3077,9 +3175,21 @@ typedef UINT ( APIENTRY* PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054 )(
 
 ```cpp
 typedef void ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054 )(
-    D3D12DDI_HSTATEOBJECT_0054,
-    UINT);
+    D3D12DDI_HSTATEOBJECT_0054 hStateObject,
+    UINT StackSize);
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion -->`hStateObject`
+
+Driver state object handle.
+
+`StackSize`
+
+Pipeline stack size.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_set_pipeline_state1_0054"></a>
 
@@ -3087,8 +3197,20 @@ typedef void ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054 )(
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE1_0054 )(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_HSTATEOBJECT_0054 );
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HSTATEOBJECT_0054 hStateObject );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0054:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hStateObject`
+
+Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0054:0:authored:reference-completion --></ins>
+
+
 
 <a id="d3d12ddiarg_add_to_state_object_0072"></a>
 
@@ -3109,16 +3231,48 @@ typedef struct D3D12DDIARG_ADD_TO_STATE_OBJECT_0072
 #### PFND3D12DDI_ADD_TO_STATE_OBJECT_0072
 
 ```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_ADD_TO_STATE_OBJECT_0072 ) ( D3D12DDI_HDEVICE, CONST D3D12DDIARG_ADD_TO_STATE_OBJECT_0072*, D3D12DDI_HSTATEOBJECT_0054, D3D12DDI_HRTSTATEOBJECT_0054 );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_ADD_TO_STATE_OBJECT_0072 ) ( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_ADD_TO_STATE_OBJECT_0072* pArgs, D3D12DDI_HSTATEOBJECT_0054 hStateObject, D3D12DDI_HRTSTATEOBJECT_0054 hRTStateObject );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_ADD_TO_STATE_OBJECT_0072:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+State object addition description.
+
+`hStateObject`
+
+Driver state object handle.
+
+`hRTStateObject`
+
+Runtime state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_ADD_TO_STATE_OBJECT_0072:0:authored:reference-completion --></ins>
+
+
 
 <a id="pfnd3d12ddi_calc_private_add_to_state_object_size_0072"></a>
 
 #### PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072
 
 ```cpp
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072 )( D3D12DDI_HDEVICE, CONST D3D12DDIARG_ADD_TO_STATE_OBJECT_0072* );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072 )( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_ADD_TO_STATE_OBJECT_0072* pArgs );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+State object addition description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072:0:authored:reference-completion --></ins>
+
+
 
 <a id="d3d12ddi_node_id_0108"></a>
 
@@ -3795,7 +3949,7 @@ typedef struct D3D12DDI_GENERIC_PROGRAM_DESC_0108
 #### PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108
 
 ```cpp
-typedef D3D12DDI_PROGRAM_IDENTIFIER_0108 ( APIENTRY* PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108 )( D3D12DDI_HSTATEOBJECT_0054, LPCWSTR pProgramName );
+typedef D3D12DDI_PROGRAM_IDENTIFIER_0108 ( APIENTRY* PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108 )( D3D12DDI_HSTATEOBJECT_0054 hStateObject, LPCWSTR pProgramName );
 ```
 
 Parameter                           | Definition
@@ -3805,12 +3959,24 @@ Parameter                           | Definition
 
 Returns [D3D12DDI_PROGRAM_IDENTIFIER_0108](#d3d12ddi_program_identifier_0108).  Used in [PFND3D12DDI_SET_PROGRAM_0108](#pfnd3d12ddi_set_program_0108)
 
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108:0:authored:reference-completion -->`hStateObject`
+
+Driver state object handle.
+
+`pProgramName`
+
+Name of the program being queried.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_get_work_graph_memory_requirements_0108"></a>
 
 #### PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108
 
 ```cpp
-typedef void ( APIENTRY* PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108 )( D3D12DDI_HSTATEOBJECT_0054, LPCWSTR pProgramName,
+typedef void ( APIENTRY* PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108 )( D3D12DDI_HSTATEOBJECT_0054 hStateObject, LPCWSTR pProgramName,
                                                                              D3D12DDI_WORK_GRAPH_MEMORY_REQUIREMENTS_0108* pRequirements );
 ```
 
@@ -3822,12 +3988,28 @@ Parameter                           | Definition
 
 At API see [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements).
 
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108:0:authored:reference-completion -->`hStateObject`
+
+Driver state object handle.
+
+`pProgramName`
+
+Name of the program being queried.
+
+`pRequirements`
+
+Receives the work graph's backing memory requirements.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108:0:authored:reference-completion --></ins>
+
+
+
 <a id="pfnd3d12ddi_set_program_0108"></a>
 
 #### PFND3D12DDI_SET_PROGRAM_0108
 
 ```cpp
-typedef void ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0108 )( D3D12DDI_HCOMMANDLIST, const D3D12DDI_SET_PROGRAM_DESC_0108* pDesc );
+typedef void ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0108 )( D3D12DDI_HCOMMANDLIST hCommandList, const D3D12DDI_SET_PROGRAM_DESC_0108* pDesc );
 ```
 
 Parameter                           | Definition
@@ -3836,6 +4018,18 @@ Parameter                           | Definition
 `pDesc` | Program to set on command list.  See [D3D12DDI_SET_PROGRAM_DESC_0108](#d3d12ddi_set_program_desc_0108).
 
 At API see [SetProgram](#setprogram).
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0108:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pDesc`
+
+Program selection and initialization description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0108:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-program-selection"></a>
 
@@ -3871,9 +4065,9 @@ inline D3D12DDI_HSTATEOBJECT_0054 GetDriverStateObjectHandle(D3D12DDI_API_HSTATE
 ```
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE1_0114 )(D3D12DDI_API_HCOMMANDLIST, D3D12DDI_API_HSTATEOBJECT );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE1_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_API_HSTATEOBJECT hApiStateObject );
 
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ const D3D12DDI_SET_PROGRAM_DESC_0108* pDesc );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ const D3D12DDI_SET_PROGRAM_DESC_0108* pDesc );
 ```
 
 <ins><!-- d3d12-review-inline:begin:state-objects:PS-ray-object-values:0:authored:migration-c64fe67aeb8ea3fc-0 -->`GetDriverStateObjectHandle` converts the API state object header to the ordinary driver object. The helper requires a non-null handle.<!-- d3d12-review-inline:end:state-objects:PS-ray-object-values:0:authored:migration-c64fe67aeb8ea3fc-0 --></ins>
@@ -3881,6 +4075,34 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0114 )(D3D12DDI_API_HCOMMANDLIS
 <ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:0:authored:migration-3f08ab4e8ac62c41-0 -->Both program selection forms use `D3D12DDI_SET_PROGRAM_DESC_0108`. The program identifier is passed as an opaque four-word value, not an object header handle.<!-- d3d12-review-inline:end:state-objects:PS-program-values:0:authored:migration-3f08ab4e8ac62c41-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 -->The driver copies the selected CPU description values during SetProgram. Referenced backing memory and local root argument storage are GPU inputs accessed during execution.<!-- d3d12-review-inline:end:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 --></ins>
+
+#### PFND3D12DDI_SET_PIPELINE_STATE1_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`hApiStateObject`
+
+Runtime API state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0114:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_SET_PROGRAM_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`pDesc`
+
+[in] Program selection and initialization description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0114:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-tables"></a>
 

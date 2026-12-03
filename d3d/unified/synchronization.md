@@ -2610,6 +2610,24 @@ typedef struct D3D12DDIARG_BARRIER_0094 {
 
 <ins><!-- d3d12-review-inline:begin:synchronization:D-payload-fields:0:authored:migration-5b2366d66dbb460a-0 -->Driver buffer barriers have no API `Offset` or `Size` fields. The internal ranged descriptor instead has a scalar `Subresource` index.<!-- d3d12-review-inline:end:synchronization:D-payload-fields:0:authored:migration-5b2366d66dbb460a-0 --></ins>
 
+#### PFND3D12DDI_BARRIER_0094
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:synchronization:ddi-parameters-PFND3D12DDI_BARRIER_0094:0:authored:reference-completion -->`hDrvCommandList`
+
+Driver command list for the operation.
+
+`NumBarriers`
+
+Number of barrier records in `pBarriers`.
+
+`pBarriers`
+
+[in] Array of `NumBarriers` enhanced barrier records.<!-- d3d12-review-inline:end:synchronization:ddi-parameters-PFND3D12DDI_BARRIER_0094:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-current-barrier-roles"></a>
 <a id="current-legacy-and-enhanced-barrier-roles"></a>
 
@@ -2617,7 +2635,7 @@ typedef struct D3D12DDIARG_BARRIER_0094 {
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCEBARRIER_0022 )(
-    D3D12DDI_HCOMMANDLIST, UINT Count, _In_reads_(Count) CONST D3D12DDIARG_RESOURCE_BARRIER_0022* );
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT Count, _In_reads_(Count) CONST D3D12DDIARG_RESOURCE_BARRIER_0022* pArgs );
 
 typedef enum D3D12DDI_RESOURCE_BARRIER_TYPE
 {
@@ -2683,3 +2701,21 @@ encoding and flags are not the application's two-resource aliasing structure;
 the retained deprecated aliasing enumerator does not select an unprovided
 union member. See the [atomic copy driver contract](resource-operations.md#atomic-copy-driver)
 for internal ranged/atomic copy dependencies.<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:2:authored:migration-b95e6b86a71cc9d0-0 --></ins>
+
+
+#### PFND3D12DDI_RESOURCEBARRIER_0022
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:synchronization:ddi-parameters-PFND3D12DDI_RESOURCEBARRIER_0022:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Count`
+
+Number of entries to process.
+
+`pArgs`
+
+[in] Array of `Count` legacy resource barrier records.<!-- d3d12-review-inline:end:synchronization:ddi-parameters-PFND3D12DDI_RESOURCEBARRIER_0022:0:authored:reference-completion --></ins>
+

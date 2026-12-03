@@ -1088,7 +1088,7 @@ on per-sample Depth/Stencil tests.
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-force-early:2 -->If the tests pass, the Pixel Shader is invoked, and it may perform operations with external effects such as accessing UAVs (Unordered Access Views), outputting to RenderTargets,
 output Coverage etc. Attempts to write Depth and/or Stencil  from the PS are simply ignored with no effect, since Depth/Stencil processing has already happened.<!-- d3d12-review-inline:end:pixel-shaders:A-force-early:2 --></ins>
 
-The D3D [Occlusion Query](counters-queries-and-predication.md#occlusion) counts the number of MultiSamples which passed Depth and Stencil. In the FORCE_EARLY_DEPTH_STENCIL mode, a sample is counted for the query if
+The D3D12 [Occlusion Query](counters-queries-and-predication.md#occlusion) counts the number of MultiSamples which passed Depth and Stencil. In the FORCE_EARLY_DEPTH_STENCIL mode, a sample is counted for the query if
 it passes the Depth/Stencil tests that happen before the Pixel Shader invocation, and nothing downstream further impacts the count.
 
 <a id="default-depth-stencil"></a>
@@ -1105,7 +1105,7 @@ such as manipulating UAV memory.<!-- d3d12-review-inline:end:pixel-shaders:A-def
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-default-tests:2 -->As in the previous section, helper pixels/samples, which only exist to fill out 2x2 quanta for derivatives, have their access to UAVs ignored, and immediate atomics that return a value return an undefined value.<!-- d3d12-review-inline:end:pixel-shaders:A-default-tests:2 --></ins>
 
-The D3D [Occlusion Query](counters-queries-and-predication.md#occlusion) counts the number of MultiSamples which passed Depth and Stencil and also were not masked in any other ways such as SampleMask,
+The D3D12 [Occlusion Query](counters-queries-and-predication.md#occlusion) counts the number of MultiSamples which passed Depth and Stencil and also were not masked in any other ways such as SampleMask,
 Pixel Shader Output Coverage, or discarding of the Pixel.
 
 <a id="helper-lanes"></a>
@@ -1890,7 +1890,7 @@ The following table indicates how many coverage bits are needed for each combina
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:9 -->![NumberOfCoverageBits](../images/VariableRateShading/NumberOfCoverageBits.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:9 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:10 -->As indicated in the above table, it is not possible to use coarse pixels to write to more than 16 samples at a time using the variable rate shading feature exposed through Direct3D12. This restriction is brought about by Direct3D12’s constraints regarding which MSAA levels are allowed with which coarse pixel size (see [coarse size support table](#vrs-support)).<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:10 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:10 -->As indicated in the above table, it is not possible to use coarse pixels to write to more than 16 samples at a time using the variable rate shading feature exposed through D3D12. This restriction is brought about by D3D12’s constraints regarding which MSAA levels are allowed with which coarse pixel size (see [coarse size support table](#vrs-support)).<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:10 --></ins>
 
 ##### Ordering and Format of Bits in the Coverage Mask
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:12 -->Bits of the coverage mask adhere to a well-defined order. The mask consists of the coverages from pixels from left-to-right, then top-to-bottom (row-major) order. Coverage bits are the low-order bits of the coverage semantic and are densely packed together.<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:12 --></ins>
@@ -1998,9 +1998,13 @@ void RSSetShadingRate(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-parameters:0:authored:migration-0de657ffecbeff04-0 -->`baseShadingRate` is a `D3D12_SHADING_RATE` value selecting the command level contribution.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:0:authored:migration-0de657ffecbeff04-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-parameters:0:authored:migration-0de657ffecbeff04-0 -->`baseShadingRate`
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 -->`combiners` is optional. If non-NULL, it points to exactly two `D3D12_SHADING_RATE_COMBINER` elements (`D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT`): first command/primitive, then image. NULL sets both to PASSTHROUGH rather than retaining the previous pair. The [SUM capability](#vrs-combiners) is independent of `AdditionalShadingRatesSupported`.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 --></ins>
+A `D3D12_SHADING_RATE` value selecting the command level contribution.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:0:authored:migration-0de657ffecbeff04-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 -->`combiners`
+
+Optional. If non-NULL, it points to exactly two `D3D12_SHADING_RATE_COMBINER` elements (`D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT`): first command/primitive, then image. NULL sets both to PASSTHROUGH rather than retaining the previous pair. The [SUM capability](#vrs-combiners) is independent of `AdditionalShadingRatesSupported`.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 --></ins>
 
 <a id="rssetshadingrate-validation"></a>
 
@@ -2035,7 +2039,9 @@ void RSSetShadingRateImage(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-image-parameters:0:authored:migration-82e91b413349726c-0 -->`shadingRateImage` points to the resource, or NULL for a 1x1 contribution everywhere. `OPTIONS6.ShadingRateImageTileSize` determines image/target mapping. Missing/OOB image texels contribute 1x1 before combiners. They do not force the final rate to 1x1. Oversized right/bottom image areas are unused.<!-- d3d12-review-inline:end:pixel-shaders:N-set-image-parameters:0:authored:migration-82e91b413349726c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-image-parameters:0:authored:migration-82e91b413349726c-0 -->`shadingRateImage`
+
+Points to the resource, or NULL for a 1x1 contribution everywhere. `OPTIONS6.ShadingRateImageTileSize` determines image/target mapping. Missing/OOB image texels contribute 1x1 before combiners. They do not force the final rate to 1x1. Oversized right/bottom image areas are unused.<!-- d3d12-review-inline:end:pixel-shaders:N-set-image-parameters:0:authored:migration-82e91b413349726c-0 --></ins>
 
 ## Driver interfaces
 
@@ -2054,7 +2060,7 @@ void RSSetShadingRateImage(
 PFND3D12DDI_RS_SET_SHADING_RATE_0062 Pfnd3d12ddiRsSetShadingRate0062;
 
 VOID Pfnd3d12ddiRsSetShadingRate0062(
-  D3D12DDI_HCOMMANDLIST unnamedParam1,
+  D3D12DDI_HCOMMANDLIST hCommandList,
   D3D12DDI_SHADING_RATE_0062 ShadingRate,
   const D3D12DDI_SHADING_RATE_COMBINER_0062 *Combiners
 );
@@ -2062,7 +2068,7 @@ VOID Pfnd3d12ddiRsSetShadingRate0062(
 
 ##### Parameters
 
-`unnamedParam1`
+`hCommandList`
 
 A handle to the command list.
 
@@ -2082,14 +2088,14 @@ A [D3D12DDI_SHADING_RATE_0062](#d3d12ddi-shading-rate-0062) enum that indicates 
 PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 Pfnd3d12ddiRsSetShadingRateImage0062;
 
 VOID Pfnd3d12ddiRsSetShadingRateImage0062(
-  D3D12DDI_HCOMMANDLIST unnamedParam1,
+  D3D12DDI_HCOMMANDLIST hCommandList,
   D3D12DDI_HRESOURCE hShadingRateImage
 );
 ```
 
 ##### Parameters
 
-`unnamedParam1`
+`hCommandList`
 
 A handle to the command list.
 
@@ -2142,14 +2148,14 @@ typedef enum D3D12DDI_SHADING_RATE_COMBINER_0062
 } D3D12DDI_SHADING_RATE_COMBINER_0062;
 
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_0062 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     D3D12DDI_SHADING_RATE_0062 ShadingRate,
     _In_reads_opt_(D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT) const D3D12DDI_SHADING_RATE_COMBINER_0062* Combiners);
 
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_0114 )(D3D12DDI_API_HCOMMANDLIST, D3D12DDI_SHADING_RATE_0062 ShadingRate,_In_reads_opt_(D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT) const D3D12DDI_SHADING_RATE_COMBINER_0062* Combiners);
+typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_SHADING_RATE_0062 ShadingRate,_In_reads_opt_(D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT) const D3D12DDI_SHADING_RATE_COMBINER_0062* Combiners);
 
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     D3D12DDI_HRESOURCE hShadingRateImage);
 ```
 
@@ -2157,4 +2163,22 @@ typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 )(
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:VR-rate-values:1:authored:migration-058c926e0b0d3910-0 -->The driver captures both combiner values during the call. The driver can receive a null `Combiners` pointer, which selects two `PASSTHROUGH` values.<!-- d3d12-review-inline:end:pixel-shaders:VR-rate-values:1:authored:migration-058c926e0b0d3910-0 --></ins>
 
+
+
+
+#### PFND3D12DDI_RS_SET_SHADING_RATE_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:ddi-parameters-PFND3D12DDI_RS_SET_SHADING_RATE_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`ShadingRate`
+
+Command-level shading rate.
+
+`Combiners`
+
+[in, optional] Shading rate combiners for the command/primitive and image contributions.<!-- d3d12-review-inline:end:pixel-shaders:ddi-parameters-PFND3D12DDI_RS_SET_SHADING_RATE_0114:0:authored:reference-completion --></ins>
 

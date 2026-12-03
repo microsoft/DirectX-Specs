@@ -8,7 +8,7 @@
 
 ## Availability
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:availability:0:authored:migration-6fef5ba54f8d1ad4-0 -->The registration API is part of the released D3D12 Agility SDK 1.619.5 package and its non-prerelease DirectX-Headers release. See [Devices and capabilities](devices-and-capabilities.md#d3d12getinterface) for runtime deployment and global interface retrieval. The catalog, listener and service-trigger operations also depend on the corresponding Windows facilities and caller permissions.<!-- d3d12-review-inline:end:cache-registration:availability:0:authored:migration-6fef5ba54f8d1ad4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:availability:0:authored:migration-6fef5ba54f8d1ad4-0 -->The registration API is part of the released DirectX Agility SDK 1.619.5 package and its non-prerelease DirectX-Headers release. See [Devices and capabilities](devices-and-capabilities.md#d3d12getinterface) for runtime deployment and global interface retrieval. The catalog, listener and service-trigger operations also depend on the corresponding Windows facilities and caller permissions.<!-- d3d12-review-inline:end:cache-registration:availability:0:authored:migration-6fef5ba54f8d1ad4-0 --></ins>
 
 <a id="installation-and-updates"></a>
 
@@ -166,7 +166,7 @@ interval and application profile meanings.<!-- d3d12-review-inline:end:cache-reg
 
 ### D3D_SHADER_CACHE_APPLICATION_DESC
 
-The application desc is metadata used for drivers, compilers, and the D3D runtime to uniquely identify an application.
+The application desc is metadata used for drivers, compilers, and the D3D12 runtime to uniquely identify an application.
 
 Notes:
 

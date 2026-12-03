@@ -140,6 +140,16 @@ Destroys the compiler DDI object.  Any function tables retrieved from the DDI ar
 
 The handle to the plugin compiler DDI object.
 
+### PFND3D12DDI_COMPILER_OPEN_DDI
+
+#### Parameters
+
+`pOpenDDIArg`
+
+[in, out] Compiler runtime inputs and plugin outputs for opening the compiler DDI.
+
+
+
 <a id="negotiation"></a>
 
 ## Version enumeration and selection
@@ -159,6 +169,22 @@ On return, the plugin sets `*puEntries` to the number of supported versions.
 When checking size of the array, the runtime will call the plugin with `*puEntries` initially set to zero and pSupportedPluginDDIVersions set to nullptr.
 
 When requesting the array, `*puEntries` is the capacity of `pSupportedPluginDDIVersions` in elements. The plugin copies the version list into this array.
+
+#### Parameters
+
+`hCompilerDDI`
+
+Compiler-plugin DDI object.
+
+`puEntries`
+
+[in, out] Input array capacity and returned entry count.
+
+`pSupportedPluginDDIVersions`
+
+[out, optional] Receives the supported compiler-plugin DDI versions.
+
+
 
 <a id="selected-version"></a>
 

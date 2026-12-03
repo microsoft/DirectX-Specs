@@ -1,10 +1,12 @@
-# Unified Direct3D 12 specification
+<a id="unified-direct3d-12-specification"></a>
+
+# Unified D3D12 specification
 
 **Status: incomplete.** The chapters are bounded, source-preserving drafts.
 Existing specifications remain the reference material for functionality not
 yet consolidated.
 
-This specification describes the Direct3D 12 API, device driver interface
+This specification describes the D3D12 API, device driver interface
 (DDI), and hardware contract in chapterized Markdown. It incorporates
 applicable hardware behavior from the
 [Direct3D 11.3 functional specification](../archive/D3D11_3_FunctionalSpec.htm)

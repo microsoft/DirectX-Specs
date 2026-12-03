@@ -3502,7 +3502,7 @@ typedef struct D3D12DDIARG_DISPATCH_RAYS_0054
 } D3D12DDIARG_DISPATCH_RAYS_0054;
 
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0054 )(
-    D3D12DDI_HCOMMANDLIST, _In_ CONST D3D12DDIARG_DISPATCH_RAYS_0054* );
+    D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDIARG_DISPATCH_RAYS_0054* pArgs );
 ```
 
 <a id="driver-current-ray-dispatch"></a>
@@ -3526,9 +3526,37 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0054 )(
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:RD-current-roles:2:authored:migration-ba450ba7274823e5-0 -->The `_0114` form participates in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:raytracing-pipelines:RD-current-roles:2:authored:migration-ba450ba7274823e5-0 --></ins>
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ CONST D3D12DDIARG_DISPATCH_RAYS_0054* );
+typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ CONST D3D12DDIARG_DISPATCH_RAYS_0054* pArgs );
 ```
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:RD-cpu-gpu-inputs:0:authored:migration-3690e41a37092303-0 -->The driver consumes the dispatch description during recording and copies any values needed afterward.<!-- d3d12-review-inline:end:raytracing-pipelines:RD-cpu-gpu-inputs:0:authored:migration-3690e41a37092303-0 --></ins>
 
+
+
+
+#### PFND3D12DDI_DISPATCH_RAYS_0054
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:ddi-parameters-PFND3D12DDI_DISPATCH_RAYS_0054:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pArgs`
+
+[in] Ray dispatch description.<!-- d3d12-review-inline:end:raytracing-pipelines:ddi-parameters-PFND3D12DDI_DISPATCH_RAYS_0054:0:authored:reference-completion --></ins>
+
+
+
+#### PFND3D12DDI_DISPATCH_RAYS_0114
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:ddi-parameters-PFND3D12DDI_DISPATCH_RAYS_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`pArgs`
+
+[in] Ray dispatch description.<!-- d3d12-review-inline:end:raytracing-pipelines:ddi-parameters-PFND3D12DDI_DISPATCH_RAYS_0114:0:authored:reference-completion --></ins>
 

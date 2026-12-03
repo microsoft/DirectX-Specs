@@ -278,7 +278,7 @@ const UINT D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT = 512;
 
 With this feature, both offset and row-pitch MUST be aligned only to the whole unit size of the texture's format. For example, copy operations targeting a texture with format <ins><!-- d3d12-review-inline:begin:resource-operations:pitch-feature:0:modified:source-a9f8fb869c4ef58a-0-0 -->`DXGI_FORMAT_R32G32B32A32_FLOAT`<!-- d3d12-review-inline:end:resource-operations:pitch-feature:0:modified:source-a9f8fb869c4ef58a-0-0 --></ins> must have offset and row-pitch aligned to 16 bytes, i.e, entire texels.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:pitch-constants:1:authored:opus-otherwise-availability -->Otherwise the 256-byte row pitch and 512-byte placed footprint offset alignments apply. In both cases the footprint must fit the buffer, and the pitch must cover each complete row. The public OPTIONS13 capability structure is available with Windows 11 version 22H2 or DirectX 12 Agility SDK 1.6 or later.<!-- d3d12-review-inline:end:resource-operations:pitch-constants:1:authored:opus-otherwise-availability --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:pitch-constants:1:authored:opus-otherwise-availability -->Otherwise the 256-byte row pitch and 512-byte placed footprint offset alignments apply. In both cases the footprint must fit the buffer, and the pitch must cover each complete row. The public OPTIONS13 capability structure is available with Windows 11 version 22H2 or DirectX Agility SDK 1.6 or later.<!-- d3d12-review-inline:end:resource-operations:pitch-constants:1:authored:opus-otherwise-availability --></ins>
 
 #### Copies between dimensions
 
@@ -1348,8 +1348,8 @@ Color[3]: A
 consistent with how Viewports and rendering work on those views. e.g. for a 64x64 YUYV surface, an RTV with the format R8G8B8A8\_UINT appears in shaders (and to RSSetViewports())
 as having dimensions 32x64 RGBA values. The clear operation's rects apply to the same space. The “color” coming into the clear operation just maps to the channels in the view (RGBA)
 ignoring the video layout. So a single clear color could really mean “stripes” of color if interpreted in video space. That’s not interesting to do, but it just
-falls out and isn’t worth bothering to validate out – the user who makes D3D views of video surfaces has to know they are operating
-on the raw memory via D3D – be it shaders or APIs like the clear operation.<!-- d3d12-review-inline:end:resource-operations:archive-clear-rect-mapping:0 --></ins>
+falls out and isn’t worth bothering to validate out – the user who makes D3D12 views of video surfaces has to know they are operating
+on the raw memory via D3D12 – be it shaders or APIs like the clear operation.<!-- d3d12-review-inline:end:resource-operations:archive-clear-rect-mapping:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:clear-regions:2:authored:migration-190a6ee3a41bd9b4-0 -->The [programmed-pattern rules](rasterization.md#sample-clear-depthstencil) distinguish depth from stencil: the depth clear pattern must match future depth rendering; uncovered depth contents generated with a different pattern become undefined. Stencil-only and color clears ignore sample positions.<!-- d3d12-review-inline:end:resource-operations:clear-regions:2:authored:migration-190a6ee3a41bd9b4-0 --></ins>
 
@@ -1371,7 +1371,7 @@ are to be filled with 0's for \_UINT and positive \_SINT; or 1's for negative \_
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:clear-integer-note:0:authored:migration-55623e3180702a9d-0 -->An RTV floating-point clear is a numeric conversion, not a request for an arbitrary integer bit pattern. The conversion precision above applies to integer RTV components as well. `ClearUnorderedAccessViewUint` has the separate bitwise UAV-clear contract.<!-- d3d12-review-inline:end:resource-operations:clear-integer-note:0:authored:migration-55623e3180702a9d-0 --></ins>
 
-Color values are converted/clamped to the destination format as appropriate per D3D conversion rules. E.g. if the format of the view is R8G8B8A8\_UNORM, inputs are clamped to 0.0f to 1.0f (NaN to 0).
+Color values are converted/clamped to the destination format as appropriate per Direct3D conversion rules. E.g. if the format of the view is R8G8B8A8\_UNORM, inputs are clamped to 0.0f to 1.0f (NaN to 0).
 
 If the format is integer, such as R8G8B8A8\_UINT, inputs are taken as integral floats, so 235.0f maps to 235 (fractions rounded to zero, out of range/INF values clamped to target range, NaN to 0).
 
@@ -1725,7 +1725,7 @@ void D3D12Multithreading::MidFrame()
 }
 ```
 
-See [Example code in the Direct3D 12 reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
+See [Example code in the D3D12 reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
 
 <a id="d3d12-clear-flags"></a>
 
@@ -2366,7 +2366,7 @@ For copying, CopyResource is supported. <ins><!-- d3d12-review-inline:begin:reso
 
 This section describes transcoded feedback maps of non-power-of-two sizes, given the fact that mip regions are required to be a power-of-two and may not fit neatly along texel boundaries.
 
-To re-iterate the purpose of a *mip region*-- each texel in a feedback map can be thought of corresponding to a *mip region* of texels in the paired texture. For example, if the mip region is 4x4, each texel in the feedback map can be thought of corresponding to a 4x4 region in the paired texture- 16 pixels in total. The mip region describes the granularity of information stored in the feedback map. The Direct3D sampler feedback feature requires all mip regions to be powers of two.
+To re-iterate the purpose of a *mip region*-- each texel in a feedback map can be thought of corresponding to a *mip region* of texels in the paired texture. For example, if the mip region is 4x4, each texel in the feedback map can be thought of corresponding to a 4x4 region in the paired texture- 16 pixels in total. The mip region describes the granularity of information stored in the feedback map. The D3D12 sampler feedback feature requires all mip regions to be powers of two.
 
 When the hardware is deciding where in the feedback map to write feedback, it needs to perform a co-ordinate mapping. That mapping is trivial for pow2, but requires some spelling-out for non-pow2.
 
@@ -2472,10 +2472,13 @@ classifies video discard as unpredicated.<!-- d3d12-review-inline:end:resource-o
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12VideoDecodeCommandList-discard-parameters:0:authored:migration-ff84ac36c9e9697e-0 -->`pResource` identifies the resource. Optional `pRegion` selects the
-rectangle/subresource range; null selects the whole resource. The
-[discard region contract](#d3d12-discard-region) defines counted arrays,
-subresource bounds and buffer/2D rectangular restrictions.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12VideoDecodeCommandList-discard-parameters:0:authored:migration-ff84ac36c9e9697e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12VideoDecodeCommandList-discard-parameters:0:authored:migration-ff84ac36c9e9697e-0 -->`pResource`
+
+Identifies the resource.
+
+`pRegion`
+
+Optional. Selects the rectangle/subresource range; null selects the whole resource. The [discard region contract](#d3d12-discard-region) defines counted arrays, subresource bounds and buffer/2D rectangular restrictions.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12VideoDecodeCommandList-discard-parameters:0:authored:migration-ff84ac36c9e9697e-0 --></ins>
 
 #### Return values
 
@@ -2507,10 +2510,13 @@ classifies video discard as unpredicated.<!-- d3d12-review-inline:end:resource-o
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12VideoProcessCommandList-discard-parameters:0:authored:migration-368b672027d3a435-0 -->`pResource` identifies the resource. Optional `pRegion` selects the
-rectangle/subresource range; null selects the whole resource. The
-[discard region contract](#d3d12-discard-region) defines counted arrays,
-subresource bounds and buffer/2D rectangular restrictions.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12VideoProcessCommandList-discard-parameters:0:authored:migration-368b672027d3a435-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12VideoProcessCommandList-discard-parameters:0:authored:migration-368b672027d3a435-0 -->`pResource`
+
+Identifies the resource.
+
+`pRegion`
+
+Optional. Selects the rectangle/subresource range; null selects the whole resource. The [discard region contract](#d3d12-discard-region) defines counted arrays, subresource bounds and buffer/2D rectangular restrictions.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12VideoProcessCommandList-discard-parameters:0:authored:migration-368b672027d3a435-0 --></ins>
 
 #### Return values
 
@@ -2542,10 +2548,13 @@ classifies video discard as unpredicated.<!-- d3d12-review-inline:end:resource-o
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12VideoEncodeCommandList-discard-parameters:0:authored:migration-8347f4c9959336bb-0 -->`pResource` identifies the resource. Optional `pRegion` selects the
-rectangle/subresource range; null selects the whole resource. The
-[discard region contract](#d3d12-discard-region) defines counted arrays,
-subresource bounds and buffer/2D rectangular restrictions.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12VideoEncodeCommandList-discard-parameters:0:authored:migration-8347f4c9959336bb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12VideoEncodeCommandList-discard-parameters:0:authored:migration-8347f4c9959336bb-0 -->`pResource`
+
+Identifies the resource.
+
+`pRegion`
+
+Optional. Selects the rectangle/subresource range; null selects the whole resource. The [discard region contract](#d3d12-discard-region) defines counted arrays, subresource bounds and buffer/2D rectangular restrictions.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12VideoEncodeCommandList-discard-parameters:0:authored:migration-8347f4c9959336bb-0 --></ins>
 
 #### Return values
 
@@ -2720,6 +2729,26 @@ typedef VOID ( APIENTRY* PFND3D12DDI_COPYBUFFERREGION_0003 )(
     UINT64 SrcBytes );
 ```
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_COPYBUFFERREGION_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Dst`
+
+Destination driver buffer and byte offset.
+
+`Src`
+
+Source driver buffer and byte offset.
+
+`SrcBytes`
+
+Number of bytes to copy.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_COPYBUFFERREGION_0003:0:authored:reference-completion --></ins>
+
 #### PFND3D12DDI_COPYTEXTUREREGION_0003
 
 ```cpp
@@ -2729,12 +2758,68 @@ typedef VOID ( APIENTRY* PFND3D12DDI_COPYTEXTUREREGION_0003 )(
     CONST D3D12DDIARG_BUFFER_PLACEMENT* pSrc, D3D12DDIARG_PLACED_RESOURCE SrcLayout, CONST D3D12DDI_BOX* pSrcBox );
 ```
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_COPYTEXTUREREGION_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pDst`
+
+Destination driver resource placement.
+
+`DstLayout`
+
+Destination resource layout and subresource placement.
+
+`DstX`
+
+Destination X coordinate.
+
+`DstY`
+
+Destination Y coordinate.
+
+`DstZ`
+
+Destination Z coordinate.
+
+`pSrc`
+
+Source driver resource placement.
+
+`SrcLayout`
+
+Source resource layout and subresource placement.
+
+`pSrcBox`
+
+Source region to copy.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_COPYTEXTUREREGION_0003:0:authored:reference-completion --></ins>
+
 #### PFND3D12DDI_RESOURCECOPY
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCECOPY )(
     D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HRESOURCE DstResource, D3D12DDI_HRESOURCE SrcResource );
 ```
+
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCECOPY:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`DstResource`
+
+Driver resource handle.
+
+`SrcResource`
+
+Driver resource handle.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCECOPY:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_COPYTILES
 
@@ -2746,8 +2831,40 @@ typedef VOID ( APIENTRY* PFND3D12DDI_COPYTILES )(
     const D3D12DDI_TILE_REGION_SIZE* pRegionSize,
     D3D12DDI_HRESOURCE hBuffer, // buffer
     UINT64 BufferStartOffsetInBytes,
-    D3D12DDI_TILE_COPY_FLAGS );
+    D3D12DDI_TILE_COPY_FLAGS Flags );
 ```
+
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_COPYTILES:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hResource`
+
+Driver resource handle.
+
+`pRegionStartCoord`
+
+Starting coordinate of the tiled-resource region.
+
+`pRegionSize`
+
+Extent of the tiled-resource region.
+
+`hBuffer`
+
+Driver resource handle.
+
+`BufferStartOffsetInBytes`
+
+Starting byte offset in `hBuffer`.
+
+`Flags`
+
+Tile copy direction and behavior flags.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_COPYTILES:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003
 
@@ -2760,6 +2877,30 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003 )(
     CONST D3D12DDI_RECT* pRects );
 ```
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`ViewCPUHandle`
+
+CPU descriptor handle of the view to clear.
+
+`Values`
+
+Four clear values.
+
+`NumRects`
+
+Number of rectangles in `pRects`.
+
+`pRects`
+
+Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003:0:authored:reference-completion --></ins>
+
 #### PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003
 
 ```cpp
@@ -2770,6 +2911,38 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003 )(
     UINT NumRects,
     CONST D3D12DDI_RECT* pRects );
 ```
+
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`ViewCPUHandle`
+
+CPU descriptor handle of the view to clear.
+
+`ClearFlags`
+
+Selects the depth and stencil components to clear.
+
+`Depth`
+
+Depth clear value.
+
+`Stencil`
+
+Stencil clear value.
+
+`NumRects`
+
+Number of rectangles in `pRects`.
+
+`pRects`
+
+Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003
 
@@ -2784,6 +2957,38 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003 )(
     CONST D3D12DDI_RECT* pRects );
 ```
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`ViewGPUHandleInCurrentHeap`
+
+GPU descriptor handle of the UAV in the current descriptor heap.
+
+`ViewCPUHandle`
+
+CPU descriptor handle of the view to clear.
+
+`hDrvResource`
+
+Driver resource handle.
+
+`Values`
+
+Four clear values.
+
+`NumRects`
+
+Number of rectangles in `pRects`.
+
+`pRects`
+
+Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003:0:authored:reference-completion --></ins>
+
 #### PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003
 
 ```cpp
@@ -2797,12 +3002,72 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003 )(
     CONST D3D12DDI_RECT* pRects );
 ```
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`ViewGPUHandleInCurrentHeap`
+
+GPU descriptor handle of the UAV in the current descriptor heap.
+
+`ViewCPUHandle`
+
+CPU descriptor handle of the view to clear.
+
+`hDrvResource`
+
+Driver resource handle.
+
+`Values`
+
+Four clear values.
+
+`NumRects`
+
+Number of rectangles in `pRects`.
+
+`pRects`
+
+Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003:0:authored:reference-completion --></ins>
+
 #### PFND3D12DDI_RESOURCERESOLVESUBRESOURCE
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCERESOLVESUBRESOURCE )(
     D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HRESOURCE DstResource, UINT DstSubresource, D3D12DDI_HRESOURCE SrcResource, UINT SrcSubresource, DXGI_FORMAT Format );
 ```
+
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCE:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`DstResource`
+
+Driver resource handle.
+
+`DstSubresource`
+
+Destination subresource index.
+
+`SrcResource`
+
+Driver resource handle.
+
+`SrcSubresource`
+
+Source subresource index.
+
+`Format`
+
+Format for the resolve.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCE:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027
 
@@ -2821,6 +3086,50 @@ typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027 )(
 );
 ```
 
+
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`DstResource`
+
+Driver resource handle.
+
+`DstSubresource`
+
+Destination subresource index.
+
+`DstX`
+
+Destination X coordinate.
+
+`DstY`
+
+Destination Y coordinate.
+
+`SrcResource`
+
+Driver resource handle.
+
+`SrcSubresource`
+
+Source subresource index.
+
+`pSrcRect`
+
+Source rectangle to resolve.
+
+`Format`
+
+Format for the resolve.
+
+`ResolveMode`
+
+Subresource resolve mode.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027:0:authored:reference-completion --></ins>
+
 #### PFND3D12DDI_DISCARD_RESOURCE_0003
 
 ```cpp
@@ -2829,6 +3138,22 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DISCARD_RESOURCE_0003 )(
     D3D12DDI_HRESOURCE hDrvResource,
     CONST D3D12DDIARG_DISCARD_RESOURCE_0003* pRegion );
 ```
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_DISCARD_RESOURCE_0003:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hDrvResource`
+
+Driver resource handle.
+
+`pRegion`
+
+Subresource interval and rectangles to discard.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_DISCARD_RESOURCE_0003:0:authored:reference-completion --></ins>
+
+
 
 <a id="ddi-writebufferimmediate"></a>
 
@@ -2849,7 +3174,7 @@ typedef enum D3D12DDI_WRITEBUFFERIMMEDIATE_MODE_0032
 } D3D12DDI_WRITEBUFFERIMMEDIATE_MODE_0032;
 
 typedef VOID ( APIENTRY* PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT Count,
     _In_reads_(Count) CONST D3D12DDI_WRITEBUFFERIMMEDIATE_PARAMETER_0032 *pParams,
     _In_reads_opt_(Count) CONST D3D12DDI_WRITEBUFFERIMMEDIATE_MODE_0032 *pModes
@@ -2859,6 +3184,26 @@ typedef VOID ( APIENTRY* PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032 )(
 <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-write-driver-roles:0:authored:migration-131cc67af9261b13-0 -->The API `Dest` field is named `Dst` in the driver write record.<!-- d3d12-review-inline:end:resource-operations:ROF-write-driver-roles:0:authored:migration-131cc67af9261b13-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-write-driver-roles:1:authored:migration-efb7d38f2a0deab9-0 -->The driver consumes the parameter and mode arrays during recording. A null mode array selects DEFAULT for every entry.<!-- d3d12-review-inline:end:resource-operations:ROF-write-driver-roles:1:authored:migration-efb7d38f2a0deab9-0 --></ins>
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`Count`
+
+Number of entries in `pParams`.
+
+`pParams`
+
+[in] Array of `Count` immediate address/value writes.
+
+`pModes`
+
+[in, optional] Write modes corresponding to the `Count` entries in `pParams`.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-api-associations"></a>
 

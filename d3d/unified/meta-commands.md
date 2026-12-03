@@ -2,7 +2,7 @@
 
 # Meta commands
 
-<ins><!-- d3d12-review-inline:begin:meta-command:P-overview:0:modified:migration-94c042c41c55986c-0 -->A meta command is a Direct3D 12 object representing an algorithm that is accelerated by independent hardware vendors (IHVs). It's an opaque reference to a command generator that is implemented by the driver.<!-- d3d12-review-inline:end:meta-command:P-overview:0:modified:migration-94c042c41c55986c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:meta-command:P-overview:0:modified:migration-94c042c41c55986c-0 -->A meta command is a D3D12 object representing an algorithm that is accelerated by independent hardware vendors (IHVs). It's an opaque reference to a command generator that is implemented by the driver.<!-- d3d12-review-inline:end:meta-command:P-overview:0:modified:migration-94c042c41c55986c-0 --></ins>
 
 A meta command can encapsulate a set of pipeline state objects (PSOs), bindings, intermediate resource states, and Draw/Dispatch calls. You can think of the signature of a meta command as being similar to a C-style function, with multiple in/out parameters, and no return value.
 
@@ -594,20 +594,20 @@ typedef struct D3D12DDIARG_META_COMMAND_DESC
 } D3D12DDIARG_META_COMMAND_DESC;
 
 
-typedef HRESULT ( APIENTRY* PFND3D12DDI_ENUMERATE_META_COMMANDS_0052 ) ( D3D12DDI_HDEVICE, _Inout_ UINT* pNumMetaCommands, _Out_writes_opt_( *pNumMetaCommands ) D3D12DDIARG_META_COMMAND_DESC* pDescs);
-typedef HRESULT ( APIENTRY* PFND3D12DDI_ENUMERATE_META_COMMAND_PARAMETERS_0052 ) ( D3D12DDI_HDEVICE, GUID CommandId, D3D12DDI_META_COMMAND_PARAMETER_STAGE Stage, _Inout_ UINT* pParameterCount, _Out_writes_opt_( *pParameterCount ) D3D12DDIARG_META_COMMAND_PARAMETER_DESC* pParameterDescs);
+typedef HRESULT ( APIENTRY* PFND3D12DDI_ENUMERATE_META_COMMANDS_0052 ) ( D3D12DDI_HDEVICE hDevice, _Inout_ UINT* pNumMetaCommands, _Out_writes_opt_( *pNumMetaCommands ) D3D12DDIARG_META_COMMAND_DESC* pDescs);
+typedef HRESULT ( APIENTRY* PFND3D12DDI_ENUMERATE_META_COMMAND_PARAMETERS_0052 ) ( D3D12DDI_HDEVICE hDevice, GUID CommandId, D3D12DDI_META_COMMAND_PARAMETER_STAGE Stage, _Inout_ UINT* pParameterCount, _Out_writes_opt_( *pParameterCount ) D3D12DDIARG_META_COMMAND_PARAMETER_DESC* pParameterDescs);
 
-typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_META_COMMAND_0052) (D3D12DDI_HDEVICE, GUID CommandId, UINT NodeMask, CONST void* pCreationParameters, SIZE_T CreationParametersDataSizeInBytes, D3D12DDI_HMETACOMMAND_0052, D3D12DDI_HRTMETACOMMAND_0052);
-typedef VOID(APIENTRY* PFND3D12DDI_DESTROY_META_COMMAND_0052) (D3D12DDI_HDEVICE, D3D12DDI_HMETACOMMAND_0052);
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_META_COMMAND_SIZE_0052 )( D3D12DDI_HDEVICE,  GUID CommandId, UINT NodeMask, CONST void* pCreationParameters, SIZE_T CreationParametersDataSizeInBytes);
-typedef VOID(APIENTRY* PFND3D12DDI_GET_META_COMMAND_REQUIRED_PARAMETER_INFO_0052) (D3D12DDI_HMETACOMMAND_0052, D3D12DDI_META_COMMAND_PARAMETER_STAGE Stage, UINT ParameterIndex, _Out_ D3D12DDIARG_META_COMMAND_REQUIRED_PARAMETER_INFO*);
+typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_META_COMMAND_0052) (D3D12DDI_HDEVICE hDevice, GUID CommandId, UINT NodeMask, CONST void* pCreationParameters, SIZE_T CreationParametersDataSizeInBytes, D3D12DDI_HMETACOMMAND_0052 hMetaCommand, D3D12DDI_HRTMETACOMMAND_0052 hRTMetaCommand);
+typedef VOID(APIENTRY* PFND3D12DDI_DESTROY_META_COMMAND_0052) (D3D12DDI_HDEVICE hDevice, D3D12DDI_HMETACOMMAND_0052 hMetaCommand);
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_META_COMMAND_SIZE_0052 )( D3D12DDI_HDEVICE hDevice,  GUID CommandId, UINT NodeMask, CONST void* pCreationParameters, SIZE_T CreationParametersDataSizeInBytes);
+typedef VOID(APIENTRY* PFND3D12DDI_GET_META_COMMAND_REQUIRED_PARAMETER_INFO_0052) (D3D12DDI_HMETACOMMAND_0052 hMetaCommand, D3D12DDI_META_COMMAND_PARAMETER_STAGE Stage, UINT ParameterIndex, _Out_ D3D12DDIARG_META_COMMAND_REQUIRED_PARAMETER_INFO* pArgs);
 ```
 
 ```cpp
 typedef VOID(APIENTRY* PFND3D12DDI_INITIALIZE_META_COMMAND_0052)(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_HMETACOMMAND_0052, _In_ CONST void *, _In_ SIZE_T );
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HMETACOMMAND_0052 hMetaCommand, _In_ CONST void * pInitializationParameters, _In_ SIZE_T InitializationParametersDataSizeInBytes );
 typedef VOID(APIENTRY* PFND3D12DDI_EXECUTE_META_COMMAND_0052)(
-    D3D12DDI_HCOMMANDLIST, D3D12DDI_HMETACOMMAND_0052, _In_ CONST void *, _In_ SIZE_T );
+    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HMETACOMMAND_0052 hMetaCommand, _In_ CONST void * pExecutionParameters, _In_ SIZE_T ExecutionParametersDataSizeInBytes );
 ```
 
 ### Driver-owned command names
@@ -654,6 +654,22 @@ typedef VOID(APIENTRY* PFND3D12DDI_EXECUTE_META_COMMAND_0052)(
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-enumerate_meta_commands:2:authored:migration-1a6bdec3ba971c17-0 -->The DDI requires full-array capacity. It does not expose the API's partial-prefix or `DXGI_ERROR_MORE_DATA` protocol.<!-- d3d12-review-inline:end:meta-command:MC-contract-enumerate_meta_commands:2:authored:migration-1a6bdec3ba971c17-0 --></ins>
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_ENUMERATE_META_COMMANDS_0052:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pNumMetaCommands`
+
+[in, out] Input array capacity and returned meta-command count.
+
+`pDescs`
+
+[out, optional] Receives the supported meta-command descriptions.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_ENUMERATE_META_COMMANDS_0052:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-enumerate-meta-parameters"></a>
 
 ### PFND3D12DDI_ENUMERATE_META_COMMAND_PARAMETERS_0052
@@ -662,11 +678,59 @@ typedef VOID(APIENTRY* PFND3D12DDI_EXECUTE_META_COMMAND_0052)(
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-enumerate_meta_command_parameters:1:authored:migration-1b4777e78ffefff6-0 -->The array order defines parameter ordinals. Names remain valid for the device lifetime. The runtime derives offsets and total block size from the ordered types.<!-- d3d12-review-inline:end:meta-command:MC-contract-enumerate_meta_command_parameters:1:authored:migration-1b4777e78ffefff6-0 --></ins>
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_ENUMERATE_META_COMMAND_PARAMETERS_0052:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`CommandId`
+
+GUID identifying the meta-command.
+
+`Stage`
+
+Meta-command parameter stage.
+
+`pParameterCount`
+
+[in, out] Input array capacity and returned meta-command parameter count.
+
+`pParameterDescs`
+
+[out, optional] Receives the parameter descriptions for the selected meta-command stage.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_ENUMERATE_META_COMMAND_PARAMETERS_0052:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-meta-private-size"></a>
 
 ### PFND3D12DDI_CALC_PRIVATE_META_COMMAND_SIZE_0052
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-calc_private_meta_command_size:1:authored:migration-426b4e04a7cdd95a-0 -->Sizing and creation use the same creation parameters. Recoverable rejection is reported by Create, not a size sentinel.<!-- d3d12-review-inline:end:meta-command:MC-contract-calc_private_meta_command_size:1:authored:migration-426b4e04a7cdd95a-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_META_COMMAND_SIZE_0052:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`CommandId`
+
+GUID identifying the meta-command.
+
+`NodeMask`
+
+Node mask for the meta-command instance.
+
+`pCreationParameters`
+
+Meta-command creation parameter data.
+
+`CreationParametersDataSizeInBytes`
+
+Size of `pCreationParameters`, in bytes.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_META_COMMAND_SIZE_0052:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-create-meta-command"></a>
 
@@ -678,11 +742,55 @@ typedef VOID(APIENTRY* PFND3D12DDI_EXECUTE_META_COMMAND_0052)(
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-create_meta_command:2:authored:migration-b98af00d81c1a6ea-0 -->The driver unwinds failed creation. Destruction is called only after successful creation. Allowed results are defined under [per-call results](#driver-meta-results).<!-- d3d12-review-inline:end:meta-command:MC-contract-create_meta_command:2:authored:migration-b98af00d81c1a6ea-0 --></ins>
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_CREATE_META_COMMAND_0052:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`CommandId`
+
+GUID identifying the meta-command.
+
+`NodeMask`
+
+Node mask for the meta-command instance.
+
+`pCreationParameters`
+
+Meta-command creation parameter data.
+
+`CreationParametersDataSizeInBytes`
+
+Size of `pCreationParameters`, in bytes.
+
+`hMetaCommand`
+
+Driver meta-command handle.
+
+`hRTMetaCommand`
+
+Runtime meta-command handle.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_CREATE_META_COMMAND_0052:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-destroy-meta-command"></a>
 
 ### PFND3D12DDI_DESTROY_META_COMMAND_0052
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-destroy_meta_command:0:authored:migration-cd4e339dc30def29-0 -->Destroy releases driver-owned allocations without freeing runtime-provided private storage.<!-- d3d12-review-inline:end:meta-command:MC-contract-destroy_meta_command:0:authored:migration-cd4e339dc30def29-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_DESTROY_META_COMMAND_0052:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hMetaCommand`
+
+Driver meta-command handle.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_DESTROY_META_COMMAND_0052:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-initialize-meta-command"></a>
 
@@ -690,11 +798,51 @@ typedef VOID(APIENTRY* PFND3D12DDI_EXECUTE_META_COMMAND_0052)(
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-initialize_meta_command:0:authored:migration-f27cfc38e237abd9-0 -->The driver copies initialization parameter bytes needed after the recording call.<!-- d3d12-review-inline:end:meta-command:MC-contract-initialize_meta_command:0:authored:migration-f27cfc38e237abd9-0 --></ins>
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_INITIALIZE_META_COMMAND_0052:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hMetaCommand`
+
+Driver meta-command handle.
+
+`pInitializationParameters`
+
+[in] Initialization parameter data.
+
+`InitializationParametersDataSizeInBytes`
+
+[in] Size of `pInitializationParameters`, in bytes.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_INITIALIZE_META_COMMAND_0052:0:authored:reference-completion --></ins>
+
+
+
 <a id="driver-execute-meta-command"></a>
 
 ### PFND3D12DDI_EXECUTE_META_COMMAND_0052
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-contract-execute_meta_command:0:authored:migration-4dcb4681b31465be-0 -->The driver copies execution parameter bytes needed after the recording call.<!-- d3d12-review-inline:end:meta-command:MC-contract-execute_meta_command:0:authored:migration-4dcb4681b31465be-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_EXECUTE_META_COMMAND_0052:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hMetaCommand`
+
+Driver meta-command handle.
+
+`pExecutionParameters`
+
+[in] Execution parameter data.
+
+`ExecutionParametersDataSizeInBytes`
+
+[in] Size of `pExecutionParameters`, in bytes.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_EXECUTE_META_COMMAND_0052:0:authored:reference-completion --></ins>
+
+
 
 <a id="driver-meta-results"></a>
 
@@ -718,3 +866,25 @@ typedef VOID(APIENTRY* PFND3D12DDI_EXECUTE_META_COMMAND_0052)(
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-call-results:3:authored:migration-650594bd228439f2-0 -->For these HRESULT-returning calls, the runtime normalizes legacy `D3DERR_OUTOFVIDEOMEMORY` to `E_OUTOFMEMORY`. `D3DDDIERR_DEVICEREMOVED` maps to `DXGI_ERROR_DEVICE_REMOVED`; `D3DDDIERR_APPLICATIONERROR` maps to `DXGI_ERROR_INVALID_CALL` and device failure. Other unsupported result codes cause driver-internal error/device removal. An already removed device can supersede an otherwise recoverable result.<!-- d3d12-review-inline:end:meta-command:MC-call-results:3:authored:migration-650594bd228439f2-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:meta-command:MC-call-results:4:authored:migration-c71086bc6d54c49b-0 -->Sizing, destruction and required parameter information have no operation level recoverable failure. Initialization/execution use [recording errors](execution.md#deferred-recording-errors).<!-- d3d12-review-inline:end:meta-command:MC-call-results:4:authored:migration-c71086bc6d54c49b-0 --></ins>
+
+
+### PFND3D12DDI_GET_META_COMMAND_REQUIRED_PARAMETER_INFO_0052
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:meta-commands:ddi-parameters-PFND3D12DDI_GET_META_COMMAND_REQUIRED_PARAMETER_INFO_0052:0:authored:reference-completion -->`hMetaCommand`
+
+Driver meta-command handle.
+
+`Stage`
+
+Meta-command parameter stage.
+
+`ParameterIndex`
+
+Index of the meta-command parameter within the selected stage.
+
+`pArgs`
+
+[out] Receives the selected meta-command parameter's requirements.<!-- d3d12-review-inline:end:meta-commands:ddi-parameters-PFND3D12DDI_GET_META_COMMAND_REQUIRED_PARAMETER_INFO_0052:0:authored:reference-completion --></ins>
+

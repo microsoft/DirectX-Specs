@@ -30,10 +30,10 @@ Object descriptors do not need to be "freed" or "released". Drivers are
 not permitted to attach any allocations to the creation of a descriptor.
 A descriptor may, however, encode references to other allocations for
 which the application owns the lifetime. For instance a descriptor for
-an SRV must contain the GPU virtual address of the D3D resource (e.g.
+an SRV must contain the GPU virtual address of the D3D12 resource (e.g.
 texture) that the SRV refers to. It is the application's responsibility
 to make sure that it does not use an SRV descriptor when the underlying
-D3D resource it depends on has been destroyed or is otherwise
+D3D12 resource it depends on has been destroyed or is otherwise
 inaccessible (such as being declared as nonresident).
 
 One way to use descriptors is to place them in *descriptor heap(s)*,
@@ -665,7 +665,7 @@ lowest priority in terms of needing to be as performant as the API
 visible root parameters.
 
 For low tier hardware with CBV bind limits, no more than one CBV per
-shader stage will be appended - D3D has always reserved one CBV on such
+shader stage will be appended - Direct3D has always reserved one CBV on such
 hardware. Since root UAVs/SRVs are more constrained than full UAVs/SRVs,
 hardware Tier based limits on resource bindings are not affected by the
 system adding these descriptors to a root signature.
@@ -1452,7 +1452,7 @@ shader can do so.
 
 The presence of static samplers in the root signature also works for
 hardware that needs to manage samplers outside the shader.  Recall that
-root signatures are objects that applications must create at the D3D API
+root signatures are objects that applications must create at the D3D12 API
 for use in command lists, and any pipeline states that are used must
 match the currently set root signature.  Drivers can take advantage of
 this to place static samplers in a reserved area in all sampler heaps
@@ -1469,7 +1469,7 @@ static samplers on high performance rendering should not be noticeable.
 To help limit the maximum amount of memory involved to shadow static
 samplers (also to fit within some hardware constraints) the total number
 of unique static samplers that can be declared across all root
-signatures live on a D3D device at a time is limited to 2032. This is
+signatures live on a D3D12 device at a time is limited to 2032. This is
 slightly less than a power of 2 (2048) to leave some room for drivers
 that need to allocate some samplers internally.  This is separate from
 the samplers that an application can manage manually in a sampler
@@ -1768,10 +1768,10 @@ as 32-bit signed integers instead. For texture formats where the
 components are smaller than 32 bits, it is undefined whether the
 hardware will truncate or clamp.
 
-**Note**: D3D does not currently define an ordering between retrieving
+**Note**: Direct3D does not currently define an ordering between retrieving
 border color values and applying SRV swizzles, and different hardware
 may apply these in opposite orders. Additionally, for stencil data,
-D3D defines that the shader should retrieve the value in the G channel,
+Direct3D defines that the shader should retrieve the value in the G channel,
 which some hardware may achieve by using SRV swizzles. Therefore, it
 is possible that when sampling stencil and passing out-of-bounds coordinates
 to return a border color, the border value returned to the shader in the G
@@ -1847,9 +1847,9 @@ The finite lower-tier binding limits count the combined visible bindings. Root C
 `D3D12_FEATURE_DATA_D3D12_OPTIONS19` reports these limits:
 | Option | Description |
 |--|--|
-| `MaxSamplerDescriptorHeapSize` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 4000. For earlier drivers, D3D will set this to 2048. Attempting to create a shader-visible sampler descriptor heap with more than this many descriptors will fail. |
-| `MaxSamplerDescriptorHeapSizeWithStaticSamplers` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 2048. For earlier drivers, D3D will set this to 2048. Attempting to draw/dispatch (compute, mesh, rays) with a root signature bound that includes static samplers, and with a sampler descriptor heap bound with more than this many descriptors, is undefined behavior and will produce a debug layer error. |
-| `MaxViewDescriptorHeapSize` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 1,000,000. For earlier drivers, D3D will set this to 1,000,000. Attempting to create a shader-visible view descriptor heap with more than this many descriptors will fail for DDI 0102 or newer drivers. For earlier drivers reporting `D3D12_RESOURCE_BINDING_TIER_3`, requests for heaps larger than 1,000,000 will still be sent to the driver, with the expectation that they may fail. |
+| `MaxSamplerDescriptorHeapSize` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 4000. For earlier drivers, D3D12 will set this to 2048. Attempting to create a shader-visible sampler descriptor heap with more than this many descriptors will fail. |
+| `MaxSamplerDescriptorHeapSizeWithStaticSamplers` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 2048. For earlier drivers, D3D12 will set this to 2048. Attempting to draw/dispatch (compute, mesh, rays) with a root signature bound that includes static samplers, and with a sampler descriptor heap bound with more than this many descriptors, is undefined behavior and will produce a debug layer error. |
+| `MaxViewDescriptorHeapSize` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 1,000,000. For earlier drivers, D3D12 will set this to 1,000,000. Attempting to create a shader-visible view descriptor heap with more than this many descriptors will fail for DDI 0102 or newer drivers. For earlier drivers reporting `D3D12_RESOURCE_BINDING_TIER_3`, requests for heaps larger than 1,000,000 will still be sent to the driver, with the expectation that they may fail. |
 
 The device-wide limit is 2032 unique static samplers across live root signatures.
 
@@ -2008,7 +2008,7 @@ The globally unique identifier (**GUID**) for the descriptor heap interface. An 
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the descriptor heap object. See [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the descriptor heap object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
 
 <a id="id3d12device-getdescriptorhandleincrementsize"></a>
 
@@ -3640,7 +3640,13 @@ Creates a sampler at `DestDescriptor` from `pDesc`, using `D3D12_SAMPLER_DESC2` 
 
 #### Parameters
 
-`pDesc` points to the sampler description. Its fields and flags follow the [sampler contract](#samplers). `DestDescriptor` selects a slot in a sampler heap as defined by the [common destination requirements](#descriptor-creation).
+`pDesc`
+
+Points to the sampler description. Its fields and flags follow the [sampler contract](#samplers).
+
+`DestDescriptor`
+
+Selects a slot in a sampler heap as defined by the [common destination requirements](#descriptor-creation).
 
 #### Return values
 
@@ -3720,7 +3726,7 @@ The globally unique identifier (**GUID**) for the root signature interface. An i
 
 #### Return values
 
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 This method returns **E\_INVALIDARG** if the blob that *pBlobWithRootSignature* points to is invalid.
 
@@ -3762,7 +3768,13 @@ Copies a serialized root signature DXBC container into CPU storage. This need no
 
 #### Parameters
 
-`pData` is the required output buffer. `Size` is its capacity in bytes, obtained from GetSerializedSize.
+`pData`
+
+The required output buffer.
+
+`Size`
+
+Its capacity in bytes, obtained from GetSerializedSize.
 
 #### Return values
 
@@ -3806,7 +3818,7 @@ Serializes a root signature version 1.0 that can be passed to [ID3D12Device::Cre
 
 #### Return values
 
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="d3d12serializeversionedrootsignature"></a>
 
@@ -3847,7 +3859,7 @@ The separate compiler host export [D3D12CompilerSerializeVersionedRootSignature]
 
 #### Return values
 
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="d3d12createrootsignaturedeserializer"></a>
 
@@ -3887,7 +3899,7 @@ Deserializes a root signature so you can determine the layout definition ([`D3D1
 
 #### Return values
 
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="d3d12createversionedrootsignaturedeserializer"></a>
 
@@ -3927,7 +3939,7 @@ Generates an interface that can return the deserialized data structure, via [Get
 
 #### Return values
 
-Returns **S\_OK** if successful; otherwise, returns one of the [Direct3D 12 Return Codes](devices-and-capabilities.md#api-result-codes).
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12rootsignaturedeserializer-getrootsignaturedesc"></a>
 
@@ -4048,7 +4060,13 @@ Replaces the complete set of current shader-visible heaps with `NumDescriptorHea
 
 #### Parameters
 
-`NumDescriptorHeaps` gives the number of entries in `ppDescriptorHeaps`. Each entry must be a non-null shader-visible heap of a distinct bindable type. Note [Bundle heap matching](command-list-state.md#bundle-bindings) requirements.
+`NumDescriptorHeaps`
+
+Number of entries in `ppDescriptorHeaps`.
+
+`ppDescriptorHeaps`
+
+The descriptor heap array. Each entry must be a non-null shader-visible heap of a distinct bindable type. Note [Bundle heap matching](command-list-state.md#bundle-bindings) requirements.
 
 #### Return values
 
@@ -4071,7 +4089,9 @@ Sets `pRootSignature` as the graphics root signature. Changing it invalidates pr
 
 #### Parameters
 
-`pRootSignature` is the root signature to select for the named graphics/compute bind set, or null to unset it. The [recording state rules](#recording-state) define invalidation and inheritance.
+`pRootSignature`
+
+The root signature to select for the named graphics/compute bind set, or null to unset it. The [recording state rules](#recording-state) define invalidation and inheritance.
 
 #### Return values
 
@@ -4095,7 +4115,13 @@ Sets the descriptor table parameter at `RootParameterIndex` to `BaseDescriptor`,
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BaseDescriptor` identifies the beginning of the table relative to which its declared descriptor range offsets are applied. It must belong to the matching current shader-visible heap.
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BaseDescriptor`
+
+Identifies the beginning of the table relative to which its declared descriptor range offsets are applied. It must belong to the matching current shader-visible heap.
 
 #### Return values
 
@@ -4120,7 +4146,17 @@ Writes the 32-bit `SrcData` value to `DestOffsetIn32BitValues` within the root c
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `SrcData` supplies one 32-bit value. `DestOffsetIn32BitValues` is its destination DWORD offset within that parameter.
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`SrcData`
+
+Supplies one 32-bit value.
+
+`DestOffsetIn32BitValues`
+
+Its destination DWORD offset within that parameter.
 
 #### Return values
 
@@ -4146,7 +4182,21 @@ Copies `Num32BitValuesToSet` 32-bit values from `pSrcData` into the root constan
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `pSrcData` supplies `Num32BitValuesToSet` 32-bit values. `DestOffsetIn32BitValues` gives their starting DWORD offset within that parameter.
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`Num32BitValuesToSet`
+
+Number of 32-bit values supplied by `pSrcData`.
+
+`pSrcData`
+
+Supplies `Num32BitValuesToSet` 32-bit values.
+
+`DestOffsetIn32BitValues`
+
+Starting DWORD offset within that parameter.
 
 #### Return values
 
@@ -4170,7 +4220,13 @@ Sets `BufferLocation` as the GPU virtual address for the CBV root descriptor par
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BufferLocation` supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BufferLocation`
+
+Supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
 
 #### Return values
 
@@ -4194,7 +4250,13 @@ Sets `BufferLocation` as the GPU virtual address for the SRV root descriptor par
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BufferLocation` supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BufferLocation`
+
+Supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
 
 #### Return values
 
@@ -4218,7 +4280,13 @@ Sets `BufferLocation` as the GPU virtual address for the UAV root descriptor par
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BufferLocation` supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BufferLocation`
+
+Supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
 
 #### Return values
 
@@ -4241,7 +4309,9 @@ Sets `pRootSignature` as the compute root signature. Changing it invalidates pri
 
 #### Parameters
 
-`pRootSignature` is the root signature to select for the named graphics/compute bind set, or null to unset it. The [recording state rules](#recording-state) define invalidation and inheritance.
+`pRootSignature`
+
+The root signature to select for the named graphics/compute bind set, or null to unset it. The [recording state rules](#recording-state) define invalidation and inheritance.
 
 #### Return values
 
@@ -4265,7 +4335,13 @@ Sets the descriptor table parameter at `RootParameterIndex` to `BaseDescriptor`,
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BaseDescriptor` identifies the beginning of the table relative to which its declared descriptor range offsets are applied. It must belong to the matching current shader-visible heap.
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BaseDescriptor`
+
+Identifies the beginning of the table relative to which its declared descriptor range offsets are applied. It must belong to the matching current shader-visible heap.
 
 #### Return values
 
@@ -4290,7 +4366,17 @@ Writes the 32-bit `SrcData` value to `DestOffsetIn32BitValues` within the root c
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `SrcData` supplies one 32-bit value. `DestOffsetIn32BitValues` is its destination DWORD offset within that parameter.
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`SrcData`
+
+Supplies one 32-bit value.
+
+`DestOffsetIn32BitValues`
+
+Its destination DWORD offset within that parameter.
 
 #### Return values
 
@@ -4316,7 +4402,21 @@ Copies `Num32BitValuesToSet` 32-bit values from `pSrcData` into the root constan
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `pSrcData` supplies `Num32BitValuesToSet` 32-bit values. `DestOffsetIn32BitValues` gives their starting DWORD offset within that parameter.
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`Num32BitValuesToSet`
+
+Number of 32-bit values supplied by `pSrcData`.
+
+`pSrcData`
+
+Supplies `Num32BitValuesToSet` 32-bit values.
+
+`DestOffsetIn32BitValues`
+
+Starting DWORD offset within that parameter.
 
 #### Return values
 
@@ -4340,7 +4440,13 @@ Sets `BufferLocation` as the GPU virtual address for the CBV root descriptor par
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BufferLocation` supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BufferLocation`
+
+Supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
 
 #### Return values
 
@@ -4364,7 +4470,13 @@ Sets `BufferLocation` as the GPU virtual address for the SRV root descriptor par
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BufferLocation` supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BufferLocation`
+
+Supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
 
 #### Return values
 
@@ -4388,7 +4500,13 @@ Sets `BufferLocation` as the GPU virtual address for the UAV root descriptor par
 
 #### Parameters
 
-`RootParameterIndex` follows the [setter parameter contract](#root-setter-parameters). `BufferLocation` supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
+`RootParameterIndex`
+
+Follows the [setter parameter contract](#root-setter-parameters).
+
+`BufferLocation`
+
+Supplies the resource data's GPU virtual address, subject to the [root descriptor address requirements](#root-descriptors).
 
 #### Return values
 
@@ -4434,8 +4552,8 @@ D3D12DDI_H( D3D12DDI_HDESCRIPTORHEAP )
 
 typedef SIZE_T ( APIENTRY*
     PFND3D12DDI_CALC_PRIVATE_DESCRIPTOR_HEAP_SIZE_0001 )(
-        D3D12DDI_HDEVICE, _In_ CONST
-        D3D12DDIARG_CREATE_DESCRIPTOR_HEAP_0001* );
+        D3D12DDI_HDEVICE hDevice, _In_ CONST
+        D3D12DDIARG_CREATE_DESCRIPTOR_HEAP_0001* pArgs );
 
 // Heap creation DDIs are free threaded, so if for a particular heap type
 // the driver needs to suballocate out of a hardware heap, the driver
@@ -4444,12 +4562,12 @@ typedef SIZE_T ( APIENTRY*
 // allocator.
 
 typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_DESCRIPTOR_HEAP_0001) (
-    D3D12DDI_HDEVICE, _In_ CONST
-    D3D12DDIARG_CREATE_DESCRIPTOR_HEAP_0001*,
-    D3D12DDI_HDESCRIPTORHEAP );
+    D3D12DDI_HDEVICE hDevice, _In_ CONST
+    D3D12DDIARG_CREATE_DESCRIPTOR_HEAP_0001* pArgs,
+    D3D12DDI_HDESCRIPTORHEAP hDescriptorHeap );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_DESCRIPTOR_HEAP ) (
-    D3D12DDI_HDEVICE, D3D12DDI_HDESCRIPTORHEAP );
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HDESCRIPTORHEAP hDescriptorHeap );
 ```
 
 `D3D12DDI_*_DESCRIPTOR_HANDLE` identifies a specific descriptor in a descriptor heap.
@@ -4501,8 +4619,8 @@ expressed in bytes.
 
 ```C++
 typedef UINT ( APIENTRY* PFND3D12DDI_GET_DESCRIPTOR_SIZE_IN_BYTES) (
-    D3D12DDI_HDEVICE,
-    D3D12DDI_DESCRIPTOR_HEAP_TYPE );
+    D3D12DDI_HDEVICE hDevice,
+    D3D12DDI_DESCRIPTOR_HEAP_TYPE DescriptorHeapType );
 ```
 
 The below methods retrieve a handle to the start of a descriptor heap.
@@ -4514,10 +4632,10 @@ in high frequency call paths without requiring any translation.
 
 ```C++
 typedef D3D12DDI_CPU_DESCRIPTOR_HANDLE ( APIENTRY* PFND3D12DDI_GET_CPU_DESCRIPTOR_HANDLE_FOR_HEAP_START ) (
-    D3D12DDI_HDEVICE, D3D12DDI_HDESCRIPTORHEAP);
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HDESCRIPTORHEAP hDescriptorHeap);
 
 typedef D3D12DDI_GPU_DESCRIPTOR_HANDLE ( APIENTRY* PFND3D12DDI_GET_GPU_DESCRIPTOR_HANDLE_FOR_HEAP_START) (
-    D3D12DDI_HDEVICE, D3D12DDI_HDESCRIPTORHEAP);
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HDESCRIPTORHEAP hDescriptorHeap);
 ```
 
 If an allocation is not CPU visible, there is no CPU address, so
@@ -4531,6 +4649,94 @@ On failed creation, the driver unwinds its partial state and additional allocati
 
 The runtime may cache or translate the driver heap start handles before exposing them through the corresponding API queries.
 
+#### PFND3D12DDI_CALC_PRIVATE_DESCRIPTOR_HEAP_SIZE_0001
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Descriptor heap creation description.
+
+
+
+#### PFND3D12DDI_CREATE_DESCRIPTOR_HEAP_0001
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Descriptor heap creation description.
+
+`hDescriptorHeap`
+
+Driver descriptor heap handle.
+
+
+
+#### PFND3D12DDI_DESTROY_DESCRIPTOR_HEAP
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hDescriptorHeap`
+
+Driver descriptor heap handle.
+
+
+
+#### PFND3D12DDI_GET_DESCRIPTOR_SIZE_IN_BYTES
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`DescriptorHeapType`
+
+Descriptor heap type being queried.
+
+
+
+#### PFND3D12DDI_GET_CPU_DESCRIPTOR_HANDLE_FOR_HEAP_START
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hDescriptorHeap`
+
+Driver descriptor heap handle.
+
+
+
+#### PFND3D12DDI_GET_GPU_DESCRIPTOR_HANDLE_FOR_HEAP_START
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hDescriptorHeap`
+
+Driver descriptor heap handle.
+
+
+
 <a id="driver-descriptors"></a>
 
 ### Heap binding and descriptor creation
@@ -4543,7 +4749,7 @@ descriptor heap type can be set.
 
 ```C++
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003 )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT NumDescriptorHeaps,
     _In_reads_(NumDescriptorHeaps) D3D12DDI_HDESCRIPTORHEAP* pDescriptorHeaps );
 ```
@@ -4556,6 +4762,24 @@ Note that there is no "destroy" for a descriptor -- any external
 allocations a descriptor may refer to in the driver/hardware (such as a
 texture) already have a separate object owning its lifetime.
 
+#### PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`NumDescriptorHeaps`
+
+Number of handles in `pDescriptorHeaps`.
+
+`pDescriptorHeaps`
+
+[in] Array of `NumDescriptorHeaps` driver descriptor heap handles.
+
+
+
 <a id="driver-views"></a>
 
 ### View creation
@@ -4566,31 +4790,31 @@ The driver writes hardware-specific descriptors into the supplied CPU descriptor
 
 ```cpp
 typedef VOID (APIENTRY* PFND3D12DDI_CREATE_SHADER_RESOURCE_VIEW_0002)(
-    D3D12DDI_HDEVICE unnamedParam1,
-    const D3D12DDIARG_CREATE_SHADER_RESOURCE_VIEW_0002 *unnamedParam2,
+    D3D12DDI_HDEVICE hDevice,
+    const D3D12DDIARG_CREATE_SHADER_RESOURCE_VIEW_0002 *pArgs,
     D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor
 );
 ```
 
 ```cpp
 typedef VOID (APIENTRY* PFND3D12DDI_CREATE_UNORDERED_ACCESS_VIEW_0121)(
-    D3D12DDI_HDEVICE,
-    const D3D12DDIARG_CREATE_UNORDERED_ACCESS_VIEW_0121*,
+    D3D12DDI_HDEVICE hDevice,
+    const D3D12DDIARG_CREATE_UNORDERED_ACCESS_VIEW_0121* pArgs,
     D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor);
 ```
 
 ```cpp
 typedef VOID (APIENTRY* PFND3D12DDI_CREATE_RENDER_TARGET_VIEW_0002)(
-    D3D12DDI_HDEVICE unnamedParam1,
-    const D3D12DDIARG_CREATE_RENDER_TARGET_VIEW_0002 *unnamedParam2,
+    D3D12DDI_HDEVICE hDevice,
+    const D3D12DDIARG_CREATE_RENDER_TARGET_VIEW_0002 *pArgs,
     D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor
 );
 ```
 
 ```cpp
 typedef VOID (APIENTRY* PFND3D12DDI_CREATE_DEPTH_STENCIL_VIEW)(
-    D3D12DDI_HDEVICE unnamedParam1,
-    const D3D12DDIARG_CREATE_DEPTH_STENCIL_VIEW *unnamedParam2,
+    D3D12DDI_HDEVICE hDevice,
+    const D3D12DDIARG_CREATE_DEPTH_STENCIL_VIEW *pArgs,
     D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor
 );
 ```
@@ -4699,6 +4923,100 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_SAMPLER_FEEDBACK_UNORDERED_ACCESS_VI
 
 `PFND3D12DDI_CREATE_SAMPLER_FEEDBACK_UNORDERED_ACCESS_VIEW_0075` implements [CreateSamplerFeedbackUnorderedAccessView](#create-sampler-feedback-uav).
 
+#### PFND3D12DDI_CREATE_SHADER_RESOURCE_VIEW_0002
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Shader resource view creation description.
+
+`DestDescriptor`
+
+CPU descriptor handle of the destination descriptor.
+
+
+
+#### PFND3D12DDI_CREATE_UNORDERED_ACCESS_VIEW_0121
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Unordered access view creation description.
+
+`DestDescriptor`
+
+CPU descriptor handle of the destination descriptor.
+
+
+
+#### PFND3D12DDI_CREATE_RENDER_TARGET_VIEW_0002
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Render target view creation description.
+
+`DestDescriptor`
+
+CPU descriptor handle of the destination descriptor.
+
+
+
+#### PFND3D12DDI_CREATE_DEPTH_STENCIL_VIEW
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+Depth/stencil view creation description.
+
+`DestDescriptor`
+
+CPU descriptor handle of the destination descriptor.
+
+
+
+#### PFND3D12DDI_CREATE_SAMPLER_FEEDBACK_UNORDERED_ACCESS_VIEW_0075
+
+##### Parameters
+
+`hDrvDevice`
+
+[in] Driver device receiving the call.
+
+`hDrvTargetedResource`
+
+[in] Driver handle of the sampler-feedback targeted resource.
+
+`hDrvFeedbackResource`
+
+[in] Driver handle of the sampler-feedback map resource.
+
+`DestDescriptor`
+
+[in] CPU descriptor handle of the destination descriptor.
+
+
+
 <a id="driver-cbv-samplers"></a>
 
 ### CBV and sampler creation
@@ -4711,14 +5029,14 @@ typedef struct D3D12DDI_CONSTANT_BUFFER_VIEW_DESC
     UINT Padding;
 } D3D12DDI_CONSTANT_BUFFER_VIEW_DESC;
 
-typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDI_CONSTANT_BUFFER_VIEW_DESC*, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor );
+typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_CONSTANT_BUFFER_VIEW_DESC* pDesc, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor );
 
 typedef struct D3D12DDIARG_CREATE_SAMPLER_0096
 {
     CONST D3D12DDI_SAMPLER_DESC_0096* pSamplerDesc;
 } D3D12DDIARG_CREATE_SAMPLER_0096;
 
-typedef VOID(APIENTRY* PFND3D12DDI_CREATE_SAMPLER_0096)(D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_SAMPLER_0096*, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor);
+typedef VOID(APIENTRY* PFND3D12DDI_CREATE_SAMPLER_0096)(D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_SAMPLER_0096* pArgs, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor);
 ```
 
 | Driver entry | API contract |
@@ -4732,13 +5050,49 @@ CreateSampler uses the extended driver representation with no additional flags. 
 
 Descriptor generation failures use `PFND3D12DDI_SETERROR_CB`, not the command list recording error channel.
 
+#### PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pDesc`
+
+[in] Constant buffer view description.
+
+`DestDescriptor`
+
+[in] CPU descriptor handle of the destination descriptor.
+
+
+
+#### PFND3D12DDI_CREATE_SAMPLER_0096
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Sampler creation description.
+
+`DestDescriptor`
+
+[in] CPU descriptor handle of the destination descriptor.
+
+
+
 <a id="driver-copies"></a>
 
 ### Descriptor copies
 
 ```cpp
 typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_0003)(
-    D3D12DDI_HDEVICE unnamedParam1,
+    D3D12DDI_HDEVICE hDevice,
     UINT NumDestDescriptorRanges,
     const D3D12DDI_CPU_DESCRIPTOR_HANDLE *pDestDescriptorRangeStarts,
     const UINT *pDestDescriptorRangeSizes,
@@ -4751,7 +5105,7 @@ typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_0003)(
 
 ```cpp
 typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003)(
-    D3D12DDI_HDEVICE unnamedParam1,
+    D3D12DDI_HDEVICE hDevice,
     UINT NumDescriptors,
     D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptorRangeStart,
     D3D12DDI_CPU_DESCRIPTOR_HANDLE SrcDescriptorRangeStart,
@@ -4762,6 +5116,70 @@ typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003)(
 The descriptor copy DDIs implement [CopyDescriptors](#id3d12device-copydescriptors) and [CopyDescriptorsSimple](#id3d12device-copydescriptorssimple).
 
 The runtime may translate handles and route shadowed descriptors before invoking the driver.
+
+#### PFND3D12DDI_COPY_DESCRIPTORS_0003
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`NumDestDescriptorRanges`
+
+Number of destination descriptor ranges.
+
+`pDestDescriptorRangeStarts`
+
+First CPU descriptor handle for each destination range.
+
+`pDestDescriptorRangeSizes`
+
+Descriptor count for each destination range.
+
+`NumSrcDescriptorRanges`
+
+Number of source descriptor ranges.
+
+`pSrcDescriptorRangeStarts`
+
+First CPU descriptor handle for each source range.
+
+`pSrcDescriptorRangeSizes`
+
+Descriptor count for each source range.
+
+`DescriptorHeapsType`
+
+Type of the descriptor heaps participating in the copy.
+
+
+
+#### PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`NumDescriptors`
+
+Number of descriptors to copy.
+
+`DestDescriptorRangeStart`
+
+CPU descriptor handle of the first destination descriptor.
+
+`SrcDescriptorRangeStart`
+
+CPU descriptor handle of the first source descriptor.
+
+`DescriptorHeapsType`
+
+Type of the descriptor heaps participating in the copy.
+
+
 
 <a id="driver-signatures"></a>
 
@@ -4975,8 +5393,8 @@ The corresponding core functions size and create a version-1.2 root signature.
 
 ```c++
 
-typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_ROOT_SIGNATURE_SIZE_0100)(D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_ROOT_SIGNATURE_0100*);
-typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_ROOT_SIGNATURE_0100) (D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_ROOT_SIGNATURE_0100*, D3D12DDI_HROOTSIGNATURE);
+typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_ROOT_SIGNATURE_SIZE_0100)(D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_ROOT_SIGNATURE_0100* pArgs);
+typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_ROOT_SIGNATURE_0100) (D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_ROOT_SIGNATURE_0100* pArgs, D3D12DDI_HROOTSIGNATURE hRootSignature);
 
 ```
 
@@ -4987,7 +5405,7 @@ typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_ROOT_SIGNATURE_0100) (D3D12DDI_HDEV
 #### Root signature object lifecycle and ownership
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_ROOT_SIGNATURE ) ( D3D12DDI_HDEVICE, D3D12DDI_HROOTSIGNATURE );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_ROOT_SIGNATURE ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HROOTSIGNATURE hRootSignature );
 ```
 
 The runtime supplies the private storage reported by the size query through `D3D12DDI_HROOTSIGNATURE`. These DDIs do not receive a separate runtime root signature handle.
@@ -4995,6 +5413,52 @@ The runtime supplies the private storage reported by the size query through `D3D
 On failed creation, the driver unwinds its partial state and additional allocations. DestroyRootSignature is called only after successful creation and releases driver-owned state without freeing runtime-supplied private storage.
 
 Before driver creation, the runtime deserializes and validates the root signature, converts its version and normalizes explicit defaults. The driver receives this normalized description rather than the serialized blob. The `_0100` pair uses the static sampler representation shown above.
+
+#### PFND3D12DDI_CALC_PRIVATE_ROOT_SIGNATURE_SIZE_0100
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Root signature creation description.
+
+
+
+#### PFND3D12DDI_CREATE_ROOT_SIGNATURE_0100
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Root signature creation description.
+
+`hRootSignature`
+
+Driver root signature handle.
+
+
+
+#### PFND3D12DDI_DESTROY_ROOT_SIGNATURE
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hRootSignature`
+
+Driver root signature handle.
+
+
 
 <a id="driver-binding"></a>
 
@@ -5006,13 +5470,13 @@ For ordinary root binding DDIs, the runtime resolves API root signature objects 
 
 ```C++
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_SIGNATURE )(
-    D3D12DDI_HCOMMANDLIST,
-    _In_ D3D12DDI_HROOTSIGNATURE);
+    D3D12DDI_HCOMMANDLIST hCommandList,
+    _In_ D3D12DDI_HROOTSIGNATURE hRootSignature);
 ```
 
 ```C++
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     _In_ UINT RootParameterIndex,
     _In_ D3D12DDI_GPU_DESCRIPTOR_HANDLE BaseDescriptor);
 ```
@@ -5020,14 +5484,14 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE )(
 ```C++
 // Single constant
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANT )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT RootParameterIndex,
     UINT SrcData,
     UINT DestOffsetIn32BitValues);
 
     // Group of constants
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0003)(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT RootParameterIndex,
     UINT Num32BitValuesToSet,
     CONST void* pSrcData,
@@ -5036,7 +5500,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0003)(
 
 ```C++
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_BUFFER_VIEW )(
-    D3D12DDI_HCOMMANDLIST,
+    D3D12DDI_HCOMMANDLIST hCommandList,
     UINT RootParameterIndex,
     _In_ D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation);
 
@@ -5085,19 +5549,215 @@ inline D3D12DDI_HROOTSIGNATURE GetDriverRootSignatureHandle(D3D12DDI_API_HROOTSI
 ```
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_SIGNATURE_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ D3D12DDI_API_HROOTSIGNATURE);
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ UINT RootParameterIndex,_In_ D3D12DDI_GPU_DESCRIPTOR_HANDLE BaseDescriptor );
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANT_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT RootParameterIndex, UINT SrcData, UINT DestOffsetIn32BitValues);
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT RootParameterIndex, UINT Num32BitValuesToSet, CONST void* pSrcData, UINT DestOffsetIn32BitValues );
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114 )(D3D12DDI_API_HCOMMANDLIST, UINT RootParameterIndex, _In_ D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation);
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_SIGNATURE_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ D3D12DDI_API_HROOTSIGNATURE hApiRootSignature);
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ UINT RootParameterIndex,_In_ D3D12DDI_GPU_DESCRIPTOR_HANDLE BaseDescriptor );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANT_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT RootParameterIndex, UINT SrcData, UINT DestOffsetIn32BitValues);
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT RootParameterIndex, UINT Num32BitValuesToSet, CONST void* pSrcData, UINT DestOffsetIn32BitValues );
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT RootParameterIndex, _In_ D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation);
 ```
+
+#### PFND3D12DDI_SET_ROOT_SIGNATURE
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`hRootSignature`
+
+[in] Driver root signature handle.
+
+
+
+#### PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`RootParameterIndex`
+
+[in] Index of the root parameter being set.
+
+`BaseDescriptor`
+
+[in] GPU descriptor handle identifying the start of the root descriptor table.
+
+
+
+#### PFND3D12DDI_SET_ROOT_32BIT_CONSTANT
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`RootParameterIndex`
+
+Index of the root parameter being set.
+
+`SrcData`
+
+Single 32-bit root constant value.
+
+`DestOffsetIn32BitValues`
+
+Destination offset within the root parameter, in 32-bit values.
+
+
+
+#### PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0003
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`RootParameterIndex`
+
+Index of the root parameter being set.
+
+`Num32BitValuesToSet`
+
+Number of 32-bit values supplied by `pSrcData`.
+
+`pSrcData`
+
+Source array of `Num32BitValuesToSet` 32-bit root constant values.
+
+`DestOffsetIn32BitValues`
+
+Destination offset within the root parameter, in 32-bit values.
+
+
+
+#### PFND3D12DDI_SET_ROOT_BUFFER_VIEW
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`RootParameterIndex`
+
+Index of the root parameter being set.
+
+`BufferLocation`
+
+[in] GPU virtual address of the buffer binding.
+
+
+
+#### PFND3D12DDI_SET_ROOT_SIGNATURE_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`hApiRootSignature`
+
+[in] Runtime API root signature handle.
+
+
+
+#### PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`RootParameterIndex`
+
+[in] Index of the root parameter being set.
+
+`BaseDescriptor`
+
+[in] GPU descriptor handle identifying the start of the root descriptor table.
+
+
+
+#### PFND3D12DDI_SET_ROOT_32BIT_CONSTANT_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`RootParameterIndex`
+
+Index of the root parameter being set.
+
+`SrcData`
+
+Single 32-bit root constant value.
+
+`DestOffsetIn32BitValues`
+
+Destination offset within the root parameter, in 32-bit values.
+
+
+
+#### PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`RootParameterIndex`
+
+Index of the root parameter being set.
+
+`Num32BitValuesToSet`
+
+Number of 32-bit values supplied by `pSrcData`.
+
+`pSrcData`
+
+Source array of `Num32BitValuesToSet` 32-bit root constant values.
+
+`DestOffsetIn32BitValues`
+
+Destination offset within the root parameter, in 32-bit values.
+
+
+
+#### PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114
+
+##### Parameters
+
+`hApiCommandList`
+
+Runtime API command list handle.
+
+`RootParameterIndex`
+
+Index of the root parameter being set.
+
+`BufferLocation`
+
+[in] GPU virtual address of the buffer binding.
+
+
 
 <a id="driver-clearing"></a>
 
 ### Root clearing
 
 ```C++
-typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_ROOT_ARGUMENTS)(D3D12DDI_HCOMMANDLIST);
+typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_ROOT_ARGUMENTS)(D3D12DDI_HCOMMANDLIST hCommandList);
 ```
 
 This DDI zero-initializes root arguments. The purpose is to ensure that
@@ -5111,4 +5771,14 @@ should apply the same operation regardless of the currently set root
 signature.
 
 Driver zero-initialization prevents cross-recording leakage. It does not establish valid application bindings. The [initial state rules](command-list-state.md#initial-bindings) still require the applicable root signature and arguments. Bundles instead follow the [bundle binding inheritance rules](command-list-state.md#bundle-bindings).
+
+
+
+#### PFND3D12DDI_CLEAR_ROOT_ARGUMENTS
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
 

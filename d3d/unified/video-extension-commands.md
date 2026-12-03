@@ -1310,6 +1310,36 @@ typedef HRESULT(APIENTRY* PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076)(
     SIZE_T OutputDataSizeInBytes);
 ```
 
+#### PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076
+
+##### Parameters
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:ddi-parameters-PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`hDrvVideoExtensionCommand`
+
+Driver video extension-command handle.
+
+`pExecutionParameters`
+
+[in] Execution parameter data.
+
+`ExecutionParametersSizeInBytes`
+
+[in] Size of `pExecutionParameters`, in bytes.
+
+`pOutputData`
+
+[out] Destination for the device video extension command's CPU output data.
+
+`OutputDataSizeInBytes`
+
+Capacity of `pOutputData`, in bytes.<!-- d3d12-review-inline:end:video-extension-commands:ddi-parameters-PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076:0:authored:reference-completion --></ins>
+
+
+
 <a id="extension-ddi-associations"></a>
 
 <a id="extension-callback-associations"></a>
@@ -1614,7 +1644,7 @@ Video Extensions must specify a command parameter flag.
 
 #### PFND3D12DDI_CALCPRIVATEVIDEOEXTENSIONCOMMANDSIZE_0061
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_calcprivatevideoextensioncommandsize_0061:0 -->Returns the driver object size for the video extension command. Direct3D runtime allocates space for this driver object. On creation, the driver places the object into the allocation that was provided by the runtime.<!-- d3d12-review-inline:end:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_calcprivatevideoextensioncommandsize_0061:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_calcprivatevideoextensioncommandsize_0061:0 -->Returns the driver object size for the video extension command. D3D12 runtime allocates space for this driver object. On creation, the driver places the object into the allocation that was provided by the runtime.<!-- d3d12-review-inline:end:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_calcprivatevideoextensioncommandsize_0061:0 --></ins>
 
 ##### Parameters
 
@@ -1638,7 +1668,7 @@ Creates a video extension command. All significant internal resource allocations
 
 `hDrvDevice`
 
-Handle for the Direct3D 12 device.
+Handle for the D3D12 device.
 
 `pArgs`
 
@@ -1660,7 +1690,7 @@ Destroys the video extension command.
 
 `hDrvDevice`
 
-Handle for the Direct3D 12 device.
+Handle for the D3D12 device.
 
 `hDrvVideoExtensionCommand`
 

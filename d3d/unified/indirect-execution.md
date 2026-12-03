@@ -450,7 +450,7 @@ The globally unique identifier (**GUID**) for the command signature interface ([
 
 ### Return values
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-create-return:0:authored:migration-25a863b4c0548df4-0 -->Returns an `HRESULT`: `S_OK` on successful object creation; invalid command signature descriptions fail with `E_INVALIDARG`. Other object allocation/device errors follow the [Direct3D 12 return code contract](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:indirect-execution:N-create-return:0:authored:migration-25a863b4c0548df4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-create-return:0:authored:migration-25a863b4c0548df4-0 -->Returns an `HRESULT`: `S_OK` on successful object creation; invalid command signature descriptions fail with `E_INVALIDARG`. Other object allocation/device errors follow the [D3D12 return code contract](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:indirect-execution:N-create-return:0:authored:migration-25a863b4c0548df4-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:indirect-execution:N-create-return:1:authored:migration-49967b6eff16b6a9-0 -->When `ppvCommandSignature` is null, the method performs all command signature description checks without creating an object. It returns `S_FALSE` for a valid description and fails with `E_INVALIDARG` for an invalid one.<!-- d3d12-review-inline:end:indirect-execution:N-create-return:1:authored:migration-49967b6eff16b6a9-0 --></ins>
 
@@ -853,13 +853,13 @@ typedef struct D3D12DDIARG_CREATE_COMMAND_SIGNATURE_0001
     UINT NodeMask;
 } D3D12DDIARG_CREATE_COMMAND_SIGNATURE_0001;
 
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_SIGNATURE_SIZE_0001 )( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_SIGNATURE_0001* );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_SIGNATURE_0001 ) ( D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_COMMAND_SIGNATURE_0001*, D3D12DDI_HCOMMANDSIGNATURE );
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_COMMAND_SIGNATURE ) ( D3D12DDI_HDEVICE, D3D12DDI_HCOMMANDSIGNATURE );
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_COMMAND_SIGNATURE_SIZE_0001 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_SIGNATURE_0001* pArgs );
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_COMMAND_SIGNATURE_0001 ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_COMMAND_SIGNATURE_0001* pArgs, D3D12DDI_HCOMMANDSIGNATURE hCommandSignature );
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_COMMAND_SIGNATURE ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HCOMMANDSIGNATURE hCommandSignature );
 
 typedef VOID ( APIENTRY* PFND3D12DDI_EXECUTE_INDIRECT )(
-    D3D12DDI_HCOMMANDLIST,
-    D3D12DDI_HCOMMANDSIGNATURE,
+    D3D12DDI_HCOMMANDLIST hCommandList,
+    D3D12DDI_HCOMMANDSIGNATURE hCommandSignature,
     UINT MaxCommandCount,
     D3D12DDIARG_BUFFER_PLACEMENT ArgumentBuffer,
     D3D12DDIARG_BUFFER_PLACEMENT CountBuffer
@@ -889,3 +889,75 @@ Both of the following implementations are acceptable:
     MaxCommandCount draws. Execute a compute shader to transform from
     the application-specified format to a hardware-specific format in
     the allocated command buffer space.
+
+
+### PFND3D12DDI_CALC_PRIVATE_COMMAND_SIGNATURE_SIZE_0001
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:indirect-execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_SIGNATURE_SIZE_0001:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command signature creation description.<!-- d3d12-review-inline:end:indirect-execution:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_COMMAND_SIGNATURE_SIZE_0001:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_CREATE_COMMAND_SIGNATURE_0001
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:indirect-execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_SIGNATURE_0001:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command signature creation description.
+
+`hCommandSignature`
+
+Driver command signature handle.<!-- d3d12-review-inline:end:indirect-execution:ddi-parameters-PFND3D12DDI_CREATE_COMMAND_SIGNATURE_0001:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_DESTROY_COMMAND_SIGNATURE
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:indirect-execution:ddi-parameters-PFND3D12DDI_DESTROY_COMMAND_SIGNATURE:0:authored:reference-completion -->`hDevice`
+
+Driver device receiving the call.
+
+`hCommandSignature`
+
+Driver command signature handle.<!-- d3d12-review-inline:end:indirect-execution:ddi-parameters-PFND3D12DDI_DESTROY_COMMAND_SIGNATURE:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_EXECUTE_INDIRECT
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:indirect-execution:ddi-parameters-PFND3D12DDI_EXECUTE_INDIRECT:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`hCommandSignature`
+
+Driver command signature handle.
+
+`MaxCommandCount`
+
+Maximum number of indirect command records to execute.
+
+`ArgumentBuffer`
+
+Driver argument buffer and its starting byte offset.
+
+`CountBuffer`
+
+Driver count buffer and its byte offset.<!-- d3d12-review-inline:end:indirect-execution:ddi-parameters-PFND3D12DDI_EXECUTE_INDIRECT:0:authored:reference-completion --></ins>
+

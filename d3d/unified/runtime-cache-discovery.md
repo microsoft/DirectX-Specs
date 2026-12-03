@@ -21,9 +21,9 @@ This diagram demonstrates the interaction between the D3D12 runtime and D3DSCR A
 
 ## Effective application identity and configuration
 
-The Direct3D runtime and drivers currently match metadata about the process that has loaded their respective dlls, such as executable name, parent directory, etc. to determine which application is running.  The Direct3D runtime does this to determine default adapter preference in systems with multiple GPUs and disable features that cause compatibility issues with games.  Drivers use this information to enable targeted optimizations and fixes.  However, offline compilers are not run in the <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:0:modified:source-d8c1c7eb45e3395b-0-0 -->application's<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:0:modified:source-d8c1c7eb45e3395b-0-0 --></ins> process to determine this information.  To maintain this capability in an offline compiled world, game store services are expected to supply this information when submitting titles and their SODBs for compilation, and also supply this same information when registering applications.
+The D3D12 runtime and drivers currently match metadata about the process that has loaded their respective dlls, such as executable name, parent directory, etc. to determine which application is running.  The D3D12 runtime does this to determine default adapter preference in systems with multiple GPUs and disable features that cause compatibility issues with games.  Drivers use this information to enable targeted optimizations and fixes.  However, offline compilers are not run in the <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:0:modified:source-d8c1c7eb45e3395b-0-0 -->application's<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:0:modified:source-d8c1c7eb45e3395b-0-0 --></ins> process to determine this information.  To maintain this capability in an offline compiled world, game store services are expected to supply this information when submitting titles and their SODBs for compilation, and also supply this same information when registering applications.
 
-When compiling offline, the metadata passed to the store is shared with the compiler.  When a title is run, <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-0-0 -->the Direct3D runtime<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-0-0 --></ins> acquires this information from the <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-1-0 -->[Shader Cache Registration API](shader-cache-registration.md#shader-cache-registration)<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-1-0 --></ins> and shares it with the driver.
+When compiling offline, the metadata passed to the store is shared with the compiler.  When a title is run, <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-0-0 -->the D3D12 runtime<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-0-0 --></ins> acquires this information from the <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-1-0 -->[Shader Cache Registration API](shader-cache-registration.md#shader-cache-registration)<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-1-0 --></ins> and shares it with the driver.
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:configuration:0:authored:migration-a612d44cc77988a0-0 -->The [global or factory identity configuration](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) supplies the description for subsequent device initialization in that configuration's scope. See [factory snapshots](devices-and-capabilities.md#independent-devices), [InitializeFromGlobalState](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate) and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate) for copying that configuration. A factory identity is not a second process-global override. Resetting the configured identity removes that explicit source for subsequent initialization.<!-- d3d12-review-inline:end:cache-discovery:configuration:0:authored:migration-a612d44cc77988a0-0 --></ins>
 
@@ -220,7 +220,9 @@ a default PSDB is registered.<!-- d3d12-review-inline:end:cache-discovery:AB-id3
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:2:authored:migration-0a3016353db24229-0 -->`pStatistics` receives the device's [statistics](#device-state-object-statistics).<!-- d3d12-review-inline:end:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:2:authored:migration-0a3016353db24229-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:2:authored:migration-0a3016353db24229-0 -->`pStatistics`
+
+Receives the device's [statistics](#device-state-object-statistics).<!-- d3d12-review-inline:end:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:2:authored:migration-0a3016353db24229-0 --></ins>
 
 #### Return values
 
@@ -392,6 +394,18 @@ typedef struct D3D12DDI_SHADERCACHE_FUNCS_0118
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:RC-driver-caps:2:authored:migration-51a83c83db97ddd3-0 -->The ABI query is mandatory once the current shader caching interface is selected. Failure is reported as `DXGI_ERROR_DRIVER_INTERNAL_ERROR`, not a recoverable cache miss or unsupported-feature fallback.<!-- d3d12-review-inline:end:cache-discovery:RC-driver-caps:2:authored:migration-51a83c83db97ddd3-0 --></ins>
 
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHE_GETCAPS:0:authored:reference-completion -->`hDrvDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Shader-cache capability selector and payload description.<!-- d3d12-review-inline:end:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHE_GETCAPS:0:authored:reference-completion --></ins>
+
+
+
 <a id="runtime-cache-unused-value"></a>
 
 ### PFND3D12DDI_SHADERCACHEUNUSEDVALUE_CB
@@ -399,6 +413,30 @@ typedef struct D3D12DDI_SHADERCACHE_FUNCS_0118
 <ins><!-- d3d12-review-inline:begin:cache-discovery:RC-unused-value:0:authored:migration-c13f568af401b0c1-0 -->`pfnShaderCacheUnusedValueCb` reports an unused compiled value hit for a runtime object. The driver supplies `hRTDevice`, the runtime PSO/state object context in `hRTObject`, its key pointer and `KeySize`, and `D3D12DDI_SHADER_CACHE_UNUSED_VALUE_FLAG_NONE` (zero). A null object handle leaves the notification unassociated with an individual object. The driver must supply valid runtime handles and input storage for the synchronous call. The key byte count must fit `UINT_MAX`. Unknown flag bits or a key byte count greater than `UINT_MAX` return `E_INVALIDARG`.<!-- d3d12-review-inline:end:cache-discovery:RC-unused-value:0:authored:migration-c13f568af401b0c1-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:RC-unused-value:1:authored:migration-c473c68ee79c71e3-0 -->An accepted unused-value notification returns `S_OK` and updates accounting only. It does not look up or evict the cache entry.<!-- d3d12-review-inline:end:cache-discovery:RC-unused-value:1:authored:migration-c473c68ee79c71e3-0 --></ins>
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHEUNUSEDVALUE_CB:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`hRTObject`
+
+Runtime pipeline state or state object association for the cache operation.
+
+`pKey`
+
+[in] Driver-compiled value key bytes.
+
+`KeySize`
+
+Size of `pKey`, in bytes.
+
+`Flags`
+
+Unused-value notification flags.<!-- d3d12-review-inline:end:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHEUNUSEDVALUE_CB:0:authored:reference-completion --></ins>
+
+
 
 <a id="compiled-value-lookup"></a>
 
@@ -439,3 +477,89 @@ compares the stored and driver profile versions using their high 32 bits. See
 for the compiler API query and
 [PFND3D12DDI_COMPILER_GET_APPLICATION_PROFILE_VERSION](compiler-plugin-foundation.md#ddi-profile-version)
 for the plugin DDI.<!-- d3d12-review-inline:end:cache-discovery:reporting-owners:0:authored:migration-d65ca9815ffce294-0 --></ins>
+
+
+### PFND3D12DDI_SHADERCACHEALLOCATIONFUNC
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHEALLOCATIONFUNC:0:authored:reference-completion -->`SizeInBytes`
+
+Requested allocation size, in bytes.
+
+`pContext`
+
+[in, out, optional] Context supplied to the callback.<!-- d3d12-review-inline:end:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHEALLOCATIONFUNC:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_SHADERCACHEGETVALUE_CB_0114
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHEGETVALUE_CB_0114:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`hRTObject`
+
+Runtime pipeline state or state object association for the cache operation.
+
+`pKey`
+
+[in] Driver-compiled value key bytes.
+
+`KeyLen`
+
+Size of `pKey`, in bytes.
+
+`Flags`
+
+Shader cache lookup flags.
+
+`pObjectCode`
+
+[in, out, optional] Object code value storage and byte size.
+
+`pCompilerMetadata`
+
+[in, out, optional] Compiler metadata value storage and byte size.
+
+`pCallbackFunc`
+
+[in, optional] Allocator for retrieved cache values.
+
+`pContext`
+
+[in, out, optional] Caller context passed to the allocation function.<!-- d3d12-review-inline:end:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHEGETVALUE_CB_0114:0:authored:reference-completion --></ins>
+
+
+
+### PFND3D12DDI_SHADERCACHESTOREVALUE_CB_0114
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHESTOREVALUE_CB_0114:0:authored:reference-completion -->`hRTDevice`
+
+Runtime device callback context.
+
+`hRTObject`
+
+Runtime pipeline state or state object association for the cache operation.
+
+`pKey`
+
+[in] Driver-compiled value key bytes.
+
+`KeyLen`
+
+Size of `pKey`, in bytes.
+
+`pObjectCode`
+
+[in] Object code value storage and byte size.
+
+`pCompilerMetadata`
+
+[in, optional] Compiler metadata value storage and byte size.<!-- d3d12-review-inline:end:runtime-cache-discovery:ddi-parameters-PFND3D12DDI_SHADERCACHESTOREVALUE_CB_0114:0:authored:reference-completion --></ins>
+

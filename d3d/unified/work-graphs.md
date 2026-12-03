@@ -2449,8 +2449,20 @@ typedef struct D3D12DDI_GPU_VIRTUAL_ADDRESS_AND_STRIDE
 ### PFND3D12DDI_DISPATCH_GRAPH_0108
 
 ```cpp
-typedef void ( APIENTRY* PFND3D12DDI_DISPATCH_GRAPH_0108 )( D3D12DDI_HCOMMANDLIST, _In_ CONST D3D12DDI_DISPATCH_GRAPH_DESC_0108* );
+typedef void ( APIENTRY* PFND3D12DDI_DISPATCH_GRAPH_0108 )( D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDI_DISPATCH_GRAPH_DESC_0108* pDesc );
 ```
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:work-graphs:ddi-parameters-PFND3D12DDI_DISPATCH_GRAPH_0108:0:authored:reference-completion -->`hCommandList`
+
+Driver command list for the operation.
+
+`pDesc`
+
+[in] Work graph dispatch description.<!-- d3d12-review-inline:end:work-graphs:ddi-parameters-PFND3D12DDI_DISPATCH_GRAPH_0108:0:authored:reference-completion --></ins>
+
+
 
 <a id="table-member-0108"></a>
 
@@ -2465,8 +2477,20 @@ PFND3D12DDI_DISPATCH_GRAPH_0108                         pfnDispatchGraph;
 ### PFND3D12DDI_DISPATCH_GRAPH_0114
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_GRAPH_0114 )(D3D12DDI_API_HCOMMANDLIST, _In_ CONST D3D12DDI_DISPATCH_GRAPH_DESC_0108* );
+typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_GRAPH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ CONST D3D12DDI_DISPATCH_GRAPH_DESC_0108* pDesc );
 ```
+
+#### Parameters
+
+<ins><!-- d3d12-review-inline:begin:work-graphs:ddi-parameters-PFND3D12DDI_DISPATCH_GRAPH_0114:0:authored:reference-completion -->`hApiCommandList`
+
+Runtime API command list handle.
+
+`pDesc`
+
+[in] Work graph dispatch description.<!-- d3d12-review-inline:end:work-graphs:ddi-parameters-PFND3D12DDI_DISPATCH_GRAPH_0114:0:authored:reference-completion --></ins>
+
+
 
 <a id="table-member-0114"></a>
 
