@@ -29,6 +29,8 @@ Device creation fails if the restricted capabilities do not meet the minimum fea
 
 FeatureRestriction changes capability reporting and runtime validation. It cannot enable unsupported features, emulate another GPU, or translate calls to use other features.
 
+FeatureRestriction is available only on systems where Windows Developer Mode is enabled. This requirement applies to both the restriction APIs and registry based restrictions. Enabling the D3D12 debug layer is not required.
+
 ## Using FeatureRestriction
 This section describes how restrictions are configured through the API and external tools. There are two ways to configure restrictions before device creation. Applications and tests that control device creation use the API. External tools use application settings when the application cannot be modified.
 
