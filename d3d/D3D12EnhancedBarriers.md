@@ -685,7 +685,7 @@ For each "before resource":
 - If needed: Flush writes.
 - If needed: Transition to layout compatible with subsequent use of the resource memory.
   - This spec does not define compatible layouts between aliased resources.
-- Barriers may set `AccessAfter` to `D3D12_BARRIER_ACCESS_NO_ACCESS` to indicate the subresource is being 'deactivated'
+- Barriers used to deactivate a subresource must set `AccessAfter` to `D3D12_BARRIER_ACCESS_NO_ACCESS`
   - On some drivers, this may reduce cache burden.
   - The subresource is inaccessible until 'activated' using a barrier with `D3D12_BARRIER_ACCESS_NO_ACCESS` set in `AccessBefore`.
 
