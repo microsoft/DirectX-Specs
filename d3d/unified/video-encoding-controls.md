@@ -57,21 +57,23 @@ List of possible codecs.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-016:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec).<!-- d3d12-review-inline:end:video-encoding-controls:S01-016:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported.
+[out] Indicates if given value for feature is supported.
 
 <a id="source-s01-017"></a>
 
@@ -155,33 +157,35 @@ Encapsulates a generic level related setting definition.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_PROFILE_LEVEL` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-025:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL`](video-encoding-types.md#d3d12-feature-data-video-encoder-profile-level).<!-- d3d12-review-inline:end:video-encoding-controls:S01-025:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported.
+[out] Indicates if given value for feature is supported.
 
 `MinSupportedLevel`
 
-Output parameter, minimum supported level for the selected codec and profile if supported.
+[out] Minimum supported level for the selected codec and profile if supported.
 
 `MaxSupportedLevel`
 
-Output parameter, maximum supported level for the selected codec and profile if supported.
+[out] Maximum supported level for the selected codec and profile if supported.
 
 <a id="source-s01-026"></a>
 
@@ -205,6 +209,8 @@ Indicates the resolution ratio denominator.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-027:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT`](video-encoding-types.md#d3d12-feature-data-video-encoder-output-resolution-ratios-count).<!-- d3d12-review-inline:end:video-encoding-controls:S01-027:0 --></ins>
 
 Structure returning the number of supported <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-027:1:modified:source-666e8d1b22e2aae0-0-0 -->resolution ratios for the selected codec<!-- d3d12-review-inline:end:video-encoding-controls:S01-027:1:modified:source-666e8d1b22e2aae0-0-0 --></ins>.
@@ -213,15 +219,15 @@ Structure returning the number of supported <ins><!-- d3d12-review-inline:begin:
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `ResolutionRatiosCount`
 
-Indicates the number of resolution ratios supported for this configuration.
+[out] Indicates the number of resolution ratios supported for this configuration.
 
 <a id="source-s01-028"></a>
 
@@ -244,6 +250,8 @@ Indicates the resolution height in pixels.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-029:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION`](video-encoding-types.md#d3d12-feature-data-video-encoder-output-resolution).<!-- d3d12-review-inline:end:video-encoding-controls:S01-029:0 --></ins>
 
 Structure returning <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-029:1:modified:source-650384d9d142d912-0-0 -->supported resolution bounds, dimension multiples and resolution ratios for the selected codec<!-- d3d12-review-inline:end:video-encoding-controls:S01-029:1:modified:source-650384d9d142d912-0-0 --></ins>.
@@ -252,45 +260,47 @@ Structure returning <ins><!-- d3d12-review-inline:begin:video-encoding-controls:
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `ResolutionRatiosCount`
 
-Input parameter, indicates the number of resolution ratios to retrieve. Must match D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT.ResolutionRatiosCount.
+[in] Indicates the number of resolution ratios to retrieve. Must match D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT.ResolutionRatiosCount.
 
 `IsSupported`
 
-Output parameter, indicates if there's support for the current query inputs.
+[out] Indicates if there's support for the current query inputs.
 
 `MinResolutionSupported`
 
-Output parameter, minimum resolution supported.
+[out] Minimum resolution supported.
 
 `MaxResolutionSupported`
 
-Output parameter, maximum resolution supported.
+[out] Maximum resolution supported.
 
 `ResolutionWidthMultipleRequirement`
 
-Output parameter, resolution X component must be divisible by this value.
+[out] Resolution X component must be divisible by this value.
 
 `ResolutionHeightMultipleRequirement`
 
-Output parameter, resolution Y component must be divisible by this value.
+[out] Resolution Y component must be divisible by this value.
 
 `pResolutionRatios`
 
-Output parameter, list of supported resolution ratios as irreducible fractions.
+[out] List of supported resolution ratios as irreducible fractions.
 
 The host allocates the memory for this array based on the resolution count query and passes it in the query struct.
 
 <a id="source-s01-030"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_INPUT_FORMAT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-030:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT`](video-encoding-types.md#d3d12-feature-data-video-encoder-input-format).<!-- d3d12-review-inline:end:video-encoding-controls:S01-030:0 --></ins>
 
@@ -302,19 +312,19 @@ The host allocates the memory for this array based on the resolution count query
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `Format`
 
-Input parameter, desired format setting to check support for.
+[in] Desired format setting to check support for.
 
 **Note:** This format definition includes the subsampling and bit-depth modes settings for the video encoding session.
 
@@ -322,7 +332,7 @@ Input parameter, desired format setting to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported.
+[out] Indicates if given value for feature is supported.
 
 <a id="source-s01-031"></a>
 
@@ -358,25 +368,27 @@ Indicates constant quality target rate variable rate control mode.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-032:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-032:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `RateControlMode`
 
-Input parameter, desired rate control to check support for.
+[in] Desired rate control to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported.
+[out] Indicates if given value for feature is supported.
 
 <a id="source-s01-033"></a>
 
@@ -400,33 +412,35 @@ Encoder uses row-based intra refresh mode.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_INTRA_REFRESH_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-034:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-intra-refresh-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-034:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `Level`
 
-Input parameter, desired level to check support for.
+[in] Desired level to check support for.
 
 `IntraRefreshMode`
 
-Input parameter, desired intra refresh to check support for.
+[in] Desired intra refresh to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported.
+[out] Indicates if given value for feature is supported.
 
 <a id="source-s01-035"></a>
 
@@ -464,33 +478,35 @@ Specifies number of slices to divide the frame into.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-036:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-frame-subregion-layout-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-036:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, desired codec to check support for.
+[in] Desired codec to check support for.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `Level`
 
-Input parameter, desired level to check support for.
+[in] Desired level to check support for.
 
 `SubregionMode`
 
-Input parameter, desired subregion mode to check support for.
+[in] Desired subregion mode to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported.
+[out] Indicates if given value for feature is supported.
 
 <a id="source-s01-040"></a>
 
@@ -718,29 +734,31 @@ Input param. Specifies the maximum hierarchy depth for transform units of coding
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-049:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec-configuration-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-049:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, indicates the encode codec to be targeted in the support query.
+[in] Indicates the encode codec to be targeted in the support query.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if supported for current input arguments.
+[out] Indicates if supported for current input arguments.
 
 `CodecSupportLimits`
 
-Input/Output parameter, codec specific support configuration limits structure. For H264, output parameter returning the supported configuration. For HEVC, input parameter with the user desired/requested HEVC configuration.
+[in, out] Codec specific support configuration limits structure. For H264, output parameter returning the supported configuration. For HEVC, input parameter with the user desired/requested HEVC configuration.
 
 <a id="source-s01-051"></a>
 
@@ -784,29 +802,31 @@ Describes the support check structure for multiple codecs.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-053:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec-picture-control-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-053:0 --></ins>
 
 #### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, indicates the encode codec to be targeted in the support query.
+[in] Indicates the encode codec to be targeted in the support query.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `IsSupported`
 
-Output parameter, indicates if supported for current input arguments.
+[out] Indicates if supported for current input arguments.
 
 `PictureSupport`
 
-Output parameter, contains for the indicated *Codec* input argument, the picture control limitations.
+[out] Contains for the indicated *Codec* input argument, the picture control limitations.
 
 <a id="source-s01-054"></a>
 
@@ -1078,22 +1098,24 @@ Indicates that the precision for motion estimation vectors has to be at most qua
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-resolution-limits-owner:0:authored:final-layout -->Returned per resolution through `pResolutionDependentSupport` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT`](#source-s01-068) and [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](video-encoding-codecs.md#source-s02-046).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-resolution-limits-owner:0:authored:final-layout --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-063:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits).<!-- d3d12-review-inline:end:video-encoding-controls:S01-063:0 --></ins>
 
-`Members`
+#### Members
 
 `MaxSubregionsNumber`
 
-Indicates for the associated resolution, the maximum number of subregions per frame supported by the encoder.
+[out] Indicates for the associated resolution, the maximum number of subregions per frame supported by the encoder.
 For the mode *D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_BYTES_PER_SUBREGION* this value is expected to be an absolute maximum limit of subregions per frame to be coded.
 
 `MaxIntraRefreshFrameDuration`
 
-Indicates for the associated resolution, the maximum number that can be used in D3D12_VIDEO_ENCODER_INTRA_REFRESH.IntraRefreshDuration.
+[out] Indicates for the associated resolution, the maximum number that can be used in D3D12_VIDEO_ENCODER_INTRA_REFRESH.IntraRefreshDuration.
 
 `SubregionBlockPixelsSize`
 
-Indicates for the associated resolution, the size in pixels of the squared regions that will be used to partition the frame for the subregion layout (eg. slices) semantics. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks.
+[out] Indicates for the associated resolution, the size in pixels of the squared regions that will be used to partition the frame for the subregion layout (eg. slices) semantics. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks.
 The configuration of the subregion partitioning will use a number of squared subregions, that have their size in pixels according to the returned value in this argument.
 
 <!-- d3d12-review-context:begin:video-encoding-controls:S01-063:8:modified:migration-8dee15c14d7817cb-0 -->
@@ -1107,7 +1129,7 @@ The configuration of the subregion partitioning will use a number of squared sub
 
 `QPMapRegionPixelsSize`
 
-Indicates for the associated resolution, the size in pixels of the squared regions that will be affected by each of the values in the QP map buffer in absolute or delta QP modes. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks for QP maps and the number of QP values in those maps will be the number of blocks of these indicated pixel size that comprise a full frame.
+[out] Indicates for the associated resolution, the size in pixels of the squared regions that will be affected by each of the values in the QP map buffer in absolute or delta QP modes. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks for QP maps and the number of QP values in those maps will be the number of blocks of these indicated pixel size that comprise a full frame.
 
 <a id="source-s01-064"></a>
 
@@ -1215,6 +1237,8 @@ The value of log2_max_pic_order_cnt_lsb_minus4 shall be in the range of 0 to 12,
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-068:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-068:0 --></ins>
 
 Structure denoting support details for the input configurations passed.
@@ -1229,71 +1253,73 @@ Structure denoting support details for the input configurations passed.
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, indicates the encode codec to be used.
+[in] Indicates the encode codec to be used.
 
 `InputFormat`
 
-Input parameter, indicates the input format of the input frames
+[in] Indicates the input format of the input frames
 
 `CodecConfiguration`
 
-Requested configuration for selected codec. Please pass according structure depending on the option set in *Codec*.
+[in] Requested configuration for selected codec. Please pass according structure depending on the option set in *Codec*.
 
 `CodecGopSequence`
 
-Requested GOP configuration for selected codec. Please pass according structure depending on the option set in *Codec*.
+[in] Requested GOP configuration for selected codec. Please pass according structure depending on the option set in *Codec*.
 
 `RateControl`
 
-Input parameter, requested rate control configuration.
+[in] Requested rate control configuration.
 
 `IntraRefresh`
 
-Input parameter, requested intra refresh mode.
+[in] Requested intra refresh mode.
 
 `SubregionFrameEncoding`
 
-Input parameter, indicates the requested subregion partitioning mode.
+[in] Indicates the requested subregion partitioning mode.
 
 `ResolutionsListCount`
 
-Input parameter, indicates the count of resolutions requested to be supported passed in pResolutionList.
+[in] Indicates the count of resolutions requested to be supported passed in pResolutionList.
 
 `pResolutionList`
 
-Input parameter, indicates the list of resolutions requested to be supported.
+[in] Indicates the list of resolutions requested to be supported.
 
 `MaxReferenceFramesInDPB`
 
-Maximum number of previous reference frames to be used when calling EncodeFrame for inter-frames. This is used to calculate the suggested level.
+[in] Maximum number of previous reference frames to be used when calling EncodeFrame for inter-frames. This is used to calculate the suggested level.
 
 `ValidationFlags`
 
-Indicates more details if query returned D3D12_VIDEO_ENCODER_SUPPORT_FLAG_GENERAL_SUPPORT_OK off.
+[out] Indicates more details if query returned D3D12_VIDEO_ENCODER_SUPPORT_FLAG_GENERAL_SUPPORT_OK off.
 
 `SupportFlags`
 
-Output parameter, contains the support details for the given configuration.
+[out] Contains the support details for the given configuration.
 
 `SuggestedProfile`
 
-This argument returns the matching profile for the requested configuration.
+[out] This argument returns the matching profile for the requested configuration.
 
 `SuggestedLevel`
 
-This argument returns <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-068:35:modified:source-a33f13b0e57a36bb-0-0 -->a single matching level for the requested configuration and resolution list<!-- d3d12-review-inline:end:video-encoding-controls:S01-068:35:modified:source-a33f13b0e57a36bb-0-0 --></ins>.
+[out] This argument returns <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-068:35:modified:source-a33f13b0e57a36bb-0-0 -->a single matching level for the requested configuration and resolution list<!-- d3d12-review-inline:end:video-encoding-controls:S01-068:35:modified:source-a33f13b0e57a36bb-0-0 --></ins>.
 
 `pResolutionDependentSupport`
 
-Indicates resolution dependent support limits.
+[out] Indicates resolution dependent support limits.
 
 <a id="source-s01-069"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resource-requirements).<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:0 --></ins>
 
@@ -1301,39 +1327,39 @@ Indicates resolution dependent support limits.
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter, indicates the encode codec to be targeted in the support query.
+[in] Indicates the encode codec to be targeted in the support query.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `InputFormat`
 
-Input parameter, indicates the input format of the input textures.
+[in] Indicates the input format of the input textures.
 
 `PictureTargetResolution`
 
-Input parameter, indicates the encoder resolution to be used.
+[in] Indicates the encoder resolution to be used.
 
 `IsSupported`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:13:authored:migration-fca4c45558625a1d-0 -->Output parameter, indicates whether the requested codec/profile/format/resolution tuple is supported.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:13:authored:migration-fca4c45558625a1d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:13:authored:migration-fca4c45558625a1d-0 -->[out] Indicates whether the requested codec/profile/format/resolution tuple is supported.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:13:authored:migration-fca4c45558625a1d-0 --></ins>
 
 `CompressedBitstreamBufferAccessAlignment`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:15 -->The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.pBuffer and D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.FrameStartOffset. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:15 --></ins>
+[out] <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:15 -->The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.pBuffer and D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.FrameStartOffset. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:15 --></ins>
 
 `EncoderMetadataBufferAccessAlignment`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:17 -->The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS.EncoderOutputMetadata. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:17 --></ins>
+[out] <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:17 -->The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS.EncoderOutputMetadata. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:17 --></ins>
 
 `MaxEncoderOutputMetadataBufferSize`
 
-Indicates the maximum size in bytes needed for the ID3D12Resource that will be allocated by the host and used as output in the *EncodeFrame* for output encoder metadata based on the input arguments.
+[out] Indicates the maximum size in bytes needed for the ID3D12Resource that will be allocated by the host and used as output in the *EncodeFrame* for output encoder metadata based on the input arguments.
 
 ---
 
@@ -1725,25 +1751,27 @@ Indicates the list of resolutions requested to be supported.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size).<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:0 --></ins>
 
 #### Members
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:2:modified:source-6971ab45193296fc-0-0 -->`HeapDesc`<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:2:modified:source-6971ab45193296fc-0-0 --></ins>
 
-The creation properties for a video encoder heap. Driver should map these creation properties to size and assume the maximum resolution allowed for such heap.
+[in] The creation properties for a video encoder heap. Driver should map these creation properties to size and assume the maximum resolution allowed for such heap.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:4 -->`IsSupported`<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:4 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:5:authored:migration-9667806646830816-0 -->Output parameter, indicates whether the requested heap description is supported.<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:5:authored:migration-9667806646830816-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:5:authored:migration-9667806646830816-0 -->[out] Indicates whether the requested heap description is supported.<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:5:authored:migration-9667806646830816-0 --></ins>
 
 `MemoryPoolL0Size`
 
-Output parameter, the L0 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 -->L0 is physical system memory. See [Memory pools](resources.md#memory-pools) for pool definitions<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 --></ins>.
+[out] The L0 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 -->L0 is physical system memory. See [Memory pools](resources.md#memory-pools) for pool definitions<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 --></ins>.
 
 `MemoryPoolL1Size`
 
-Output parameter, the L1 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 -->L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools) for pool definitions<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 --></ins>.
+[out] The L1 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 -->L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools) for pool definitions<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 --></ins>.
 
 <a id="source-s01-082"></a>
 
@@ -2441,7 +2469,7 @@ The user must check `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGIONS_PSNR_METADATA_A
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1
 
-Associated to `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1`.
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-005:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resource-requirements1).<!-- d3d12-review-inline:end:video-encoding-controls:S06-005:1 --></ins>
 
@@ -2456,15 +2484,58 @@ The driver uses <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-
     - Reported `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1.CompressedBitstreamBufferAccessAlignment` must be unchanged respect to the legacy cap `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS` (since stats flow in different buffers and doesn't affect output compressed bitstream).
     - The `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1.*Dimensions` and other outputs of non-selected `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAGS` must be reported as zero.
 
-#### <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-005:5 -->Parameters<!-- d3d12-review-inline:end:video-encoding-controls:S06-005:5 --></ins>
+#### <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-005:5 -->Members<!-- d3d12-review-inline:end:video-encoding-controls:S06-005:5 --></ins>
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-NodeIndex:0:authored:reference-normalization -->[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-NodeIndex:0:authored:reference-normalization --></ins>
+
+`Codec`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-Codec:0:authored:reference-normalization -->[in] Indicates the encode codec to be targeted in the support query.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-Codec:0:authored:reference-normalization --></ins>
+
+`Profile`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-Profile:0:authored:reference-normalization -->[in] Desired profile to check support for.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-Profile:0:authored:reference-normalization --></ins>
+
+`InputFormat`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-InputFormat:0:authored:reference-normalization -->[in] Indicates the input format of the input textures.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-InputFormat:0:authored:reference-normalization --></ins>
+
+`PictureTargetResolution`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-PictureTargetResolution:0:authored:reference-normalization -->[in] Indicates the encoder resolution to be used.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-PictureTargetResolution:0:authored:reference-normalization --></ins>
+
+`IsSupported`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-IsSupported:0:authored:reference-normalization -->[out] Indicates whether the requested codec/profile/format/resolution tuple is supported.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-IsSupported:0:authored:reference-normalization --></ins>
+
+`CompressedBitstreamBufferAccessAlignment`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-CompressedBitstreamBufferAccessAlignment:0:authored:reference-normalization -->[out] The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.pBuffer and D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.FrameStartOffset. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-CompressedBitstreamBufferAccessAlignment:0:authored:reference-normalization --></ins>
+
+`EncoderMetadataBufferAccessAlignment`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-EncoderMetadataBufferAccessAlignment:0:authored:reference-normalization -->[out] The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS.EncoderOutputMetadata. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-EncoderMetadataBufferAccessAlignment:0:authored:reference-normalization --></ins>
+
+`MaxEncoderOutputMetadataBufferSize`
+
+<!-- d3d12-review-context:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-MaxEncoderOutputMetadataBufferSize:0:authored:reference-normalization -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+[out] Indicates the maximum size in bytes needed for the ID3D12Resource that will be allocated by the host and used as output in the *EncodeFrame* for output encoder metadata based on the input arguments.
+
+<!-- d3d12-review-context:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-MaxEncoderOutputMetadataBufferSize:0:authored:reference-normalization -->
 
 `OptionalMetadata`
 
-Indicates the driver which additional optional metadata is requested.
+[in] Indicates the driver which additional optional metadata is requested.
 
 `CodecConfiguration`
 
-_Optional_ input parameter. When required for any of the selected metadatas in `OptionalMetadata` bit mask, user passes the codec configuration that will be used in the encoding session when requesting the optional metadata. Otherwise, is passed as `zeroed/NULL`.
+[in] _Optional_ input parameter. When required for any of the selected metadatas in `OptionalMetadata` bit mask, user passes the codec configuration that will be used in the encoding session when requesting the optional metadata. Otherwise, is passed as `zeroed/NULL`.
 
 | `OptionalMetadata`    | `CodecConfiguration` |
 | -------- | ------- |
@@ -2477,27 +2548,27 @@ _Optional_ input parameter. When required for any of the selected metadatas in `
 
 `EncoderOutputMetadataQPMapTextureDimensions`
 
-Output parameter. When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_QP_MAP` is set, indicates the texture dimensions required for `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.pOutputQPMap`. The block size can be derived dividing the components of `PictureTargetResolution` by the components of `EncoderOutputMetadataQPMapTextureDimensions`.
+[out] When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_QP_MAP` is set, indicates the texture dimensions required for `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.pOutputQPMap`. The block size can be derived dividing the components of `PictureTargetResolution` by the components of `EncoderOutputMetadataQPMapTextureDimensions`.
 
 `EncoderOutputMetadataSATDMapTextureDimensions`
 
-Output parameter. When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SATD_MAP` is set, indicates the texture dimensions required for `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.pOutputSATDMap`. The block size can be derived dividing the components of `PictureTargetResolution` by the components of `EncoderOutputMetadataSATDMapTextureDimensions`.
+[out] When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SATD_MAP` is set, indicates the texture dimensions required for `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.pOutputSATDMap`. The block size can be derived dividing the components of `PictureTargetResolution` by the components of `EncoderOutputMetadataSATDMapTextureDimensions`.
 
 `EncoderOutputMetadataBitAllocationMapTextureDimensions`
 
-Output parameter. When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_RC_BIT_ALLOCATION_MAP` is set, indicates the texture dimensions required for `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.pOutputBitAllocationMap`. The block size can be derived dividing the components of `PictureTargetResolution` by the components of `EncoderOutputMetadataBitAllocationMapTextureDimensions`.
+[out] When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_RC_BIT_ALLOCATION_MAP` is set, indicates the texture dimensions required for `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.pOutputBitAllocationMap`. The block size can be derived dividing the components of `PictureTargetResolution` by the components of `EncoderOutputMetadataBitAllocationMapTextureDimensions`.
 
 `EncoderOutputMetadataFramePSNRComponentsNumber`
 
-Output parameter. When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_FRAME_PSNR` is set, indicates the number of components (Y, U and V in that order) that will be written in `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.ResolvedFramePSNRData` interpreted as `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT`.
+[out] When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_FRAME_PSNR` is set, indicates the number of components (Y, U and V in that order) that will be written in `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.ResolvedFramePSNRData` interpreted as `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT`.
 
 `EncoderOutputMetadataSubregionsPSNRComponentsNumber`
 
-Output parameter. When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR` is set, indicates the number of components (Y, U and V in that order) that will be written in `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.ResolvedSubregionsPSNRData` when interpreted as `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT` per each subregion.
+[out] When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR` is set, indicates the number of components (Y, U and V in that order) that will be written in `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.ResolvedSubregionsPSNRData` when interpreted as `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT` per each subregion.
 
 `EncoderOutputMetadataSubregionsPSNRResolvedMetadataBufferSize`
 
-Output parameter. When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR` is set, indicates the `Width` size of the buffer the app needs to pass in `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.ResolvedSubregionsPSNRData`. This can be estimated by the driver as a max size based on the max number of subregions for `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1.Codec` and other inputs.
+[out] When `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR` is set, indicates the `Width` size of the buffer the app needs to pass in `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1.ResolvedSubregionsPSNRData`. This can be estimated by the driver as a max size based on the max number of subregions for `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1.Codec` and other inputs.
 
 <a id="source-s06-006"></a>
 
@@ -2885,31 +2956,35 @@ Indicates the input is a `ID3D12Resource` texture.
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_QPMAP_INPUT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-008:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT`](video-encoding-types.md#d3d12-feature-data-video-encoder-qpmap-input).<!-- d3d12-review-inline:end:video-encoding-controls:S07-008:0 --></ins>
+
+#### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `SessionInfo`
 
-Input parameter, contains information pertaining to the encoding session.
+[in] Contains information pertaining to the encoding session.
 
 `MapSource`
 
-Input parameter, indicates to the driver which source does the user intends to use (e.g GPU/CPU input).
+[in] Indicates to the driver which source does the user intends to use (e.g GPU/CPU input).
 
 `IsSupported`
 
-Output parameter, indicates if given value for feature is supported. When using `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`, the driver must be consistent in the reporting of `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_DELTA_QP_AVAILABLE` (existing flag for CPU buffer delta qp in per-codec picture params) in existing caps like `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT` and `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`. Please see `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` section for more information as well.
+[out] Indicates if given value for feature is supported. When using `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`, the driver must be consistent in the reporting of `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_DELTA_QP_AVAILABLE` (existing flag for CPU buffer delta qp in per-codec picture params) in existing caps like `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT` and `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`. Please see `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` section for more information as well.
 
 `MapSourcePreferenceRanking`
 
-Output parameter, indicates the driver preference (allowed output range [0..1]) for the input `MapSource` passed in. This is a hint to indicate the app in case of supporting multiple `MapSource` types, which ones may incur in bigger resolve/conversion performance hit so apps having the option to provide multiple sources can make an informed decision. In cases were there is no difference between `MapSource` inputs, driver can report both preference rankings as zero. The lowest the value reported, the best performance for this `MapSource` input type.
+[out] Indicates the driver preference (allowed output range [0..1]) for the input `MapSource` passed in. This is a hint to indicate the app in case of supporting multiple `MapSource` types, which ones may incur in bigger resolve/conversion performance hit so apps having the option to provide multiple sources can make an informed decision. In cases were there is no difference between `MapSource` inputs, driver can report both preference rankings as zero. The lowest the value reported, the best performance for this `MapSource` input type.
 
 `BlockSize`
 
-Output parameter, indicates the pixel size of the blocks. Note that when input is `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`, this must match with the driver reported `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.QPMapRegionPixelsSize` value in existing caps like `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT` and `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`. Please see `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` section for more information as well.
+[out] Indicates the pixel size of the blocks. Note that when input is `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`, this must match with the driver reported `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.QPMapRegionPixelsSize` value in existing caps like `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT` and `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`. Please see `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` section for more information as well.
 
 <a id="source-s07-009"></a>
 
@@ -2959,31 +3034,35 @@ Indicates that when the driver supports `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPO
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_DIRTY_REGIONS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-011:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS`](video-encoding-types.md#d3d12-feature-data-video-encoder-dirty-regions).<!-- d3d12-review-inline:end:video-encoding-controls:S07-011:0 --></ins>
+
+#### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `SessionInfo`
 
-Input parameter, contains information pertaining to the encoding session.
+[in] Contains information pertaining to the encoding session.
 
 `MapSource`
 
-Input parameter, indicates to the driver which source does the user intends to use (e.g GPU/CPU input).
+[in] Indicates to the driver which source does the user intends to use (e.g GPU/CPU input).
 
 `MapValuesType`
 
-Input parameter, desired dirty region map type to check support for.
+[in] Desired dirty region map type to check support for.
 
 `SupportFlags`
 
-Output parameter, indicates if given input params for feature are supported. Flags can be combined.
+[out] Indicates if given input params for feature are supported. Flags can be combined.
 
 `MapSourcePreferenceRanking`
 
-Output parameter, indicates the driver preference (allowed output range [0..1]) for the input `MapSource` passed in. This is a hint to indicate the app in case of supporting multiple `MapSource` types, which ones may incur in bigger resolve/conversion performance hit so apps having the option to provide multiple sources can make an informed decision. In cases were there is no difference between `MapSource` inputs, driver can report both preference rankings as zero. The lowest the value reported, the best performance for this `MapSource` input type.
+[out] Indicates the driver preference (allowed output range [0..1]) for the input `MapSource` passed in. This is a hint to indicate the app in case of supporting multiple `MapSource` types, which ones may incur in bigger resolve/conversion performance hit so apps having the option to provide multiple sources can make an informed decision. In cases were there is no difference between `MapSource` inputs, driver can report both preference rankings as zero. The lowest the value reported, the best performance for this `MapSource` input type.
 
 <a id="source-s07-012"></a>
 
@@ -3066,67 +3145,91 @@ When `D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH.MapSource == D3D12_VIDEO_EN
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_MOTION_SEARCH` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-016:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH`](video-encoding-types.md#d3d12-feature-data-video-encoder-motion-search).<!-- d3d12-review-inline:end:video-encoding-controls:S07-016:0 --></ins>
+
+#### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `SessionInfo`
 
-Input parameter, contains information pertaining to the encoding session.
-
-`MapSource`
-
-Input parameter, indicates to the driver which source does the user intends to use (e.g GPU/CPU input).
+[in] Contains information pertaining to the encoding session.
 
 `MotionSearchMode`
 
-Input parameter, desired motion search mode to check support for.
+[in] Desired motion search mode to check support for.
+
+`MapSource`
+
+[in] Indicates to the driver which source does the user intends to use (e.g GPU/CPU input).
 
 `BidirectionalRefFrameEnabled`
 
-Input parameter, indicates if the user will use the feature when calling `EncodeFrame1` for bidirectional reference frames (e.g B frames for H264). If false, indicates the user will only use the feature when calling `EncodeFrame1` for single direction reference frames (e.g P frames for H264).
+[in] Indicates if the user will use the feature when calling `EncodeFrame1` for bidirectional reference frames (e.g B frames for H264). If false, indicates the user will only use the feature when calling `EncodeFrame1` for single direction reference frames (e.g P frames for H264).
 
 *Note:* When encoding sessions use picture type patterns with both single direction and bidirectional reference frames (e.g GOPs with both P and B in H264), and the driver only reports support for one frame type in this support query, the user can still make use of the feature, only enabling the feature in `EncodeFrame1` when encoding the supported frame types.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-016:12 -->`SupportFlags`<!-- d3d12-review-inline:end:video-encoding-controls:S07-016:12 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-016:13 -->Output flags indicating support for the given inputs, including `D3D12_VIDEO_ENCODER_MOTION_SEARCH_SUPPORT_FLAG_SUPPORTED`.<!-- d3d12-review-inline:end:video-encoding-controls:S07-016:13 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-016:13 -->[out] Flags indicating support for the given inputs, including `D3D12_VIDEO_ENCODER_MOTION_SEARCH_SUPPORT_FLAG_SUPPORTED`.<!-- d3d12-review-inline:end:video-encoding-controls:S07-016:13 --></ins>
 
 `MaxMotionHints`
 
-Output parameter. Indicates the maximum value supported by the driver for `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS.NumHintsPerPixel` on `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_GPU_TEXTURE` mode or `D3D12_VIDEO_ENCODER_MOVEREGION_INFO.NumMoveRegions` on `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER` mode.
+[out] Indicates the maximum value supported by the driver for `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS.NumHintsPerPixel` on `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_GPU_TEXTURE` mode or `D3D12_VIDEO_ENCODER_MOVEREGION_INFO.NumMoveRegions` on `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER` mode.
 
 For `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`, the driver must support `MaxMotionHints` of at least the number of blocks in the frame for the given resolution. This requirement is so that at least one motion vector per block can be specified to be consistent with [MFSampleExtension_FeatureMap ](https://learn.microsoft.com/en-us/windows/win32/medfound/mfsampleextension-featuremap) and [MACROBLOCK_DATA](https://learn.microsoft.com/en-us/windows/win32/api/mfapi/ns-mfapi-macroblock_data).
 
 `MinDeviation`
 
-Output parameter. For `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_START_HINT_LIMITED_DISTANCE` indicates the minimum value supported by the driver for `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG.SearchDeviationLimit`.
+[out] For `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_START_HINT_LIMITED_DISTANCE` indicates the minimum value supported by the driver for `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG.SearchDeviationLimit`.
 
 `MaxDeviation`
 
-Output parameter. For `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_START_HINT_LIMITED_DISTANCE` indicates the maximum value supported by the driver for `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG.SearchDeviationLimit`.
+[out] For `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_START_HINT_LIMITED_DISTANCE` indicates the maximum value supported by the driver for `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG.SearchDeviationLimit`.
 
 `MapSourcePreferenceRanking`
 
-Output parameter, indicates the driver preference (allowed output range [0..1]) for the input `MapSource` passed in. This is a hint to indicate the app in case of supporting multiple `MapSource` types, which ones may incur in bigger resolve/conversion performance hit so apps having the option to provide multiple sources can make an informed decision. In cases were there is no difference between `MapSource` inputs, driver can report both preference rankings as zero. The lowest the value reported, the best performance for this `MapSource` input type.
+[out] Indicates the driver preference (allowed output range [0..1]) for the input `MapSource` passed in. This is a hint to indicate the app in case of supporting multiple `MapSource` types, which ones may incur in bigger resolve/conversion performance hit so apps having the option to provide multiple sources can make an informed decision. In cases were there is no difference between `MapSource` inputs, driver can report both preference rankings as zero. The lowest the value reported, the best performance for this `MapSource` input type.
 
 `MotionUnitPrecisionSupport`
 
-Output parameter. Driver reports flag combination of supported precision modes for input vectors/rects.
+[out] Driver reports flag combination of supported precision modes for input vectors/rects.
 
 <a id="source-s07-018"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-selector:0:authored:reference-normalization --></ins>
+
 Driver reports support for `ID3D12VideoEncodeCommandList4::ResolveInputParamLayout`.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-018:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolve-input-param-layout).<!-- d3d12-review-inline:end:video-encoding-controls:S07-018:1 --></ins>
 
+#### Members
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-NodeIndex:0:authored:reference-normalization -->[in] The device node index.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-NodeIndex:0:authored:reference-normalization --></ins>
+
+`SessionInfo`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-SessionInfo:0:authored:reference-normalization -->[in] The encoding session information.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-SessionInfo:0:authored:reference-normalization --></ins>
+
+`MapType`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-MapType:0:authored:reference-normalization -->[in] The kind of input map whose layout will be resolved.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-MapType:0:authored:reference-normalization --></ins>
+
+`IsSupported`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-IsSupported:0:authored:reference-normalization -->[out] Whether layout resolution is supported for the supplied session and map type.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-IsSupported:0:authored:reference-normalization --></ins>
+
 `MaxResolvedBufferAllocationSize`
 
-Output parameter, indicates the size of the allocation the user must make for the output opaque buffer result of the `ResolveInputParamLayout` operation.
+[out] Indicates the size of the allocation the user must make for the output opaque buffer result of the `ResolveInputParamLayout` operation.
 
 <a id="source-s07-019"></a>
 
@@ -3146,9 +3249,16 @@ Defines the configuration for QPMap as input for `D3D12_FEATURE_DATA_VIDEO_ENCOD
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP
 
-Defines the reported support for QPMap as output for `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`.
+Defines the reported support for QPMap as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-021:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-qpmap).<!-- d3d12-review-inline:end:video-encoding-controls:S07-021:1 --></ins>
+
+
+#### Members
+
+`MapSourcePreferenceRanking`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP-MapSourcePreferenceRanking:0:authored:reference-normalization -->[out] The driver's input-map-source preference ranking for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP-MapSourcePreferenceRanking:0:authored:reference-normalization --></ins>
 
 <a id="source-s07-022"></a>
 
@@ -3162,9 +3272,20 @@ Defines the configuration for dirty regions as input for `D3D12_FEATURE_DATA_VID
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS
 
-Defines the reported support for dirty regions as output for `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`.
+Defines the reported support for dirty regions as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-023:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-dirty-regions).<!-- d3d12-review-inline:end:video-encoding-controls:S07-023:1 --></ins>
+
+
+#### Members
+
+`DirtyRegionsSupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS-DirtyRegionsSupportFlags:0:authored:reference-normalization -->[out] The dirty-region support flags for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS-DirtyRegionsSupportFlags:0:authored:reference-normalization --></ins>
+
+`MapSourcePreferenceRanking`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS-MapSourcePreferenceRanking:0:authored:reference-normalization -->[out] The driver's input-map-source preference ranking for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS-MapSourcePreferenceRanking:0:authored:reference-normalization --></ins>
 
 <a id="source-s07-024"></a>
 
@@ -3178,35 +3299,107 @@ Defines the configuration for motion search as input for `D3D12_FEATURE_DATA_VID
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH
 
-Defines the reported support for motion search as output for `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`.
+Defines the reported support for motion search as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-025:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-motion-search).<!-- d3d12-review-inline:end:video-encoding-controls:S07-025:1 --></ins>
 
+
+#### Members
+
+`MaxMotionHints`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MaxMotionHints:0:authored:reference-normalization -->[out] The maximum number of motion hints supported for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MaxMotionHints:0:authored:reference-normalization --></ins>
+
+`MinDeviation`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MinDeviation:0:authored:reference-normalization -->[out] The minimum supported search-deviation limit for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MinDeviation:0:authored:reference-normalization --></ins>
+
+`MaxDeviation`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MaxDeviation:0:authored:reference-normalization -->[out] The maximum supported search-deviation limit for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MaxDeviation:0:authored:reference-normalization --></ins>
+
+`MapSourcePreferenceRanking`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MapSourcePreferenceRanking:0:authored:reference-normalization -->[out] The driver's input-map-source preference ranking for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MapSourcePreferenceRanking:0:authored:reference-normalization --></ins>
+
+`MotionUnitPrecisionSupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MotionUnitPrecisionSupportFlags:0:authored:reference-normalization -->[out] The supported input motion-vector/rectangle precision modes for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-MotionUnitPrecisionSupportFlags:0:authored:reference-normalization --></ins>
+
+`SupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-SupportFlags:0:authored:reference-normalization -->[out] The motion-search support flags for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH-SupportFlags:0:authored:reference-normalization --></ins>
+
 <a id="source-s07-026"></a>
+
+<a id="source-s08-013"></a>
+
+<a id="d3d12_feature_data_video_encoder_resolution_support_limits1-1"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:0 -->The driver reports these support structures per resolution through `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:0 -->The driver reports these support structures per resolution through [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](#source-s07-027).<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:1 --></ins>
 
 #### <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:2 -->Members<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:2 --></ins>
 
+`MaxSubregionsNumber`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-MaxSubregionsNumber:0:authored:reference-normalization -->[out] Indicates for the associated resolution, the maximum number of subregions per frame supported by the encoder.
+For the mode *D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_BYTES_PER_SUBREGION* this value is expected to be an absolute maximum limit of subregions per frame to be coded.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-MaxSubregionsNumber:0:authored:reference-normalization --></ins>
+
+`MaxIntraRefreshFrameDuration`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-MaxIntraRefreshFrameDuration:0:authored:reference-normalization -->[out] Indicates for the associated resolution, the maximum number that can be used in D3D12_VIDEO_ENCODER_INTRA_REFRESH.IntraRefreshDuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-MaxIntraRefreshFrameDuration:0:authored:reference-normalization --></ins>
+
+`SubregionBlockPixelsSize`
+
+<!-- d3d12-review-context:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-SubregionBlockPixelsSize:0:authored:reference-normalization -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+[out] Indicates for the associated resolution, the size in pixels of the squared regions that will be used to partition the frame for the subregion layout (eg. slices) semantics. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks.
+The configuration of the subregion partitioning will use a number of squared subregions, that have their size in pixels according to the returned value in this argument.
+
+
+
+
+> Note: For HEVC this indicates the resolution block alignment for the compressed bitstream. For example: If SubregionBlockPixelsSize = 32, then SPS.pic_width/height_in_luma_samples must be aligned to this value and SPS.conf_win_\*_offset/conformance_window_flag indicate the difference between this aligned resolution and the current frame resolution indicated by the input resource's Width and Height of the input video texture. SubregionBlockPixelsSize must be aligned to D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC.MinLumaCodingUnitSize (minCUSize), so SPS.pic_width/height_in_luma_samples ends up aligned to minCUSize as required by the HEVC codec spec.
+
+<!-- d3d12-review-context:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-SubregionBlockPixelsSize:0:authored:reference-normalization -->
+
+`QPMapRegionPixelsSize`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-QPMapRegionPixelsSize:0:authored:reference-normalization -->[out] Indicates for the associated resolution, the size in pixels of the squared regions that will be affected by each of the values in the QP map buffer in absolute or delta QP modes. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks for QP maps and the number of QP values in those maps will be the number of blocks of these indicated pixel size that comprise a full frame.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1-QPMapRegionPixelsSize:0:authored:reference-normalization --></ins>
+
 `QPMap`
 
-Output parameter. See remarks of `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` for more info.
+[out] See remarks of `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` for more info.
 
 `DirtyRegions`
 
-Output parameter. Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.DirtyRegions.Enabled == TRUE` and driver supports it. Zeroed memory otherwise.
+[out] Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.DirtyRegions.Enabled == TRUE` and driver supports it. Zeroed memory otherwise.
 
 `MotionSearch`
 
-Output parameter. Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.MotionSearch.Enabled == TRUE` and driver supports it. Zeroed memory otherwise.
+[out] Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.MotionSearch.Enabled == TRUE` and driver supports it. Zeroed memory otherwise.
+
+
+`FrameAnalysis`
+
+[out] Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.FrameAnalysis.Enabled == TRUE` and driver supports it. Zeroed memory otherwise.
+
+<a id="d3d12_feature_data_video_encoder_support2-1"></a>
 
 <a id="source-s07-027"></a>
 
+<a id="source-s08-016"></a>
+
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT2` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-selector:0:authored:reference-normalization --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-027:0 -->Extends `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`, for the driver to be able to report support details when enabling any of the QPMap, dirty regions and motion search hints features in combination with the rest of the encode features. If the driver does not support a given combination with the selected features, it must report `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_NONE` and specify in `D3D12_VIDEO_ENCODER_VALIDATION_FLAGS` the conflicting features.<!-- d3d12-review-inline:end:video-encoding-controls:S07-027:0 --></ins>
 
@@ -3222,21 +3415,96 @@ Output parameter. Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.
 
 #### <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-027:5 -->Members<!-- d3d12-review-inline:end:video-encoding-controls:S07-027:5 --></ins>
 
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-NodeIndex:0:authored:reference-normalization -->[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-NodeIndex:0:authored:reference-normalization --></ins>
+
+`Codec`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-Codec:0:authored:reference-normalization -->[in] Indicates the encode codec to be used.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-Codec:0:authored:reference-normalization --></ins>
+
+`InputFormat`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-InputFormat:0:authored:reference-normalization -->[in] Indicates the input format of the input frames<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-InputFormat:0:authored:reference-normalization --></ins>
+
+`CodecConfiguration`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-CodecConfiguration:0:authored:reference-normalization -->[in] Requested configuration for selected codec. Please pass according structure depending on the option set in *Codec*.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-CodecConfiguration:0:authored:reference-normalization --></ins>
+
+`CodecGopSequence`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-CodecGopSequence:0:authored:reference-normalization -->[in] Requested GOP configuration for selected codec. Please pass according structure depending on the option set in *Codec*.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-CodecGopSequence:0:authored:reference-normalization --></ins>
+
+`RateControl`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-RateControl:0:authored:reference-normalization -->[in] Requested rate control configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-RateControl:0:authored:reference-normalization --></ins>
+
+`IntraRefresh`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-IntraRefresh:0:authored:reference-normalization -->[in] Requested intra refresh mode.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-IntraRefresh:0:authored:reference-normalization --></ins>
+
+`SubregionFrameEncoding`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SubregionFrameEncoding:0:authored:reference-normalization -->[in] Indicates the requested subregion partitioning mode.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SubregionFrameEncoding:0:authored:reference-normalization --></ins>
+
+`ResolutionsListCount`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-ResolutionsListCount:0:authored:reference-normalization -->[in] Indicates the count of resolutions requested to be supported passed in pResolutionList.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-ResolutionsListCount:0:authored:reference-normalization --></ins>
+
+`pResolutionList`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-pResolutionList:0:authored:reference-normalization -->[in] Indicates the list of resolutions requested to be supported.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-pResolutionList:0:authored:reference-normalization --></ins>
+
+`MaxReferenceFramesInDPB`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-MaxReferenceFramesInDPB:0:authored:reference-normalization -->[in] Maximum number of previous reference frames to be used when calling EncodeFrame for inter-frames. This is used to calculate the suggested level.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-MaxReferenceFramesInDPB:0:authored:reference-normalization --></ins>
+
+`ValidationFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-ValidationFlags:0:authored:reference-normalization -->[out] Indicates more details if query returned D3D12_VIDEO_ENCODER_SUPPORT_FLAG_GENERAL_SUPPORT_OK off.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-ValidationFlags:0:authored:reference-normalization --></ins>
+
+`SupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SupportFlags:0:authored:reference-normalization -->[out] Contains the support details for the given configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SupportFlags:0:authored:reference-normalization --></ins>
+
+`SuggestedProfile`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SuggestedProfile:0:authored:reference-normalization -->[out] This argument returns the matching profile for the requested configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SuggestedProfile:0:authored:reference-normalization --></ins>
+
+`SuggestedLevel`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SuggestedLevel:0:authored:reference-normalization -->[out] This argument returns a single matching level for the requested configuration and resolution list.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SuggestedLevel:0:authored:reference-normalization --></ins>
+
 `pResolutionDependentSupport`
 
-Output parameter. Driver fills this in for each resolution passed in `pResolutionList`. New output params in `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1` for QPMap, dirty regions, motion search depend on the <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-027:7:modified:source-e4cb9ff6bae7bbc5-0-0 -->additional<!-- d3d12-review-inline:end:video-encoding-controls:S07-027:7:modified:source-e4cb9ff6bae7bbc5-0-0 --></ins> inputs to `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.
+[out] Driver fills this in for each resolution passed in `pResolutionList`. New output params in `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1` for QPMap, dirty regions, motion search depend on the <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-027:7:modified:source-e4cb9ff6bae7bbc5-0-0 -->additional<!-- d3d12-review-inline:end:video-encoding-controls:S07-027:7:modified:source-e4cb9ff6bae7bbc5-0-0 --></ins> inputs to `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.
+
+`SubregionFrameEncodingData`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SubregionFrameEncodingData:0:authored:reference-normalization -->[in] Used to calculate `SuggestedLevel` in codecs that have subregion constraints per level and for related validation with `D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED`.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-SubregionFrameEncodingData:0:authored:reference-normalization --></ins>
+
+`MaxQualityVsSpeed`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-MaxQualityVsSpeed:0:authored:reference-normalization -->[out] Reported by driver. Used as the maximum value allowed for the `QualityVsSpeed` parameter in the rate control structures. When `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_QUALITY_VS_SPEED_AVAILABLE` is not reported, this value must be reported as zero.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-MaxQualityVsSpeed:0:authored:reference-normalization --></ins>
 
 `QPMap`
 
-Input parameter. Intended configuration to be used for QPMap.
+[in] Intended configuration to be used for QPMap.
 
 `DirtyRegions`
 
-Input parameter. Intended configuration to be used for dirty regions.
+[in] Intended configuration to be used for dirty regions.
 
 `MotionSearch`
 
-Input parameter. Intended configuration to be used for motion search.
+[in] Intended configuration to be used for motion search.
+
+
+`FrameAnalysis`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-FrameAnalysis-input:0:authored:reference-normalization -->[in] The intended frame-analysis configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-FrameAnalysis-input:0:authored:reference-normalization --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-016:0 -->The `FrameAnalysis` member of `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` allows the driver to report support details when enabling the FrameAnalysis features in combination with the rest of the encode features. If the driver does not support a given combination with the selected features, it must report `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_NONE` and specify in `D3D12_VIDEO_ENCODER_VALIDATION_FLAGS` the conflicting features.<!-- d3d12-review-inline:end:video-encoding-controls:S08-016:0 --></ins>
 
 <a id="source-s07-028"></a>
 
@@ -3635,41 +3903,48 @@ When the `ID3D12VideoEncoderHeap1` object was created with `D3D12_VIDEO_ENCODER_
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-010:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size1).<!-- d3d12-review-inline:end:video-encoding-controls:S08-010:0 --></ins>
 
 Redefines `D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE` by passing `D3D12_VIDEO_ENCODER_HEAP_DESC1` instead of `D3D12_VIDEO_ENCODER_HEAP_DESC`.
+
+
+#### Members
+
+`HeapDesc`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-HeapDesc:0:authored:reference-normalization -->[in] The version-1 encoder heap description to evaluate.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-HeapDesc:0:authored:reference-normalization --></ins>
+
+`IsSupported`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-IsSupported:0:authored:reference-normalization -->[out] Indicates whether the requested heap description is supported.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-IsSupported:0:authored:reference-normalization --></ins>
+
+`MemoryPoolL0Size`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL0Size:0:authored:reference-normalization -->[out] The L0 size of the heap object. L0 is physical system memory. See [Memory pools](resources.md#memory-pools) for pool definitions.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL0Size:0:authored:reference-normalization --></ins>
+
+`MemoryPoolL1Size`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL1Size:0:authored:reference-normalization -->[out] The L1 size of the heap object. L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools) for pool definitions.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL1Size:0:authored:reference-normalization --></ins>
 
 <a id="source-s08-012"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS
 
-Defines the reported support for `FrameAnalysis` as output for `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`.
+Defines the reported support for `FrameAnalysis` as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-012:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-frame-analysis).<!-- d3d12-review-inline:end:video-encoding-controls:S08-012:1 --></ins>
 
-<a id="source-s08-013"></a>
 
-### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-013:0 -->The driver reports these support structures per resolution through `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.<!-- d3d12-review-inline:end:video-encoding-controls:S08-013:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-013:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-controls:S08-013:1 --></ins>
 
-#### <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-013:2 -->Members<!-- d3d12-review-inline:end:video-encoding-controls:S08-013:2 --></ins>
+#### Members
 
-`FrameAnalysis`
+`SupportFlags`
 
-Output parameter. Only reported when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.FrameAnalysis.Enabled == TRUE` and driver supports it. Zeroed memory otherwise.
-
-<a id="source-s08-016"></a>
-
-### D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-016:0 -->The `FrameAnalysis` member of `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2` allows the driver to report support details when enabling the FrameAnalysis features in combination with the rest of the encode features. If the driver does not support a given combination with the selected features, it must report `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_NONE` and specify in `D3D12_VIDEO_ENCODER_VALIDATION_FLAGS` the conflicting features.<!-- d3d12-review-inline:end:video-encoding-controls:S08-016:0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-016:1 -->This query must behave exactly as `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1` semantics when the additional input features are not enabled.<!-- d3d12-review-inline:end:video-encoding-controls:S08-016:1 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-016:2 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](video-encoding-types.md#d3d12-feature-data-video-encoder-support2).<!-- d3d12-review-inline:end:video-encoding-controls:S08-016:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS-SupportFlags:0:authored:reference-normalization -->[out] The frame-analysis support flags for this resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS-SupportFlags:0:authored:reference-normalization --></ins>
 
 <a id="source-s08-017"></a>
 
@@ -3687,19 +3962,63 @@ When this flag is already reported by the driver, further support for performing
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-018:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-frame-analysis).<!-- d3d12-review-inline:end:video-encoding-controls:S08-018:0 --></ins>
+
+#### Members
 
 `NodeIndex`
 
-Input parameter, in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
-*Codec*, *Profile*, *Level*, *InputFormat*, *InputResolution*, *CodecConfiguration*, *SubregionFrameEncoding*, *SubregionFrameEncodingData*, *QPMap*, *DirtyRegions*, *MotionSearch*
+`Codec`
 
-Input parameters to driver indicating context about other features being used in encode session where the frame analysis will be used.
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-Codec:0:authored:reference-normalization -->[in] The encoding-session codec.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-Codec:0:authored:reference-normalization --></ins>
+
+`Profile`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-Profile:0:authored:reference-normalization -->[in] The encoding-session profile.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-Profile:0:authored:reference-normalization --></ins>
+
+`Level`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-Level:0:authored:reference-normalization -->[in] The encoding-session level.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-Level:0:authored:reference-normalization --></ins>
+
+`InputFormat`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-InputFormat:0:authored:reference-normalization -->[in] The encoding-session input format.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-InputFormat:0:authored:reference-normalization --></ins>
+
+`InputResolution`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-InputResolution:0:authored:reference-normalization -->[in] The encoding-session input resolution.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-InputResolution:0:authored:reference-normalization --></ins>
+
+`CodecConfiguration`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-CodecConfiguration:0:authored:reference-normalization -->[in] The encoding-session codec configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-CodecConfiguration:0:authored:reference-normalization --></ins>
+
+`SubregionFrameEncoding`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-SubregionFrameEncoding:0:authored:reference-normalization -->[in] The encoding-session subregion partitioning mode.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-SubregionFrameEncoding:0:authored:reference-normalization --></ins>
+
+`SubregionFrameEncodingData`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-SubregionFrameEncodingData:0:authored:reference-normalization -->[in] The encoding-session subregion partitioning configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-SubregionFrameEncodingData:0:authored:reference-normalization --></ins>
+
+`QPMap`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-QPMap:0:authored:reference-normalization -->[in] The encoding-session QP-map configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-QPMap:0:authored:reference-normalization --></ins>
+
+`DirtyRegions`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-DirtyRegions:0:authored:reference-normalization -->[in] The encoding-session dirty-region configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-DirtyRegions:0:authored:reference-normalization --></ins>
+
+`MotionSearch`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-MotionSearch:0:authored:reference-normalization -->[in] The encoding-session motion-search configuration.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-context-MotionSearch:0:authored:reference-normalization --></ins>
 
 `Pow2DownscaleFactor`
 
-Input parameter. Indicates the downscaling ratio to be used for the two pass downscaled `ID3D12Resource` texture passed to the driver to perform two pass frame analysis on.
+[in] Indicates the downscaling ratio to be used for the two pass downscaled `ID3D12Resource` texture passed to the driver to perform two pass frame analysis on.
 
 <!-- d3d12-review-context:begin:video-encoding-controls:S08-018:6:modified:opus-ve054 -->
 
@@ -3723,7 +4042,7 @@ For example let `InputWidth`/`InputHeight` be the <ins><!-- d3d12-review-inline:
 
 `SupportFlags`
 
-Output parameter. Indicates support for the given input parameters.
+[out] Indicates support for the given input parameters.
 
 <a id="source-s08-019"></a>
 

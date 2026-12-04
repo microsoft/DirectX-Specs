@@ -790,6 +790,8 @@ For DXIL, see [Control flow and functions](#dxil-control-flow).
 
 ## Resource selection and memory access boundaries
 
+For a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), the [CORE binding requirements](binding.md#core-binding-model) define the exception to descriptor bounds checking.
+
 Shader Model 5.1 and later shaders can select resources and samplers with shader-computed indices. DXIL represents resources as handles. Shader Model 6.6 and later shaders can also select descriptors through [direct heap indexing](binding.md#direct-indexing).
 
 A potentially non-uniform resource or sampler index must carry the `NonUniformResourceIndex` indication. Omitting the required indication gives undefined results. For implicit derivatives, the selected resource and contributing coordinate values must satisfy the stage's derivative/quad rules. For these derivative operations, Shader Model 6.7 provides native [`QuadAny`](#quadany) and [`QuadAll`](#quadall), making it simpler to maintain quad-uniform control flow even if different quads of a wave diverge.
@@ -2157,7 +2159,7 @@ Sampler feedback writes record the texture footprint that a sampling operation w
 
 ### Sampler feedback capability tiers
 
-Feature level [12_2](devices-and-capabilities.md#feature-level-12-2) requires sampler feedback Tier 0.9 or higher.
+Feature level [12_2](devices-and-capabilities.md#graphics-feature-level-guarantees) requires sampler feedback Tier 0.9 or higher.
 
 Support for sampler feedback is queryable through `CheckFeatureSupport` using `D3D12_FEATURE_DATA_D3D12_OPTIONS7::SamplerFeedbackTier`.
 

@@ -17,6 +17,8 @@ Compute execution selects a [compute pipeline state](pipeline-state.md#compute-d
 
 Compute shaders are DXBC Shader Model 5.0 or 5.1 programs or DXIL Shader Model 6.x programs. The downlevel `cs_4_x` profiles are not part of this set.
 
+Devices whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level) or a graphics feature level support compute shaders. For a device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level), COMPUTE command-list support alone does not require shader execution.
+
 <a id="thread-groups"></a>
 
 ## Thread groups and invocations

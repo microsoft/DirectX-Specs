@@ -308,6 +308,8 @@ Support for the alpha blend factor <ins><!-- d3d12-review-inline:begin:output-me
 
 ### Multiple render targets
 
+<ins><!-- d3d12-review-inline:begin:output-merger:feature-level-blend-availability:0:authored:profile-restructure -->All graphics feature levels support independent RGB and alpha blending and per-render-target write masks. Format-specific blending restrictions still apply.<!-- d3d12-review-inline:end:output-merger:feature-level-blend-availability:0:authored:profile-restructure --></ins>
+
 Fixed-function blend can be enabled and configured independently for each RenderTarget.
 
 <a id="srgb-blending"></a>
@@ -558,6 +560,8 @@ depending on the multisample mode used (out of the selection of modes offered by
 <a id="alpha-to-coverage"></a>
 
 ### Alpha-to-coverage
+
+<ins><!-- d3d12-review-inline:begin:output-merger:feature-level-coverage-availability:0:authored:profile-restructure -->Alpha-to-coverage is supported at every graphics feature level.<!-- d3d12-review-inline:end:output-merger:feature-level-coverage-availability:0:authored:profile-restructure --></ins>
 
 The [Blend State](#blending) bool AlphaToCoverageEnable toggles whether the .a component of output register o0 from the Pixel Shader
 is converted to an n-step coverage mask (given an n-sample RenderTarget).  This mask is ANDed with the

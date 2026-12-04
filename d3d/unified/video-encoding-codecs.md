@@ -1632,6 +1632,8 @@ The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-043:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG`](video-encoding-types.md#d3d12-feature-data-video-encoder-frame-subregion-layout-config).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-043:0 --></ins>
 
 #### Remarks
@@ -1642,35 +1644,35 @@ The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in
 
 `NodeIndex`
 
-Input parameter. in multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `Codec`
 
-Input parameter. Desired codec to check support for.
+[in] Desired codec to check support for.
 
 `Profile`
 
-Input parameter, desired profile to check support for.
+[in] Desired profile to check support for.
 
 `Level`
 
-Input parameter, desired level to check support for.
+[in] Desired level to check support for.
 
 `SubregionMode`
 
-Input parameter. Desired subregion mode to check support for.
+[in] Desired subregion mode to check support for.
 
 `FrameResolution`
 
-Input parameter. Indicates the resolution to check support for.
+[in] Indicates the resolution to check support for.
 
 `CodecSupport`
 
-Input/Output parameter. Indicates the codec specific input/output arguments for this cap.
+[in, out] Indicates the codec specific input/output arguments for this cap.
 
 `IsSupported`
 
-Output parameter. Indicates if the driver supports this subregion layout configuration based on the input values, including the codec, profile, level, resolution and any other codec specific parameters.
+[out] Indicates if the driver supports this subregion layout configuration based on the input values, including the codec, profile, level, resolution and any other codec specific parameters.
 
 <a id="source-s02-045"></a>
 
@@ -1690,21 +1692,87 @@ When using D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1, indicates the subregions c
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:0 -->Extends on the previous D3D12_FEATURE_VIDEO_ENCODER_SUPPORT query, adding additional parameters at the bottom of the associated data structure. This query can be used with all H264, HEVC and AV1 codecs and must behave exactly as D3D12_FEATURE_VIDEO_ENCODER_SUPPORT semantics.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:0 --></ins>
 
 Please note the previous D3D12_FEATURE_VIDEO_ENCODER_SUPPORT **will not work for AV1 codec** as *Codec* input, and attempting to call it for AV1 will still return S_OK with **ValidationFlags=D3D12_VIDEO_ENCODER_VALIDATION_FLAG_CODEC_NOT_SUPPORTED** and print a debug layer message indicating to instead use the new D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1 instead.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:2 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](video-encoding-types.md#d3d12-feature-data-video-encoder-support1).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:3 -->`Members`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:3 --></ins>
+#### <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:3 -->Members<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:3 --></ins>
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-NodeIndex:0:authored:reference-normalization -->[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-NodeIndex:0:authored:reference-normalization --></ins>
+
+`Codec`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-Codec:0:authored:reference-normalization -->[in] Indicates the encode codec to be used.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-Codec:0:authored:reference-normalization --></ins>
+
+`InputFormat`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-InputFormat:0:authored:reference-normalization -->[in] Indicates the input format of the input frames<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-InputFormat:0:authored:reference-normalization --></ins>
+
+`CodecConfiguration`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-CodecConfiguration:0:authored:reference-normalization -->[in] Requested configuration for selected codec. Please pass according structure depending on the option set in *Codec*.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-CodecConfiguration:0:authored:reference-normalization --></ins>
+
+`CodecGopSequence`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-CodecGopSequence:0:authored:reference-normalization -->[in] Requested GOP configuration for selected codec. Please pass according structure depending on the option set in *Codec*.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-CodecGopSequence:0:authored:reference-normalization --></ins>
+
+`RateControl`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-RateControl:0:authored:reference-normalization -->[in] Requested rate control configuration.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-RateControl:0:authored:reference-normalization --></ins>
+
+`IntraRefresh`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-IntraRefresh:0:authored:reference-normalization -->[in] Requested intra refresh mode.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-IntraRefresh:0:authored:reference-normalization --></ins>
+
+`SubregionFrameEncoding`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SubregionFrameEncoding:0:authored:reference-normalization -->[in] Indicates the requested subregion partitioning mode.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SubregionFrameEncoding:0:authored:reference-normalization --></ins>
+
+`ResolutionsListCount`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-ResolutionsListCount:0:authored:reference-normalization -->[in] Indicates the count of resolutions requested to be supported passed in pResolutionList.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-ResolutionsListCount:0:authored:reference-normalization --></ins>
+
+`pResolutionList`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-pResolutionList:0:authored:reference-normalization -->[in] Indicates the list of resolutions requested to be supported.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-pResolutionList:0:authored:reference-normalization --></ins>
+
+`MaxReferenceFramesInDPB`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-MaxReferenceFramesInDPB:0:authored:reference-normalization -->[in] Maximum number of previous reference frames to be used when calling EncodeFrame for inter-frames. This is used to calculate the suggested level.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-MaxReferenceFramesInDPB:0:authored:reference-normalization --></ins>
+
+`ValidationFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-ValidationFlags:0:authored:reference-normalization -->[out] Indicates more details if query returned D3D12_VIDEO_ENCODER_SUPPORT_FLAG_GENERAL_SUPPORT_OK off.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-ValidationFlags:0:authored:reference-normalization --></ins>
+
+`SupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SupportFlags:0:authored:reference-normalization -->[out] Contains the support details for the given configuration.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SupportFlags:0:authored:reference-normalization --></ins>
+
+`SuggestedProfile`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SuggestedProfile:0:authored:reference-normalization -->[out] This argument returns the matching profile for the requested configuration.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SuggestedProfile:0:authored:reference-normalization --></ins>
+
+`SuggestedLevel`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SuggestedLevel:0:authored:reference-normalization -->[out] This argument returns a single matching level for the requested configuration and resolution list.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-SuggestedLevel:0:authored:reference-normalization --></ins>
+
+`pResolutionDependentSupport`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-pResolutionDependentSupport:0:authored:reference-normalization -->[out] Indicates resolution dependent support limits.<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-pResolutionDependentSupport:0:authored:reference-normalization --></ins>
 
 `SubregionFrameEncodingData`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:5 -->Used to calculate D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.SuggestedLevel in codecs that have subregions constraints per level and used for related validation with D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:5 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:5 -->Used to calculate D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.SuggestedLevel in codecs that have subregions constraints per level and used for related validation with D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:5 --></ins>
 
 `MaxQualityVsSpeed`
 
-Reported by driver. Used as the maximum value allowed for the `QualityVsSpeed` parameter in the rate control structures. When `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_QUALITY_VS_SPEED_AVAILABLE` is not reported, this value must be reported as zero.
+[out] Reported by driver. Used as the maximum value allowed for the `QualityVsSpeed` parameter in the rate control structures. When `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_QUALITY_VS_SPEED_AVAILABLE` is not reported, this value must be reported as zero.
 
 <a id="source-s02-047"></a>
 
@@ -1714,7 +1782,7 @@ Reported by driver. Used as the maximum value allowed for the `QualityVsSpeed` p
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-047:1:modified:source-3a72988c693ca002-0-0 -->The following member semantics apply to AV1<!-- d3d12-review-inline:end:video-encoding-codecs:S02-047:1:modified:source-3a72988c693ca002-0-0 --></ins>.
 
-`Members`
+#### Members
 
 `MaxSubregionsNumber`
 

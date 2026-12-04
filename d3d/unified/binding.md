@@ -799,6 +799,12 @@ typedef enum D3D_ROOT_SIGNATURE_VERSION
 } D3D_ROOT_SIGNATURE_VERSION;
 ```
 
+<a id="d3d12-feature-data-root-signature"></a>
+
+### D3D12_FEATURE_DATA_ROOT_SIGNATURE
+
+Query: `D3D12_FEATURE_ROOT_SIGNATURE` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_ROOT_SIGNATURE
 {
@@ -806,7 +812,13 @@ typedef struct D3D12_FEATURE_DATA_ROOT_SIGNATURE
 } D3D12_FEATURE_DATA_ROOT_SIGNATURE;
 ```
 
-`D3D12_FEATURE_ROOT_SIGNATURE` uses `D3D12_FEATURE_DATA_ROOT_SIGNATURE.HighestVersion`: its input is the highest version understood by the caller and its output is the highest supported version not exceeding that input.
+#### Members
+
+`HighestVersion`
+
+[in, out] The input is the highest root signature version understood by the caller. On success, the output is the highest supported version not exceeding that input.
+
+### Root signature parameter types
 
 ```cpp
 typedef enum D3D12_DESCRIPTOR_RANGE_TYPE
@@ -1827,6 +1839,8 @@ Support for non-normalized texture sampling is implied by, and must be supported
 
 ## Capabilities and limits
 
+The binding-tier table gives graphics-device limits. [CORE binding](#core-binding-model) has specific Tier 1 differences, while [GENERIC descriptor support](#generic-binding-model) follows the advertised meta commands.
+
 The table below shows a progression of increasing flexibility in the
 amount of resources available to the pipeline based on level of
 hardware.
@@ -1852,6 +1866,20 @@ The finite lower-tier binding limits count the combined visible bindings. Root C
 | `MaxViewDescriptorHeapSize` | For drivers implementing DDI 0102 or newer, this will come from the driver, and must be at least 1,000,000. For earlier drivers, D3D12 will set this to 1,000,000. Attempting to create a shader-visible view descriptor heap with more than this many descriptors will fail for DDI 0102 or newer drivers. For earlier drivers reporting `D3D12_RESOURCE_BINDING_TIER_3`, requests for heaps larger than 1,000,000 will still be sent to the driver, with the expectation that they may fail. |
 
 The device-wide limit is 2032 unique static samplers across live root signatures.
+
+<a id="generic-binding-model"></a>
+
+### GENERIC descriptor requirements
+
+When a device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) advertises meta commands that take GPU descriptor handles for buffer UAVs, it must support the related descriptor APIs: `CreateDescriptorHeap`, `GetDescriptorHandleIncrementSize` and `CreateUnorderedAccessView`. This includes `D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV`, `D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE`, `D3D12_UAV_DIMENSION_BUFFER` and `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS`. These descriptor requirements do not imply shader execution support.
+
+<a id="core-binding-model"></a>
+
+### CORE binding requirements
+
+A device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level) uses resource binding Tier 1 with support for 64 UAVs and no texture samplers. UAV and CBV descriptors can refer only to resources in default heaps, not upload or readback heaps. Descriptor heaps may be updated after command-list recording under the descriptor-volatility rules, and root descriptors supply GPU virtual addresses.
+
+A device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level) is not required to bounds-check shader resource accesses through descriptors; out-of-bounds accesses have undefined behavior. `D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS` is not supported on these devices.
 
 <a id="heap-apis"></a>
 

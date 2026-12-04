@@ -108,8 +108,9 @@ the current OS scheduling state. `GetDesc` reports the stored creation
 description, not these mutable settings.<!-- d3d12-review-inline:end:execution:QF-D04:0:authored:migration-e6cbed6187538608-0 --></ins>
 
 <a id="hardware-scheduling-queue-groupings"></a>
+<a id="hardware-scheduling-grouping-query"></a>
 
-### Hardware-scheduling grouping query
+### D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
 
 <ins><!-- d3d12-review-inline:begin:execution:QF-D05:0:authored:migration-b3ae88c020faa824-0 -->`ID3D12Device::CheckFeatureSupport` accepts
 `D3D12_FEATURE_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`
@@ -123,9 +124,11 @@ typedef struct D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
 } D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS;
 ```
 
+#### Members
+
 <ins><!-- d3d12-review-inline:begin:execution:QF-D07:0:authored:migration-aea002e7c324772a-0 -->`ComputeQueuesPer3DQueue`<!-- d3d12-review-inline:end:execution:QF-D07:0:authored:migration-aea002e7c324772a-0 --></ins>
 
-When reported as greater than zero, indicates the maximum number of `COMPUTE` command queues (with the same `CreatorID`) <ins><!-- d3d12-review-inline:begin:execution:QF-D08:0:authored:source-f18203cbb72807f4-0-0 -->that <!-- d3d12-review-inline:end:execution:QF-D08:0:authored:source-f18203cbb72807f4-0-0 --></ins>can be grouped together with a `DIRECT` queue in the same scheduling group.
+[out] When reported as greater than zero, indicates the maximum number of `COMPUTE` command queues (with the same `CreatorID`) <ins><!-- d3d12-review-inline:begin:execution:QF-D08:0:authored:source-f18203cbb72807f4-0-0 -->that <!-- d3d12-review-inline:end:execution:QF-D08:0:authored:source-f18203cbb72807f4-0-0 --></ins>can be grouped together with a `DIRECT` queue in the same scheduling group.
 
 When reported as zero, means that scheduling groups do not group more than one queue.
 

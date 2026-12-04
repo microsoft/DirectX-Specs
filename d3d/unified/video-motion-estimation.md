@@ -647,11 +647,15 @@ typedef enum D3D12_VIDEO_MOTION_ESTIMATOR_VECTOR_PRECISION_FLAGS
 
 ### D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_FEATURE_AREA_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT-selector:0:authored:reference-normalization --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-motion:weekend-shared-area-api-route:0 -->See [command family availability payload](video.md#video-feature-area-support-api) for this query.<!-- d3d12-review-inline:end:video-motion:weekend-shared-area-api-route:0 --></ins>
 
 <a id="d3d12-feature-data-video-motion-estimator"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_MOTION_ESTIMATOR` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR
@@ -664,29 +668,33 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR
 } D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR;
 ```
 
+#### Members
+
 `NodeIndex`
 
-In multi-adapter operation, identifies the physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, identifies the physical adapter of the device this operation applies to.
 
 `InputFormat`
 
-A [DXGI_FORMAT](formats.md#dxgi-format) structure specifying the format of the input resources.
+[in] A [DXGI_FORMAT](formats.md#dxgi-format) structure specifying the format of the input resources.
 
 `BlockSizeFlags`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_MOTION_ESTIMATOR_SEARCH_BLOCK_SIZE_FLAGS](#d3d12-video-motion-estimator-search-block-size-flags) enumeration specifying the encoder's supported search block sizes for motion estimation.
+[out] A bitwise OR combination of values from the [D3D12_VIDEO_MOTION_ESTIMATOR_SEARCH_BLOCK_SIZE_FLAGS](#d3d12-video-motion-estimator-search-block-size-flags) enumeration specifying the encoder's supported search block sizes for motion estimation.
 
 `PrecisionFlags`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_MOTION_ESTIMATOR_VECTOR_PRECISION_FLAGS](#d3d12-video-motion-estimator-vector-precision-flags) enumeration specifying the encoder's supported vector precision for motion estimation.
+[out] A bitwise OR combination of values from the [D3D12_VIDEO_MOTION_ESTIMATOR_VECTOR_PRECISION_FLAGS](#d3d12-video-motion-estimator-vector-precision-flags) enumeration specifying the encoder's supported vector precision for motion estimation.
 
 `SizeRange`
 
-A [D3D12_VIDEO_SIZE_RANGE](video-decode.md#d3d12-video-size-range) structure representing the minimum and maximum input size supported by the driver. The driver sets the fields of this structure to zero if motion estimation is unsupported.
+[out] A [D3D12_VIDEO_SIZE_RANGE](video-decode.md#d3d12-video-size-range) structure representing the minimum and maximum input size supported by the driver. The driver sets the fields of this structure to zero if motion estimation is unsupported.
 
 <a id="d3d12-feature-data-video-motion-estimator-size"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_MOTION_ESTIMATOR_SIZE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE
@@ -704,45 +712,47 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE
 } D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE;
 ```
 
+#### Members
+
 `NodeIndex`
 
-In multi-adapter operation, identifies the physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, identifies the physical adapter of the device this operation applies to.
 
 `InputFormat`
 
-A [DXGI_FORMAT](formats.md#dxgi-format) structure specifying the format of the input and reference resources.
+[in] A [DXGI_FORMAT](formats.md#dxgi-format) structure specifying the format of the input and reference resources.
 
 `BlockSize`
 
-A value from the [D3D12_VIDEO_MOTION_ESTIMATOR_SEARCH_BLOCK_SIZE](#d3d12-video-motion-estimator-search-block-size) specifying the search block size for motion estimation.
+[in] A value from the [D3D12_VIDEO_MOTION_ESTIMATOR_SEARCH_BLOCK_SIZE](#d3d12-video-motion-estimator-search-block-size) specifying the search block size for motion estimation.
 
 `Precision`
 
-A value from the <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:7:modified:source-9cbccac0493394a7-0-0 -->[D3D12_VIDEO_MOTION_ESTIMATOR_VECTOR_PRECISION](#d3d12-video-motion-estimator-vector-precision) specifying the vector precision<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:7:modified:source-9cbccac0493394a7-0-0 --></ins> for motion estimation.
+[in] A value from the <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:7:modified:source-9cbccac0493394a7-0-0 -->[D3D12_VIDEO_MOTION_ESTIMATOR_VECTOR_PRECISION](#d3d12-video-motion-estimator-vector-precision) specifying the vector precision<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:7:modified:source-9cbccac0493394a7-0-0 --></ins> for motion estimation.
 
 `SizeRange`
 
-A [D3D12_VIDEO_SIZE_RANGE](video-decode.md#d3d12-video-size-range) structure representing the minimum and maximum input and reference frame size, in pixels, used by the motion estimator.
+[in] A [D3D12_VIDEO_SIZE_RANGE](video-decode.md#d3d12-video-size-range) structure representing the minimum and maximum input and reference frame size, in pixels, used by the motion estimator.
 
 `Protected`
 
-TRUE if the motion estimator operates on protected resource input and produces protected output; otherwise, FALSE.
+[in] TRUE if the motion estimator operates on protected resource input and produces protected output; otherwise, FALSE.
 
 `MotionVectorHeapMemoryPoolL0Size`
 
-The allocation size of the motion vector heap in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the motion vector heap in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
 
 `MotionVectorHeapMemoryPoolL1Size`
 
-The allocation size of the motion vector heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the motion vector heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
 
 `MotionEstimatorMemoryPoolL0Size`
 
-<ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:e6eb43b67384-0 -->The allocation size of the motion estimator<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:e6eb43b67384-0 --></ins> in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:ddea3b339504-1 -->[Residency](resources.md#residency)<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:ddea3b339504-1 --></ins>.
+[out] <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:e6eb43b67384-0 -->The allocation size of the motion estimator<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:e6eb43b67384-0 --></ins> in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:ddea3b339504-1 -->[Residency](resources.md#residency)<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:17:occurrence:ddea3b339504-1 --></ins>.
 
 `MotionEstimatorMemoryPoolL1Size`
 
-<ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:d4287fceaa51-0 -->The allocation size of the motion estimator<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:d4287fceaa51-0 --></ins> in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:bfeaf78bc0d8-1 -->[Residency](resources.md#residency)<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:bfeaf78bc0d8-1 --></ins>.
+[out] <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:d4287fceaa51-0 -->The allocation size of the motion estimator<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:d4287fceaa51-0 --></ins> in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:bfeaf78bc0d8-1 -->[Residency](resources.md#residency)<!-- d3d12-review-inline:end:video-motion:M-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_SIZE:19:occurrence:bfeaf78bc0d8-1 --></ins>.
 
 <a id="d3d12-video-protected-resource-support-flags"></a>
 
@@ -764,6 +774,8 @@ defines these flags and their decode, processing and motion contributions.<!-- d
 
 ### D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES-selector:0:authored:reference-normalization --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES
 {
@@ -772,7 +784,22 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES
 } D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES;
 ```
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-protected-query:0:authored:migration-8bdafbf452af542b-0 -->`NodeIndex` selects the physical adapter. `SupportFlags` reports motion estimator protected resource support; non-null protected session creation requires `SUPPORTED`.<!-- d3d12-review-inline:end:video-motion:N-protected-query:0:authored:migration-8bdafbf452af542b-0 --></ins>
+#### Members
+
+<!-- d3d12-review-context:begin:video-motion:N-protected-query:0:authored:migration-8bdafbf452af542b-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+`NodeIndex`
+
+[in] The index of the physical adapter to query.
+
+`SupportFlags`
+
+[out] Reports motion estimator protected resource support; non-null protected session creation requires `SUPPORTED`.
+
+<!-- d3d12-review-context:end:video-motion:N-protected-query:0:authored:migration-8bdafbf452af542b-0 -->
 
 <a id="d3d12-video-motion-estimator-desc"></a>
 

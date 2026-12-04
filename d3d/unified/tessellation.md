@@ -6,6 +6,8 @@
 
 ## Tessellation pipeline
 
+<ins><!-- d3d12-review-inline:begin:tessellation:feature-level-tessellation-availability:0:authored:profile-restructure -->Hull shaders, the tessellator and domain shaders are supported at every graphics feature level.<!-- d3d12-review-inline:end:tessellation:feature-level-tessellation-availability:0:authored:profile-restructure --></ins>
+
 <a id="tessellation-overview"></a>
 
 ### Tessellation Introduction

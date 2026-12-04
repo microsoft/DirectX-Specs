@@ -587,6 +587,8 @@ and reported scaling range and flags.<!-- d3d12-review-inline:end:video-decode:N
 
 ### D3D12_FEATURE_DATA_VIDEO_DECODE_PROFILE_COUNT
 
+<ins><!-- d3d12-review-inline:begin:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROFILE_COUNT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_DECODE_PROFILE_COUNT` with [`ID3D12VideoDevice::CheckFeatureSupport`](#video-check-feature-support).<!-- d3d12-review-inline:end:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROFILE_COUNT-selector:0:authored:reference-normalization --></ins>
+
 #### Declaration
 
 ```cpp
@@ -597,7 +599,22 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_DECODE_PROFILE_COUNT
 } D3D12_FEATURE_DATA_VIDEO_DECODE_PROFILE_COUNT;
 ```
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-feature_data_video_decode_profile_count:0:authored:migration-53f470b9ffde8062-0 -->`NodeIndex` is the input node index. `ProfileCount` receives the number of supported decoder profiles for that node.<!-- d3d12-review-inline:end:video-decode:N-feature_data_video_decode_profile_count:0:authored:migration-53f470b9ffde8062-0 --></ins>
+#### Members
+
+<!-- d3d12-review-context:begin:video-decode:N-feature_data_video_decode_profile_count:0:authored:migration-53f470b9ffde8062-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+`NodeIndex`
+
+[in] The device node index.
+
+`ProfileCount`
+
+[out] The number of supported decoder profiles for that node.
+
+<!-- d3d12-review-context:end:video-decode:N-feature_data_video_decode_profile_count:0:authored:migration-53f470b9ffde8062-0 -->
 
 <a id="d3d12-feature-data-video-decode-profiles"></a>
 
@@ -620,19 +637,21 @@ Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](#video-check
 
 `NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_profiles-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_profiles-members:2 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_profiles-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_profiles-members:2 --></ins>
 
 `ProfileCount`
 
-The number of profiles to retrieve. This number must match the value returned from a call [ID3D12VideoDevice::CheckFeatureSupport](#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_DECODE_PROFILE_COUNT](#d3d12-feature-data-video-decode-profile-count).
+[in] The number of profiles to retrieve. This number must match the value returned from a call [ID3D12VideoDevice::CheckFeatureSupport](#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_DECODE_PROFILE_COUNT](#d3d12-feature-data-video-decode-profile-count).
 
 `pProfiles`
 
-A list of GUIDs representing the supported profiles. The calling application must allocate storage for the profile list before calling **CheckFeatureSupport**.
+[out] A list of GUIDs representing the supported profiles. The calling application must allocate storage for the profile list before calling **CheckFeatureSupport**.
 
 <a id="d3d12-feature-data-video-decode-format-count"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_DECODE_FORMAT_COUNT
+
+<ins><!-- d3d12-review-inline:begin:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_FORMAT_COUNT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_DECODE_FORMAT_COUNT` with [`ID3D12VideoDevice::CheckFeatureSupport`](#video-check-feature-support).<!-- d3d12-review-inline:end:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_FORMAT_COUNT-selector:0:authored:reference-normalization --></ins>
 
 #### Declaration
 
@@ -645,7 +664,26 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_DECODE_FORMAT_COUNT
 } D3D12_FEATURE_DATA_VIDEO_DECODE_FORMAT_COUNT;
 ```
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-feature_data_video_decode_format_count:0:authored:migration-b64308853dc542e4-0 -->`NodeIndex` and `Configuration` select the request. `FormatCount` receives the number of output formats for that decode configuration.<!-- d3d12-review-inline:end:video-decode:N-feature_data_video_decode_format_count:0:authored:migration-b64308853dc542e4-0 --></ins>
+#### Members
+
+<!-- d3d12-review-context:begin:video-decode:N-feature_data_video_decode_format_count:0:authored:migration-b64308853dc542e4-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+`NodeIndex`
+
+[in] The device node index.
+
+`Configuration`
+
+[in] The decode configuration to query.
+
+`FormatCount`
+
+[out] The number of output formats for that decode configuration.
+
+<!-- d3d12-review-context:end:video-decode:N-feature_data_video_decode_format_count:0:authored:migration-b64308853dc542e4-0 -->
 
 <a id="d3d12-feature-data-video-decode-formats"></a>
 
@@ -669,19 +707,19 @@ Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](#video-check
 
 `NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_formats-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_formats-members:2 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_formats-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_formats-members:2 --></ins>
 
 `Configuration`
 
-A [D3D12_VIDEO_DECODE_CONFIGURATION](#d3d12-video-decode-configuration) structure describing the decode configuration for the list of formats.
+[in] A [D3D12_VIDEO_DECODE_CONFIGURATION](#d3d12-video-decode-configuration) structure describing the decode configuration for the list of formats.
 
 `FormatCount`
 
-The number of formats to retrieve. This number must match the value returned from a call [ID3D12VideoDevice::CheckFeatureSupport](#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_DECODE_FORMAT_COUNT](#d3d12-feature-data-video-decode-format-count).
+[in] The number of formats to retrieve. This number must match the value returned from a call [ID3D12VideoDevice::CheckFeatureSupport](#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_DECODE_FORMAT_COUNT](#d3d12-feature-data-video-decode-format-count).
 
 `pOutputFormats`
 
-A list of [DXGI_FORMAT](formats.md#dxgi-format) <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_formats-members:8 -->values representing the supported formats.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_formats-members:8 --></ins>
+[out] A list of [DXGI_FORMAT](formats.md#dxgi-format) <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_formats-members:8 -->values representing the supported formats.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_formats-members:8 --></ins>
 
 <a id="d3d12-feature-data-video-decode-support"></a>
 
@@ -711,43 +749,43 @@ Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](#video-check
 
 `NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_support-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_support-members:2 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_support-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_support-members:2 --></ins>
 
 `Configuration`
 
-A [D3D12_VIDEO_DECODE_CONFIGURATION](#d3d12-video-decode-configuration) structure specifying the decode profile, bitstream encryption, and interlace type of the source stream.
+[in] A [D3D12_VIDEO_DECODE_CONFIGURATION](#d3d12-video-decode-configuration) structure specifying the decode profile, bitstream encryption, and interlace type of the source stream.
 
 `Width`
 
-The decode width of the source stream.
+[in] The decode width of the source stream.
 
 `Height`
 
-The decode height of the source stream
+[in] The decode height of the source stream
 
 `DecodeFormat`
 
-The [DXGI_FORMAT](formats.md#dxgi-format) to use as the decode format. This format is the output format if no decoder conversion is specified.
+[in] The [DXGI_FORMAT](formats.md#dxgi-format) to use as the decode format. This format is the output format if no decoder conversion is specified.
 
 `FrameRate`
 
-The frame rate of the video format. A value of 0 means the frame rate is unknown.
+[in] The frame rate of the video format. A value of 0 means the frame rate is unknown.
 
 `BitRate`
 
-The average bits per second data compression rate for the compressed video stream. This information is used by the driver to determine whether the video can be decoded in real-time. A value of 0 means the bit rate is unknown.
+[in] The average bits per second data compression rate for the compressed video stream. This information is used by the driver to determine whether the video can be decoded in real-time. A value of 0 means the bit rate is unknown.
 
 `SupportFlags`
 
-A combination of values from the [D3D12_VIDEO_DECODE_SUPPORT_FLAGS](#d3d12-video-decode-support-flags) enumeration indicating the support for video decoding. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_support-members:16 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_support-members:16 --></ins>.
+[out] A combination of values from the [D3D12_VIDEO_DECODE_SUPPORT_FLAGS](#d3d12-video-decode-support-flags) enumeration indicating the support for video decoding. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_support-members:16 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_support-members:16 --></ins>.
 
 `ConfigurationFlags`
 
-A combination of values from the [D3D12_VIDEO_DECODE_CONFIGURATION_FLAGS](#d3d12-video-decode-configuration-flags) enumeration describing the video decode configuration. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_support-members:18 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_support-members:18 --></ins>.
+[out] A combination of values from the [D3D12_VIDEO_DECODE_CONFIGURATION_FLAGS](#d3d12-video-decode-configuration-flags) enumeration describing the video decode configuration. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_support-members:18 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_support-members:18 --></ins>.
 
 `DecodeTier`
 
-A member of the [D3D12_VIDEO_DECODE_TIER](#d3d12-video-decode-tier) enumeration specifying the decoding tier of a hardware video decoder.
+[out] A member of the [D3D12_VIDEO_DECODE_TIER](#d3d12-video-decode-tier) enumeration specifying the decoding tier of a hardware video decoder.
 
 <a id="d3d12-feature-data-video-decode-conversion-support"></a>
 
@@ -775,35 +813,35 @@ Provides data for calls to <ins><!-- d3d12-review-inline:begin:video-decode:P-fe
 
 `NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_conversion_support-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_conversion_support-members:2 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_conversion_support-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_conversion_support-members:2 --></ins>
 
 `Configuration`
 
-A [D3D12_VIDEO_DECODE_CONFIGURATION](#d3d12-video-decode-configuration) structure describing the decode configuration.
+[in] A [D3D12_VIDEO_DECODE_CONFIGURATION](#d3d12-video-decode-configuration) structure describing the decode configuration.
 
 `DecodeSample`
 
-A [D3D12_VIDEO_SAMPLE](#d3d12-video-sample) structure representing the source decoded as sample description.
+[in] A [D3D12_VIDEO_SAMPLE](#d3d12-video-sample) structure representing the source decoded as sample description.
 
 `OutputFormat`
 
-A [D3D12_VIDEO_FORMAT](#d3d12-video-format) structure containing the output sample description.
+[in] A [D3D12_VIDEO_FORMAT](#d3d12-video-format) structure containing the output sample description.
 
 `FrameRate`
 
-The frame rate of the video content. This is used by the driver to determine whether the video can be decoded in real-time.
+[in] The frame rate of the video content. This is used by the driver to determine whether the video can be decoded in real-time.
 
 `BitRate`
 
-The average bits per second data compression rate for the compressed video stream. This is used by the driver to determine whether the video can be decoded in real-time.
+[in] The average bits per second data compression rate for the compressed video stream. This is used by the driver to determine whether the video can be decoded in real-time.
 
 `SupportFlags`
 
-A combination of values from the [D3D12_VIDEO_DECODE_CONVERSION_SUPPORT_FLAGS](#d3d12-video-decode-conversion-support-flags) indicating the support for the specified conversion.
+[out] A combination of values from the [D3D12_VIDEO_DECODE_CONVERSION_SUPPORT_FLAGS](#d3d12-video-decode-conversion-support-flags) indicating the support for the specified conversion.
 
 `ScaleSupport`
 
-A [D3D12_VIDEO_SCALE_SUPPORT](#d3d12-video-scale-support) structure representing the output size range for decode conversion.
+[out] A [D3D12_VIDEO_SCALE_SUPPORT](#d3d12-video-scale-support) structure representing the output size range for decode conversion.
 
 #### Remarks
 
@@ -812,6 +850,8 @@ A [D3D12_VIDEO_SCALE_SUPPORT](#d3d12-video-scale-support) structure representing
 <a id="d3d12-feature-data-video-decoder-heap-size"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE
+
+<ins><!-- d3d12-review-inline:begin:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_DECODER_HEAP_SIZE` with [`ID3D12VideoDevice::CheckFeatureSupport`](#video-check-feature-support).<!-- d3d12-review-inline:end:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE-selector:0:authored:reference-normalization --></ins>
 
 #### Declaration
 
@@ -830,19 +870,21 @@ Describes the allocation size of a video decoder heap.
 
 `VideoDecoderHeapDesc`
 
-A [D3D12_VIDEO_DECODER_HEAP_DESC](#d3d12-video-decoder-heap-desc) describing a [ID3D12VideoDecoderHeap](#decode-objects).
+[in] A [D3D12_VIDEO_DECODER_HEAP_DESC](#d3d12-video-decoder-heap-desc) describing a [ID3D12VideoDecoderHeap](#decode-objects).
 
 `MemoryPoolL0Size`
 
-The allocation size of the video decoder heap in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video decoder heap in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
 
 `MemoryPoolL1Size`
 
-The allocation size of the video decoder heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video decoder heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
 
 <a id="d3d12-feature-data-video-architecture"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ARCHITECTURE
+
+<ins><!-- d3d12-review-inline:begin:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ARCHITECTURE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ARCHITECTURE` with [`ID3D12VideoDevice::CheckFeatureSupport`](#video-check-feature-support).<!-- d3d12-review-inline:end:video-decode:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ARCHITECTURE-selector:0:authored:reference-normalization --></ins>
 
 #### Declaration
 
@@ -853,12 +895,23 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ARCHITECTURE
 } D3D12_FEATURE_DATA_VIDEO_ARCHITECTURE;
 ```
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-feature_data_video_architecture:0:authored:migration-9a985d1c0e694be6-0 -->`IOCoherent` is an output that indicates video I/O coherence. Its
+#### Members
+
+<!-- d3d12-review-context:begin:video-decode:N-feature_data_video_architecture:0:authored:migration-9a985d1c0e694be6-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+`IOCoherent`
+
+[out] Indicates video I/O coherence. Its
 declaration does not provide a complete decode-specific heap or cacheability
 truth table. This reference does not derive a new memory consistency rule or
 universal CPU-cacheable allocation permission from it. See [CPU/GPU access and heap properties](resources.md#cpu-access) for
 allocation and access restrictions, and [Completion](execution.md#completion-lifetime)
-for tracking GPU use.<!-- d3d12-review-inline:end:video-decode:N-feature_data_video_architecture:0:authored:migration-9a985d1c0e694be6-0 --></ins>
+for tracking GPU use.
+
+<!-- d3d12-review-context:end:video-decode:N-feature_data_video_architecture:0:authored:migration-9a985d1c0e694be6-0 -->
 
 <a id="d3d12-feature-data-video-decode-histogram"></a>
 
@@ -886,35 +939,37 @@ Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](#video-check
 
 `NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:2 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:2 -->The zero-based index of the device node to query. For a single-node device, this is zero.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:2 --></ins>
 
 `DecodeProfile`
 
-A GUID representing the decode profile for which histogram capabilities will be queried. Get a list of available profile GUIDs by calling [ID3D12VideoDevice::CheckFeatureSupport](#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_DECODE_PROFILES](#d3d12-feature-data-video-decode-profiles).
+[in] A GUID representing the decode profile for which histogram capabilities will be queried. Get a list of available profile GUIDs by calling [ID3D12VideoDevice::CheckFeatureSupport](#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_DECODE_PROFILES](#d3d12-feature-data-video-decode-profiles).
 
 `Width`
 
-The decode width of the source stream.
+[in] The decode width of the source stream.
 
 `Height`
 
-The decode height of the source stream.
+[in] The decode height of the source stream.
 
 `DecodeFormat`
 
-The [DXGI_FORMAT](formats.md#dxgi-format) representing the decode format.
+[in] The [DXGI_FORMAT](formats.md#dxgi-format) representing the decode format.
 
 `Components`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_DECODE_HISTOGRAM_COMPONENT_FLAGS](#d3d12-video-decode-histogram-component-flags) enumeration <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:12 -->reporting the components of a DXGI\_FORMAT for which histograms are supported.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:12 --></ins>
+[out] A bitwise OR combination of values from the [D3D12_VIDEO_DECODE_HISTOGRAM_COMPONENT_FLAGS](#d3d12-video-decode-histogram-component-flags) enumeration <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:12 -->reporting the components of a DXGI\_FORMAT for which histograms are supported.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:12 --></ins>
 
 `BinCount`
 
-The number of per component bins supported. <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:14:modified:source-cf90ab8f934b38b4-0-0 -->When histograms are supported, this<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:14:modified:source-cf90ab8f934b38b4-0-0 --></ins> value must be greater than or equal to 64 and must be a power of 2 (e.g. 64, 128, 256, 512...).
+[out] The number of per component bins supported. <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:14:modified:source-cf90ab8f934b38b4-0-0 -->When histograms are supported, this<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:14:modified:source-cf90ab8f934b38b4-0-0 --></ins> value must be greater than or equal to 64 and must be a power of 2 (e.g. 64, 128, 256, 512...).
 
 `CounterBitDepth`
 
-The bit depth of the bin counter. The counter is always stored in a 32-bit value and therefore this value must specify 32 bits or less. The counter is stored in the lower bits of the 32-bit storage. The upper bits are set to zero. <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-3eb7415d9dbfbd98-0 -->If a bin's counter exceeds this bit depth<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-3eb7415d9dbfbd98-0 --></ins>, the value is set to the maximum counter value. <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-909b327048644148-1 -->When histograms are supported, valid values for *CounterBitDepth* are 16, 24, and 32.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-909b327048644148-1 --></ins>
+[out] The bit depth of the bin counter. The counter is always stored in a 32-bit value and therefore this value must specify 32 bits or less. The counter is stored in the lower bits of the 32-bit storage. The upper bits are set to zero. <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-3eb7415d9dbfbd98-0 -->If a bin's counter exceeds this bit depth<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-3eb7415d9dbfbd98-0 --></ins>, the value is set to the maximum counter value. <ins><!-- d3d12-review-inline:begin:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-909b327048644148-1 -->When histograms are supported, valid values for *CounterBitDepth* are 16, 24, and 32.<!-- d3d12-review-inline:end:video-decode:P-feature_data_video_decode_histogram-members:16:modified:migration-909b327048644148-1 --></ins>
+
+#### Remarks
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-histogram-contract:0:authored:migration-d222bab827284bc8-0 -->`Components` is an output support mask. Y/R share component index 0,
 U/G index 1, V/B index 2, and A index 3. It is not a seven-element histogram.

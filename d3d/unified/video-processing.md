@@ -619,63 +619,63 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT
 
 `NodeIndex`
 
-An integer indicating which physical adapter of the device the operation applies to, in a multi-adapter operation.
+[in] An integer indicating which physical adapter of the device the operation applies to, in a multi-adapter operation.
 
 `InputSample`
 
-A [D3D12_VIDEO_SAMPLE](video-decode.md#d3d12-video-sample) structure defining the width, height, and format of the input sample.
+[in] A [D3D12_VIDEO_SAMPLE](video-decode.md#d3d12-video-sample) structure defining the width, height, and format of the input sample.
 
 `InputFieldType`
 
-A member of the [D3D12_VIDEO_FIELD_TYPE](#d3d12-video-field-type) enumeration specifying the interlaced field type of the input sample.
+[in] A member of the [D3D12_VIDEO_FIELD_TYPE](#d3d12-video-field-type) enumeration specifying the interlaced field type of the input sample.
 
 `InputStereoFormat`
 
-A member of the [D3D12_VIDEO_FRAME_STEREO_FORMAT](#d3d12-video-frame-stereo-format) enumeration specifying the stereo format of the input sample.
+[in] A member of the [D3D12_VIDEO_FRAME_STEREO_FORMAT](#d3d12-video-frame-stereo-format) enumeration specifying the stereo format of the input sample.
 
 `InputFrameRate`
 
-The input frame rate.
+[in] The input frame rate.
 
 `OutputFormat`
 
-A [D3D12_VIDEO_FORMAT](video-decode.md#d3d12-video-format) structure specifying the output DXGI format and color space.
+[in] A [D3D12_VIDEO_FORMAT](video-decode.md#d3d12-video-format) structure specifying the output DXGI format and color space.
 
 `OutputStereoFormat`
 
-A member of the [D3D12_VIDEO_FRAME_STEREO_FORMAT](#d3d12-video-frame-stereo-format) enumeration specifying the stereo format of the output.
+[in] A member of the [D3D12_VIDEO_FRAME_STEREO_FORMAT](#d3d12-video-frame-stereo-format) enumeration specifying the stereo format of the output.
 
 `OutputFrameRate`
 
-The output frame rate.
+[in] The output frame rate.
 
 `SupportFlags`
 
-A member of the [D3D12_VIDEO_PROCESS_SUPPORT_FLAGS](#d3d12-video-process-support-flags) indicating whether the requested format and colorspace conversion is supported. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:17 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:17 --></ins>.
+[out] A member of the [D3D12_VIDEO_PROCESS_SUPPORT_FLAGS](#d3d12-video-process-support-flags) indicating whether the requested format and colorspace conversion is supported. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:17 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:17 --></ins>.
 
 `ScaleSupport`
 
-A [D3D12_VIDEO_SCALE_SUPPORT](video-decode.md#d3d12-video-scale-support) structure specifying the supported scaling capabilities. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:19 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:19 --></ins>.
+[out] A [D3D12_VIDEO_SCALE_SUPPORT](video-decode.md#d3d12-video-scale-support) structure specifying the supported scaling capabilities. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:19 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:19 --></ins>.
 
 `FeatureSupport`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FEATURE_FLAGS](#d3d12-video-process-feature-flags) enumeration specifying the supported video processing features. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:21 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:21 --></ins>.
+[out] A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FEATURE_FLAGS](#d3d12-video-process-feature-flags) enumeration specifying the supported video processing features. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:21 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:21 --></ins>.
 
 `DeinterlaceSupport`
 
-A member of the [D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS](#d3d12-video-process-deinterlace-flags) enumeration specifying the supported deinterlacing capabilities. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:23 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:23 --></ins>.
+[out] A member of the [D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS](#d3d12-video-process-deinterlace-flags) enumeration specifying the supported deinterlacing capabilities. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:23 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:23 --></ins>.
 
 `AutoProcessingSupport`
 
-A member of the [D3D12_VIDEO_PROCESS_AUTO_PROCESSING_FLAGS](#d3d12-video-process-auto-processing-flags) specifying the supported automatic processing capabilities. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:25 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:25 --></ins>.
+[out] A member of the [D3D12_VIDEO_PROCESS_AUTO_PROCESSING_FLAGS](#d3d12-video-process-auto-processing-flags) specifying the supported automatic processing capabilities. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:25 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:25 --></ins>.
 
 `FilterSupport`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FILTER_FLAGS](#d3d12-video-process-filter-flags) enumeration specifying the supported video filtering features. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:27 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:27 --></ins>.
+[out] A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FILTER_FLAGS](#d3d12-video-process-filter-flags) enumeration specifying the supported video filtering features. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:27 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:27 --></ins>.
 
-`FilterRangeSupport[32]`
+`FilterRangeSupport`
 
-An array of [D3D12_VIDEO_PROCESS_FILTER_RANGE](#d3d12-video-process-filter-range) structures representing the filter range values. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:87bfe6dec30f-0 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:87bfe6dec30f-0 --></ins>.<ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:60c2706a67fd-1 --> The filter range list is embedded in this structure.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:60c2706a67fd-1 --></ins>
+[out] An array of [D3D12_VIDEO_PROCESS_FILTER_RANGE](#d3d12-video-process-filter-range) structures representing the filter range values. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:87bfe6dec30f-0 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:87bfe6dec30f-0 --></ins>.<ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:60c2706a67fd-1 --> The filter range list is embedded in this structure.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:60c2706a67fd-1 --></ins>
 
 <a id="d3d12-feature-data-video-process-max-input-streams"></a>
 
@@ -695,11 +695,11 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_MAX_INPUT_STREAMS
 
 `NodeIndex`
 
-An integer indicating which physical adapter of the device the operation applies to, in a multi-adapter operation.
+[in] An integer indicating which physical adapter of the device the operation applies to, in a multi-adapter operation.
 
 `MaxInputStreams`
 
-The maximum number of streams that can be enabled for the video processor at the same time.
+[out] The maximum number of streams that can be enabled for the video processor at the same time.
 
 <a id="d3d12-feature-data-video-process-reference-info"></a>
 
@@ -726,43 +726,45 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_REFERENCE_INFO
 
 `NodeIndex`
 
-An integer indicating which physical adapter of the device the operation applies to, in a multi-adapter operation.
+[in] An integer indicating which physical adapter of the device the operation applies to, in a multi-adapter operation.
 
 `DeinterlaceMode`
 
-A member of the [D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS](#d3d12-video-process-deinterlace-flags) enumeration specifying the deinterlacing mode for which the required past and future reference frame counts are retrieved.
+[in] A member of the [D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS](#d3d12-video-process-deinterlace-flags) enumeration specifying the deinterlacing mode for which the required past and future reference frame counts are retrieved.
 
 `Filters`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FILTER_FLAGS](#d3d12-video-process-filter-flags) enumeration specifying the filters for which the required past and future reference frame counts are retrieved.
+[in] A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FILTER_FLAGS](#d3d12-video-process-filter-flags) enumeration specifying the filters for which the required past and future reference frame counts are retrieved.
 
 `FeatureSupport`
 
-A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FEATURE_FLAGS](#d3d12-video-process-feature-flags) enumeration specifying the features for which the required past and future reference frame counts are retrieved.
+[in] A bitwise OR combination of values from the [D3D12_VIDEO_PROCESS_FEATURE_FLAGS](#d3d12-video-process-feature-flags) enumeration specifying the features for which the required past and future reference frame counts are retrieved.
 
 `InputFrameRate`
 
-The input frame rate of the stream for which the required past and future reference frame counts are retrieved.
+[in] The input frame rate of the stream for which the required past and future reference frame counts are retrieved.
 
 `OutputFrameRate`
 
-The output frame rate of the stream for which the required past and future reference frame counts are retrieved.
+[in] The output frame rate of the stream for which the required past and future reference frame counts are retrieved.
 
 `EnableAutoProcessing`
 
-True if autoprocessing will be used; otherwise, false.
+[in] True if autoprocessing will be used; otherwise, false.
 
 `PastFrames`
 
-The number of past frames required to support the specified processing features.
+[out] The number of past frames required to support the specified processing features.
 
 `FutureFrames`
 
-The number of future frames required to support the specified processing features.
+[out] The number of future frames required to support the specified processing features.
 
 <a id="d3d12-feature-data-video-processor-size"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE
+
+<ins><!-- d3d12-review-inline:begin:video-processing:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_PROCESSOR_SIZE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-processing:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE-selector:0:authored:reference-normalization --></ins>
 
 Describes the allocation size of a video <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-summary:0:modified:source-1f76c48a6d6e06ef-0-0 -->processor<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-summary:0:modified:source-1f76c48a6d6e06ef-0-0 --></ins>.
 
@@ -782,27 +784,27 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE
 
 `NodeMask`
 
-For single GPU operation, set this to zero. If there are multiple GPU nodes, set a bit to identify the node (the device's physical adapter) <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-members:1:modified:source-4a62c9ffdd897bec-0-0 -->on which the video processor will be used<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-members:1:modified:source-4a62c9ffdd897bec-0-0 --></ins>. Each bit in the mask corresponds to a single node. Only 1 bit may be set.
+[in] For single GPU operation, set this to zero. If there are multiple GPU nodes, set a bit to identify the node (the device's physical adapter) <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-members:1:modified:source-4a62c9ffdd897bec-0-0 -->on which the video processor will be used<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-members:1:modified:source-4a62c9ffdd897bec-0-0 --></ins>. Each bit in the mask corresponds to a single node. Only 1 bit may be set.
 
 `pOutputStreamDesc`
 
-<ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-members:3 -->A pointer to a [D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC](#d3d12-video-process-output-stream-desc) structure describing the output stream.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-members:3 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-members:3 -->A pointer to a [D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC](#d3d12-video-process-output-stream-desc) structure describing the output stream.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-members:3 --></ins>
 
 `NumInputStreamDescs`
 
-The number of input streams provided in the *pInputStreamDescs* parameter.
+[in] The number of input streams provided in the *pInputStreamDescs* parameter.
 
 `pInputStreamDescs`
 
-<ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-members:7 -->A pointer to a list of [D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC](#d3d12-video-process-input-stream-desc) structures describing the input streams.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-members:7 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_processor_size-members:7 -->A pointer to a list of [D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC](#d3d12-video-process-input-stream-desc) structures describing the input streams.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_processor_size-members:7 --></ins>
 
 `MemoryPoolL0Size`
 
-The allocation size of the video processor in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video processor in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
 
 `MemoryPoolL1Size`
 
-The allocation size of the video processor in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video processor in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
 
 <a id="process-stream-types"></a>
 

@@ -159,7 +159,7 @@ A [`D3D12_INPUT_LAYOUT_DESC`](#d3d12-input-layout-desc) structure that describes
 
 A [`D3D12_PRIMITIVE_TOPOLOGY_TYPE`](#d3d12-primitive-topology-type)-typed value for the type of primitive, and ordering of the primitive data.
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-topology -->`PrimitiveTopologyType` is the PSO's point/line/triangle/patch class. The command list [primitive topology](vertex-processing.md#topology-enumeration) supplies the corresponding detailed list/strip/adjacency/patch selection.<!-- d3d12-review-inline:end:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-topology --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-topology -->`PrimitiveTopologyType` is the PSO's point/line/triangle/patch class. The command list [primitive topology](vertex-processing.md#topology-enumeration) supplies the corresponding detailed list/strip/fan/adjacency/patch selection.<!-- d3d12-review-inline:end:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-topology --></ins>
 
 `NumRenderTargets`
 

@@ -6,6 +6,8 @@
 
 ## Geometry shader
 
+<ins><!-- d3d12-review-inline:begin:gs-so:feature-level-geometry-availability:0:authored:profile-restructure -->Geometry shaders and stream output are supported at every graphics feature level.<!-- d3d12-review-inline:end:gs-so:feature-level-geometry-availability:0:authored:profile-restructure --></ins>
+
 <ins><!-- d3d12-review-inline:begin:gs-so:N-selection:0:authored:migration-cde579bc87317314-0 -->The graphics PSO selects the geometry shader and stream output declaration. Geometry input comes from vertex processing or the tessellator/domain shader path. Stream output can also capture the last active vertex processing stage when no GS is selected.<!-- d3d12-review-inline:end:gs-so:N-selection:0:authored:migration-cde579bc87317314-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:gs-so:N-representation:0:authored:migration-34b559ea7afee7f1-0 -->The register names and legacy instruction spellings in this chapter are DXBC notation. See [DXIL geometry shader processing](#gs-dxil-model) for the DXIL entry function, signatures and output operations.<!-- d3d12-review-inline:end:gs-so:N-representation:0:authored:migration-34b559ea7afee7f1-0 --></ins>

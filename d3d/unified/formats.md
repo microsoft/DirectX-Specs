@@ -317,45 +317,58 @@ for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 a
 
 ## Block-compressed formats
 
+<ins><!-- d3d12-review-inline:begin:formats:feature-level-bc-availability:0:authored:profile-restructure -->The graphics baseline includes the BC1 through BC7 texture formats. Their supported uses and representations are defined below and by the per-format support requirements.<!-- d3d12-review-inline:end:formats:feature-level-bc-availability:0:authored:profile-restructure --></ins>
+
 <a id="bc-overview"></a>
 
 ### Overview
 
-<!-- d3d12-review-alert:begin:formats:N-bc-19-5-1:0 -->
+<!-- d3d12-review-context:begin:formats:N-bc-19-5-1:0 -->
 
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
->
-> This section describes various block-based compression formats. A surface is divided into 4x4 texel blocks,
-> and each 16-texel block is encoded in a particular manner as an atomic unit. Each distinct encoding method
-> is given a unique format name (identified by a four-character code and matching DXGI\_FORMAT\_BC\* name).
->
-> Block Compressed formats can be used for Texture2D (including arrays), Texture3D or TextureCube (including arrays), including mipmap
-> surfaces in these Resources.
->
-> <a id="bc-dimensions"></a>
->
-> `D3D12_FEATURE_D3D12_OPTIONS8`, queried through [`CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport), reports the texture dimension alignment capability.
->
-> ```cpp
-> typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS8 {
->   BOOL UnalignedBlockTexturesSupported;
-> } D3D12_FEATURE_DATA_D3D12_OPTIONS8;
-> ```
->
-> `UnalignedBlockTexturesSupported`
->
-> [out] Indicates whether or not unaligned block-compressed textures are supported.
->
-> If `false`, then D3D12 requires that the dimensions of the top-level mip of a block-compressed texture are aligned to multiples of 4 (such alignment requirements do not apply to less-detailed mips). If `true`, then no such alignment requirement applies to any mip level of a block-compressed texture.
->
-> BC format surfaces are stored as full blocks, each block representing 4x4 pixels. The sizes for the lower level maps are computed as they are for all mipmapped surfaces, and thus may not be a multiple of 4, for example a top level map of 20 results in a second level map size of 10. For these cases, there is a differing 'physical' size and a 'virtual' size. The virtual size is that computed for each mip level without adjustment, which is 10 for the example. The physical size is the virtual size rounded up to the next multiple of 4, which is 12 for the example, and describes the texels covered by the stored blocks. The sampling hardware will apply texture address processing based on the virtual size (using, for example, border color if specified for accesses beyond 10), and thus for the example case will not access the 11th and 12th row of the resource. So for mipmap chains when an axis becomes < 4 in size, only texels 'a','b','e','f' (see the [memory layout diagram](#bc-memory-layout)) are used for a 2x2 map, and texel 'a' is used for 1x1. Note that this is similar to, but distinct from, the surface pitch, which can encompass additional padding beyond the physical surface size.
->
-> The [BC copy bounds and alignment requirements](resource-operations.md#bc-copy-edges) define the transfer geometry for these formats.
->
-> Decompression always occurs before filtering.
 
-<!-- d3d12-review-alert:end:formats:N-bc-19-5-1:0 -->
+This section describes various block-based compression formats. A surface is divided into 4x4 texel blocks,
+and each 16-texel block is encoded in a particular manner as an atomic unit. Each distinct encoding method
+is given a unique format name (identified by a four-character code and matching DXGI\_FORMAT\_BC\* name).
+
+Block Compressed formats can be used for Texture2D (including arrays), Texture3D or TextureCube (including arrays), including mipmap
+surfaces in these Resources.
+
+BC format surfaces are stored as full blocks, each block representing 4x4 pixels. The sizes for the lower level maps are computed as they are for all mipmapped surfaces, and thus may not be a multiple of 4, for example a top level map of 20 results in a second level map size of 10. For these cases, there is a differing 'physical' size and a 'virtual' size. The virtual size is that computed for each mip level without adjustment, which is 10 for the example. The physical size is the virtual size rounded up to the next multiple of 4, which is 12 for the example, and describes the texels covered by the stored blocks. The sampling hardware will apply texture address processing based on the virtual size (using, for example, border color if specified for accesses beyond 10), and thus for the example case will not access the 11th and 12th row of the resource. So for mipmap chains when an axis becomes < 4 in size, only texels 'a','b','e','f' (see the [memory layout diagram](#bc-memory-layout)) are used for a 2x2 map, and texel 'a' is used for 1x1. Note that this is similar to, but distinct from, the surface pitch, which can encompass additional padding beyond the physical surface size.
+
+The [BC copy bounds and alignment requirements](resource-operations.md#bc-copy-edges) define the transfer geometry for these formats.
+
+Decompression always occurs before filtering.
+
+<!-- d3d12-review-context:end:formats:N-bc-19-5-1:0 -->
+
+<!-- d3d12-review-context:begin:formats:options8-reference:0:authored:feature-query-layout -->
+
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+<a id="bc-dimensions"></a>
+
+### D3D12_FEATURE_DATA_D3D12_OPTIONS8
+
+`D3D12_FEATURE_D3D12_OPTIONS8`, queried through [`CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport), reports the texture dimension alignment capability.
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS8 {
+  BOOL UnalignedBlockTexturesSupported;
+} D3D12_FEATURE_DATA_D3D12_OPTIONS8;
+```
+
+#### Members
+
+`UnalignedBlockTexturesSupported`
+
+[out] Indicates whether or not unaligned block-compressed textures are supported.
+
+If `false`, then D3D12 requires that the dimensions of the top-level mip of a block-compressed texture are aligned to multiples of 4 (such alignment requirements do not apply to less-detailed mips). If `true`, then no such alignment requirement applies to any mip level of a block-compressed texture.
+
+<!-- d3d12-review-context:end:formats:options8-reference:0:authored:feature-query-layout -->
 
 <a id="bc-error-tolerance"></a>
 
@@ -1930,6 +1943,8 @@ typedef enum D3D12_FORMAT_SUPPORT2
 
 #### D3D12_FEATURE_DATA_FORMAT_SUPPORT
 
+<ins><!-- d3d12-review-inline:begin:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_FORMAT_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_SUPPORT-selector:0:authored:reference-normalization --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
 {
@@ -1939,23 +1954,27 @@ typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
 } D3D12_FEATURE_DATA_FORMAT_SUPPORT;
 ```
 
+##### Members
+
 `Format`
 
-A [DXGI_FORMAT](#dxgi-format)-typed value for the format to return info about.
+[in] A [DXGI_FORMAT](#dxgi-format)-typed value for the format to return info about.
 
 `Support1`
 
-A combination of [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1)-typed values that are combined by using a bitwise OR operation. The resulting value specifies which resources are supported.
+[out] A combination of [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1)-typed values that are combined by using a bitwise OR operation. The resulting value specifies which resources are supported.
 
 `Support2`
 
-A combination of [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2)-typed values that are combined by using a bitwise OR operation. The resulting value specifies which unordered resource options are supported.
+[out] A combination of [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2)-typed values that are combined by using a bitwise OR operation. The resulting value specifies which unordered resource options are supported.
 
 <a id="d3d12-feature-data-format-info"></a>
 
 <a id="d3d12_feature_data_format_info-1"></a>
 
 #### D3D12_FEATURE_DATA_FORMAT_INFO
+
+<ins><!-- d3d12-review-inline:begin:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_INFO-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_FORMAT_INFO` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_INFO-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_FORMAT_INFO
@@ -1965,13 +1984,15 @@ typedef struct D3D12_FEATURE_DATA_FORMAT_INFO
 } D3D12_FEATURE_DATA_FORMAT_INFO;
 ```
 
+##### Members
+
 `Format`
 
-A [DXGI_FORMAT](#dxgi-format)-typed value for the format to return info about.
+[in] A [DXGI_FORMAT](#dxgi-format)-typed value for the format to return info about.
 
 `PlaneCount`
 
-The number of <ins><!-- d3d12-review-inline:begin:formats:S-D3D12_FEATURE_DATA_FORMAT_INFO:3:modified:source-a9e90b5e05e1a745-0-0 -->logical planes in the specified format<!-- d3d12-review-inline:end:formats:S-D3D12_FEATURE_DATA_FORMAT_INFO:3:modified:source-a9e90b5e05e1a745-0-0 --></ins>.
+[out] The number of <ins><!-- d3d12-review-inline:begin:formats:S-D3D12_FEATURE_DATA_FORMAT_INFO:3:modified:source-a9e90b5e05e1a745-0-0 -->logical planes in the specified format<!-- d3d12-review-inline:end:formats:S-D3D12_FEATURE_DATA_FORMAT_INFO:3:modified:source-a9e90b5e05e1a745-0-0 --></ins>.
 
 #### D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 
@@ -1991,6 +2012,8 @@ typedef enum D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 
 #### D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
 
+<ins><!-- d3d12-review-inline:begin:formats:feature-query-layout-D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:feature-query-layout-D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS-selector:0:authored:reference-normalization --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
 {
@@ -2001,21 +2024,23 @@ typedef struct D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
 } D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS;
 ```
 
+##### Members
+
 `Format`
 
-A [DXGI_FORMAT](#dxgi-format)-typed value for the format to return info about.
+[in] A [DXGI_FORMAT](#dxgi-format)-typed value for the format to return info about.
 
 `SampleCount`
 
-The number of multi-samples per pixel to return info about.
+[in] The number of multi-samples per pixel to return info about.
 
 `Flags`
 
-Flags to control quality levels, as a bitwise-OR'd combination of [`D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS`](#d3d12-multisample-quality-level-flags) enumeration constants. The resulting value specifies options for determining quality levels.
+[in] Flags to control quality levels, as a bitwise-OR'd combination of [`D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS`](#d3d12-multisample-quality-level-flags) enumeration constants. The resulting value specifies options for determining quality levels.
 
 `NumQualityLevels`
 
-The number of quality levels.
+[out] The number of quality levels.
 
 <ins><!-- d3d12-review-inline:begin:formats:N-query-cases:1:authored:migration-27771715f9b2b958-0 -->`NumQualityLevels` describes quality indices from zero through `NumQualityLevels - 1` when nonzero.<!-- d3d12-review-inline:end:formats:N-query-cases:1:authored:migration-27771715f9b2b958-0 --></ins>
 

@@ -32,6 +32,8 @@ In "Indexed" rendering of strip topologies, such as triangle strips, a mechanism
 
 ### Input elements and buffer views
 
+<ins><!-- d3d12-review-inline:begin:geometry:feature-level-input-slots:0:authored:profile-restructure -->The input assembler has 32 vertex-buffer input slots, numbered 0 through 31 (`D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT`), at every graphics feature level.<!-- d3d12-review-inline:end:geometry:feature-level-input-slots:0:authored:profile-restructure --></ins>
+
 <ins><!-- d3d12-review-inline:begin:geometry:H-layout:0 -->Input layout elements declare 1D Buffer structure layout. Structure fields are defined with format and offset, plus a shader input semantic. Multiple elements (from one or more structures) can not feed a single register.<!-- d3d12-review-inline:end:geometry:H-layout:0 --></ins>
 
 <a id="d3d12_vertex_buffer_view"></a>
@@ -101,6 +103,7 @@ typedef enum D3D_PRIMITIVE_TOPOLOGY
     D3D_PRIMITIVE_TOPOLOGY_LINESTRIP = 3,
     D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST = 4,
     D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP = 5,
+    D3D_PRIMITIVE_TOPOLOGY_TRIANGLEFAN = 6,
     D3D_PRIMITIVE_TOPOLOGY_LINELIST_ADJ = 10,
     D3D_PRIMITIVE_TOPOLOGY_LINESTRIP_ADJ = 11,
     D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST_ADJ = 12,
@@ -592,13 +595,23 @@ for(UINT InstanceID = 0; InstanceID < InstanceCount; InstanceID++)
 
 ### Primitive topologies
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-topologies:0 -->The diagram below defines the vertex ordering for all of the primitive topologies that the IA can produce. See [Detailed primitive topology](#topology-enumeration) for the enumeration of primitive topologies.<!-- d3d12-review-inline:end:geometry:H-topologies:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:H-topologies:0:modified:triangle-fan-integration -->The diagram below defines the vertex ordering for the point, line and triangle-list/strip topologies shown. [Triangle fans](#triangle-fans) are described separately below. See [Detailed primitive topology](#topology-enumeration) for the enumeration of primitive topologies.<!-- d3d12-review-inline:end:geometry:H-topologies:0:modified:triangle-fan-integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-topologies:1 -->As an example, suppose the IA is asked to draw triangle lists with adjacency, and it is invoked with a vertex count of 36 by a DrawInstanced() call with one instance. From the diagram it should be apparent that a 36-vertex triangle list with adjacency will result in 6 completed primitives.<!-- d3d12-review-inline:end:geometry:H-topologies:1 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-topologies:2 -->An interesting property of all the topologies with adjacency (except line strips) is that they contain exactly double the number of vertices as the equivalent topology without adjacency. Every other vertex represents an "adjacent" vertex.<!-- d3d12-review-inline:end:geometry:H-topologies:2 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-topologies:3 -->![Primitive topology ordering, adjacency, winding and leading vertices](../archive/images/d3d11/D3D11_3_Topology1.png)<!-- d3d12-review-inline:end:geometry:H-topologies:3 --></ins>
+
+<a id="triangle-fans"></a>
+
+### Triangle fans
+
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-support:0:authored:integration -->Triangle fans require [`D3D12_FEATURE_DATA_D3D12_OPTIONS15::TriangleFanSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options15) to be `TRUE`. Select `D3D_PRIMITIVE_TOPOLOGY_TRIANGLEFAN` with a graphics PSO whose [`PrimitiveTopologyType`](pipeline-state.md#d3d12-primitive-topology-type) is `D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE`.<!-- d3d12-review-inline:end:geometry:triangle-fan-support:0:authored:integration --></ins>
+
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-assembly:0:authored:integration -->A triangle fan is similar to a triangle strip, except that all the triangles share one vertex. For a sequence of vertices `v[0]` through `v[n - 1]`, triangle `i` has vertex order `(v[i + 1], v[i + 2], v[0])`, for `0 <= i < n - 2`. The first three triangles, if present, are `(v[1], v[2], v[0])`, `(v[2], v[3], v[0])` and `(v[3], v[4], v[0])`. The order does not alternate between successive triangles. A sequence of `n >= 3` vertices produces `n - 2` triangles; fewer than three vertices produce none.<!-- d3d12-review-inline:end:geometry:triangle-fan-assembly:0:authored:integration --></ins>
+
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-boundaries:0:authored:integration -->Each draw instance begins a new fan. Indexed triangle fans can restart at an [enabled cut index](#strip-cuts). The [leading-vertex rule](#leading-vertex) selects the first vertex in the triangle order above, not the shared center.<!-- d3d12-review-inline:end:geometry:triangle-fan-boundaries:0:authored:integration --></ins>
 
 <a id="patch-topologies"></a>
 
@@ -615,6 +628,8 @@ Not shown in the previous diagram (but part of the same list) are 32 additional 
 Even if the current Primitive Topology is not a strip, then the cut index value still takes effect, potentially resulting in an incomplete primitive (see next section). Thus, handling of the cut is kept orthogonal to primitive topology, even though it is not useful for some of them.
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-cut:2 -->Note that providing a behavior for the cut value when used with a non-strip topology is a way of saying that the behavior is defined, allowing hardware to keep the cut behavior always enabled. In practice though, using cut for a list topology is obviously not a "feature" that it would ever make sense for an application to author to.<!-- d3d12-review-inline:end:geometry:H-cut:2 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-restart:0:authored:integration -->For triangle fans, a cut ends the current fan and discards its shared center. The first index after the cut selects the center of the next fan. Each fan needs at least three vertices to produce a triangle. A cut does not reset `PrimitiveID`; the counter continues across fans within the same instance.<!-- d3d12-review-inline:end:geometry:triangle-fan-restart:0:authored:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 -->`D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED` disables index value restart. The two enabled cut values are 0xffff and 0xffffffff. `IsCutIndex` in the pseudocode tests the fetched index against the enabled cut value before adding `BaseVertexLocation`. The PSO's `IBStripCutValue` selects the static cut value. See [IASetIndexBufferStripCutValue](#iasetindexbufferstripcutvalue) for the dynamic value.<!-- d3d12-review-inline:end:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 --></ins>
 
@@ -642,6 +657,8 @@ typedef enum D3D12_INDEX_BUFFER_STRIP_CUT_VALUE
 ### Leading vertex
 
 For the purpose of assigning constant vertex attributes to primitives, there must be a way to map a vertex to a primitive. Let us identify the vertex in a primitive which supplies its per-primitive constant data as the "leading vertex". A primitive topology can have multiple leading vertices, one for each primitive in the topology. The leading vertex for an individual primitive in a topology is the first non-adjacent vertex in the primitive. For the triangle strip with adjacency above, the leading vertices are 0, 2, 4, 6, etc. For the line strip with adjacency, the leading vertices are 1, 2, 3 etc.
+
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-leading:0:authored:integration -->For triangle-fan triangle `i`, the leading vertex is `v[i + 1]` in the [fan's vertex sequence](#triangle-fans), not the shared center `v[0]`.<!-- d3d12-review-inline:end:geometry:triangle-fan-leading:0:authored:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-leading:1 -->Note that adjacent primitives have no leading vertex. This means that there is no primitive data associated with adjacent primitives. With the strip topologies, a given interior primitive has some adjacent primitives which are also interior to the topology, and so actually can have primitive data. However, as far as the Geometry Shader is concerned (it sees a single primitive and its neighboring primitives in an invocation), only the single interior primitive defining the Geometry Shader invocation can have Primitive Data, and adjacent primitives, whether they are interior to the strip or adjacent primitives on the strip, never come with Primitive Data.<!-- d3d12-review-inline:end:geometry:H-leading:1 --></ins>
 
@@ -726,6 +743,7 @@ UINT VertsPerPrimitive = GetNumVertsBetweenPrimsInCurrentTopology();
     // e.g. VertsPerPrimitive = 3 for tri list
     //                        = 6 for tri list w/adj
     //                        = 1 for tri strip
+    //                        = 1 for tri fan
     //                        = 2 for tri strip w/adj
     //                        = 2 for line list
     //                        = 4 for line list w/adj
@@ -738,6 +756,7 @@ UINT VertsPerCompletedPrimitive =
     // e.g. VertsPerCompletedPrimitive = 3 for tri list
     //                                 = 6 for tri list w/adj
     //                        =  3 for tri strip
+    //                                 = 3 for tri fan
     //                                 = 7 for tri strip w/adj, (not 6) since 1
     //                                        vert is not involved in the prim,
     //                                        when the strip has more than one
@@ -797,6 +816,7 @@ UINT VertsPerPrimitive = GetNumVertsBetweenPrimsInCurrentTopology();
     // e.g. VertsPerPrimitive = 3 for tri list
     //                        = 6 for tri list w/adj
     //                        = 1 for tri strip
+    //                        = 1 for tri fan
     //                        = 2 for tri strip w/adj
     //                        = 2 for line list
     //                        = 4 for line list w/adj
@@ -809,6 +829,7 @@ UINT VertsPerCompletedPrimitive =
     // e.g. VertsPerCompletedPrimitive = 3 for tri list
     //                                 = 6 for tri list w/adj
     //                                 = 3 for tri strip
+    //                                 = 3 for tri fan
     //                                 = 7 for tri strip w/adj, (not 6) since 1
     //                                        vert is not involved in the prim,
     //                                        when the strip has more than one
@@ -1471,6 +1492,7 @@ typedef enum D3D12DDI_PRIMITIVE_TOPOLOGY
     D3D12DDI_PRIMITIVE_TOPOLOGY_LINESTRIP = 3,
     D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST = 4,
     D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP = 5,
+    D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLEFAN = 6,
     D3D12DDI_PRIMITIVE_TOPOLOGY_LINELIST_ADJ = 10,
     D3D12DDI_PRIMITIVE_TOPOLOGY_LINESTRIP_ADJ = 11,
     D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLELIST_ADJ = 12,
@@ -1509,6 +1531,8 @@ typedef enum D3D12DDI_PRIMITIVE_TOPOLOGY
     D3D12DDI_PRIMITIVE_TOPOLOGY_32_CONTROL_POINT_PATCHLIST = 64,
 } D3D12DDI_PRIMITIVE_TOPOLOGY;
 ```
+
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-driver:0:modified:integration -->Drivers that report `e_DDI_12_8_0097` or greater must support the `D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLEFAN` topology.<!-- d3d12-review-inline:end:geometry:triangle-fan-driver:0:modified:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:IF-strip-state-errors:0:authored:migration-c3a3b87adf793d84-0 -->The `IBStripCutValue` parameter is a `D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE` enumerator, not the literal 0xFFFF or 0xFFFFFFFF index value.<!-- d3d12-review-inline:end:geometry:IF-strip-state-errors:0:authored:migration-c3a3b87adf793d84-0 --></ins>
 

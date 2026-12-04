@@ -14,6 +14,12 @@ typedef enum D3D12_FENCE_BARRIERS_TIER
 } D3D12_FENCE_BARRIERS_TIER;
 ```
 
+<a id="d3d12-feature-data-fence-barriers"></a>
+
+### D3D12_FEATURE_DATA_FENCE_BARRIERS
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:feature-query-layout-D3D12_FEATURE_DATA_FENCE_BARRIERS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_FENCE_BARRIERS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:fence-barriers:feature-query-layout-D3D12_FEATURE_DATA_FENCE_BARRIERS-selector:0:authored:reference-normalization --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
 {
@@ -22,6 +28,22 @@ typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
     D3D12_FENCE_BARRIERS_TIER FenceBarriersTier;
 } D3D12_FEATURE_DATA_FENCE_BARRIERS;
 ```
+
+#### Members
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:feature-query-layout-fence-barriers-NodeIndex:0:authored:reference-normalization -->[in] The index of the device node to query.<!-- d3d12-review-inline:end:fence-barriers:feature-query-layout-fence-barriers-NodeIndex:0:authored:reference-normalization --></ins>
+
+`CommandListType`
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:feature-query-layout-fence-barriers-CommandListType:0:authored:reference-normalization -->[in, out] Initialize to the command list type to query.<!-- d3d12-review-inline:end:fence-barriers:feature-query-layout-fence-barriers-CommandListType:0:authored:reference-normalization --></ins>
+
+`FenceBarriersTier`
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:feature-query-layout-fence-barriers-FenceBarriersTier:0:authored:reference-normalization -->[out] The fence-barrier support tier for the selected node and command list type.<!-- d3d12-review-inline:end:fence-barriers:feature-query-layout-fence-barriers-FenceBarriersTier:0:authored:reference-normalization --></ins>
+
+### Fence-barrier availability
 
 <ins><!-- d3d12-review-inline:begin:fence-barriers:FB-query:0:authored:migration-029703127f31025e-0 -->`CheckFeatureSupport` with `D3D12_FEATURE_FENCE_BARRIERS` reports support for the selected `NodeIndex` and `CommandListType`. The interface `ID3D12CommandListFenceBarriers` is obtained from the owning command list object. Direct, compute, copy, and supported video command lists can record fence barriers. Bundles cannot.<!-- d3d12-review-inline:end:fence-barriers:FB-query:0:authored:migration-029703127f31025e-0 --></ins>
 

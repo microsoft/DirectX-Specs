@@ -733,9 +733,13 @@ typedef enum D3D12_TILED_RESOURCES_TIER {
 
 <ins><!-- d3d12-review-inline:begin:resources:TR4-arrayed-packed-mips:1 -->Tiled resources Tier 4 includes Tier 3 behavior and permits `64KB_UNDEFINED_SWIZZLE` texture arrays with a full mip chain, including packed levels. This contribution does not apply to `64KB_STANDARD_SWIZZLE`.<!-- d3d12-review-inline:end:resources:TR4-arrayed-packed-mips:1 --></ins>
 
+<a id="gpu-virtual-address-limits"></a>
+
 <a id="tiled-virtual-address"></a>
 
-#### GPU virtual address limits
+#### D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-query-layout-D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:resources:feature-query-layout-D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
 ##### Declaration
 
@@ -754,19 +758,20 @@ typedef struct D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT {
 
 `MaxGPUVirtualAddressBitsPerResource`
 
-The maximum GPU virtual address bits per resource.
+[out] The maximum GPU virtual address bits per resource.
 
 Some adapters have significantly less bits available per resource than per process, while other adapters have significantly greater bits available per resource than per process. The latter scenario tends to happen in less common scenarios, like when running a 32-bit process on certain UMA adapters. When per resource capabilities are greater than per process, the greater per resource capabilities can only be leveraged by reserved resources or NULL mapped pages.
 
 `MaxGPUVirtualAddressBitsPerProcess`
 
-The maximum GPU virtual address bits per process.
+[out] The maximum GPU virtual address bits per process.
 
 When this value is nearly equal to the available residency budget, [Evict](#evict) will not be a feasible option to manage residency. See [MakeResident](#make-resident) for more details.
 
-##### Query
 
-See the enumeration constant D3D12\_FEATURE\_GPU\_VIRTUAL\_ADDRESS\_SUPPORT in the [D3D12_FEATURE](https://learn.microsoft.com/en-us/windows/desktop/api/d3d12/ne-d3d12-d3d12_feature) enumeration.
+##### Feature-level requirements
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-gpu-address-minimum:0:authored:profile-restructure -->Graphics feature levels `12_0`, `12_1` and `12_2` require at least 40 GPU virtual address bits per resource and per process for 64-bit processes. This qualification concerns the process architecture, not the CPU or operating system architecture. The `12_2` guarantee does not establish a particular per-resource or per-process minimum for 32-bit processes.<!-- d3d12-review-inline:end:resources:feature-level-gpu-address-minimum:0:authored:profile-restructure --></ins>
 
 #### Stencil-containing formats
 
@@ -1637,6 +1642,8 @@ TEXTURE1D, TEXTURE2D, and TEXTURE3D are not supported orthogonally on every form
 
 ### Texture dimension limits
 
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-fixed-texture-limits:0:authored:profile-restructure -->The following texture-dimension limits are fixed across all graphics feature levels. Cube-map faces use the Texture2D limit: at most 16384 texels in each dimension; the maximum 3D texture extent is 2048 texels per dimension.<!-- d3d12-review-inline:end:resources:feature-level-fixed-texture-limits:0:authored:profile-restructure --></ins>
+
 ```cpp
 const UINT D3D12_REQ_TEXTURE1D_ARRAY_AXIS_DIMENSION = 2048;
 const UINT D3D12_REQ_TEXTURE1D_U_DIMENSION = 16384;
@@ -2267,11 +2274,27 @@ D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER
 D3D12_HEAP_FLAG_ALLOW_DISPLAY
 ```
 
+<a id="generic-resource-model"></a>
+
+### GENERIC accelerator resources
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-generic-resource-dimensions:0:authored:profile-restructure -->A device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) supports buffers and Texture2D resources when the driver reports support for the format and resource dimension. Placed resources are optional and use [`D3D12_FEATURE_DATA_PLACED_RESOURCE_SUPPORT_INFO`](devices-and-capabilities.md#d3d12_feature_data_placed_resource_support_info). Reserved resources are optional; the reported tiled-resource tier is either `D3D12_TILED_RESOURCES_TIER_NOT_SUPPORTED` or `D3D12_TILED_RESOURCES_TIER_1`. If neither placed nor reserved resources are supported, explicit heaps are optional.<!-- d3d12-review-inline:end:resources:feature-level-generic-resource-dimensions:0:authored:profile-restructure --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-generic-cpu-transfers:0:authored:profile-restructure -->When a device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) does not support hardware copies, transfers use CPU-accessible backing and the [mapping](#resource-map) and [CPU texture-access APIs](#resource-write-to-subresource). An accelerator with dedicated L1 memory must instead support hardware copies, as defined by [`D3D12_FEATURE_DATA_HARDWARE_COPY`](devices-and-capabilities.md#d3d12_feature_data_hardware_copy).<!-- d3d12-review-inline:end:resources:feature-level-generic-cpu-transfers:0:authored:profile-restructure --></ins>
+
+<a id="core-resource-model"></a>
+
+### CORE compute resources
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-core-resource-requirements:0:authored:profile-restructure -->On a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), shader resources are raw and structured buffers rather than typed buffers or sampled textures. Texture2D resources can also be supported for the accelerator's reported workloads, including video. Reserved-buffer support is optional and reports either no tiled-resource support or Tier 1.<!-- d3d12-review-inline:end:resources:feature-level-core-resource-requirements:0:authored:profile-restructure --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-core-buffer-alignment:0:authored:profile-restructure -->On a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), raw-buffer base addresses require 4-byte alignment. Structured-buffer base addresses also require 4-byte alignment; the structure stride is 2 bytes or a multiple of 4 bytes, and must match the stride declared by the shader.<!-- d3d12-review-inline:end:resources:feature-level-core-buffer-alignment:0:authored:profile-restructure --></ins>
+
 <a id="compute-only-heap-support"></a>
 
 ### Compute-only heap support
 
-<ins><!-- d3d12-review-inline:begin:resources:N-compute-only-heap-support:0:authored:migration-27cf9ef4428a2ab2-0 -->For a device whose maximum supported feature level is `D3D_FEATURE_LEVEL_1_0_CORE`, a `FALSE` value of `D3D12_FEATURE_DATA_D3D12_OPTIONS19::ComputeOnlyCustomHeapSupported` prohibits all `D3D12_HEAP_TYPE_CUSTOM` creation, including implicit heaps for committed resources. A `FALSE` value of `D3D12_FEATURE_DATA_D3D12_OPTIONS20::ComputeOnlyWriteWatchSupported` prohibits all uses of `D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH` on that device class.<!-- d3d12-review-inline:end:resources:N-compute-only-heap-support:0:authored:migration-27cf9ef4428a2ab2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:N-compute-only-heap-support:0:authored:migration-27cf9ef4428a2ab2-0 -->For a device whose maximum supported feature level is [`D3D_FEATURE_LEVEL_1_0_CORE`](devices-and-capabilities.md#compute-only-feature-level), a `FALSE` value of `D3D12_FEATURE_DATA_D3D12_OPTIONS19::ComputeOnlyCustomHeapSupported` prohibits all `D3D12_HEAP_TYPE_CUSTOM` creation, including implicit heaps for committed resources. A `FALSE` value of `D3D12_FEATURE_DATA_D3D12_OPTIONS20::ComputeOnlyWriteWatchSupported` prohibits all uses of `D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH` on that device class.<!-- d3d12-review-inline:end:resources:N-compute-only-heap-support:0:authored:migration-27cf9ef4428a2ab2-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:N-compute-only-heap-support:1:authored:migration-6eefdfe8d4255d08-0 -->These restrictions use the device's maximum supported feature level, not the minimum requested when creating it. See [`D3D12_FEATURE_DATA_D3D12_OPTIONS19`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options19) and [`D3D12_FEATURE_DATA_D3D12_OPTIONS20`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options20) for these capability fields.<!-- d3d12-review-inline:end:resources:N-compute-only-heap-support:1:authored:migration-6eefdfe8d4255d08-0 --></ins>
 
@@ -3635,12 +3658,24 @@ typedef enum D3D12_TIGHT_ALIGNMENT_TIER
 } D3D12_TIGHT_ALIGNMENT_TIER;
 ```
 
+### D3D12_FEATURE_DATA_TIGHT_ALIGNMENT
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-query-layout-D3D12_FEATURE_DATA_TIGHT_ALIGNMENT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_D3D12_TIGHT_ALIGNMENT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:resources:feature-query-layout-D3D12_FEATURE_DATA_TIGHT_ALIGNMENT-selector:0:authored:reference-normalization --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_TIGHT_ALIGNMENT
 {
     D3D12_TIGHT_ALIGNMENT_TIER SupportTier;
 } D3D12_FEATURE_DATA_TIGHT_ALIGNMENT;
 ```
+
+#### Members
+
+`SupportTier`
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-query-layout-tight-alignment-member:0:authored:reference-normalization -->[out] The reported tight-alignment support tier. `D3D12_TIGHT_ALIGNMENT_TIER_1` enables `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`.<!-- d3d12-review-inline:end:resources:feature-query-layout-tight-alignment-member:0:authored:reference-normalization --></ins>
+
+### Small resource alignment
 
 <!-- d3d12-review-alert:begin:resources:A-tight-small:0:modified:migration-1ea0bf0eceacbd99-0 -->
 
@@ -3739,6 +3774,8 @@ Resource creation is free-threaded. The initial resource state must be valid for
 <ins><!-- d3d12-review-inline:begin:resources:A-initial-state-link:0:authored:migration-dd7d0fb3c32faacf-0 -->The legacy creation methods specify an initial state valid for the resource description. The [legacy state model](synchronization.md#legacy-resource-states) and [common state promotion/decay](synchronization.md#legacy-promotion-and-decay) define subsequent state behavior. The [enhanced layout creation alternatives](#versioned-creation) specify `InitialLayout` instead.<!-- d3d12-review-inline:end:resources:A-initial-state-link:0:authored:migration-dd7d0fb3c32faacf-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:A-null-validation:0:authored:migration-b398b45eb7ccd764-0 -->For `CreateHeap`, `CreateCommittedResource` and `CreatePlacedResource`, a null output pointer selects parameter validation without object creation.<!-- d3d12-review-inline:end:resources:A-null-validation:0:authored:migration-b398b45eb7ccd764-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:recreate-at-creation-request:0:authored:integration -->Capture/replay [fixed-address creation](#recreate-at-placement) consumes the calling thread's pending [`SetNextAllocationAddress`](devices-and-capabilities.md#api-id3d12devicetools-setnextallocationaddress) request when it reaches resource allocation.<!-- d3d12-review-inline:end:resources:recreate-at-creation-request:0:authored:integration --></ins>
 
 <a id="shared-cross-adapter-creation"></a>
 
@@ -4650,8 +4687,13 @@ Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inli
 returns `E_NOINTERFACE`.<!-- d3d12-review-inline:end:resources:AB-id3d12heap1-getprotectedresourcesession-contract:4:authored:migration-71843d3b1678e3ed-0 --></ins>
 
 <a id="capture-allocation-range"></a>
+<a id="capturereplay-allocation-range-query"></a>
 
-## Capture/replay allocation range query
+## Capture/replay allocation ranges and placement
+
+<a id="recreate-at-placement"></a>
+
+<ins><!-- d3d12-review-inline:begin:resources:recreate-at-placed-buffers:0:authored:integration -->To replay a placed buffer, recreate its underlying heap at the recorded GPU virtual address and reuse the recorded `HeapOffset`. If a fixed address is also requested for the placed buffer, the resulting buffer GPU virtual address must equal that request. The [capture/replay address controls](devices-and-capabilities.md#capture-replay-address-control) configure the startup reservations and per-thread address requests.<!-- d3d12-review-inline:end:resources:recreate-at-placed-buffers:0:authored:integration --></ins>
 
 <a id="api-id3d12pageabletools-getallocation"></a>
 
@@ -4666,7 +4708,8 @@ HRESULT GetAllocation(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12pageabletools-getallocation-contract:0:authored:migration-a98057fb1d3a7c47-0 -->Retrieves the GPU virtual address range associated with an eligible buffer
+<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12pageabletools-getallocation-contract:0:authored:migration-a98057fb1d3a7c47-0 -->Query `ID3D12PageableTools` from a resource or heap object.
+`GetAllocation` retrieves the GPU virtual address range associated with an eligible buffer
 or explicit heap for capture/replay. It is not a texture layout query or
 allocation operation. The range identifies the actual allocation, not an
 application promise that any arbitrary address can be used for replay.<!-- d3d12-review-inline:end:resources:AB-id3d12pageabletools-getallocation-contract:0:authored:migration-a98057fb1d3a7c47-0 --></ins>
@@ -4675,7 +4718,7 @@ application promise that any arbitrary address can be used for replay.<!-- d3d12
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 -->`pAllocation`
 
-Receives the StartAddress and byte SizeInBytes of `D3D12_GPU_VIRTUAL_ADDRESS_RANGE`.<!-- d3d12-review-inline:end:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 --></ins>
+Receives the StartAddress and byte SizeInBytes of [`D3D12_GPU_VIRTUAL_ADDRESS_RANGE`](raytracing-pipelines.md#d3d12_gpu_virtual_address_range).<!-- d3d12-review-inline:end:resources:AB-id3d12pageabletools-getallocation-contract:2:authored:migration-5ced831c80daa68e-0 --></ins>
 
 #### Return values
 
@@ -5111,7 +5154,7 @@ typedef struct D3D12DDIARG_CREATERESOURCE_0111
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-payload-roles:2:authored:migration-db2874f1a1e16e74-0 -->`ReuseBufferGPUVA` uses a driver resource handle and byte offset under the [VA reuse contract](#heap-resource-va-reuse).<!-- d3d12-review-inline:end:resources:RL-payload-roles:2:authored:migration-db2874f1a1e16e74-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:RL-payload-roles:3:authored:migration-efcbebbeb619b306-0 -->ROW_MAJOR storage can supply explicit row/slice pitches through `pRowMajorLayout`. GUID storage uses `LayoutGuid`. Neither selects `InitialBarrierLayout`. Ordinary API creation does not request the fixed-address `CreateAtVirtualAddress` behavior.<!-- d3d12-review-inline:end:resources:RL-payload-roles:3:authored:migration-efcbebbeb619b306-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RL-payload-roles:3:authored:migration-efcbebbeb619b306-0 -->ROW_MAJOR storage can supply explicit row/slice pitches through `pRowMajorLayout`. GUID storage uses `LayoutGuid`. Neither selects `InitialBarrierLayout`. Without a [capture/replay address request](devices-and-capabilities.md#api-id3d12devicetools-setnextallocationaddress), ordinary creation leaves `CreateAtVirtualAddress` zero; [fixed-address creation](#recreate-at-resource-creation) defines its nonzero meaning.<!-- d3d12-review-inline:end:resources:RL-payload-roles:3:authored:migration-efcbebbeb619b306-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-payload-roles:4:authored:migration-15db2995e4bf9e9e-0 -->The [allocation query](#resource-query-ddis) resolves the storage description before creation. Private CPU object size queries do not replace it.<!-- d3d12-review-inline:end:resources:RL-payload-roles:4:authored:migration-15db2995e4bf9e9e-0 --></ins>
 
@@ -5124,6 +5167,14 @@ typedef struct D3D12DDIARG_CREATERESOURCE_0111
 <ins><!-- d3d12-review-inline:begin:resources:RL-va-capture:0:modified:source-0f85ff8feba9b5a1-0-0 -->When the `ReuseBufferGPUVA.BaseAddress.UMD.hResource` field in the `D3D12DDIARG_CREATERESOURCE_0111` structure is non-NULL, an aligned offset is passed in `ReuseBufferGPUVA.BaseAddress.UMD.Offset` to the resource creation DDI<!-- d3d12-review-inline:end:resources:RL-va-capture:0:modified:source-0f85ff8feba9b5a1-0-0 --></ins>. A heap will not be created at the same time as creating such a resource.
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-va-address:0:modified:migration-c55f7cff525fc87b-0 -->The driver must capture the effective GPU virtual address of the underlying `ReuseBufferGPUVA.BaseAddress.UMD.hResource`, modified by the `ReuseBufferGPUVA.BaseAddress.UMD.Offset`; and re-use it for the newly created resource. Such a resource cannot be used with [UpdateTileMappings](#update-tile-mappings).<!-- d3d12-review-inline:end:resources:RL-va-address:0:modified:migration-c55f7cff525fc87b-0 --></ins>
+
+<a id="recreate-at-resource-creation"></a>
+
+##### Capture/replay fixed-address creation
+
+<ins><!-- d3d12-review-inline:begin:resources:recreate-at-driver-address:0:authored:integration -->The [capture/replay placement contract](#recreate-at-placement) is conveyed by `CreateAtVirtualAddress` in `D3D12DDIARG_CREATERESOURCE_0111`. Zero selects ordinary creation behavior. A nonzero value is valid only for heaps and buffer resources, and the required GPUVA range must already be reserved. The debug layer validates the non-buffer resource restriction. RecreateAt functionality requires negotiated DDI 0111 or later; the earlier introduction of the field at revision 0109 does not establish support.<!-- d3d12-review-inline:end:resources:recreate-at-driver-address:0:authored:integration --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:recreate-at-driver-failure:0:authored:integration -->If the requested address cannot be honored, `PFND3D12DDI_CREATEHEAPANDRESOURCE_0111` must return a failing `HRESULT`. The driver must not substitute another address, fault or trigger a TDR.<!-- d3d12-review-inline:end:resources:recreate-at-driver-failure:0:authored:integration --></ins>
 
 #### PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111
 
@@ -5710,7 +5761,7 @@ typedef enum D3D12DDI_TILE_RANGE_FLAGS
 } D3D12DDI_TILE_RANGE_FLAGS;
 ```
 
-<ins><!-- d3d12-review-inline:begin:resources:N-shared-driver-options:0:authored:migration-b17d56898e960c5c-0 -->The common driver options payload, including `TiledResourcesTier`, is [`D3D12DDI_D3D12_OPTIONS_DATA_0003`](devices-and-capabilities.md#d3d12ddi_d3d12_options_data_0003).<!-- d3d12-review-inline:end:resources:N-shared-driver-options:0:authored:migration-b17d56898e960c5c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:N-shared-driver-options:0:authored:migration-b17d56898e960c5c-0 -->The common driver options payload, including `TiledResourcesTier`, is [`D3D12DDI_D3D12_OPTIONS_DATA_0089`](devices-and-capabilities.md#d3d12ddi_d3d12_options_data_0089).<!-- d3d12-review-inline:end:resources:N-shared-driver-options:0:authored:migration-b17d56898e960c5c-0 --></ins>
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS )(
@@ -6156,6 +6207,8 @@ from different queues are not one globally ordered sequence.
 are separate from whether contents survived an offer.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:2:authored:migration-fe3a506f2d57b63b-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:0:authored:migration-c6edcf181d6b5ca1-0 -->CheckResourceVirtualAddress returns a driver resource's GPU address. CheckExistingResourceAllocationInfo reports the existing allocation's resolved sizes, alignments, layout and swizzle transitions.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:0:authored:migration-c6edcf181d6b5ca1-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:recreate-at-capture-size:0:authored:integration -->For capture/replay, `ResourceDataSize` returned by `PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022` supplies the allocation size recorded for [startup GPUVA reservation](devices-and-capabilities.md#api-id3d12tools1-reservegpuvarangesatcreate).<!-- d3d12-review-inline:end:resources:recreate-at-capture-size:0:authored:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 -->CheckResourceAllocationHandle returns a kernel allocation handle and retains the published `D3D10DDI_HRESOURCE` parameter type.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 --></ins>
 

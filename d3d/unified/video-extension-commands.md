@@ -616,11 +616,11 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_COUNT {
 
 `NodeIndex`
 
-In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `CommandCount`
 
-The supported number of video extension commands.
+[out] The supported number of video extension commands.
 
 <a id="d3d12-video-extension-command-info"></a>
 
@@ -676,15 +676,15 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMANDS {
 
 `NodeIndex`
 
-In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `CommandCount`
 
-The supported number of video extension commands. This value must be the count returned by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_COUNT](#d3d12-feature-data-video-extension-command-count) specified as the feature.
+[in] The supported number of video extension commands. This value must be the count returned by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_COUNT](#d3d12-feature-data-video-extension-command-count) specified as the feature.
 
 `pCommandInfos`
 
-Receives a list of [D3D12_VIDEO_EXTENSION_COMMAND_INFO](#d3d12-video-extension-command-info) structures describing video extension commands.
+[out] Receives a list of [D3D12_VIDEO_EXTENSION_COMMAND_INFO](#d3d12-video-extension-command-info) structures describing video extension commands.
 
 <a id="d3d12-feature-data-video-extension-command-parameter-count"></a>
 
@@ -707,19 +707,19 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT {
 
 `CommandId`
 
-The unique identifier for the video extension command for which the parameter count is queried.
+[in] The unique identifier for the video extension command for which the parameter count is queried.
 
 `Stage`
 
-A member of the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE](#d3d12-video-extension-command-parameter-stage) enumeration specifying the parameter stage for which the parameter count is retrieved.
+[in] A member of the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE](#d3d12-video-extension-command-parameter-stage) enumeration specifying the parameter stage for which the parameter count is retrieved.
 
 `ParameterCount`
 
-Receives the number of parameters in the parameter stage.
+[out] Receives the number of parameters in the parameter stage.
 
 `ParameterPacking`
 
-Receives the parameter packing for the parameter stage.
+[out] Receives the parameter packing for the parameter stage.
 
 <a id="d3d12-video-extension-command-parameter-info"></a>
 
@@ -776,19 +776,19 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETERS {
 
 `CommandId`
 
-The unique identifier for the video extension command for which parameters are retrieved.
+[in] The unique identifier for the video extension command for which parameters are retrieved.
 
 `Stage`
 
-A member of the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE](#d3d12-video-extension-command-parameter-stage) enumeration specifying the parameter stage for which the parameters are retrieved.
+[in] A member of the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE](#d3d12-video-extension-command-parameter-stage) enumeration specifying the parameter stage for which the parameters are retrieved.
 
 `ParameterCount`
 
-The supported number of video extension command parameters. This value must be the count returned by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT](#d3d12-feature-data-video-extension-command-parameter-count) specified as the feature.
+[in] The supported number of video extension command parameters. This value must be the count returned by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT](#d3d12-feature-data-video-extension-command-parameter-count) specified as the feature.
 
 `pParameterInfos`
 
-Receives a list of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_INFO](#d3d12-video-extension-command-parameter-info) structures describing video extension command parameters.
+[out] Receives a list of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_INFO](#d3d12-video-extension-command-parameter-info) structures describing video extension command parameters.
 
 <a id="d3d12-feature-data-video-extension-command-support"></a>
 
@@ -813,27 +813,27 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SUPPORT {
 
 `NodeIndex`
 
-In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `CommandId`
 
-The unique identifier for the video extension command for which support is queried.
+[in] The unique identifier for the video extension command for which support is queried.
 
 `pInputData`
 
-Input data for the capability query allocated by the caller with a size of *InputDataSizeInBytes*. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
+[in] Data for the capability query allocated by the caller with a size of *InputDataSizeInBytes*. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
 
 `InputDataSizeInBytes`
 
-The byte size of the input data allocation.
+[in] The byte size of the input data allocation.
 
 `pOutputData`
 
-Output data for the capability query allocated by the caller with a size of *OutputDataSizeInBytes*. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
+[out] Data for the capability query allocated by the caller with a size of *OutputDataSizeInBytes*. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
 
 `OutputDataSizeInBytes`
 
-The byte size of the output data allocation.
+[in] The byte size of the output data allocation.
 
 <a id="d3d12-feature-data-video-extension-command-size"></a>
 
@@ -858,27 +858,27 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SIZE {
 
 `NodeIndex`
 
-In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
+[in] In multi-adapter operation, this indicates which physical adapter of the device this operation applies to.
 
 `CommandId`
 
-The unique identifier for the video extension command for which size is queried.
+[in] The unique identifier for the video extension command for which size is queried.
 
 `pCreationParameters`
 
-A pointer to the creation parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CREATION](#d3d12-video-extension-command-parameter-stage).
+[in] A pointer to the creation parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CREATION](#d3d12-video-extension-command-parameter-stage).
 
 `CreationParametersSizeInBytes`
 
-The size of the *pCreationParameters* parameter structure, in bytes.
+[in] The size of the *pCreationParameters* parameter structure, in bytes.
 
 `MemoryPoolL0Size`
 
-The allocation size of the video extension command in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video extension command in the L0 memory pool. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid. For more information, see [Residency](resources.md#residency).
 
 `MemoryPoolL1Size`
 
-The allocation size of the video extension command heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video extension command heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
 
 <a id="d3d12-video-extension-command-desc"></a>
 

@@ -966,7 +966,7 @@ byte length. The pointer is valid only while the blob's storage remains alive.<!
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ddi-contract:0:authored:migration-8b5265f29836416b-0 -->Application cache sessions are runtime-managed. Driver-managed cache control is a separate hint interface.<!-- d3d12-review-inline:end:shader-cache:ddi-contract:0:authored:migration-8b5265f29836416b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:ddi-contract:1:authored:migration-367d69e11ae4d235-0 -->`D3D12DDI_D3D12_OPTIONS_DATA_0080::DriverManagedShaderCachePresent` reports the driver-managed cache. Its control entry is `D3D12DDI_DEVICE_FUNCS_CORE_0119::pfnImplicitShaderCacheControl`.<!-- d3d12-review-inline:end:shader-cache:ddi-contract:1:authored:migration-367d69e11ae4d235-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:ddi-contract:1:authored:migration-367d69e11ae4d235-0 -->[`D3D12DDI_D3D12_OPTIONS_DATA_0089::DriverManagedShaderCachePresent`](devices-and-capabilities.md#d3d12ddi_d3d12_options_data_0089) reports the driver-managed cache. Its control entry is `D3D12DDI_DEVICE_FUNCS_CORE_0119::pfnImplicitShaderCacheControl`.<!-- d3d12-review-inline:end:shader-cache:ddi-contract:1:authored:migration-367d69e11ae4d235-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ddi-contract:2:authored:migration-153d25e4a4a371f8-0 -->The driver pipeline library byte stream is distinct from the runtime-wrapped API serialization format.<!-- d3d12-review-inline:end:shader-cache:ddi-contract:2:authored:migration-153d25e4a4a371f8-0 --></ins>
 

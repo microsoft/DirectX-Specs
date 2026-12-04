@@ -132,14 +132,23 @@ Note that fp16/fp64 need to preserve denorms regardless of this option.
 
 ### 64-bit (Double Precision) Floating Point
 
-Double-precision floating-point support is optional, however all double-precision floating point instructions listed in this spec
-([here (arithmetic)](../archive/D3D11_3_FunctionalSpec.htm#DoublePrecisionFloatingPointArithmeticInstructions), [here (conditional)](../archive/D3D11_3_FunctionalSpec.htm#DoublePrecisionConditionInstructions),
-[here (move)](../archive/D3D11_3_FunctionalSpec.htm#DoublePrecisionMoveInstructions) and [here (type conversion)](../archive/D3D11_3_FunctionalSpec.htm#DoublePrecisionTypeConversionInstructions) )
-must be implemented if double support is enabled.
+<!-- d3d12-review-context:begin:numeric-rules:double-operation-set:0:authored:local-contract -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+Double-precision floating-point support is optional. When supported, all of the following operations are required:
+
+- Addition, multiplication, division, reciprocal, fused multiply-add, minimum and maximum.
+- Equality, inequality, less-than and greater-than-or-equal comparisons.
+- Data moves and conditional selection.
+- Conversions in both directions between double precision and each of single-precision floating point, signed 32-bit integers and unsigned 32-bit integers.
+
+<!-- d3d12-review-context:end:numeric-rules:double-operation-set:0:authored:local-contract -->
 
 <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.4:1:modified:migration-fee2611c789b43ef-0 -->Double-precision shader operations require [`D3D12_FEATURE_DATA_D3D12_OPTIONS::DoublePrecisionFloatShaderOps`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options).<!-- d3d12-review-inline:end:numeric-rules:L-3.1.4:1:modified:migration-fee2611c789b43ef-0 --></ins>
 
-When supported, double-precision instructions match IEEE 754R behavior requirements (with the exception of [double precision reciprocal](../archive/D3D11_3_FunctionalSpec.htm#inst_DRCP) which
+When supported, double-precision instructions match IEEE 754R behavior requirements (with the exception of double precision reciprocal which
 is permitted 1.0 ULP tolerance and the exact result if representable).
 
 Support for generation of denormalized values is required for double-precision data (no flush-to-zero behavior). Likewise, instructions do not read denormalized data as a signed zero - they honor the denorm value.

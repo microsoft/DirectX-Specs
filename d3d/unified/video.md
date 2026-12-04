@@ -36,7 +36,30 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT
 } D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT;
 ```
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-area-members:0:authored:migration-af445b1f2246359c-0 -->`NodeIndex` selects the physical adapter.<!-- d3d12-review-inline:end:video-motion:N-area-members:0:authored:migration-af445b1f2246359c-0 --></ins>
+#### Members
+
+<!-- d3d12-review-context:begin:video-motion:N-area-members:0:authored:migration-af445b1f2246359c-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+`NodeIndex`
+
+[in] The index of the physical adapter to query.
+
+`VideoDecodeSupport`
+
+[out] Whether the node supports the video-decode command family.
+
+`VideoProcessSupport`
+
+[out] Whether the node supports the video-process command family.
+
+`VideoEncodeSupport`
+
+[out] Whether the node supports the video-encode command family.
+
+<!-- d3d12-review-context:end:video-motion:N-area-members:0:authored:migration-af445b1f2246359c-0 -->
 
 <a id="decode-model"></a>
 
@@ -214,24 +237,6 @@ enum D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS
         D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAG_SUPPORTED	= 0x1
     } 	D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS;
 
-typedef struct D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES
-    {
-    UINT NodeIndex;
-    D3D12_VIDEO_DECODE_CONFIGURATION Configuration;
-    D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS SupportFlags;
-    } 	D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES;
-
-typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES
-    {
-    UINT NodeIndex;
-    D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS SupportFlags;
-    } 	D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES;
-
-typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES
-    {
-    UINT NodeIndex;
-    D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS SupportFlags;
-    } 	D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES;
 ```
 
 
@@ -270,6 +275,59 @@ index, not a node mask bit. These are the protected support routes for
 <ins><!-- d3d12-review-inline:begin:video-foundation:AB-protected-video-discovery:4:authored:migration-2f408c62857b6fb8-0 -->[Command family availability](#video-feature-area-support-api)
 and [protected session resource support](resources.md#protected-resource-sessions)
 are separate from the operation-specific protected capability queries above.<!-- d3d12-review-inline:end:video-foundation:AB-protected-video-discovery:4:authored:migration-2f408c62857b6fb8-0 --></ins>
+
+<a id="d3d12-feature-data-video-decode-protected-resources"></a>
+
+### D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_DECODE_PROTECTED_RESOURCES` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-selector:0:authored:reference-normalization --></ins>
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES
+    {
+    UINT NodeIndex;
+    D3D12_VIDEO_DECODE_CONFIGURATION Configuration;
+    D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS SupportFlags;
+    } 	D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES;
+```
+
+#### Members
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-NodeIndex:0:authored:reference-normalization -->[in] The device node index, not a node mask.<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-NodeIndex:0:authored:reference-normalization --></ins>
+
+`Configuration`
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-Configuration:0:authored:reference-normalization -->[in] Selects the decode profile and interlace/encryption configuration.<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-Configuration:0:authored:reference-normalization --></ins>
+
+`SupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-SupportFlags:0:authored:reference-normalization -->[out] Reports protected-resource support for that decode configuration under the [protected video capability and access model](#protected-video-support).<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_DECODE_PROTECTED_RESOURCES-SupportFlags:0:authored:reference-normalization --></ins>
+
+<a id="d3d12-feature-data-video-process-protected-resources"></a>
+
+### D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_PROCESS_PROTECTED_RESOURCES` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES-selector:0:authored:reference-normalization --></ins>
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES
+    {
+    UINT NodeIndex;
+    D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAGS SupportFlags;
+    } 	D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES;
+```
+
+#### Members
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES-NodeIndex:0:authored:reference-normalization -->[in] The device node index, not a node mask.<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES-NodeIndex:0:authored:reference-normalization --></ins>
+
+`SupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES-SupportFlags:0:authored:reference-normalization -->[out] Reports protected-resource support for processing on the selected node under the [protected video capability and access model](#protected-video-support).<!-- d3d12-review-inline:end:video:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES-SupportFlags:0:authored:reference-normalization --></ins>
 
 <a id="driver-shared-object-contracts"></a>
 

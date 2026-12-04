@@ -1278,6 +1278,10 @@ typedef enum D3D12_VARIABLE_SHADING_RATE_TIER
 
 <a id="d3d12_feature_data_d3d12_options10"></a>
 
+#### D3D12_FEATURE_DATA_D3D12_OPTIONS10
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:feature-query-layout-D3D12_FEATURE_DATA_D3D12_OPTIONS10-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_D3D12_OPTIONS10` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:pixel-shaders:feature-query-layout-D3D12_FEATURE_DATA_D3D12_OPTIONS10-selector:0:authored:reference-normalization --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS10
 {
@@ -1285,6 +1289,18 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS10
     BOOL MeshShaderPerPrimitiveShadingRateSupported;
 } D3D12_FEATURE_DATA_D3D12_OPTIONS10;
 ```
+
+##### Members
+
+`VariableRateShadingSumCombinerSupported`
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:feature-query-layout-options10-sum:0:authored:reference-normalization -->[out] Indicates support for the [SUM shading-rate combiner](#vrs-combiners).<!-- d3d12-review-inline:end:pixel-shaders:feature-query-layout-options10-sum:0:authored:reference-normalization --></ins>
+
+`MeshShaderPerPrimitiveShadingRateSupported`
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:feature-query-layout-options10-mesh:0:authored:reference-normalization -->[out] Indicates support for [per-primitive shading rates from mesh shaders](#vrs-tiering).<!-- d3d12-review-inline:end:pixel-shaders:feature-query-layout-options10-mesh:0:authored:reference-normalization --></ins>
+
+#### D3D12_SHADING_RATE_COMBINER
 
 ```cpp
 typedef enum D3D12_SHADING_RATE_COMBINER
