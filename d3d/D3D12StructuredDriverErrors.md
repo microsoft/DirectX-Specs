@@ -126,7 +126,7 @@ The DDI that introduces this domain defines:
 typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129
 {
     D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_NONE_0129 = 0,
-    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_ON_TERMINATED_FENCE_0129 = 1,
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_FENCE_TERMINATED_0129 = 1,
 } D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129;
 
 typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129
@@ -144,7 +144,7 @@ typedef struct D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0129
 } D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0129;
 ```
 
-`D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_ON_TERMINATED_FENCE_0129`
+`D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_FENCE_TERMINATED_0129`
 means that the UMD attempted to record or submit a GPU signal after the fence became permanently
 unusable. For P2P fences subject to this requirement, DXGK represents this state as
 `AlwaysSignaled`: the fence reads `UINT64_MAX`, its current value is mapped read-only, and its
