@@ -8,7 +8,7 @@
 - [Proposed DDI](#proposed-ddi)
 - [Adding error domains and data versions](#adding-error-domains-and-data-versions)
 - [ExecuteTileMappings example](#executetilemappings-example)
-- [Native fence errors](#native-fence-errors)
+- [Native fence signal errors](#native-fence-signal-errors)
 - [Spec History](#spec-history)
 
 ## Summary
@@ -23,7 +23,7 @@ The following reporting DDIs are introduced in DDI 0129.
 typedef enum D3D12DDI_DRIVER_ERROR_DOMAIN_0129
 {
     D3D12DDI_DRIVER_ERROR_DOMAIN_EXECUTE_TILE_MAPPINGS_0129 = 1,
-    D3D12DDI_DRIVER_ERROR_DOMAIN_NATIVE_FENCE_0129 = 2,
+    D3D12DDI_DRIVER_ERROR_DOMAIN_NATIVE_FENCE_SIGNAL_0129 = 2,
 } D3D12DDI_DRIVER_ERROR_DOMAIN_0129;
 
 typedef struct D3D12DDI_DRIVER_ERROR_0129
@@ -58,7 +58,9 @@ The reporting callbacks return `S_OK` after accepting and copying the error data
 
 ## Adding error domains and data versions
 
-To add a new feature, add an `ErrorDomain` value in the next DDI revision and define the feature's error-code enum, initial error-data version value and structure, and runtime behavior.
+An error domain groups related errors with a shared error-data contract, not necessarily every error for a feature. A feature can define separate domains for operations with different payloads.
+
+To add a domain, add an `ErrorDomain` value in the next DDI revision and define the domain's error-code enum, initial error-data version value and structure, and runtime behavior.
 
 Error-code values are scoped by `ErrorDomain` and do not need to be globally unique. A new domain may define its own numbering, typically beginning at 1 with 0 reserved for no or unknown error.
 
@@ -105,10 +107,10 @@ typedef struct D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_01XX
 } D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_01XX;
 ```
 
-## Native fence errors
+## Native fence signal errors
 
-The domain and data definitions in this section use generic native-fence names so that future DDI
-revisions can extend their applicability. The reporting requirement applies only to connected,
+This domain covers errors detected while recording or submitting GPU signals to native fences.
+The reporting requirement applies only to connected,
 two-participant peer-to-peer native fences. A UMD that reports
 `PeerToPeerNativeFencesSupported` must use this domain when it detects that a GPU signal targets
 a fence whose underlying synchronization object has entered the terminal `AlwaysSignaled` state.
@@ -118,14 +120,14 @@ capability. No reporting requirement is defined for other native fence types.
 The DDI that introduces this domain defines:
 
 ```c++
-#define D3D12DDI_NATIVE_FENCE_ERROR_DATA_VERSION_NONE                  0u
-#define D3D12DDI_NATIVE_FENCE_ERROR_DATA_VERSION_0129                  1u
+#define D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_VERSION_NONE          0u
+#define D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_VERSION_0129          1u
 
-typedef enum D3D12DDI_NATIVE_FENCE_ERROR_CODE_0129
+typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129
 {
-    D3D12DDI_NATIVE_FENCE_ERROR_NONE_0129 = 0,
-    D3D12DDI_NATIVE_FENCE_ERROR_SIGNAL_ON_TERMINATED_FENCE_0129 = 1,
-} D3D12DDI_NATIVE_FENCE_ERROR_CODE_0129;
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_NONE_0129 = 0,
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_ON_TERMINATED_FENCE_0129 = 1,
+} D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129;
 
 typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129
 {
@@ -134,15 +136,15 @@ typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129
     D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_COMMAND_QUEUE_SIGNAL_0129 = 3,
 } D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129;
 
-typedef struct D3D12DDI_NATIVE_FENCE_ERROR_DATA_0129
+typedef struct D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0129
 {
-    D3D12DDI_NATIVE_FENCE_ERROR_CODE_0129 ErrorCode;
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129 ErrorCode;
     D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129 SignalOperation;
     D3D12DDI_HRTFENCE hRTFence;
-} D3D12DDI_NATIVE_FENCE_ERROR_DATA_0129;
+} D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0129;
 ```
 
-`D3D12DDI_NATIVE_FENCE_ERROR_SIGNAL_ON_TERMINATED_FENCE_0129`
+`D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_ON_TERMINATED_FENCE_0129`
 means that the UMD attempted to record or submit a GPU signal after the fence became permanently
 unusable. For P2P fences subject to this requirement, DXGK represents this state as
 `AlwaysSignaled`: the fence reads `UINT64_MAX`, its current value is mapped read-only, and its
@@ -175,6 +177,7 @@ reconnection result and is not reported.
 
 | Version | Date | Details | Author |
 |-|-|-|-|
+| v0.4 | 7 December 2026 | Scoped the native-fence error domain and payload to signal errors | Zichuan Gong |
 | v0.3 | 4 December 2026 | Assigned the shared reporting DDIs and ExecuteTileMappings error definitions to DDI 0129 | Zichuan Gong |
 | v0.2 | 23 November 2026 | Added the native-fence error domain with mandatory peer-to-peer signal-on-terminated-fence reporting | Zichuan Gong |
 | v0.1 | 15 October 2026 | Initial structured driver-error reporting proposal with ExecuteTileMappings as the first domain | Zichuan Gong |
