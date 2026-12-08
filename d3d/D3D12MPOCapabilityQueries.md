@@ -67,9 +67,9 @@ Each scale factor is a destination/source dimension ratio, evaluated separately 
 
 | Returned field | Meaning |
 | --- | --- |
-| `MaxPlanes` | Maximum total planes, including the desktop plane. RGB and YUV planes together cannot exceed this count. |
-| `MaxRGBPlanes` | Maximum RGB planes, including the desktop plane. |
-| `MaxYUVPlanes` | Maximum YUV planes. |
+| `MaxPlanes` | Maximum total planes, including the desktop plane. |
+| `MaxRGBPlanes` | Maximum extra RGB planes, excluding the assumed base desktop plane for each active output. |
+| `MaxYUVPlanes` | Maximum extra YUV planes, excluding the assumed base desktop plane for each active output. |
 | `OverlayCaps` | Bitmask of the `DXGI_MULTIPLANE_OVERLAY_FEATURE_CAPS` flags defined above. |
 | `MaxStretchFactor` | Largest supported ratio for one plane. `2.0f` allows 100 source pixels to become 200 destination pixels on an axis. |
 | `MaxShrinkFactor` | Smallest supported ratio for one plane. `0.5f` allows 100 source pixels to become 50 destination pixels on an axis. |
