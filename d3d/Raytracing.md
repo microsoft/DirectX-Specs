@@ -1962,6 +1962,8 @@ components in them) are reused across runs of an application.
 
 > HitGroupRecordAddress =<br>[D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc).HitGroupTable.StartAddress \+ <small>// from: [DispatchRays()](#dispatchrays)</small><br>[D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc).HitGroupTable.StrideInBytes \*  <small>// from: [DispatchRays()](#dispatchrays)</small><br>(<br>RayContributionToHitGroupIndex \+ <small>// from shader: [TraceRay()](#traceray)</small><br>(MultiplierForGeometryContributionToHitGroupIndex \* <small>// from shader: [TraceRay()](#traceray)</small><br>GeometryContributionToHitGroupIndex) \+ <small>// system generated index of geometry in bottom-level acceleration structure (0,1,2,3..)</small><br><br>[D3D12_RAYTRACING_INSTANCE_DESC](#d3d12_raytracing_instance_desc).InstanceContributionToHitGroupIndex <small>// from instance</small><br>)
 
+The shader-supplied inputs are truncated to the following widths before they are used: RayContributionToHitGroupIndex and MultiplierForGeometryContributionToHitGroupIndex (both from [TraceRay()](#traceray)) use only their bottom 4 bits, and the implementation must ignore all higher bits. The hit group record index passed to [HitObject::SetShaderTableIndex()](#hitobject-setshadertableindex) uses only its bottom 28 bits.
+
 Setting MultiplierForGeometryContributionToHitGroupIndex \> 1 lets apps
 group shaders for multiple ray types adjacent to each other per-geometry
 in a shader table. The acceleration structure doesn't need to know this
@@ -6184,9 +6186,9 @@ Parameter                           | Definition
 `RaytracingAccelerationStructure AccelerationStructure` | Top-level acceleration structure to use. Specifying a NULL acceleration structure forces a miss, see [Additional SRV type](#additional-srv-type) for what NULL means here.
 `uint RayFlags` | Valid combination of [Ray flags](#ray-flags). Only defined ray flags are propagated by the system, e.g. visible to the [RayFlags()](#rayflags) shader intrinsic.  Presence of unknown flags results in undefined behavior.
 `uint InstanceInclusionMask` |<p>Bottom 8 bits of InstanceInclusionMask are used to include/reject geometry instances based on the InstanceMask in each [instance](#d3d12_raytracing_instance_desc):</p><p>`if(!((InstanceInclusionMask & InstanceMask) & 0xff)) { ignore intersection }`</p>
-`uint RayContributionToHitGroupIndex` | Offset to add into [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this value are used.
-`uint MultiplierForGeometryContributionToShaderIndex` | Stride to multiply by GeometryContributionToHitGroupIndex (which is just the 0 based index the geometry was supplied by the app into its bottom-level acceleration structure). See [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this multiplier value are used.
-`uint MissShaderIndex` | Miss shader index in [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables). Only the bottom 16 bits of this value are used.
+`uint RayContributionToHitGroupIndex` | Offset to add into [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this value are used; the implementation must ignore all higher bits, so e.g. a value of 0x10 behaves as 0.
+`uint MultiplierForGeometryContributionToHitGroupIndex` | Stride to multiply by GeometryContributionToHitGroupIndex (which is just the 0 based index the geometry was supplied by the app into its bottom-level acceleration structure). See [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this multiplier value are used; the implementation must ignore all higher bits, so e.g. a value of 0x10 behaves as 0.
+`uint MissShaderIndex` | Miss shader index in [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables). Only the bottom 16 bits of this value are used; the implementation must ignore all higher bits, so e.g. a value of 0x10001 behaves as 1.
 `RayDesc Ray` | [Ray](#ray-description-structure) to be traced. See [Ray-extents](#ray-extents) for bounds on valid ray parameters.
 `inout payload_t Payload` | User defined ray payload accessed both for both input and output by shaders invoked during raytracing. After TraceRay completes, the caller can access the payload as well.
 
@@ -8019,7 +8021,7 @@ Parameter                           | Definition
 ---------                           | ----------
 `Return: HitObject` | The `HitObject` that contains the result of the initialization operation.
 `uint RayFlags` | Valid combination of Ray flags as specified by [TraceRay](#traceray). Only defined ray flags are propagated by the system.
-`uint MissShaderIndex` | The miss shader index, used to calculate the address of the shader table record. The miss shader index must reference a valid shader table record. Only the least significant 16 bits of this value are used.
+`uint MissShaderIndex` | The miss shader index, used to calculate the address of the shader table record. The miss shader index must reference a valid shader table record. Only the least significant 16 bits of this value are used; the implementation must ignore all higher bits, as for the `MissShaderIndex` parameter of [TraceRay](#traceray).
 `RayDesc Ray` | [Ray](#ray-description-structure) for the miss.
 
 This is part of the [Shader Execution Reordering](#shader-execution-reordering) feature.
@@ -8387,7 +8389,7 @@ Parameter                           | Definition
 ---------                           | ----------
 `uint RecordIndex` | The index into the hit or miss shader table. If the [HitObject](#hitobject) is a NOP-Hitobject, the value is ignored.
 
-If the `HitObject` encodes a hit, the index relates to the hit group table and only the bottom 28 bits are used:
+If the `HitObject` encodes a hit, the index relates to the hit group table and only the bottom 28 bits are used (the implementation must ignore the upper 4 bits):
 
 ```C++
 HitGroupRecordAddress = 
@@ -8396,7 +8398,7 @@ HitGroupRecordAddress =
     HitGroupRecordIndex; // from shader: HitObject::SetShaderTableIndex(RecordIndex) 
 ```
 
-If the `HitObject` encodes a miss, the index relates to the miss table and only the least significant 16 bits are used:
+If the `HitObject` encodes a miss, the index relates to the miss table and only the least significant 16 bits are used (the implementation must ignore the upper 16 bits):
 
 ```C++
 MissRecordAddress = 
