@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Background
+## Background
 
 Applications that stream compressed assets can decompress that data on the GPU. In D3D12 today, that work is recorded on direct or compute command lists and executed on direct or compute queues.
 
@@ -16,13 +16,13 @@ This proposal introduces a new command queue type for efficient decompression op
 
 Decompression queues synchronize with the application's other queues through fences, as any queue does.
 
-Section 2 specifies the API. Section 3 specifies the user-mode driver (UMD) DDI that implements it.
+This proposal specifies the [API](#api) and the user-mode driver (UMD) [DDI](#ddi) that implements it.
 
 ---
 
-## 2. API
+## API
 
-### 2.1 Definitions
+### Definitions
 
 ```c
 typedef enum D3D12_COMMAND_LIST_TYPE
@@ -110,7 +110,7 @@ interface ID3D12DecompressionCommandList
 }
 ```
 
-### 2.2 Capability
+### Checking support
 
 ```cpp
 D3D12_FEATURE_DATA_DECOMPRESSION DecompressionData = {};
@@ -122,7 +122,7 @@ bool DecompressionSupported =
 - `Supported` is TRUE if at least one node of the device supports decompression queues.
 - Runtimes without this feature fail the query with `E_INVALIDARG`. Treat that as unsupported.
 
-### 2.3 Creating queues, allocators and command lists
+### Creating queues, allocators and command lists
 
 Pass `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION` to the existing creation methods:
 
@@ -138,9 +138,9 @@ Pass `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION` to the existing creation methods:
 - Decompression command lists implement `ID3D12DecompressionCommandList`, not any `ID3D12GraphicsCommandList` interface.
 - As with other types, decompression command lists use only decompression allocators and execute only on decompression queues.
 
-### 2.4 Recording
+### Recording
 
-`ID3D12DecompressionCommandList` derives from `ID3D12CommandList` and adds only the methods in 2.1. Except as noted, each behaves like the `ID3D12GraphicsCommandList` method of the same name.
+`ID3D12DecompressionCommandList` derives from `ID3D12CommandList` and adds only the methods listed in [Definitions](#definitions). Except as noted, each behaves like the `ID3D12GraphicsCommandList` method of the same name.
 
 - `Reset` takes only the allocator. There is no initial pipeline state.
 - `BeginQuery`, `EndQuery` and `ResolveQueryData` support only timestamp queries: `D3D12_QUERY_TYPE_TIMESTAMP` in a `D3D12_QUERY_HEAP_TYPE_TIMESTAMP` heap. Timestamps use `EndQuery` only, so `BeginQuery` currently has no valid use.
@@ -150,7 +150,7 @@ Decompression command lists have no draw, dispatch, copy, barrier or clear metho
 
 Metacommands are enumerated and created through `ID3D12Device5`, as for other command lists. Each metacommand defines whether it can run on a decompression queue. The runtime doesn't check this, so callers must use only metacommands that support decompression queues.
 
-### 2.5 Queue behaviour
+### Queue behaviour
 
 On a decompression queue:
 
@@ -161,11 +161,11 @@ On a decompression queue:
 
 ---
 
-## 3. DDI
+## DDI
 
 This section specifies the UMD DDI behind decompression queues. It reuses existing DDIs wherever their semantics fit. It adds only what a driver needs to report decompression support, recognize decompression objects at creation and record the `ID3D12DecompressionCommandList` methods.
 
-### 3.1 Summary
+### Summary
 
 | Item | Definition | Value |
 |---|---|---|
@@ -179,17 +179,17 @@ This section specifies the UMD DDI behind decompression queues. It reuses existi
 Not added, by design:
 
 - **A `D3D12DDI_COMMAND_LIST_TYPE` value.** Decompression lists use `D3D12DDI_COMMAND_LIST_TYPE_DIRECT` and are identified by their queue flag, as compute, copy and video lists already are.
-- **New create or destroy DDIs.** Queues, allocators and lists are created through the existing core DDIs (3.6).
-- **A decompression command-queue table.** Decompression queues use the core `D3D12DDI_TABLE_TYPE_COMMAND_QUEUE_3D` table (3.7).
-- **Tile-mapping support** on decompression queues (3.7).
-- **Fence-barrier, usermode-submission, hardware-scheduling extended-log or UMD-based global-realtime-priority support** on decompression queues. The runtime doesn't query `D3D12DDICAPS_TYPE_0126_FENCE_BARRIERS_SUPPORT`, `D3D12DDICAPS_TYPE_0123_USERMODE_SUBMISSION_SUPPORT` or `D3D12DDICAPS_TYPE_0128_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT` with `QueueType = 0x100`, and doesn't use `D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY` for decompression queues (3.9, 3.10).
+- **New create or destroy DDIs.** Queues, allocators and lists are created through the existing core DDIs (see [Object creation](#object-creation)).
+- **A decompression command-queue table.** Decompression queues use the core `D3D12DDI_TABLE_TYPE_COMMAND_QUEUE_3D` table (see [Command queue](#command-queue)).
+- **Tile-mapping support** on decompression queues (see [Command queue](#command-queue)).
+- **Fence-barrier, usermode-submission, hardware-scheduling extended-log or UMD-based global-realtime-priority support** on decompression queues. The runtime doesn't query `D3D12DDICAPS_TYPE_0126_FENCE_BARRIERS_SUPPORT`, `D3D12DDICAPS_TYPE_0123_USERMODE_SUBMISSION_SUPPORT` or `D3D12DDICAPS_TYPE_0128_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT` with `QueueType = 0x100`, and doesn't use `D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY` for decompression queues (see [Driver requirements](#driver-requirements) and [Future revisions](#future-revisions)).
 
-### 3.2 Versioning
+### Versioning
 
 - A driver that implements this DDI reports `D3D12DDI_SUPPORTED_0132` or later from `pfnGetSupportedVersions`.
 - The runtime accepts `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0` only from DDI revision 132 on.
 
-### 3.3 Capability
+### Capability
 
 ```c
 // D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT
@@ -202,27 +202,27 @@ typedef struct D3D12DDICAPS_DECOMPRESSION_SUPPORT_DATA_0132
 
 - The runtime calls `pfnGetCaps` with `Type = D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT`, `pInfo = NULL` and `pData` pointing to this struct, once per node. `NodeMask` has exactly one bit set, for that node, as in the per-queue-type capabilities of revisions 0123, 0126 and 0128.
 - The driver sets `Supported = TRUE` if that node can create decompression queues and execute decompression command lists.
-- The runtime queries it once, right after enabling the feature (3.4), and caches the per-node results. If the driver doesn't report the feature, or enabling it fails, decompression is unsupported on every node.
+- The runtime queries it once, right after [enabling the feature](#feature-negotiation-and-table-fill), and caches the per-node results. If the driver doesn't report the feature, or enabling it fails, decompression is unsupported on every node.
 - `D3D12_FEATURE_DATA_DECOMPRESSION::Supported` is TRUE if any node reports support. The runtime rejects queue and list creation on nodes that don't, so the driver sees decompression queues and lists only on nodes that report support.
 
-### 3.4 Feature negotiation and table fill
+### Feature negotiation and table fill
 
 Decompression is an extended feature, negotiated through the existing `D3D12DDI_TABLE_TYPE_0096_EXTENDED_FEATURES` table:
 
-1. **`pfnGetSupportedExtendedFeatures`.** A runtime that supports decompression passes a `HighestAllowedFeatureNumber` of at least 33; runtimes without decompression support pass a lower value. The driver lists `D3D12DDI_FEATURE_0132_DECOMPRESSION` only if it is within that limit.
+1. **`pfnGetSupportedExtendedFeatures`.** The driver lists `D3D12DDI_FEATURE_0132_DECOMPRESSION` only if it is within the `HighestAllowedFeatureNumber` limit.
 2. **`pfnGetSupportedExtendedFeatureVersions`.** The driver reports `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0`. The runtime picks the highest version valid for the negotiated DDI version.
 3. **`pfnEnableExtendedFeature`** with `D3D12DDI_FEATURE_0132_DECOMPRESSION` and the chosen version. The feature defines no callbacks table, so `pfnSetExtendedFeatureCallbacks` isn't called for it.
 4. **`pfnFillDDITable`** for `D3D12DDI_TABLE_TYPE_0132_COMMAND_LIST_DECOMPRESSION`. The table belongs to the feature, so it is filled only when the feature is enabled. It is a command-list table, so the fill receives a non-null `hRTTable`, as for the 3D and video command-list tables.
 
-Steps 1–2 run at device creation. As for video, the feature is enabled on first use: steps 3–4, then the capability query (3.3), run once, on the first `CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION)` or the first decompression queue, allocator or list creation. A device that never uses decompression never enables it, so the driver sees the enable at any time after device creation, or not at all.
+Steps 1–2 run at device creation. As for video, the feature is enabled on first use: steps 3–4, then the [capability query](#capability), run once, on the first `CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION)` or the first decompression queue, allocator or list creation. A device that never uses decompression never enables it, so the driver sees the enable at any time after device creation, or not at all.
 
-### 3.5 Command-list table binding
+### Command-list table binding
 
 - While handling `pfnCreateCommandList` for a decompression list, the driver binds the decompression table to the list by calling `pfnSetCommandListDDITableCb(hRTCommandList, hRTTable)` with the `hRTTable` it received when the table was filled. The 3D and video command-list tables already use this mechanism.
 - If the driver doesn't bind a table, the runtime reports a driver error and uses stub DDIs, as for other command-list tables.
 - The runtime uses its own stub tables for closed and removed decompression lists, as for other list types, so calls on those lists never reach the driver.
 
-### 3.6 Object creation
+### Object creation
 
 All creation uses existing core DDIs. A decompression object is identified by `QueueFlags = D3D12DDI_COMMAND_QUEUE_FLAG_0132_DECOMPRESSION`.
 
@@ -236,9 +236,9 @@ All creation uses existing core DDIs. A decompression object is identified by `Q
 - `QueueFlags` is exactly `0x100`; it is never combined with other queue flags.
 - There are no decompression bundles.
 - The destroy, pool-reset and recorder-targeting DDIs are unchanged.
-- The runtime's existing check that list, allocator and queue types match applies unchanged.
+- The runtime rejects allocators, lists and queues whose API types don't match, so drivers never see a decompression list paired with an allocator or queue of another type, or the reverse, even though decompression lists use `D3D12DDI_COMMAND_LIST_TYPE_DIRECT`.
 
-### 3.7 Command queue
+### Command queue
 
 Decompression queues use the core queue table, `D3D12DDI_TABLE_TYPE_COMMAND_QUEUE_3D` (`D3D12DDI_COMMAND_QUEUE_FUNCS_CORE_0001`), which direct, compute and copy queues also use.
 
@@ -252,7 +252,7 @@ Decompression queues use the core queue table, `D3D12DDI_TABLE_TYPE_COMMAND_QUEU
 
 Queue-level `SetMarker`, `BeginEvent` and `EndEvent` behave as on other queues. In `D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL`, the runtime passes them, and `SetName` on the queue, to the `D3D12DDI_TABLE_TYPE_0121_USER_DEFINED_ANNOTATION` entries (`pfnCommandQueueSetMarker`, `pfnCommandQueueBeginEvent`, `pfnCommandQueueEndEvent`, `pfnSetName`) with the decompression queue's handle.
 
-### 3.8 Command-list table
+### Command-list table
 
 ```c
 typedef struct D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0132
@@ -286,11 +286,11 @@ Every entry reuses an existing PFN type with unchanged semantics, so drivers can
 
 **Metacommands.** The device-level `pfnEnumerateMetaCommands`, `pfnEnumerateMetaCommandParameters` and `pfnCreateMetaCommand` are unchanged. Whether a metacommand can run on decompression queues is part of that metacommand's definition. The runtime can't check it, so callers must.
 
-### 3.9 Driver requirements
+### Driver requirements
 
 A driver that supports decompression queues:
 
-1. Reports `D3D12DDI_SUPPORTED_0132` or later, and reports `D3D12DDI_FEATURE_0132_DECOMPRESSION` at `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0`. Accepts enabling it at any time after device creation (3.4).
+1. Reports `D3D12DDI_SUPPORTED_0132` or later, and reports `D3D12DDI_FEATURE_0132_DECOMPRESSION` at `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0`. Accepts [enabling it](#feature-negotiation-and-table-fill) at any time after device creation.
 2. Answers `D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT` for every node.
 3. Accepts `D3D12DDI_COMMAND_QUEUE_FLAG_0132_DECOMPRESSION` in recorder creation, and in queue and list creation on nodes that report support. Binds the decompression table to every decompression list.
 4. Fills every entry of `D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0132`, with timestamp support in `pfnEndQuery` and `pfnResolveQueryData`.
@@ -300,7 +300,7 @@ A driver that supports decompression queues:
 8. If it supports `D3D12DDI_FEATURE_0121_USER_DEFINED_ANNOTATION`, accepts decompression queue and command-list handles in that feature's entries.
 9. Doesn't report `0x100` in `D3D12DDICAPS_TYPE_0022_CPU_PAGE_TABLE_FALSE_POSITIVES` or in `SupportedQueueFlagsForGlobalRealtimeQueues` (`D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY`).
 
-### 3.10 Future revisions
+### Future revisions
 
 New `ID3D12DecompressionCommandList` methods need a new command-list table revision (`D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0xxx`) and a new feature version.
 
