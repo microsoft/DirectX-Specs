@@ -182,7 +182,7 @@ Not added, by design:
 - **New create or destroy DDIs.** Queues, allocators and lists are created through the existing core DDIs (3.6).
 - **A decompression command-queue table.** Decompression queues use the core `D3D12DDI_TABLE_TYPE_COMMAND_QUEUE_3D` table (3.7).
 - **Tile-mapping support** on decompression queues (3.7).
-- **Fence-barrier, usermode-submission, hardware-scheduling extended-log or UMD-based global-realtime-priority support** on decompression queues (3.10).
+- **Fence-barrier, usermode-submission, hardware-scheduling extended-log or UMD-based global-realtime-priority support** on decompression queues. The runtime doesn't query `D3D12DDICAPS_TYPE_0126_FENCE_BARRIERS_SUPPORT`, `D3D12DDICAPS_TYPE_0123_USERMODE_SUBMISSION_SUPPORT` or `D3D12DDICAPS_TYPE_0128_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT` with `QueueType = 0x100`, and doesn't use `D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY` for decompression queues (3.9, 3.10).
 
 ### 3.2 Versioning
 
@@ -298,15 +298,10 @@ A driver that supports decompression queues:
 6. Exposes at least one metacommand that supports decompression queues.
 7. If it supports native fences, implements `pfnSignalFence` and `pfnWaitForFence` on decompression queues.
 8. If it supports `D3D12DDI_FEATURE_0121_USER_DEFINED_ANNOTATION`, accepts decompression queue and command-list handles in that feature's entries.
+9. Doesn't report `0x100` in `D3D12DDICAPS_TYPE_0022_CPU_PAGE_TABLE_FALSE_POSITIVES` or in `SupportedQueueFlagsForGlobalRealtimeQueues` (`D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY`).
 
-### 3.10 Per-queue features not supported
-
-The runtime doesn't query the fence-barrier (`D3D12DDICAPS_TYPE_0126_FENCE_BARRIERS_SUPPORT`), usermode-submission (`D3D12DDICAPS_TYPE_0123_USERMODE_SUBMISSION_SUPPORT`) or hardware-scheduling extended-log (`D3D12DDICAPS_TYPE_0128_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT`) capabilities for decompression queues, so those features are off on them.
-
-The runtime also doesn't use UMD-based global-realtime priority (`D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY`) for decompression queues, so drivers don't report `0x100` in `SupportedQueueFlagsForGlobalRealtimeQueues`.
-
-A later revision can enable any of these through the existing capability.
-
-### 3.11 Future revisions
+### 3.10 Future revisions
 
 New `ID3D12DecompressionCommandList` methods need a new command-list table revision (`D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0xxx`) and a new feature version.
+
+A later revision can enable fence barriers, usermode submission, the hardware-scheduling extended log or UMD-based global-realtime priority on decompression queues through their existing capabilities, without new capability types. The runtime will query those capabilities with `QueueType = 0x100`, or honor `0x100` in `SupportedQueueFlagsForGlobalRealtimeQueues`, only for drivers that report that revision.
