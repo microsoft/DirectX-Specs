@@ -1,6 +1,6 @@
 # DirectX Raytracing (DXR) Functional Spec <!-- omit in toc -->
 
-v1.51 12/1/2026
+v1.52 12/8/2026
 
 ---
 
@@ -9816,3 +9816,4 @@ v1.48|9/8/2026|<li>In [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE](#d3d12
 v1.49|10/19/2026|<li>Clarified in [Minor intersection shader details](#minor-intersection-shader-details) and [D3D12_RAYTRACING_GEOMETRY_FLAGS](#d3d12_raytracing_geometry_flags) that `D3D12_RAYTRACING_GEOMETRY_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION` prevents implementation-generated redundant intersection-shader invocations for the same ray and procedural primitive instance, without coalescing separate application-authored [ReportHit()](#reporthit) calls. Aligned the [Preservation of triangle set](#preservation-of-triangle-set) duplication exception.</li>
 v1.50|11/30/2026|<li>Aligned [RAY_FLAG_FORCE_OMM_2_STATE](#ray-flags) with the [HLSL Opacity Micromaps](https://github.com/microsoft/hlsl-specs/blob/main/proposals/0024-opacity-micromaps.md) spec: it requires Shader Model 6.9 or above, not Opacity Micromaps support. Drivers without Opacity Micromaps support must ignore the flag, and it has no effect when no Opacity Micromaps are present.</li>
 v1.51|12/1/2026|<li>Clarified enhanced-barrier ASB identity for legacy and enhanced resource creation, prohibited non-RTAS writes while preserving non-RTAS reads, disallowed `D3D12_BARRIER_ACCESS_COMMON` as `AccessAfter` for buffer barriers naming an ASB, and documented UAV-read synchronization and auxiliary-output restrictions. Documented that aliasing and tile remapping end the ASB contents' lifetime and that any complete RTAS write can re-establish those contents.</li>
+v1.52|12/8/2026|<li>Clarified the widths of the shader table index parameters and that implementations must ignore higher bits: in [TraceRay](#traceray), `RayContributionToHitGroupIndex` and `MultiplierForGeometryContributionToHitGroupIndex` use only their bottom 4 bits and `MissShaderIndex` uses only its bottom 16 bits (also fixing the `MultiplierForGeometryContributionToHitGroupIndex` name in the parameter table); added a summary of the truncation widths to [Hit group table indexing](#hit-group-table-indexing); in [HitObject MakeMiss](#hitobject-makemiss) and [HitObject SetShaderTableIndex](#hitobject-setshadertableindex), documented that only the bottom 16 bits (miss) or 28 bits (hit) are used, that record validity applies to the masked index, and that `SetShaderTableIndex` selects the hit group record directly rather than feeding the `TraceRay` hit group formula.</li>
