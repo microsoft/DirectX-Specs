@@ -1,6 +1,6 @@
 # DirectX Raytracing (DXR) Functional Spec <!-- omit in toc -->
 
-v1.51 12/1/2026
+v1.52 12/8/2026
 
 ---
 
@@ -1961,6 +1961,8 @@ components in them) are reused across runs of an application.
 ### Hit group table indexing
 
 > HitGroupRecordAddress =<br>[D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc).HitGroupTable.StartAddress \+ <small>// from: [DispatchRays()](#dispatchrays)</small><br>[D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc).HitGroupTable.StrideInBytes \*  <small>// from: [DispatchRays()](#dispatchrays)</small><br>(<br>RayContributionToHitGroupIndex \+ <small>// from shader: [TraceRay()](#traceray)</small><br>(MultiplierForGeometryContributionToHitGroupIndex \* <small>// from shader: [TraceRay()](#traceray)</small><br>GeometryContributionToHitGroupIndex) \+ <small>// system generated index of geometry in bottom-level acceleration structure (0,1,2,3..)</small><br><br>[D3D12_RAYTRACING_INSTANCE_DESC](#d3d12_raytracing_instance_desc).InstanceContributionToHitGroupIndex <small>// from instance</small><br>)
+
+The shader-supplied inputs are truncated to the following widths before they are used: RayContributionToHitGroupIndex and MultiplierForGeometryContributionToHitGroupIndex (both from [TraceRay()](#traceray)) use only their bottom 4 bits, and the implementation must ignore all higher bits. The hit group record index passed to [HitObject::SetShaderTableIndex()](#hitobject-setshadertableindex) uses only its bottom 28 bits. `SetShaderTableIndex` selects the hit group record directly: it is not an input to the formula above, so the ray, geometry and instance contributions are not added to it.
 
 Setting MultiplierForGeometryContributionToHitGroupIndex \> 1 lets apps
 group shaders for multiple ray types adjacent to each other per-geometry
@@ -6184,9 +6186,9 @@ Parameter                           | Definition
 `RaytracingAccelerationStructure AccelerationStructure` | Top-level acceleration structure to use. Specifying a NULL acceleration structure forces a miss, see [Additional SRV type](#additional-srv-type) for what NULL means here.
 `uint RayFlags` | Valid combination of [Ray flags](#ray-flags). Only defined ray flags are propagated by the system, e.g. visible to the [RayFlags()](#rayflags) shader intrinsic.  Presence of unknown flags results in undefined behavior.
 `uint InstanceInclusionMask` |<p>Bottom 8 bits of InstanceInclusionMask are used to include/reject geometry instances based on the InstanceMask in each [instance](#d3d12_raytracing_instance_desc):</p><p>`if(!((InstanceInclusionMask & InstanceMask) & 0xff)) { ignore intersection }`</p>
-`uint RayContributionToHitGroupIndex` | Offset to add into [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this value are used.
-`uint MultiplierForGeometryContributionToShaderIndex` | Stride to multiply by GeometryContributionToHitGroupIndex (which is just the 0 based index the geometry was supplied by the app into its bottom-level acceleration structure). See [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this multiplier value are used.
-`uint MissShaderIndex` | Miss shader index in [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables). Only the bottom 16 bits of this value are used.
+`uint RayContributionToHitGroupIndex` | Offset to add into [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this value are used; the implementation must ignore all higher bits, so e.g. a value of 0x10 behaves as 0.
+`uint MultiplierForGeometryContributionToHitGroupIndex` | Stride to multiply by GeometryContributionToHitGroupIndex (which is just the 0 based index the geometry was supplied by the app into its bottom-level acceleration structure). See [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables) for hit group indexing. Only the bottom 4 bits of this multiplier value are used; the implementation must ignore all higher bits, so e.g. a value of 0x10 behaves as 0.
+`uint MissShaderIndex` | Miss shader index in [Addressing calculations within shader tables](#addressing-calculations-within-shader-tables). Only the bottom 16 bits of this value are used; the implementation must ignore all higher bits, so e.g. a value of 0x10001 behaves as 1. Any requirement that the index reference a valid shader table record applies to the masked index.
 `RayDesc Ray` | [Ray](#ray-description-structure) to be traced. See [Ray-extents](#ray-extents) for bounds on valid ray parameters.
 `inout payload_t Payload` | User defined ray payload accessed both for both input and output by shaders invoked during raytracing. After TraceRay completes, the caller can access the payload as well.
 
@@ -8019,7 +8021,7 @@ Parameter                           | Definition
 ---------                           | ----------
 `Return: HitObject` | The `HitObject` that contains the result of the initialization operation.
 `uint RayFlags` | Valid combination of Ray flags as specified by [TraceRay](#traceray). Only defined ray flags are propagated by the system.
-`uint MissShaderIndex` | The miss shader index, used to calculate the address of the shader table record. The miss shader index must reference a valid shader table record. Only the least significant 16 bits of this value are used.
+`uint MissShaderIndex` | The miss shader index, used to calculate the address of the shader table record. Only the least significant 16 bits of this value are used; the implementation must ignore all higher bits, as for the `MissShaderIndex` parameter of [TraceRay](#traceray). The requirement to reference a valid shader table record applies to the masked (16-bit) index: if the miss table contains record 1, `0x10001` is valid because it masks to 1.
 `RayDesc Ray` | [Ray](#ray-description-structure) for the miss.
 
 This is part of the [Shader Execution Reordering](#shader-execution-reordering) feature.
@@ -8387,7 +8389,7 @@ Parameter                           | Definition
 ---------                           | ----------
 `uint RecordIndex` | The index into the hit or miss shader table. If the [HitObject](#hitobject) is a NOP-Hitobject, the value is ignored.
 
-If the `HitObject` encodes a hit, the index relates to the hit group table and only the bottom 28 bits are used:
+If the `HitObject` encodes a hit, the index relates to the hit group table and only the bottom 28 bits are used (the implementation must ignore the upper 4 bits):
 
 ```C++
 HitGroupRecordAddress = 
@@ -8396,7 +8398,7 @@ HitGroupRecordAddress =
     HitGroupRecordIndex; // from shader: HitObject::SetShaderTableIndex(RecordIndex) 
 ```
 
-If the `HitObject` encodes a miss, the index relates to the miss table and only the least significant 16 bits are used:
+If the `HitObject` encodes a miss, the index relates to the miss table and only the least significant 16 bits are used (the implementation must ignore the upper 16 bits):
 
 ```C++
 MissRecordAddress = 
@@ -8404,6 +8406,8 @@ MissRecordAddress =
     D3D12_DISPATCH_RAYS_DESC.MissShaderTable.StrideInBytes * // from: DispatchRays() 
     MissRecordIndex; // from shader: HitObject::SetShaderTableIndex(RecordIndex) 
 ```
+
+The index is masked first, and any requirement that it reference a valid shader table record applies to the masked index (for a miss, `0x10001` is valid if the miss table contains record 1). The hit group index is the record index itself: it is not combined with the `TraceRay` ray, geometry or instance contributions.
 
 This is part of the [Shader Execution Reordering](#shader-execution-reordering) feature.
 
@@ -9812,3 +9816,4 @@ v1.48|9/8/2026|<li>In [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE](#d3d12
 v1.49|10/19/2026|<li>Clarified in [Minor intersection shader details](#minor-intersection-shader-details) and [D3D12_RAYTRACING_GEOMETRY_FLAGS](#d3d12_raytracing_geometry_flags) that `D3D12_RAYTRACING_GEOMETRY_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION` prevents implementation-generated redundant intersection-shader invocations for the same ray and procedural primitive instance, without coalescing separate application-authored [ReportHit()](#reporthit) calls. Aligned the [Preservation of triangle set](#preservation-of-triangle-set) duplication exception.</li>
 v1.50|11/30/2026|<li>Aligned [RAY_FLAG_FORCE_OMM_2_STATE](#ray-flags) with the [HLSL Opacity Micromaps](https://github.com/microsoft/hlsl-specs/blob/main/proposals/0024-opacity-micromaps.md) spec: it requires Shader Model 6.9 or above, not Opacity Micromaps support. Drivers without Opacity Micromaps support must ignore the flag, and it has no effect when no Opacity Micromaps are present.</li>
 v1.51|12/1/2026|<li>Clarified enhanced-barrier ASB identity for legacy and enhanced resource creation, prohibited non-RTAS writes while preserving non-RTAS reads, disallowed `D3D12_BARRIER_ACCESS_COMMON` as `AccessAfter` for buffer barriers naming an ASB, and documented UAV-read synchronization and auxiliary-output restrictions. Documented that aliasing and tile remapping end the ASB contents' lifetime and that any complete RTAS write can re-establish those contents.</li>
+v1.52|12/8/2026|<li>Clarified the widths of the shader table index parameters and that implementations must ignore higher bits: in [TraceRay](#traceray), `RayContributionToHitGroupIndex` and `MultiplierForGeometryContributionToHitGroupIndex` use only their bottom 4 bits and `MissShaderIndex` uses only its bottom 16 bits (also fixing the `MultiplierForGeometryContributionToHitGroupIndex` name in the parameter table); added a summary of the truncation widths to [Hit group table indexing](#hit-group-table-indexing); in [HitObject MakeMiss](#hitobject-makemiss) and [HitObject SetShaderTableIndex](#hitobject-setshadertableindex), documented that only the bottom 16 bits (miss) or 28 bits (hit) are used, that record validity applies to the masked index, and that `SetShaderTableIndex` selects the hit group record directly rather than feeding the `TraceRay` hit group formula.</li>

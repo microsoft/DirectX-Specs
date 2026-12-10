@@ -315,11 +315,18 @@ Return 1 to tell the runtime that the dump file should be created or 0 to skip i
 
 None.
 
-The begin and end callbacks may overlap final device destruction. Both callbacks have the following lifetime restrictions:
+**Device lifetime during callbacks**
 
-- They must not acquire or release owning references to the device.
+The begin and end callbacks may overlap final device destruction. Device destruction waits for an in-progress callback to return, and no callback starts after destruction has begun. As a result, the device and its `ID3D12DeviceDumpFile` interface remain valid for the duration of each callback, without any additional reference or synchronization by the application.
+
+To call `ID3D12DeviceDumpFile` methods from a callback, obtain the interface before setting the callbacks, and store a non-owning pointer to it in application-owned state that the callback can access (the callbacks do not receive a device or context parameter). Use that pointer only inside the callback.
+
+Both callbacks have the following restrictions:
+
+- They must not acquire or release references to the device, including `AddRef`, `Release`, or `QueryInterface` on `ID3D12DeviceDumpFile`, or smart-pointer operations that perform these calls implicitly.
 - They must not call APIs that require the global runtime lock, such as device creation.
-- The begin callback may call `AddBlobToDumpFile` without acquiring a device reference.
+- They may take application-owned locks, but must not wait on a lock that an application thread can hold while releasing its last reference to the device. Final release waits for the callback to return, so this would deadlock.
+- The only `ID3D12DeviceDumpFile` methods that may be called from the callbacks are `AddBlobToDumpFile` (begin callback only) and `GetDeviceErrorCode`. Other device or interface methods must not be called from the callbacks.
 
 #### D3D12_DUMP_FILE_DRIVER_TIER
 Different tiers in `D3D12_DUMP_FILE_DRIVER_TIER` represent different dump file capabilities specific to the driver. The IHV has discretion to enable individual options within each tier, provided they remain within the tier's specified overhead limits. Note that this is different from other feature tiers in D3D12.
