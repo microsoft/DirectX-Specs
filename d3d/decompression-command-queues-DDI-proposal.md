@@ -148,7 +148,7 @@ Pass `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION` to the existing creation methods:
 
 Decompression command lists have no draw, dispatch, copy, barrier or clear methods.
 
-Metacommands are enumerated and created through `ID3D12Device5`, as for other command lists. Each metacommand defines whether it can run on a decompression queue. The runtime doesn't check this, so callers must use only metacommands that support decompression queues.
+Metacommands are enumerated and created through `ID3D12Device5`, as for other command lists. Each metacommand's definition says whether it can run on decompression queues and, if so, how a driver reports that it supports this. On a decompression command list, `InitializeMetaCommand` and `ExecuteMetaCommand` reject a metacommand whose definition doesn't allow decompression queues: the runtime reports an error and `Close` returns `E_INVALIDARG`, as for other invalid arguments. The runtime doesn't check whether the driver supports an allowed metacommand on decompression queues, so callers must check the support that the metacommand reports.
 
 ### Queue behaviour
 
@@ -212,13 +212,13 @@ Decompression is an extended feature, negotiated through the existing `D3D12DDI_
 1. **`pfnGetSupportedExtendedFeatures`.** The driver lists `D3D12DDI_FEATURE_0132_DECOMPRESSION` only if it is within the `HighestAllowedFeatureNumber` limit.
 2. **`pfnGetSupportedExtendedFeatureVersions`.** The driver reports `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0`. The runtime picks the highest version valid for the negotiated DDI version.
 3. **`pfnEnableExtendedFeature`** with `D3D12DDI_FEATURE_0132_DECOMPRESSION` and the chosen version. The feature defines no callbacks table, so `pfnSetExtendedFeatureCallbacks` isn't called for it.
-4. **`pfnFillDDITable`** for `D3D12DDI_TABLE_TYPE_0132_COMMAND_LIST_DECOMPRESSION`. The table belongs to the feature, so it is filled only when the feature is enabled. It is a command-list table, so the fill receives a non-null `hRTTable`, as for the 3D and video command-list tables.
+4. **`pfnFillDDITable`** for `D3D12DDI_TABLE_TYPE_0132_COMMAND_LIST_DECOMPRESSION`. The table belongs to the feature, so it is filled only when the feature is enabled. It is a command-list table, so the fill receives a non-null table handle (`D3D12DDI_HRTTABLE`), as for the 3D and video command-list tables.
 
 Steps 1–2 run at device creation. As for video, the feature is enabled on first use: steps 3–4, then the [capability query](#capability), run once, on the first `CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION)` or the first decompression queue, allocator or list creation. A device that never uses decompression never enables it, so the driver sees the enable at any time after device creation, or not at all.
 
 ### Command-list table binding
 
-- While handling `pfnCreateCommandList` for a decompression list, the driver binds the decompression table to the list by calling `pfnSetCommandListDDITableCb(hRTCommandList, hRTTable)` with the `hRTTable` it received when the table was filled. The 3D and video command-list tables already use this mechanism.
+- While handling `pfnCreateCommandList` for a decompression list, the driver binds the decompression table to the list by calling `pfnSetCommandListDDITableCb` with the list's runtime handle (`D3D12DDI_HRTCOMMANDLIST`) and the table handle it received when the table was filled. The 3D and video command-list tables already use this mechanism.
 - If the driver doesn't bind a table, the runtime reports a driver error and uses stub DDIs, as for other command-list tables.
 - The runtime uses its own stub tables for closed and removed decompression lists, as for other list types, so calls on those lists never reach the driver.
 
@@ -284,7 +284,7 @@ Every entry reuses an existing PFN type with unchanged semantics, so drivers can
 
 **Excluded:** draw and dispatch, copies, barriers, root signatures and descriptors, clears, resolves, predication, render passes, ray tracing, work graphs, video operations, and `pfnWriteBufferImmediate` (the runtime injects auto-breadcrumbs only on direct and compute lists).
 
-**Metacommands.** The device-level `pfnEnumerateMetaCommands`, `pfnEnumerateMetaCommandParameters` and `pfnCreateMetaCommand` are unchanged. Whether a metacommand can run on decompression queues is part of that metacommand's definition. The runtime can't check it, so callers must.
+**Metacommands.** The device-level `pfnEnumerateMetaCommands`, `pfnEnumerateMetaCommandParameters` and `pfnCreateMetaCommand` are unchanged. The runtime calls this table's `pfnInitializeMetaCommand` and `pfnExecuteMetaCommand` only for metacommands whose definitions allow decompression queues, and rejects others before they reach the driver (see [Recording](#recording)). A driver reports whether it supports such a metacommand on decompression queues as that metacommand's definition specifies. The runtime doesn't check that support, so callers must.
 
 ### Driver requirements
 
@@ -295,8 +295,8 @@ A driver that supports decompression queues:
 3. Accepts `D3D12DDI_COMMAND_QUEUE_FLAG_0132_DECOMPRESSION` in recorder creation, and in queue and list creation on nodes that report support. Binds the decompression table to every decompression list.
 4. Fills every entry of `D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0132`, with timestamp support in `pfnEndQuery` and `pfnResolveQueryData`.
 5. Supports clock calibration for the GPU contexts that back decompression queues, in the same clock as its decompression timestamps, so that `GetTimestampFrequency` and `GetClockCalibration` succeed.
-6. Exposes at least one metacommand that supports decompression queues.
-7. If it supports native fences, implements `pfnSignalFence` and `pfnWaitForFence` on decompression queues.
+6. Exposes at least one metacommand whose definition allows decompression queues, and reports its support for decompression queues as that definition specifies.
+7. If it supports native fences or implicit multi-GPU, implements `pfnSignalFence` and `pfnWaitForFence` on decompression queues.
 8. If it supports `D3D12DDI_FEATURE_0121_USER_DEFINED_ANNOTATION`, accepts decompression queue and command-list handles in that feature's entries.
 9. Doesn't report `0x100` in `D3D12DDICAPS_TYPE_0022_CPU_PAGE_TABLE_FALSE_POSITIVES` or in `SupportedQueueFlagsForGlobalRealtimeQueues` (`D3D12DDICAPS_TYPE_0023_UMD_BASED_COMMAND_QUEUE_PRIORITY`).
 
