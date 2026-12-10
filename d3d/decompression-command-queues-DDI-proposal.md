@@ -6,7 +6,9 @@
 
 ## Background
 
-Applications that stream compressed assets can decompress that data on the GPU. In D3D12 today, that work is recorded on direct or compute command lists and executed on direct or compute queues.
+Applications that stream compressed assets can decompress that data on the GPU. In D3D12 today, that work is recorded on direct or compute command lists
+and executed on direct or compute queues. Dedicated decompression command queues will support future MCDM decompression accelerators, and offers
+potential for cleaner, extensible API developments.  
 
 This proposal introduces a new command queue type for efficient decompression operations. It adds:
 
