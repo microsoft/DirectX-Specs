@@ -2098,7 +2098,7 @@ Both the partition translation and the instance transform are persistent when ot
 
 ##### Partition translation rounding
 
-- **Denormals:** if traversal treats denormal values as zero, a translated `ExplicitAABB` component strictly between `-FLT_MIN` and `FLT_MIN` rounds outward to a value traversal can represent: a maximum becomes `FLT_MIN` if the sum is positive and 0 otherwise, and a minimum becomes `-FLT_MIN` if the sum is negative and 0 otherwise. As D3D's 32-bit floating point rules allow, denormal inputs may also be flushed to zero before the addition; geometry that this moves outside the translated box lies within about `FLT_MIN` of a box face and is not guaranteed to be intersected.
+- **Denormals:** if traversal treats denormal values as zero, a translated `ExplicitAABB` component strictly between `-FLT_MIN` and `FLT_MIN` rounds outward to a value traversal can represent: a maximum becomes `FLT_MIN` if the sum is positive and 0 otherwise, and a minimum becomes `-FLT_MIN` if the sum is negative and 0 otherwise. As D3D's 32-bit floating point rules allow, denormal inputs may also be flushed to zero before the addition.
 
 ---
 
