@@ -140,7 +140,8 @@ D3D12_DECOMPRESSION_IMPLEMENTATION Implementation =
 | `D3D12_DECOMPRESSION_IMPLEMENTATION_COMPUTE` | Are emulated by the driver on its compute engine. |
 | `D3D12_DECOMPRESSION_IMPLEMENTATION_DEDICATED_HARDWARE` | Run on dedicated hardware, which supports only decompression. |
 
-- Decompression queues behave the same for every value other than `NONE`: the same methods, validation and metacommand rules apply. Only what runs the work differs. With compute, decompression shares execution resources with the device's graphics and compute work, so a decompression queue doesn't free that device for rendering; only dedicated hardware does.
+- In the "compute" case, decompression shares execution resources with the device's graphics and compute work, so a decompression queue doesn't free that device for rendering as is the case with
+dedicated hardware.
 - Runtimes without this feature fail the query with `E_INVALIDARG`. Treat that as unsupported.
 
 ### Creating queues, allocators and command lists
@@ -243,7 +244,7 @@ Decompression is an extended feature, negotiated through the existing `D3D12DDI_
 3. **`pfnEnableExtendedFeature`** with `D3D12DDI_FEATURE_0132_DECOMPRESSION` and the chosen version. The feature defines no callbacks table, so `pfnSetExtendedFeatureCallbacks` isn't called for it.
 4. **`pfnFillDDITable`** for `D3D12DDI_TABLE_TYPE_0132_COMMAND_LIST_DECOMPRESSION`. The table belongs to the feature, so it is filled only when the feature is enabled. It is a command-list table, so the fill receives a non-null table handle (`D3D12DDI_HRTTABLE`), as for the 3D and video command-list tables.
 
-Steps 1–2 run at device creation. As for video, the feature is enabled on first use: steps 3–4, then the [capability query](#capability), run once, on the first `CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION)` or the first decompression queue, allocator or list creation. A device that never uses decompression never enables it, so the driver sees the enable at any time after device creation, or not at all.
+Steps 1–2 run at device creation. The feature is enabled on first use: steps 3–4, then the [capability query](#capability), run once, on the first `CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION)` or the first decompression queue, allocator or list creation. A device that never uses decompression never enables it.
 
 ### Command-list table binding
 
