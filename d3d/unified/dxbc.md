@@ -6,7 +6,7 @@
 
 ## Floating-point rounding instructions
 
-See [Integral rounding](common-shader-internals.md#float-rounding) for the common operation.
+See [Integral rounding](common-shader-internals.md#float-rounding).
 
 The DXBC floating point instructions are listed in the [Floating Point Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#FloatingPointInstructions) sub-section of the full instruction listing.
 
@@ -19,7 +19,7 @@ The DXBC floating point instructions are listed in the [Floating Point Instructi
 
 ## Sampling operands
 
-See [array coordinates](common-shader-internals.md#array-coordinates), [texel offsets](common-shader-internals.md#texel-offsets) and [explicit gradients](common-shader-internals.md#sample-gradients) for the common behavior.
+See [array coordinates](common-shader-internals.md#array-coordinates), [texel offsets](common-shader-internals.md#texel-offsets), and [explicit gradients](common-shader-internals.md#sample-gradients).
 
 ### Array sampling coordinates
 
@@ -53,7 +53,7 @@ provide du/dy, dv/dy and dw/dy.  The 'a' component
 
 ## LOD control forms
 
-See [LOD selection](common-shader-internals.md#lod-operation-controls) for the common operation inputs and [bias and clamping](common-shader-internals.md#sampler-lod-bias-and-clamping) for the arithmetic.
+See [LOD selection](common-shader-internals.md#lod-operation-controls) and [bias and clamping](common-shader-internals.md#sampler-lod-bias-and-clamping).
 
 <ins><!-- d3d12-review-inline:begin:dxbc:lod-control-forms:0:authored:bias-and-clamp -->DXBC `sample_l` and `sample_c_lz` apply sampler bias and LOD clamps. `sample_c_lz` applies the bias to LOD zero.<!-- d3d12-review-inline:end:dxbc:lod-control-forms:0:authored:bias-and-clamp --></ins>
 
@@ -140,7 +140,7 @@ access.<!-- d3d12-review-inline:end:common-shader-internals:TILED-hlsl-mapping-f
 
 ## Gather operands
 
-See [Gather footprint and ordering](common-shader-internals.md#gather) for the common operation behavior.
+See [Gather footprint and ordering](common-shader-internals.md#gather).
 
 <a id="gather-result-swizzle"></a>
 
@@ -158,7 +158,7 @@ before they are written to the destination.<!-- d3d12-review-inline:end:common-s
 32-bit integer offsets.  The other components of this
 parameter are ignored.<!-- d3d12-review-inline:end:common-shader-internals:B-22-4-4-gather-programmable-offsets:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:dxbc:gather-offset-range:0:authored:common-rule -->See [programmable gather offsets](common-shader-internals.md#gather-programmable-offsets) for the common effective offset range and interpretation.<!-- d3d12-review-inline:end:dxbc:gather-offset-range:0:authored:common-rule --></ins>
+<ins><!-- d3d12-review-inline:begin:dxbc:gather-offset-range:0:authored:common-rule -->See [programmable gather offsets](common-shader-internals.md#gather-programmable-offsets).<!-- d3d12-review-inline:end:dxbc:gather-offset-range:0:authored:common-rule --></ins>
 
 <ins><!-- d3d12-review-inline:begin:common-shader-internals:B-22-4-4-gather-programmable-offsets:2 -->gather4po only works with 2D textures (unlike gather4,
 which also works with TextureCubes).<!-- d3d12-review-inline:end:common-shader-internals:B-22-4-4-gather-programmable-offsets:2 --></ins>

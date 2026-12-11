@@ -407,7 +407,7 @@ The counter is a 32-bit UINT. For a given `ExecuteIndirect` call, the value star
 
 A command signature can contain at most one incrementing constant.
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-increment-state:0:authored:migration-0e5d5cca0f70263e-0 -->`RootParameterIndex` must name a root constant parameter, and `DestOffsetIn32BitValues` selects one value within it. The zero-byte payload still counts as an argument description, including for the bundle restriction. See [indirect state reset](command-list-state.md#indirect) for its value after the call.<!-- d3d12-review-inline:end:indirect-execution:N-increment-state:0:authored:migration-0e5d5cca0f70263e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-increment-state:0:authored:migration-0e5d5cca0f70263e-0 -->`RootParameterIndex` must name a root constant parameter, and `DestOffsetIn32BitValues` selects one value within it. The zero-byte payload still counts as an argument description, including for the bundle restriction. See [indirect state reset](command-list-state.md#indirect).<!-- d3d12-review-inline:end:indirect-execution:N-increment-state:0:authored:migration-0e5d5cca0f70263e-0 --></ins>
 
 <a id="createcommandsignature"></a>
 
@@ -544,14 +544,29 @@ number of operations which will be performed.
 > [!WARNING]
 > **Authored synthesis - human review pending.**
 >
-> | Parameter | Contract |
-> |---|---|
-> | `pCommandSignature` | Required command signature that defines interpretation of every record, the final work type and affected bind point. |
-> | `MaxCommandCount` | A `UINT` upper bound on the number of records, or the exact record count when there is no count buffer. |
-> | `pArgumentBuffer` | Required buffer resource containing the signature-defined records. |
-> | `ArgumentBufferOffset` | Byte offset to the first record; must be four-byte aligned. |
-> | `pCountBuffer` | Optional buffer resource containing one 32-bit unsigned command count at `CountBufferOffset`. It may be the same resource as `pArgumentBuffer`. |
-> | `CountBufferOffset` | Byte offset to the four-byte count value; must be four-byte aligned. Must be zero when `pCountBuffer` is null. |
+> `pCommandSignature`
+>
+> Required command signature that defines interpretation of every record, the final work type and affected bind point.
+>
+> `MaxCommandCount`
+>
+> A `UINT` upper bound on the number of records, or the exact record count when there is no count buffer.
+>
+> `pArgumentBuffer`
+>
+> Required buffer resource containing the signature-defined records.
+>
+> `ArgumentBufferOffset`
+>
+> Byte offset to the first record; must be four-byte aligned.
+>
+> `pCountBuffer`
+>
+> Optional buffer resource containing one 32-bit unsigned command count at `CountBufferOffset`. It may be the same resource as `pArgumentBuffer`.
+>
+> `CountBufferOffset`
+>
+> Byte offset to the four-byte count value; must be four-byte aligned. Must be zero when `pCountBuffer` is null.
 
 <!-- d3d12-review-alert:end:indirect-execution:N-execute-parameters:0:authored:migration-f5733551f9bd0b3e-0 -->
 
@@ -559,7 +574,7 @@ number of operations which will be performed.
 
 ### Return values
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-execute-return:0:authored:migration-13ffec706cc619c2-0 -->None. See [Close](execution.md#close) for how recording errors are reported.<!-- d3d12-review-inline:end:indirect-execution:N-execute-return:0:authored:migration-13ffec706cc619c2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-execute-return:0:authored:migration-13ffec706cc619c2-0 -->None. See [command list recording errors](execution.md#close).<!-- d3d12-review-inline:end:indirect-execution:N-execute-return:0:authored:migration-13ffec706cc619c2-0 --></ins>
 
 <a id="execution-algorithm"></a>
 
@@ -631,7 +646,7 @@ A + (M - 1) * S + P <= W
 
 ### GPU argument data
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-debug:1:authored:migration-e732262d0d0cd92f-0 -->See [vertex and index buffer views](vertex-processing.md#buffer-views) for format, extent, alignment and fetch requirements. Index buffer payloads must specify a valid [index format](vertex-processing.md#d3d12_index_buffer_view); signature creation cannot inspect GPU-resident `Format` values. See [root descriptors](binding.md#root-descriptors) and [constant buffer alignment](binding.md#id3d12graphicscommandlist-setgraphicsrootconstantbufferview) for GPU address interpretation and alignment. Root SRV/UAVs use supported raw/structured buffer interpretations, not typed buffers or textures.<!-- d3d12-review-inline:end:indirect-execution:N-debug:1:authored:migration-e732262d0d0cd92f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-debug:1:authored:migration-e732262d0d0cd92f-0 -->See [vertex and index buffer views](vertex-processing.md#buffer-views). Index buffer payloads must specify a valid [index format](vertex-processing.md#d3d12_index_buffer_view); signature creation cannot inspect GPU-resident `Format` values. See [root descriptors](binding.md#root-descriptors) and [constant buffer alignment](binding.md#id3d12graphicscommandlist-setgraphicsrootconstantbufferview). Root SRV/UAVs use supported raw/structured buffer interpretations, not typed buffers or textures.<!-- d3d12-review-inline:end:indirect-execution:N-debug:1:authored:migration-e732262d0d0cd92f-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:indirect-execution:N-debug:2:authored:migration-cfa092988c8ee078-0 -->Non-null GPU addresses must identify valid accessible storage for the addressed operation, including its subresource/access and lifetime requirements. Null bindings have the same meaning and requirements as the corresponding direct view or root binding. [GetGPUVirtualAddress](resources.md#resource-gpu-address) supplies buffer addresses. Offsets added to these addresses must preserve the vertex buffer, index buffer, constant buffer and root view alignment requirements. The indirect data buffer's four-byte alignment is separate from alignment of the GPU addresses stored in it. Shader table addresses must meet the [raytracing alignment and bounds](raytracing-pipelines.md#d3d12_dispatch_rays_desc) requirements.<!-- d3d12-review-inline:end:indirect-execution:N-debug:2:authored:migration-cfa092988c8ee078-0 --></ins>
 
@@ -641,13 +656,13 @@ A + (M - 1) * S + P <= W
 
 <ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:0:authored:migration-7bdcf131da1ff9f0-0 -->`ExecuteIndirect` is recorded on DIRECT or COMPUTE command lists, with the restricted BUNDLE form below. It is not supported on COPY or video command lists. A COMPUTE list accepts the compute root work types `DISPATCH` and supported `DISPATCH_RAYS`, not graphics draw or mesh work. DIRECT lists still require the pipeline appropriate to the signature's final command.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:0:authored:migration-7bdcf131da1ff9f0-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:1:authored:migration-ae860a77ef43daf9-0 -->The [bundle restriction](command-list-state.md#indirect) requires a null count buffer and exactly one argument description: the work operation alone. A zero-byte incrementing-constant entry is still a second description and is not allowed in this form. Bundle support also depends on the work operation. See [work types](#work-types) for the corresponding direct operations and their recording restrictions.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:1:authored:migration-ae860a77ef43daf9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:1:authored:migration-ae860a77ef43daf9-0 -->The [bundle restriction](command-list-state.md#indirect) requires a null count buffer and exactly one argument description: the work operation alone. A zero-byte incrementing-constant entry is still a second description and is not allowed in this form. Bundle support also depends on the work operation. See [work types](#work-types).<!-- d3d12-review-inline:end:indirect-execution:N-contexts:1:authored:migration-ae860a77ef43daf9-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:2:authored:migration-58b186f8b8ff9dd2-0 -->See [render pass operations](output-merger.md#render-pass-operation-surface) for the raster, pipeline and pass access requirements of DRAW, DRAW_INDEXED and supported DISPATCH_MESH forms inside an open render pass. Argument/count reads must not consume writes from that pass. Indirect `DISPATCH` and `DISPATCH_RAYS` are forbidden inside an open render pass, like their direct forms.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:2:authored:migration-58b186f8b8ff9dd2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:2:authored:migration-58b186f8b8ff9dd2-0 -->See [render pass operations](output-merger.md#render-pass-operation-surface). Argument/count reads must not consume writes from that pass. Indirect `DISPATCH` and `DISPATCH_RAYS` are forbidden inside an open render pass, like their direct forms.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:2:authored:migration-58b186f8b8ff9dd2-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:3:authored:migration-8abbabfbb3240b2a-0 -->[Predication's operation matrix](counters-queries-and-predication.md#predication-operation-matrix) classifies `ExecuteIndirect` as a wrapper: eligible generated GPU work honors the predicate; required post-call state cleanup still occurs. The 64-bit predicate value and comparison are defined by [predicate state](counters-queries-and-predication.md#predicate-state), separately from the 32-bit command count.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:3:authored:migration-8abbabfbb3240b2a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:4:authored:migration-56d8c5e69d7413b6-0 -->Queries measure the generated work according to their query type, not a single aggregate “ExecuteIndirect invocation.” See [occlusion](counters-queries-and-predication.md#occlusion), [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics), [mesh statistics](counters-queries-and-predication.md#mesh-statistics), [culled-primitive accounting](counters-queries-and-predication.md#culled-primitives) and [SO statistics](counters-queries-and-predication.md#stream-output-statistics) for query-specific counting. Runtime/driver implementation shaders do not become application draw/dispatch work for these counts.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:4:authored:migration-56d8c5e69d7413b6-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-contexts:4:authored:migration-56d8c5e69d7413b6-0 -->Queries measure the generated work according to their query type, not a single aggregate “ExecuteIndirect invocation.” See [occlusion](counters-queries-and-predication.md#occlusion), [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics), [mesh statistics](counters-queries-and-predication.md#mesh-statistics), [culled-primitive accounting](counters-queries-and-predication.md#culled-primitives), and [SO statistics](counters-queries-and-predication.md#stream-output-statistics). Runtime/driver implementation shaders do not become application draw/dispatch work for these counts.<!-- d3d12-review-inline:end:indirect-execution:N-contexts:4:authored:migration-56d8c5e69d7413b6-0 --></ins>
 
 <a id="argument-initialization"></a>
 
@@ -669,9 +684,9 @@ A + (M - 1) * S + P <= W
 
 <ins><!-- d3d12-review-inline:begin:indirect-execution:N-sync:1:authored:migration-ddccb24d6d4856fb-0 -->CPU writes use [Map/Unmap and CPU access rules](resources.md#cpu-access); GPU producers use the applicable copy or shader write contracts. Producing bytes does not itself establish that subsequent indirect reads are synchronized.<!-- d3d12-review-inline:end:indirect-execution:N-sync:1:authored:migration-ddccb24d6d4856fb-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-sync:2:authored:migration-ec2d50a3b702be5b-0 -->With enhanced barriers, argument and count buffers use `D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT` and the compatible `D3D12_BARRIER_SYNC_EXECUTE_INDIRECT` scope. See [barrier sync](synchronization.md#barrier-sync), [access](synchronization.md#barrier-access), [access/sync compatibility](synchronization.md#access-sync-compatibility), [buffer barriers](synchronization.md#d3d12_buffer_barrier) and [queue compatibility](synchronization.md#queue-compatibility) for producer-to-consumer dependencies. Buffers have no texture layout transition. See [layout/access compatibility](synchronization.md#layout-access-compatibility) for textures addressed by shader work.<!-- d3d12-review-inline:end:indirect-execution:N-sync:2:authored:migration-ec2d50a3b702be5b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-sync:2:authored:migration-ec2d50a3b702be5b-0 -->With enhanced barriers, argument and count buffers use `D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT` and the compatible `D3D12_BARRIER_SYNC_EXECUTE_INDIRECT` scope. See [barrier sync](synchronization.md#barrier-sync), [access](synchronization.md#barrier-access), [access/sync compatibility](synchronization.md#access-sync-compatibility), [buffer barriers](synchronization.md#d3d12_buffer_barrier), and [queue compatibility](synchronization.md#queue-compatibility). Buffers have no texture layout transition. See [layout/access compatibility](synchronization.md#layout-access-compatibility).<!-- d3d12-review-inline:end:indirect-execution:N-sync:2:authored:migration-ec2d50a3b702be5b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:indirect-execution:N-sync:3:authored:migration-c81cc8a3e68d53db-0 -->The legacy alternative uses `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT` for argument and count reads, with applicable [transition/UAV barriers](synchronization.md#legacy-barriers) and [promotion/decay](synchronization.md#legacy-promotion-and-decay). See [queue waits](execution.md#queue-waits) for cross-queue completion and [execution lifetime](execution.md#lifetime) for object/resource lifetime. The common synchronization rules, not a command count value or CPU recording order alone, govern when produced bytes are available to indirect execution.<!-- d3d12-review-inline:end:indirect-execution:N-sync:3:authored:migration-c81cc8a3e68d53db-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:indirect-execution:N-sync:3:authored:migration-c81cc8a3e68d53db-0 -->The legacy alternative uses `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT` for argument and count reads, with applicable [transition/UAV barriers](synchronization.md#legacy-barriers) and [promotion/decay](synchronization.md#legacy-promotion-and-decay). See [queue waits](execution.md#queue-waits) and [execution lifetime](execution.md#lifetime). The common synchronization rules, not a command count value or CPU recording order alone, govern when produced bytes are available to indirect execution.<!-- d3d12-review-inline:end:indirect-execution:N-sync:3:authored:migration-c81cc8a3e68d53db-0 --></ins>
 
 <a id="examples"></a>
 

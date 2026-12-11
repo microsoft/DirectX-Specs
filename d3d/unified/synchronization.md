@@ -22,7 +22,7 @@ The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-thre
 
 ### Submission and queue scope
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 -->For successive submissions on the same queue, `ExecuteCommandLists` completion includes a full finish and flush of all GPU work. See [submission boundaries](execution.md#submission-barriers). Ordinary barrier scopes within a command stream do not create an execution dependency on another queue. See [queue fences](execution.md#fence-operations) and [external fence barrier dependencies](fence-barriers.md#external-dependencies) for cross-queue synchronization.<!-- d3d12-review-inline:end:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 -->For successive submissions on the same queue, `ExecuteCommandLists` completion includes a full finish and flush of all GPU work. See [submission boundaries](execution.md#submission-barriers). Ordinary barrier scopes within a command stream do not create an execution dependency on another queue. See [queue fences](execution.md#fence-operations) and [external fence barrier dependencies](fence-barriers.md#external-dependencies).<!-- d3d12-review-inline:end:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 --></ins>
 
 <a id="enhanced-barriers"></a>
 
@@ -282,11 +282,11 @@ The `SetComputeRoot*` synchronization is required to support <ins><!-- d3d12-rev
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 -->It<!-- d3d12-review-inline:end:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 --></ins> is invalid for command lists that reference the same work graph backing memory to be submitted to multiple device queues such that they might run in parallel.  Behavior is undefined in this case.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 -->See [backing memory](state-objects.md#backing-memory) for the other work graph backing memory restrictions, [work graph initialization](state-objects.md#d3d12_set_work_graph_flags) for the dependencies required before `SetProgram` initializes backing memory, [graph dispatch inputs](work-graphs.md#dispatch-inputs) for GPU description and record reads, and [record completion and UAV handoff](work-graphs.md#producer---consumer-dataflow-through-uavs) for the graph-specific shader contract.<!-- d3d12-review-inline:end:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 -->See [backing memory](state-objects.md#backing-memory), [work graph initialization](state-objects.md#d3d12_set_work_graph_flags), [graph dispatch inputs](work-graphs.md#dispatch-inputs), and [record completion and UAV handoff](work-graphs.md#producer---consumer-dataflow-through-uavs).<!-- d3d12-review-inline:end:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 --></ins>
 
 ##### Video operations
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D160-motion-access-forward:0:authored:migration-5343b6c4d7088347-0 -->On the legacy path, [motion estimation and vector resolution](video-motion-estimation.md#motion-model) read current and reference pictures in `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` and write the resolved texture in `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE`. See [queue compatibility](#queue-compatibility) for the enhanced encode access, layout and queue requirements. Opaque motion vector heaps are not ID3D12Resource barrier targets. Estimator reuse across queues additionally obeys its [object-specific exclusion](video-motion-estimation.md#motion-driver-objects).<!-- d3d12-review-inline:end:synchronization:D160-motion-access-forward:0:authored:migration-5343b6c4d7088347-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:D160-motion-access-forward:0:authored:migration-5343b6c4d7088347-0 -->On the legacy path, [motion estimation and vector resolution](video-motion-estimation.md#motion-model) read current and reference pictures in `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` and write the resolved texture in `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE`. See [queue compatibility](#queue-compatibility). Opaque motion vector heaps are not ID3D12Resource barrier targets. Estimator reuse across queues additionally obeys its [object-specific exclusion](video-motion-estimation.md#motion-driver-objects).<!-- d3d12-review-inline:end:synchronization:D160-motion-access-forward:0:authored:migration-5343b6c4d7088347-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 -->Video extension [resource parameters](video-extension-commands.md#extension-resources) declare reads and writes for the reported decode, process or encode family. Those accesses use that family's access, layout and queue requirements. Command-specific aliasing, simultaneous access, CPU resource use and additional dependencies are not inferred from the generic parameter flags.<!-- d3d12-review-inline:end:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 --></ins>
 
@@ -379,7 +379,7 @@ Barriers used for aliased resource transitions can set `AccessBefore` or `Access
 
 #### GLOBAL access
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-global-reference:0:authored:section-pass-20261117-global -->`D3D12_BARRIER_ACCESS_GLOBAL` is not valid in an ordinary `Barrier` call. See [fence barrier external dependencies](fence-barriers.md#external-dependencies) for its coherency requirements and [GLOBAL access legality](fence-barriers.md#global-access-legality) for permitted combinations.<!-- d3d12-review-inline:end:synchronization:S-global-reference:0:authored:section-pass-20261117-global --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-global-reference:0:authored:section-pass-20261117-global -->`D3D12_BARRIER_ACCESS_GLOBAL` is not valid in an ordinary `Barrier` call. See [fence barrier external dependencies](fence-barriers.md#external-dependencies) and [GLOBAL access legality](fence-barriers.md#global-access-legality).<!-- d3d12-review-inline:end:synchronization:S-global-reference:0:authored:section-pass-20261117-global --></ins>
 
 #### Access meanings
 
@@ -936,7 +936,7 @@ Since barriers on different subresources have no guaranteed order, care must be 
 
 Possible but not expected to be common: If aliased memory write flushes were needed on any "before resources", then use a separate Discard/Clear/Copy to initialize "after resource" memory rather than using the <ins><!-- d3d12-review-inline:begin:synchronization:S-aliasing:7:modified:source-eb650825abf07b1f-0-0 -->`D3D12_TEXTURE_BARRIER_FLAG_DISCARD`<!-- d3d12-review-inline:end:synchronization:S-aliasing:7:modified:source-eb650825abf07b1f-0-0 --></ins> flag.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:N-tiled-aliasing-owner:0:authored:migration-c9abb3a2806b5db9-0 -->The reserved resource [mapping operations](resources.md#update-tile-mappings) change page backing, not resource contents. See [shared tile compatibility and mapping-local metadata](resources.md#tiled-data-compatibility) for data inheritance through those mappings.<!-- d3d12-review-inline:end:synchronization:N-tiled-aliasing-owner:0:authored:migration-c9abb3a2806b5db9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:N-tiled-aliasing-owner:0:authored:migration-c9abb3a2806b5db9-0 -->The reserved resource [mapping operations](resources.md#update-tile-mappings) change page backing, not resource contents. See [shared tile compatibility and mapping-local metadata](resources.md#tiled-data-compatibility).<!-- d3d12-review-inline:end:synchronization:N-tiled-aliasing-owner:0:authored:migration-c9abb3a2806b5db9-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-metadata:0:modified:source-dc3d8c8af5ea9a6c-0-0 -->Newly placed or aliased texture resources may have compression metadata that requires initialization before use. This also applies to reserved textures with newly updated tile mappings<!-- d3d12-review-inline:end:synchronization:S-metadata:0:modified:source-dc3d8c8af5ea9a6c-0-0 --></ins>.
 
@@ -971,7 +971,7 @@ Readback Heap resources support the following accesses:
 
 [^2]: `D3D12_BARRIER_ACCESS_RESOLVE_DEST` MUST be available on hardware that supports Sampler Feedback.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 -->`D3D12_HEAP_TYPE_GPU_UPLOAD` is distinct from `D3D12_HEAP_TYPE_UPLOAD`. The Upload Heap access list above and the fixed `D3D12_RESOURCE_STATE_GENERIC_READ` state of upload heaps do not apply to it. See [GPU upload heaps](resources.md#gpu-upload) for its resource configuration and CPU visibility constraints.<!-- d3d12-review-inline:end:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 -->`D3D12_HEAP_TYPE_GPU_UPLOAD` is distinct from `D3D12_HEAP_TYPE_UPLOAD`. The Upload Heap access list above and the fixed `D3D12_RESOURCE_STATE_GENERIC_READ` state of upload heaps do not apply to it. See [GPU upload heaps](resources.md#gpu-upload).<!-- d3d12-review-inline:end:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 --></ins>
 
 <a id="queue-compatibility"></a>
 
@@ -1531,7 +1531,7 @@ Some Access types require matching Sync.  For the following access bits, at leas
 
 <!-- d3d12-review-alert:end:synchronization:S-access-sync-table:2 -->
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 -->Compatibility tables include aggregate scopes that contain a listed scope. An aggregate does not grant access types unsupported by the queue or resource. `D3D12_BARRIER_SYNC_SPLIT` is a standalone marker for one half of a resource split barrier pair, not an ordinary execution scope. Global barriers cannot be split with it. See [local split dependencies](fence-barriers.md#split-dependencies) for split barriers that use fence barriers.<!-- d3d12-review-inline:end:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 -->Compatibility tables include aggregate scopes that contain a listed scope. An aggregate does not grant access types unsupported by the queue or resource. `D3D12_BARRIER_SYNC_SPLIT` is a standalone marker for one half of a resource split barrier pair, not an ordinary execution scope. Global barriers cannot be split with it. See [local split dependencies](fence-barriers.md#split-dependencies).<!-- d3d12-review-inline:end:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 --></ins>
 
 <a id="enhanced-commands"></a>
 
@@ -1555,14 +1555,17 @@ Adds a collection of barriers into a graphics command list recording.
 
 ##### Parameters
 
-| Parameter          |                                                         |
-|--------------------|---------------------------------------------------------|
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups` |
-| `pBarrierGroups`   | Pointer to an array of `D3D12_BARRIER_GROUP` objects    |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`
+
+`pBarrierGroups`
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList7-requirements:0:authored:migration-0580c793c5487a4c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList7-requirements:0:authored:migration-0580c793c5487a4c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList7-requirements:0:authored:migration-0580c793c5487a4c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList7-requirements:0:authored:migration-0580c793c5487a4c-0 --></ins>
 
 <a id="decode-enhanced-barrier"></a>
 
@@ -1582,14 +1585,17 @@ Adds a collection of barriers into a video decode command list recording.
 
 ##### Parameters
 
-| Parameter          |                                                         |
-|--------------------|---------------------------------------------------------|
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups` |
-| `pBarrierGroups`   | Pointer to an array of `D3D12_BARRIER_GROUP` objects    |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`
+
+`pBarrierGroups`
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList3-requirements:0:authored:migration-882de449bbaf9d06-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList3-requirements:0:authored:migration-882de449bbaf9d06-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList3-requirements:0:authored:migration-882de449bbaf9d06-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList3-requirements:0:authored:migration-882de449bbaf9d06-0 --></ins>
 
 <a id="process-enhanced-barrier"></a>
 
@@ -1609,14 +1615,17 @@ Adds a collection of barriers into a video process command list recording.
 
 ##### Parameters
 
-| Parameter          |                                                         |
-|--------------------|---------------------------------------------------------|
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups` |
-| `pBarrierGroups`   | Pointer to an array of `D3D12_BARRIER_GROUP` objects    |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`
+
+`pBarrierGroups`
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList3-requirements:0:authored:migration-fa135149f962fe96-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList3-requirements:0:authored:migration-fa135149f962fe96-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList3-requirements:0:authored:migration-fa135149f962fe96-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList3-requirements:0:authored:migration-fa135149f962fe96-0 --></ins>
 
 <a id="encode-enhanced-barrier"></a>
 
@@ -1636,14 +1645,17 @@ Adds a collection of barriers into a video encode command list recording.
 
 ##### Parameters
 
-| Parameter          |                                                         |
-|--------------------|---------------------------------------------------------|
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups` |
-| `pBarrierGroups`   | Pointer to an array of `D3D12_BARRIER_GROUP` objects    |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`
+
+`pBarrierGroups`
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 --></ins>
 
 <a id="barrier-validation"></a>
 
@@ -2090,7 +2102,7 @@ Using split barriers can help to improve performance, especially in multi-engine
 
 ### Initial state, presentation and discard
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 -->See [resource creation](resources.md#creation-contracts) for initial state constraints. Legacy UPLOAD and READBACK creation/usage restrictions are not removed by the enhanced model's absence of buffer layouts.<!-- d3d12-review-inline:end:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 -->See [resource creation](resources.md#creation-contracts). Legacy UPLOAD and READBACK creation/usage restrictions are not removed by the enhanced model's absence of buffer layouts.<!-- d3d12-review-inline:end:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 --></ins>
 
 Before a back buffer is presented, it must be in the `D3D12_RESOURCE_STATE_COMMON` state. Note, the resource state `D3D12_RESOURCE_STATE_PRESENT` is a synonym for `D3D12_RESOURCE_STATE_COMMON`, and they both have a value of 0. If [**IDXGISwapChain::Present**](https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-present) (or [**IDXGISwapChain1::Present1**](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-present1)) is called on a resource that is not currently in this state, a debug layer warning is emitted.
 
@@ -2198,7 +2210,7 @@ Pointer to an array of barrier descriptions.
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList-requirements:0:authored:migration-7e45c21f2cb01e69-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList-requirements:0:authored:migration-7e45c21f2cb01e69-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList-requirements:0:authored:migration-7e45c21f2cb01e69-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList-requirements:0:authored:migration-7e45c21f2cb01e69-0 --></ins>
 
 <a id="decode-resource-barrier"></a>
 
@@ -2228,7 +2240,7 @@ Pointer to an array of barrier descriptions.
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList-requirements:0:authored:migration-3015a60b597a8228-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList-requirements:0:authored:migration-3015a60b597a8228-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList-requirements:0:authored:migration-3015a60b597a8228-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList-requirements:0:authored:migration-3015a60b597a8228-0 --></ins>
 
 <a id="process-resource-barrier"></a>
 
@@ -2258,7 +2270,7 @@ Pointer to an array of barrier descriptions.
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList-requirements:0:authored:migration-01c4920f65e866f2-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList-requirements:0:authored:migration-01c4920f65e866f2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList-requirements:0:authored:migration-01c4920f65e866f2-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList-requirements:0:authored:migration-01c4920f65e866f2-0 --></ins>
 
 <a id="encode-resource-barrier"></a>
 
@@ -2288,7 +2300,7 @@ Pointer to an array of barrier descriptions.
 
 ##### Requirements and results
 
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList-requirements:0:authored:migration-95b11bbb043410ae-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors) for how recording errors are reported.<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList-requirements:0:authored:migration-95b11bbb043410ae-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList-requirements:0:authored:migration-95b11bbb043410ae-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList-requirements:0:authored:migration-95b11bbb043410ae-0 --></ins>
 
 <a id="model-interoperation"></a>
 
@@ -2699,8 +2711,7 @@ during recording.<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:1
 <ins><!-- d3d12-review-inline:begin:synchronization:CS-barrier-roles:2:authored:migration-b95e6b86a71cc9d0-0 -->The legacy `_0022` union has transition, ranged and UAV members. Its ranged
 encoding and flags are not the application's two-resource aliasing structure;
 the retained deprecated aliasing enumerator does not select an unprovided
-union member. See the [atomic copy driver contract](resource-operations.md#atomic-copy-driver)
-for internal ranged/atomic copy dependencies.<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:2:authored:migration-b95e6b86a71cc9d0-0 --></ins>
+union member. See [atomic copy driver contract](resource-operations.md#atomic-copy-driver).<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:2:authored:migration-b95e6b86a71cc9d0-0 --></ins>
 
 
 #### PFND3D12DDI_RESOURCEBARRIER_0022

@@ -10,7 +10,7 @@
 
 <ins><!-- d3d12-review-inline:begin:gs-so:N-selection:0:authored:migration-cde579bc87317314-0 -->The graphics PSO selects the geometry shader and stream output declaration. Geometry input comes from vertex processing or the tessellator/domain shader path. Stream output can also capture the last active vertex processing stage when no GS is selected.<!-- d3d12-review-inline:end:gs-so:N-selection:0:authored:migration-cde579bc87317314-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-representation:0:authored:migration-34b559ea7afee7f1-0 -->The register names and legacy instruction spellings in this chapter are DXBC notation. See [DXIL geometry shader processing](#gs-dxil-model) for the DXIL entry function, signatures and output operations.<!-- d3d12-review-inline:end:gs-so:N-representation:0:authored:migration-34b559ea7afee7f1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:gs-so:N-representation:0:authored:migration-34b559ea7afee7f1-0 -->The register names and legacy instruction spellings in this chapter are DXBC notation. See [DXIL geometry shader processing](#gs-dxil-model).<!-- d3d12-review-inline:end:gs-so:N-representation:0:authored:migration-34b559ea7afee7f1-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:gs-so:O-instructions:0 -->The DXBC Geometry Shader instruction set is listed in the [instruction reference](../archive/D3D11_3_FunctionalSpec.htm#GSInstructionSet).<!-- d3d12-review-inline:end:gs-so:O-instructions:0 --></ins>
 
@@ -34,7 +34,7 @@
 
 ### Invocation statistics
 
-<ins><!-- d3d12-review-inline:begin:gs-so:QF-gs-stats:0:authored:migration-5fa59fb0c69c533a-0 -->See [Pipeline statistics](counters-queries-and-predication.md#pipeline-statistics) for how GSInvocations counts GS instances.<!-- d3d12-review-inline:end:gs-so:QF-gs-stats:0:authored:migration-5fa59fb0c69c533a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:gs-so:QF-gs-stats:0:authored:migration-5fa59fb0c69c533a-0 -->See [Pipeline statistics](counters-queries-and-predication.md#pipeline-statistics).<!-- d3d12-review-inline:end:gs-so:QF-gs-stats:0:authored:migration-5fa59fb0c69c533a-0 --></ins>
 
 <a id="gs-output"></a>
 
@@ -50,7 +50,7 @@ The limit on Geometry Shader output is based on how many "emit" calls the Shader
 
 Hardware must enforce the limit above by stopping writes if the Geometry Shader program continues after emitting the declared maximum number of vertices.
 
-See the documentation of the GS maximum output vertex count [declaration](../archive/D3D11_3_FunctionalSpec.htm#inst_maxOutputVertexCount), as well as the GS Instancing [declaration](../archive/D3D11_3_FunctionalSpec.htm#inst_vGSInstanceIDDCL) for more details.
+See [GS maximum output vertex count](../archive/D3D11_3_FunctionalSpec.htm#inst_maxOutputVertexCount) and [GS instancing declarations](../archive/D3D11_3_FunctionalSpec.htm#inst_vGSInstanceIDDCL).
 
 <a id="gs-output-data"></a>
 
@@ -104,7 +104,7 @@ If output register indexing is [declared](../archive/D3D11_3_FunctionalSpec.htm#
 
 <ins><!-- d3d12-review-inline:begin:gs-so:H-output-limitations:0 -->When the application knows that some GS outputs will be treated as per-primitive constant at the subsequent Pixel Shader, the Geometry Shader need only initialize such output registers when they represent the [Leading Vertex](vertex-processing.md#leading-vertex) for a primitive. For example, on the last 2 vertices in a triangle strip, outputs that (on Leading vertices) would have been treated as constant by the Pixel Shader need not be written. If Stream Output is being used, which has no knowledge of what data is per-primitive constant or not, in the expansion of GS output strips to lists, Stream Output simply dumps out all the declared outputs for each vertex for each primitive. If the GS chooses to not write out what it knows is non-Leading-Vertex data for Elements that will be used to drive per-primitive constants in a later pass, uninitialized data gets written to these unwritten Elements in Stream Output. This is fine as long as the application never attempts to later read such uninitialized Stream Output data. If the application later recirculates the Streamed Out data in a way that correctly interprets only per-primitive constant data at Leading Vertices and never interprets the uninitialized data at non-Leading-Vertices (even though it does get read back into the pipeline), no undefined behavior results.<!-- d3d12-review-inline:end:gs-so:H-output-limitations:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:H-output-limitations:1 -->See [Stream output statistics](counters-queries-and-predication.md#stream-output-statistics) for written and required primitive counts.<!-- d3d12-review-inline:end:gs-so:H-output-limitations:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:gs-so:H-output-limitations:1 -->See [Stream output statistics](counters-queries-and-predication.md#stream-output-statistics).<!-- d3d12-review-inline:end:gs-so:H-output-limitations:1 --></ins>
 
 <a id="gs-incomplete"></a>
 
@@ -193,7 +193,7 @@ The following diagrams depict the layout of Geometry Shader Input Primitives int
 
 ### Mapping streams to buffers
 
-<ins><!-- d3d12-review-inline:begin:gs-so:H-mapping:0 -->See [Streams and buffers](#output-streams) for the distinction between a Stream and a Buffer. Up to 4 Streams can be present when the GS is used, otherwise there is a single Stream, Stream 0.<!-- d3d12-review-inline:end:gs-so:H-mapping:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:gs-so:H-mapping:0 -->See [Streams and buffers](#output-streams). Up to 4 Streams can be present when the GS is used, otherwise there is a single Stream, Stream 0.<!-- d3d12-review-inline:end:gs-so:H-mapping:0 --></ins>
 
 Stream Output can send data from any Stream to up to 4 Buffers simultaneously. The total number of output Buffers across all Streams is also constrained to 4. Data from multiple Streams cannot go to a single Buffer, but each Stream can send its output to multiple Buffers. Stream data cannot be replicated across multiple buffers.
 
@@ -363,7 +363,7 @@ None
 
 #### Recording constraints
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-binding:0:authored:migration-22252d4679fbf0ef-0 -->`StartSlot` must be less than four and `NumViews` must not exceed `4 - StartSlot`. A null `pViews` clears the specified range. A valid zero count changes no slots. Slots outside the range are unchanged. This is a DIRECT recording command, not a COMPUTE, COPY or BUNDLE command. Bundle draws can use inherited targets. See [Input and output buffer bindings](command-list-state.md#buffer-bindings) for initial/reset values and bundle inheritance, and [Recording and execution lifetime](execution.md#lifetime) for resource lifetime requirements.<!-- d3d12-review-inline:end:gs-so:N-binding:0:authored:migration-22252d4679fbf0ef-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:gs-so:N-binding:0:authored:migration-22252d4679fbf0ef-0 -->`StartSlot` must be less than four and `NumViews` must not exceed `4 - StartSlot`. A null `pViews` clears the specified range. A valid zero count changes no slots. Slots outside the range are unchanged. This is a DIRECT recording command, not a COMPUTE, COPY or BUNDLE command. Bundle draws can use inherited targets. See [Input and output buffer bindings](command-list-state.md#buffer-bindings) and [Recording and execution lifetime](execution.md#lifetime).<!-- d3d12-review-inline:end:gs-so:N-binding:0:authored:migration-22252d4679fbf0ef-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:gs-so:N-view-validity:0:authored:migration-257e79ed8539f31f-0 -->For a nonempty view, data and filled size GPU addresses must be valid, nonzero, four-byte-aligned addresses in buffer resources, with their referenced ranges contained in the allocations. The application-managed filled size value is a 32-bit quantity. Data and filled size storage may be in the same resource (see [Filled size storage and append](#filled-size)), but the filled size storage must not lie in the target data range.<!-- d3d12-review-inline:end:gs-so:N-view-validity:0:authored:migration-257e79ed8539f31f-0 --></ins>
 
@@ -461,7 +461,7 @@ Vertices can be emitted to either stream in any order.
 
 <ins><!-- d3d12-review-inline:begin:gs-so:N-driver:0:authored:migration-edc4adca7ee8940b-0 -->The runtime resolves semantic stream output selections against the last active shader's output signature before driver PSO creation.<!-- d3d12-review-inline:end:gs-so:N-driver:0:authored:migration-edc4adca7ee8940b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:PC-stage-creation-owner:0:authored:migration-a5c1f33ead582deb-0 -->See [Geometry shader and stream output driver creation](pipeline-state.md#driver-shader-objects) and [Device slots](pipeline-state.md#driver-object-slots) for driver shader object creation.<!-- d3d12-review-inline:end:gs-so:PC-stage-creation-owner:0:authored:migration-a5c1f33ead582deb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:gs-so:PC-stage-creation-owner:0:authored:migration-a5c1f33ead582deb-0 -->See [Geometry shader and stream output driver creation](pipeline-state.md#driver-shader-objects) and [Device slots](pipeline-state.md#driver-object-slots).<!-- d3d12-review-inline:end:gs-so:PC-stage-creation-owner:0:authored:migration-a5c1f33ead582deb-0 --></ins>
 
 <a id="driver-so-binding"></a>
 

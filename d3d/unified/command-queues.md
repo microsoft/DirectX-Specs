@@ -37,9 +37,7 @@ not a command list execution queue.
 
 `Priority` selects one of the three named `D3D12_COMMAND_QUEUE_PRIORITY`
 values. NORMAL and HIGH describe process-relative priority; GLOBAL_REALTIME
-requests global realtime priority. See [Creation priority for grouped queues](execution.md#queue-creation-priority)
-and [Dynamic queue priority](execution.md#dynamic-queue-priority)
-for how grouping affects creation priority. The INT field does not admit
+requests global realtime priority. See [Creation priority for grouped queues](execution.md#queue-creation-priority) and [Dynamic queue priority](execution.md#dynamic-queue-priority). The INT field does not admit
 arbitrary unnamed priority values.
 
 `D3D12_COMMAND_QUEUE_FLAG_NONE` indicates a default command queue.
@@ -75,9 +73,7 @@ At queue creation, the runtime looks for a non-full scheduling group from the fi
 
 Deleting a command queue in a scheduling group with surviving queues will open up a spot in an otherwise possibly full scheduling group, and the next queue created will be able to take up this spot and prevent creation of a new scheduling group if no other spots were available.
 
-See the [grouping query](execution.md#hardware-scheduling-queue-groupings)
-for the reported COMPUTE capacity and [dynamic queue priority](execution.md#dynamic-queue-priority)
-for the priority override when an opt-in queue joins an existing group.
+See [grouping query](execution.md#hardware-scheduling-queue-groupings) and [dynamic queue priority](execution.md#dynamic-queue-priority).
 
 <a id="queue-creation-results"></a>
 

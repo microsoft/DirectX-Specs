@@ -4,6 +4,8 @@
 
 ## Device removal status
 
+A D3D12 device is *removed* when it can no longer be used for GPU execution. Removal can result from GPU faults or timeouts, invalid application commands or resource accesses, internal driver errors, driver updates, or physical disconnection of the adapter. An application can also force removal through [`ID3D12Device5::RemoveDevice`](#id3d12device5-removedevice).
+
 <a id="id3d12device-getdeviceremovedreason"></a>
 
 ### ID3D12Device::GetDeviceRemovedReason
@@ -16,19 +18,19 @@ HRESULT GetDeviceRemovedReason();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Device-GetDeviceRemovedReason-behavior:0:authored:migration-5d99ae0ffe956573-0 -->Gets the reason that the device was removed, or `S_OK` if the device isn't removed.<!-- d3d12-review-inline:end:diagnostics:ID3D12Device-GetDeviceRemovedReason-behavior:0:authored:migration-5d99ae0ffe956573-0 --></ins>
+Gets the reason that the device was removed, or `S_OK` if the device isn't removed. If the device was already known to be removed by D3D12, this simply returns a previously known reason. If the device was not already known to be removed, this will check with the graphics kernel for up-to-date status. Be aware that this kernel operation may be expensive - applications shouldn't call this more frequently than needed.
 
 #### Return values
 
 This method returns the reason that the device was removed.
 
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for return code definitions.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:removed-reason-context:0:authored:migration-4e8846ccd8d27d3c-0 -->The removal reason does not identify the GPU operation that caused the removal. [DRED](#dred) breadcrumbs and page-fault allocation matches provide diagnostic correlations, not proof of cause.<!-- d3d12-review-inline:end:diagnostics:removed-reason-context:0:authored:migration-4e8846ccd8d27d3c-0 --></ins>
+The removal reason does not identify the GPU operation that caused the removal. [DRED](#dred) breadcrumbs and page-fault allocation matches provide diagnostic correlations, not proof of cause.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:removed-reason-context:1:authored:migration-a2ba3c0f38a8a7e0-0 -->See [completion and device removal](execution.md#completion-lifetime) for removal notifications, CPU fence observations and the distinction between notification and successful completion. See [device creation and recovery](devices-and-capabilities.md#d3d12createdevice) for device replacement.<!-- d3d12-review-inline:end:diagnostics:removed-reason-context:1:authored:migration-a2ba3c0f38a8a7e0-0 --></ins>
+See [completion and device removal](execution.md#completion-lifetime). See [device creation and recovery](devices-and-capabilities.md#d3d12createdevice).
 
 <a id="id3d12device5-removedevice"></a>
 
@@ -42,29 +44,34 @@ void RemoveDevice();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Device5-RemoveDevice-behavior:0:authored:migration-96b8f9bdce9e7fcf-0 -->Indicates to the D3D12 runtime that this device encountered a problem and can no longer be used. The method forces removal of this device. It does not intentionally remove unrelated devices on the adapter.<!-- d3d12-review-inline:end:diagnostics:ID3D12Device5-RemoveDevice-behavior:0:authored:migration-96b8f9bdce9e7fcf-0 --></ins>
+Indicates to the D3D12 runtime that this device encountered a problem and can no longer be used. The method forces removal of this device. It does not intentionally remove unrelated devices on the adapter.
 
 #### Return values
 
 None
 
-#### Context
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:remove-scope:0:authored:migration-8a764eb8ba215b18-0 -->Removal wakes the removed device's monitored fence waiters. This is notification of removal, not proof that pending GPU work completed successfully. See [completion and device removal](execution.md#completion-lifetime) for the `UINT64_MAX` fence value and events that report removal. The application typically does not need to call `RemoveDevice` explicitly. This method neither diagnoses the original fault nor performs recovery.<!-- d3d12-review-inline:end:diagnostics:remove-scope:0:authored:migration-8a764eb8ba215b18-0 --></ins>
-
 <a id="debug-configuration"></a>
 
 ## Debug configuration
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:configuration-scope:0:authored:migration-87966899fa8658ba-0 -->The debug controller (the `ID3D12Debug` interfaces) and the [DRED settings](#dred-settings) obtained through global entry points such as [D3D12GetDebugInterface](#d3d12getdebuginterface) configure subsequent device creation. A configuration interface obtained from a device factory belongs to that factory's configuration, not automatically to process-global state. The [factory configuration and snapshot rules](devices-and-capabilities.md#id3d12devicefactory-getconfigurationinterface) define when configuration is copied or applied. A device retains its creation snapshot.<!-- d3d12-review-inline:end:diagnostics:configuration-scope:0:authored:migration-87966899fa8658ba-0 --></ins>
+Developers configure the debug layer through the `ID3D12Debug` controller interfaces. Obtain a global controller with [D3D12GetDebugInterface](#d3d12getdebuginterface). To configure a device factory instead, obtain its controller with [ID3D12DeviceFactory::GetConfigurationInterface](devices-and-capabilities.md#id3d12devicefactory-getconfigurationinterface).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:configuration-scope:1:authored:migration-ac46267d0aa695f0-0 -->Interface availability does not itself establish that debug components are installed, or that the debug layer or GPU-based validation is enabled.<!-- d3d12-review-inline:end:diagnostics:configuration-scope:1:authored:migration-ac46267d0aa695f0-0 --></ins>
+Configure the controller before creating a device. Call [EnableDebugLayer](#id3d12debug-enabledebuglayer) to enable the debug layer, and select the other options through the methods below. Each newly created device uses the settings selected at creation.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:configuration-scope:2:authored:migration-92824ac0d01d24bb-0 -->A debug controller startup-option change through a global configuration interface removes the affected global singleton devices. See [D3D12CreateDevice](devices-and-capabilities.md#d3d12createdevice) for singleton release and recreation. A factory-local controller change affects subsequent creation from that factory. It does not remove or retrofit already-created independent devices. Applying factory state globally is the separate [ApplyToGlobalState operation](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate).<!-- d3d12-review-inline:end:diagnostics:configuration-scope:2:authored:migration-92824ac0d01d24bb-0 --></ins>
+When developers change a global controller's startup settings, the runtime removes the affected global singleton devices. See [D3D12CreateDevice](devices-and-capabilities.md#d3d12createdevice). A factory's controller changes the settings used for subsequent creation by that factory. Existing independent devices keep their settings. Developers can apply the factory's settings globally through [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate), subject to that method's rules.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:debug-startup-defaults:0:authored:migration-43cc1688f784903f-0 -->The debug layer is disabled by default. GPU-based validation is disabled by default, synchronized-queue validation is enabled by default when using the debug layer, GPU-based validation flags default to `D3D12_GPU_BASED_VALIDATION_FLAGS_NONE`, automatic naming is disabled by default, and forcing legacy barrier validation is disabled by default. System/tool overrides can affect the effective creation configuration.<!-- d3d12-review-inline:end:diagnostics:debug-startup-defaults:0:authored:migration-43cc1688f784903f-0 --></ins>
+The runtime uses the following defaults when developers have not selected other settings. The system or a tool may override them:
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:debug-startup-defaults:1:authored:migration-66a2422207f78de2-0 -->Configure these startup options before device creation. Debug controller retrieval can fail with `DXGI_ERROR_SDK_COMPONENT_MISSING` if the matching debug layer component is unavailable; DRED settings and DRED data do not require the debug layer to be enabled.<!-- d3d12-review-inline:end:diagnostics:debug-startup-defaults:1:authored:migration-66a2422207f78de2-0 --></ins>
+| Setting | Default |
+| --- | --- |
+| Debug layer | Disabled |
+| GPU-based validation | Disabled |
+| Synchronized command queue validation | Enabled when using the debug layer |
+| GPU-based validation flags | `D3D12_GPU_BASED_VALIDATION_FLAGS_NONE` |
+| Automatic object naming | Disabled |
+| Force legacy barrier validation | Disabled |
+
+Developers obtain [DRED settings](#dred-settings) through the same global or factory entry points. They can configure DRED and read DRED data without enabling the debug layer.
 
 <a id="d3d12getdebuginterface"></a>
 
@@ -80,25 +87,21 @@ HRESULT D3D12GetDebugInterface(REFIID riid, void** ppvDebug);
 
 Gets a debug interface.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D3D12GetDebugInterface-summary:1:modified:source-781c949a8ccb44b5-0-0 -->The [D3D12GetInterface contract](devices-and-capabilities.md#d3d12getinterface) defines direct retrieval and SDK compatibility<!-- d3d12-review-inline:end:diagnostics:D3D12GetDebugInterface-summary:1:modified:source-781c949a8ccb44b5-0-0 --></ins>.
+`D3D12GetDebugInterface` predates [D3D12GetInterface](devices-and-capabilities.md#d3d12getinterface). The runtime performs the same interface retrieval, but chooses the object class using a fixed mapping from supported IIDs to CLSIDs instead of accepting a CLSID from the caller.
 
 #### Parameters
 
 `riid`
 
-(input) The globally unique identifier (**GUID**) for the debug interface. The **REFIID**, or **GUID**, of the debug interface can be obtained by using the \_\_uuidof() macro. For example, \_\_uuidof([ID3D12Debug](#debug-configuration)) will get the **GUID** of the debug interface.
+[in] Identifies the requested debug interface.
 
 `ppvDebug`
 
-(optional output) The debug interface, as a pointer to pointer to void. See [ID3D12Debug](#debug-configuration) and [ID3D12DebugDevice](#object-scoped-validation).
+[out, optional] Receives the requested debug interface.
 
 #### Return values
 
-This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
-
-#### Context
-
-The function signature PFN\_D3D12\_GET\_DEBUG\_INTERFACE is provided as a typedef, so that you can use dynamic linking techniques ([GetProcAddress](https://learn.microsoft.com/en-us/windows/desktop/api/libloaderapi/nf-libloaderapi-getprocaddress)) instead of statically linking.
+The runtime must load the matching SDK debug component to return a debug controller. `D3D12GetDebugInterface` can fail with `DXGI_ERROR_SDK_COMPONENT_MISSING` if that component is unavailable. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Examples
 
@@ -139,7 +142,7 @@ None
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug-EnableDebugLayer-Remarks:1:modified:source-deeda5383d6c2c02-0-0 -->Configure the debug layer before creating the device that will use it. Changing a global controller's debug layer startup setting after creation removes the affected global singleton devices. Changing a factory-local controller configures subsequent factory creation and does not remove existing independent devices or attach the layer to those devices<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug-EnableDebugLayer-Remarks:1:modified:source-deeda5383d6c2c02-0-0 --></ins>.
+Call this method before creating the device that will use the debug layer. See [Debug configuration](#debug-configuration).
 
 #### Examples
 
@@ -206,7 +209,7 @@ None
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug1-SetEnableGPUBasedValidation-Remarks:1 -->GPU-based validation is a device creation option and is disabled by default. See [Debug configuration](#debug-configuration) for when a change takes effect and which existing devices it removes.<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug1-SetEnableGPUBasedValidation-Remarks:1 --></ins>
+Devices use the GPU-based validation settings selected at creation. See [Debug configuration](#debug-configuration).
 
 For more information, see [Using D3D12 Debug Layer GPU-Based Validation](#gpu-based-validation).
 
@@ -236,13 +239,13 @@ None
 
 #### Context
 
-Dependent Command Queue Synchronization is a D3D12 Debug Layer feature that gives the debug layer the ability to track resource states more accurately when enabled. Dependent Command Queue Synchronization is enabled by default.
+The debug layer enables dependent command queue synchronization by default to track resource states more accurately across command queues.
 
-When Dependent Command Queue Synchronization is enabled, the debug layer holds back actual submission of GPU work until all outstanding fence [Wait](execution.md#queue-waits) conditions are met. This gives the debug layer the ability to make reasonable assumptions about GPU state (such as resource states) on the CPU-timeline when multiple command queues are potentially doing concurrent work.
+With this option enabled, the debug layer defers GPU work submission until all outstanding fence [Wait](execution.md#queue-waits) conditions are met. It can then make assumptions about GPU resource states on the CPU timeline while multiple command queues execute work concurrently.
 
-With Dependent Command Queue Synchronization disabled, all resource states tracked by the debug layer are cleared each time [ID3D12CommandQueue::Signal](execution.md#queue-signal) is called. This results in significantly less useful resource state validation.
+With this option disabled, the debug layer clears all tracked resource states whenever the application calls [ID3D12CommandQueue::Signal](execution.md#queue-signal). The debug layer then has less information for resource state validation.
 
-Disabling Dependent Command Queue Synchronization may reduce some debug layer performance overhead when using multiple command queues. However, it is suggested to leave it enabled unless this overhead is problematic. Note that applications that use only a single command queue will see no performance changes with Dependent Command Queue Synchronization disabled.
+Developers can reduce some debug layer overhead by disabling this option when using multiple command queues. Leave it enabled unless that overhead is problematic. Applications using a single command queue see no performance change when developers disable this option.
 
 <a id="id3d12debug2-setgpubasedvalidationflags"></a>
 
@@ -256,7 +259,7 @@ void SetGPUBasedValidationFlags(D3D12_GPU_BASED_VALIDATION_FLAGS Flags);
 
 #### Behavior
 
-This method configures the level of GPU-based validation that the debug device is to perform at runtime.
+The debug controller selects the GPU-based validation checks for devices subsequently created from its configuration.
 
 #### Parameters
 
@@ -270,7 +273,7 @@ None
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug2-SetGPUBasedValidationFlags-Remarks:1 -->This method overrides the default behavior of GPU-based validation for devices subsequently created from the controller's configuration. See [Debug configuration](#debug-configuration) for how a change affects existing devices.<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug2-SetGPUBasedValidationFlags-Remarks:1 --></ins>
+Devices subsequently created from this controller's configuration use the selected flags. See [Debug configuration](#debug-configuration).
 
 <a id="id3d12debug3-setenablegpubasedvalidation"></a>
 
@@ -298,7 +301,7 @@ None
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug3-SetEnableGPUBasedValidation-Remarks:1 -->GPU-based validation is a device creation option and is disabled by default. See [Debug configuration](#debug-configuration) for when a change takes effect and which existing devices it removes.<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug3-SetEnableGPUBasedValidation-Remarks:1 --></ins>
+Devices use the GPU-based validation settings selected at creation. See [Debug configuration](#debug-configuration).
 
 For more information, see [Using D3D12 Debug Layer GPU-based validation](#gpu-based-validation).
 
@@ -328,13 +331,7 @@ None
 
 #### Context
 
-Dependent Command Queue Synchronization is a D3D12 Debug Layer feature that gives the debug layer the ability to track resource states more accurately when enabled. Dependent Command Queue Synchronization is enabled by default.
-
-When Dependent Command Queue Synchronization is enabled, the debug layer holds back actual submission of GPU work until all outstanding fence [Wait](execution.md#queue-waits) conditions are met. This gives the debug layer the ability to make reasonable assumptions about GPU state (such as resource states) on the CPU-timeline when multiple command queues are potentially doing concurrent work.
-
-With Dependent Command Queue Synchronization disabled, all resource states tracked by the debug layer are cleared each time [ID3D12CommandQueue::Signal](execution.md#queue-signal) is called. This results in significantly less useful resource state validation.
-
-Disabling Dependent Command Queue Synchronization may reduce some debug layer performance overhead when using multiple command queues. However, it is suggested to leave it enabled unless this overhead is problematic. Note that applications that use only a single command queue will see no performance changes with Dependent Command Queue Synchronization disabled.
+The debug layer uses the same synchronization and resource state tracking behavior described for [ID3D12Debug1::SetEnableSynchronizedCommandQueueValidation](#id3d12debug1-setenablesynchronizedcommandqueuevalidation).
 
 <a id="id3d12debug3-setgpubasedvalidationflags"></a>
 
@@ -348,7 +345,7 @@ void SetGPUBasedValidationFlags(D3D12_GPU_BASED_VALIDATION_FLAGS Flags);
 
 #### Behavior
 
-This method configures the level of GPU-based validation that the debug device is to perform at runtime.
+The debug controller selects the GPU-based validation checks for devices subsequently created from its configuration.
 
 #### Parameters
 
@@ -362,7 +359,7 @@ None
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug3-SetGPUBasedValidationFlags-Remarks:1 -->This method overrides the default behavior of GPU-based validation for devices subsequently created from the controller's configuration. See [Debug configuration](#debug-configuration) for how a change affects existing devices.<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug3-SetGPUBasedValidationFlags-Remarks:1 --></ins>
+Devices subsequently created from this controller's configuration use the selected flags. See [Debug configuration](#debug-configuration).
 
 <a id="id3d12debug4-disabledebuglayer"></a>
 
@@ -376,7 +373,7 @@ void DisableDebugLayer();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug4-DisableDebugLayer-summary:0 -->Disables the debug layer in the controller's device creation configuration. See [Debug configuration](#debug-configuration) for how a change affects existing devices.<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug4-DisableDebugLayer-summary:0 --></ins>
+The debug controller disables the debug layer for subsequent device creation. See [Debug configuration](#debug-configuration).
 
 #### Return values
 
@@ -394,31 +391,29 @@ void SetEnableAutoName(BOOL Enable);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:auto-name-behavior:0:authored:migration-0be2303d3ee474aa-0 -->Enables or disables Debug Object Auto-Naming.<!-- d3d12-review-inline:end:diagnostics:auto-name-behavior:0:authored:migration-0be2303d3ee474aa-0 --></ins>
+The debug controller enables or disables automatic object naming.
 
 #### Parameters
 
-| Parameter   | Description                                         |
-|-------------|-----------------------------------------------------|
-| `Enable` | Set to TRUE to enable auto-naming, FALSE to disable |
+`Enable`
+
+Set to TRUE to enable auto-naming, FALSE to disable
 
 #### Return values
 
-void
+None
 
 #### Context
 
-When Auto-Naming is enabled, the D3D12 runtime composes a descriptive name for many D3D12 object types that are reported in debug and DRED output.  These names are only reported in debug output when the object is unnamed at the time the debug output is generated.
+When developers enable automatic naming, the runtime generates a descriptive name for every nameable D3D12 object for use in debug and DRED output. The debug layer reports the generated name only if the object is still unnamed when it produces the output.
 
-Auto-Naming is disabled by default.
+The runtime uses the locally unique identifier (LUID) assigned to each `ID3D12DeviceChild` at creation to generate a unique name. Developers can retrieve this identifier with `ID3D12Object::GetPrivateData` using `WKPDID_D3D12UniqueObjectId`.
 
-It is still strongly recommended that developers assign meaningful debug object names to API objects whenever possible.  Auto-names are not guaranteed to be unique identifiers.
+Developers should still assign meaningful names with [ID3D12Object::SetName](#id3d12object-setname).
 
-Note that an auto-name is generated for every nameable D3D12 object when auto-naming is enabled.  Therefore, it may not be ideal to enable Auto-Naming in some retail applications.
+Developers should consider the cost of generating names for every nameable object before enabling this option in retail applications. The runtime keeps generated names internal and exposes no API for retrieving them.
 
-The auto-name is internal-only.  By design, there is no programmatic way to get the auto-generated name.  This allows auto-names to evolve over time without risking regressions in apps that would otherwise depend on the name string.
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:auto-name-context:6 -->Auto-Naming can be controlled using [d3dconfig.exe](https://devblogs.microsoft.com/directx/d3dconfig-a-new-tool-to-manage-directx-control-panel-settings/).<!-- d3d12-review-inline:end:diagnostics:auto-name-context:6 --></ins>
+Developers can also control automatic naming with [d3dconfig.exe](https://devblogs.microsoft.com/directx/d3dconfig-a-new-tool-to-manage-directx-control-panel-settings/).
 
 <a id="id3d12debug6-setforcelegacybarriervalidation"></a>
 
@@ -432,23 +427,23 @@ void SetForceLegacyBarrierValidation(BOOL Enable);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12Debug6-SetForceLegacyBarrierValidation-behavior:0:authored:migration-945cf3957d399815-0 -->Controls whether the debug layer uses legacy resource state validation for legacy barriers. `Enable` is `TRUE` to force the legacy validation path, or `FALSE` to use the default path.<!-- d3d12-review-inline:end:diagnostics:ID3D12Debug6-SetForceLegacyBarrierValidation-behavior:0:authored:migration-945cf3957d399815-0 --></ins>
+The debug controller selects whether the debug layer uses legacy resource state validation for legacy barriers.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:legacy-validation-parameters:0:authored:migration-d6896785fbd34c5b-0 -->`Enable`
+`Enable`
 
-An input `BOOL`. The default is `FALSE`; configure this startup option before creating the device. It changes diagnostic validation, not the [legacy or enhanced barrier execution contract](synchronization.md).<!-- d3d12-review-inline:end:diagnostics:legacy-validation-parameters:0:authored:migration-d6896785fbd34c5b-0 --></ins>
+Set to `TRUE` to force the legacy validation path or `FALSE` to use the default path. The controller defaults to `FALSE`. Configure this option before creating the device. See [legacy and enhanced barriers](synchronization.md).
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:legacy-validation-return:0:authored:migration-88102886d501e507-0 -->None.<!-- d3d12-review-inline:end:diagnostics:legacy-validation-return:0:authored:migration-88102886d501e507-0 --></ins>
+None.
 
 <a id="d3d12-gpu-based-validation-flags"></a>
 
 ### D3D12_GPU_BASED_VALIDATION_FLAGS
 
-Describes the level of GPU-based validation to perform at runtime.
+The debug controller uses these flags to select which checks GPU-based validation performs.
 
 #### Declaration
 
@@ -461,17 +456,10 @@ typedef enum D3D12_GPU_BASED_VALIDATION_FLAGS {
 
 #### Constants
 
-<!-- d3d12-review-alert:begin:diagnostics:D3D12-GPU-BASED-VALIDATION-FLAGS-Constants:1:modified:migration-cfa5f5c2b3b7fe93-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant and meaning |
-> | --- |
-> | `D3D12_GPU_BASED_VALIDATION_FLAGS_NONE` Value: *0* Default behavior; resource states, descriptors, and descriptor tables are all validated. |
-> | `D3D12_GPU_BASED_VALIDATION_FLAGS_DISABLE_STATE_TRACKING` Value: *0x1* When set, GPU-based validation does not perform resource state validation which greatly reduces the performance cost of GPU-based validation. Descriptors and descriptor heaps are still validated. |
-
-<!-- d3d12-review-alert:end:diagnostics:D3D12-GPU-BASED-VALIDATION-FLAGS-Constants:1:modified:migration-cfa5f5c2b3b7fe93-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_GPU_BASED_VALIDATION_FLAGS_NONE` | The debug layer validates resource states, descriptors, and descriptor tables. |
+| `D3D12_GPU_BASED_VALIDATION_FLAGS_DISABLE_STATE_TRACKING` | The debug layer skips resource state validation to reduce validation overhead. It still validates descriptors and descriptor heaps. |
 
 <a id="gpu-based-validation"></a>
 
@@ -479,24 +467,24 @@ typedef enum D3D12_GPU_BASED_VALIDATION_FLAGS {
 
 #### Purpose of GPU-based validation
 
-GPU-based validation helps to identify the following errors:
+The debug layer uses GPU-based validation to detect:
 
 - Use of uninitialized or incompatible descriptors in a shader.
-- Use of descriptors referencing deleted Resources in a shader.
-- Validation of promoted resource states and resource state decay.
+- Use of descriptors referencing deleted resources in a shader.
+- Errors in resource state promotion and decay.
 - Indexing beyond the end of the descriptor heap in a shader.
 - Shader accesses of resources in incompatible state.
-- Use of uninitialized or incompatible Samplers in a shader.
+- Use of uninitialized or incompatible samplers in a shader.
 
-GBV works by creating patched shaders that have validation added directly to the shader. The patched shaders inspect root arguments and resources accessed during shader execution and report errors to a log buffer. GBV also injects extra operations and Dispatch calls into the application command lists to validate and track changes to resource state imposed by the command list on the GPU-timeline.
+The debug layer patches shaders to add validation. The patched shaders inspect root arguments and resources accessed during execution and report errors to a log buffer. The debug layer also injects extra operations and dispatches into application command lists to validate and track resource state changes on the GPU timeline.
 
-Because GBV requires the ability to execute shaders, COPY command lists are emulated by a COMPUTE command list. This may potentially change how hardware performs copies though the end result should not be changed. The application will still perceive these are COPY command lists and the debug layer will validate them as such.
+The debug layer emulates COPY command lists with COMPUTE command lists so that it can execute validation shaders. The GPU may perform copies differently under this emulation. Applications receive the same copy results and still see COPY command lists, which the debug layer validates as such.
 
 #### Debug output
 
-GBV produces debug output after a call to [**ExecuteCommandLists**](execution.md#execute-command-lists) completes execution on the GPU. Since this is on the GPU-timeline the debug output may be asynchronous with other CPU-timeline validation. Application developers may want to inject their own wait-after-execute to synchronize debug output.
+The debug layer reports GPU-based validation errors after the GPU finishes work submitted through [ExecuteCommandLists](execution.md#execute-command-lists). Developers may receive these messages asynchronously with CPU validation messages. They can wait after submission to synchronize the debug output.
 
-GBV output identifies where in a shader an error occurred, along with the current draw/dispatch count and identities of related objects (e.g. command list, queue, PSO, etc).
+The debug layer includes the shader location, current draw or dispatch count, and identities of related objects, such as the command list, queue, and pipeline state object, in its messages.
 
 <a id="object-names"></a>
 
@@ -520,7 +508,7 @@ Associates a name with the device object. This name is for use in debug diagnost
 
 `Name`
 
-(input) A **NULL**-terminated **UNICODE** string that contains the name to associate with the device object.
+[in] A **NULL**-terminated **UNICODE** string that contains the name to associate with the device object.
 
 #### Return values
 
@@ -534,27 +522,27 @@ Note that this is simply a convenience wrapper around [ID3D12Object::SetPrivateD
 
 #### Ownership
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:name-ownership:0:authored:migration-aa02e44001203fbf-0 -->The name is copied as object private data. The application retains ownership of the input string and does not need to keep it alive after the call. A later name replaces the prior wide name. The automatic diagnostic name is distinct from this application-supplied name.<!-- d3d12-review-inline:end:diagnostics:name-ownership:0:authored:migration-aa02e44001203fbf-0 --></ins>
+The name is copied as object private data. The application retains ownership of the input string and does not need to keep it alive after the call. A later name replaces the prior wide name. The automatic diagnostic name is distinct from this application-supplied name.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:name-input-validity:0:authored:migration-b2d755a8e6fb53d0-0 -->`Name` must point to a readable, null-terminated UTF-16 string. A null pointer is not an empty name. An empty string consists of its terminating wide null character. The string is copied, including its terminator. Allocation of the copied name can fail with `E_OUTOFMEMORY`.<!-- d3d12-review-inline:end:diagnostics:name-input-validity:0:authored:migration-b2d755a8e6fb53d0-0 --></ins>
+`Name` must point to a readable, null-terminated UTF-16 string. A null pointer is not an empty name. An empty string consists of its terminating wide null character. The string is copied, including its terminator. Allocation of the copied name can fail with `E_OUTOFMEMORY`.
 
 <a id="command-list-annotations"></a>
 
 ## Command list instrumentation annotations
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-context:0:authored:migration-bbfbb9da7af95630-0 -->Instrumentation annotations record markers and begin/end event regions into a command list for tools such as PIX. Annotation methods require an open command list. See [recording lifecycle](execution.md#recording-lifecycle) for open and closed list rules.<!-- d3d12-review-inline:end:diagnostics:LA-context:0:authored:migration-bbfbb9da7af95630-0 --></ins>
+Instrumentation annotations record markers and begin/end event regions into a command list for tools such as PIX. Annotation methods require an open command list. See [recording lifecycle](execution.md#recording-lifecycle).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-context:1:authored:migration-8f92b0d5b3c5551b-0 -->Applications record graphics command list annotations with the PIX event runtime helpers. The video command list annotation methods are for internal use. They do not define an application payload encoding, and the PIX helpers do not provide a matching overload for every video interface.<!-- d3d12-review-inline:end:diagnostics:LA-context:1:authored:migration-8f92b0d5b3c5551b-0 --></ins>
+Applications use the [PIX event runtime](https://devblogs.microsoft.com/pix/winpixeventruntime/) helpers `PIXSetMarker`, `PIXBeginEvent`, and `PIXEndEvent` to annotate command lists.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-lifetime:0:authored:migration-9cbbedd6ef10b8a0-0 -->Runtime-owned marker data follows the [annotation lifetime](command-list-state.md#annotations) of its command allocator. A new recording does not inherit an earlier open event region and does not reset the device annotation mode. Resetting the command list does not reclaim allocator-backed annotation storage.<!-- d3d12-review-inline:end:diagnostics:LA-lifetime:0:authored:migration-9cbbedd6ef10b8a0-0 --></ins>
+Runtime-owned marker data follows the [annotation lifetime](command-list-state.md#annotations) of its command allocator. A new recording does not inherit an earlier open event region and does not reset the device annotation mode. Resetting the command list does not reclaim allocator-backed annotation storage.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-lifetime:1:authored:migration-248b4812b9fdffe7-0 -->DRED breadcrumbs can record these annotations. [DRED settings](#dred-settings) configure that collection separately.<!-- d3d12-review-inline:end:diagnostics:LA-lifetime:1:authored:migration-248b4812b9fdffe7-0 --></ins>
+DRED breadcrumbs and GPU-based validation can record these annotations. [DRED settings](#dred-settings) configure that collection separately.
 
 <a id="list-annotation-payload"></a>
 
 ### Internal list annotation parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-payload:0:authored:migration-2dcb1e61a685a081-0 -->`Metadata`, optional input `pData` and `Size` are internal arguments. The instrumentation runtime that produces them, such as the PIX event runtime, defines their encoding. When supplied, `pData` identifies the payload bytes, and `Size` is the payload size in bytes. The runtime consumes or copies the payload during the call. The caller keeps ownership of its storage, which need not remain valid until GPU completion.<!-- d3d12-review-inline:end:diagnostics:LA-payload:0:authored:migration-2dcb1e61a685a081-0 --></ins>
+`Metadata`, optional input `pData` and `Size` are internal arguments. The instrumentation runtime that produces them, such as the PIX event runtime, defines their encoding. When supplied, `pData` identifies the payload bytes, and `Size` is the payload size in bytes. The runtime consumes or copies the payload during the call. The caller keeps ownership of its storage, which need not remain valid until GPU completion.
 
 <a id="id3d12graphicscommandlist-setmarker"></a>
 
@@ -568,11 +556,11 @@ void SetMarker(UINT Metadata, const void* pData, UINT Size);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-behavior:0:modified:migration-173868c5760c22a5-0 -->To insert instrumentation markers at the current location within a D3D12 command list, use the `PIXSetMarker` function.  This is provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-behavior:0:modified:migration-173868c5760c22a5-0 --></ins>
+To insert instrumentation markers at the current location within a D3D12 command list, use the `PIXSetMarker` function.  This is provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-parameters:0:authored:migration-3eb13f19304377e7-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -582,11 +570,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-parameters:0:authored:migration-3eb13f19304377e7-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-return:0:authored:migration-0fc2d1a2dd9c9e7d-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-SetMarker-return:0:authored:migration-0fc2d1a2dd9c9e7d-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12graphicscommandlist-beginevent"></a>
 
@@ -600,11 +588,11 @@ void BeginEvent(UINT Metadata, const void* pData, UINT Size);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-behavior:0:modified:migration-ac4638d84aa33efa-0 -->To mark the start of an instrumentation region at the current location within a D3D12 command list, use the `PIXBeginEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-behavior:0:modified:migration-ac4638d84aa33efa-0 --></ins>
+To mark the start of an instrumentation region at the current location within a D3D12 command list, use the `PIXBeginEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-parameters:0:authored:migration-a79cf9004ae3f54e-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -614,11 +602,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-parameters:0:authored:migration-a79cf9004ae3f54e-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-return:0:authored:migration-beaa4b220dbc08b9-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-BeginEvent-return:0:authored:migration-beaa4b220dbc08b9-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12graphicscommandlist-endevent"></a>
 
@@ -632,11 +620,11 @@ void EndEvent();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-EndEvent-behavior:0:modified:migration-b012d9e6fbf6f873-0 -->To mark the end of an instrumentation region at the current location within a D3D12 command list, use the `PIXEndEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-EndEvent-behavior:0:modified:migration-b012d9e6fbf6f873-0 --></ins>
+To mark the end of an instrumentation region at the current location within a D3D12 command list, use the `PIXEndEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12GraphicsCommandList-EndEvent-return:0:authored:migration-55bcecadbf1b60d5-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12GraphicsCommandList-EndEvent-return:0:authored:migration-55bcecadbf1b60d5-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videodecodecommandlist-setmarker"></a>
 
@@ -654,7 +642,7 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-parameters:0:authored:migration-be365a4585ec6033-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -664,11 +652,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-parameters:0:authored:migration-be365a4585ec6033-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-return:0:authored:migration-38eed496fe4487e9-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-SetMarker-return:0:authored:migration-38eed496fe4487e9-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videodecodecommandlist-beginevent"></a>
 
@@ -686,7 +674,7 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-parameters:0:authored:migration-7361bab831c8cbad-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -696,11 +684,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-parameters:0:authored:migration-7361bab831c8cbad-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-return:0:authored:migration-bc955d0731dd1152-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-BeginEvent-return:0:authored:migration-bc955d0731dd1152-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videodecodecommandlist-endevent"></a>
 
@@ -718,7 +706,7 @@ For internal use only. Not intended to be called directly.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoDecodeCommandList-EndEvent-return:0:authored:migration-0fb5f0ccfa8cc4f8-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoDecodeCommandList-EndEvent-return:0:authored:migration-0fb5f0ccfa8cc4f8-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videoprocesscommandlist-setmarker"></a>
 
@@ -736,7 +724,7 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-parameters:0:authored:migration-fa13c5f553067f60-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -746,11 +734,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-parameters:0:authored:migration-fa13c5f553067f60-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-return:0:authored:migration-0a6ee17248c96a20-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-SetMarker-return:0:authored:migration-0a6ee17248c96a20-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videoprocesscommandlist-beginevent"></a>
 
@@ -768,7 +756,7 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-parameters:0:authored:migration-8c192941730f6214-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -778,11 +766,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-parameters:0:authored:migration-8c192941730f6214-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-return:0:authored:migration-37099f1db0fc77ee-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-BeginEvent-return:0:authored:migration-37099f1db0fc77ee-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videoprocesscommandlist-endevent"></a>
 
@@ -800,7 +788,7 @@ For internal use only. Not intended to be called directly.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoProcessCommandList-EndEvent-return:0:authored:migration-f9eacfba34b9152c-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoProcessCommandList-EndEvent-return:0:authored:migration-f9eacfba34b9152c-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videoencodecommandlist-setmarker"></a>
 
@@ -818,7 +806,7 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-parameters:0:authored:migration-aab8a1768b585eb0-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -828,11 +816,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-parameters:0:authored:migration-aab8a1768b585eb0-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-return:0:authored:migration-4c2ea48ad55ee681-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-SetMarker-return:0:authored:migration-4c2ea48ad55ee681-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videoencodecommandlist-beginevent"></a>
 
@@ -850,7 +838,7 @@ For internal use only. Not intended to be called directly.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-parameters:0:authored:migration-6d3e4445d4030251-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal list annotation parameter contract](#list-annotation-payload).
 
@@ -860,11 +848,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-parameters:0:authored:migration-6d3e4445d4030251-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-return:0:authored:migration-deffd2d0c8482940-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-BeginEvent-return:0:authored:migration-deffd2d0c8482940-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12videoencodecommandlist-endevent"></a>
 
@@ -882,22 +870,22 @@ For internal use only. Not intended to be called directly.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:LA-ID3D12VideoEncodeCommandList-EndEvent-return:0:authored:migration-5fc0f84cc352dde4-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:LA-ID3D12VideoEncodeCommandList-EndEvent-return:0:authored:migration-5fc0f84cc352dde4-0 --></ins>
+This method does not return a value.
 
 <a id="queue-annotations"></a>
 
 ## Queue instrumentation annotations
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-purpose:0:modified:migration-7279ee7edee7ff4a-0 -->Not intended to be called directly.  Use the
-[PIX event runtime](https://devblogs.microsoft.com/pix/winpixeventruntime/) to insert events into a command queue.<!-- d3d12-review-inline:end:diagnostics:QA-purpose:0:modified:migration-7279ee7edee7ff4a-0 --></ins>
+Not intended to be called directly.  Use the
+[PIX event runtime](https://devblogs.microsoft.com/pix/winpixeventruntime/) to insert events into a command queue.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-context:1:authored:migration-0697ff34058bd26f-0 -->[Synchronization-only queues](execution.md#synchronization-only-queues) do not support these annotation methods. Calling one on such a queue is invalid usage and can invalidate the device.<!-- d3d12-review-inline:end:diagnostics:QA-context:1:authored:migration-0697ff34058bd26f-0 --></ins>
+[Synchronization-only queues](execution.md#synchronization-only-queues) do not support these annotation methods. Calling one on such a queue is invalid usage and can invalidate the device.
 
 <a id="queue-annotation-payload"></a>
 
 ### Internal annotation arguments
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-payload:0:authored:migration-9e95f7a1b69ff151-0 -->Queue annotation methods use the same [internal annotation arguments](#list-annotation-payload) as command list annotation methods, including their encoding, byte size and payload ownership rules.<!-- d3d12-review-inline:end:diagnostics:QA-payload:0:authored:migration-9e95f7a1b69ff151-0 --></ins>
+Queue annotation methods use the same [internal annotation arguments](#list-annotation-payload) as command list annotation methods, including their encoding, byte size and payload ownership rules.
 
 <a id="id3d12commandqueue-setmarker"></a>
 
@@ -911,11 +899,11 @@ void SetMarker(UINT Metadata, const void* pData, UINT Size);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-SetMarker-behavior:0:modified:migration-56e0f9cfb6fbc695-0 -->To insert instrumentation markers at the current location within a D3D12 command queue, use the `PIXSetMarker` function.  This is provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.<!-- d3d12-review-inline:end:diagnostics:QA-SetMarker-behavior:0:modified:migration-56e0f9cfb6fbc695-0 --></ins>
+To insert instrumentation markers at the current location within a D3D12 command queue, use the `PIXSetMarker` function.  This is provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-SetMarker-parameters:0:authored:migration-118177b4535985b3-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal annotation argument contract](#queue-annotation-payload).
 
@@ -925,11 +913,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:QA-SetMarker-parameters:0:authored:migration-118177b4535985b3-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-SetMarker-return:0:authored:migration-566de2c8b849fe5e-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:QA-SetMarker-return:0:authored:migration-566de2c8b849fe5e-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12commandqueue-beginevent"></a>
 
@@ -943,11 +931,11 @@ void BeginEvent(UINT Metadata, const void* pData, UINT Size);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-BeginEvent-behavior:0:modified:migration-08025d487c7b876c-0 -->To mark the start of an instrumentation region at the current location within a D3D12 command queue, use the `PIXBeginEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.<!-- d3d12-review-inline:end:diagnostics:QA-BeginEvent-behavior:0:modified:migration-08025d487c7b876c-0 --></ins>
+To mark the start of an instrumentation region at the current location within a D3D12 command queue, use the `PIXBeginEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-BeginEvent-parameters:0:authored:migration-d8fea27c44cd4f92-0 -->`Metadata`
+`Metadata`
 
 Internal metadata. The instrumentation runtime defines its encoding. See the [internal annotation argument contract](#queue-annotation-payload).
 
@@ -957,11 +945,11 @@ Optional input payload bytes.
 
 `Size`
 
-Payload size in bytes.<!-- d3d12-review-inline:end:diagnostics:QA-BeginEvent-parameters:0:authored:migration-d8fea27c44cd4f92-0 --></ins>
+Payload size in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-BeginEvent-return:0:authored:migration-e9c40ea076013fff-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:QA-BeginEvent-return:0:authored:migration-e9c40ea076013fff-0 --></ins>
+This method does not return a value.
 
 <a id="id3d12commandqueue-endevent"></a>
 
@@ -975,88 +963,53 @@ void EndEvent();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-EndEvent-behavior:0:modified:migration-dc95fdb1ee7f275e-0 -->To mark the end of an instrumentation region at the current location within a D3D12 command queue, use the `PIXEndEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.<!-- d3d12-review-inline:end:diagnostics:QA-EndEvent-behavior:0:modified:migration-dc95fdb1ee7f275e-0 --></ins>
+To mark the end of an instrumentation region at the current location within a D3D12 command queue, use the `PIXEndEvent` function or `PIXScopedEvent` macro.  These are provided by the [WinPixEventRuntime](https://devblogs.microsoft.com/pix/winpixeventruntime/) NuGet package.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:QA-EndEvent-return:0:authored:migration-fd00e4714012618f-0 -->This method does not return a value.<!-- d3d12-review-inline:end:diagnostics:QA-EndEvent-return:0:authored:migration-fd00e4714012618f-0 --></ins>
+This method does not return a value.
 
 <a id="dred"></a>
 
 ## Device Removed Extended Data
 
-DRED extends the debugging toolset by <ins><!-- d3d12-review-inline:begin:diagnostics:dred-introduction:0:modified:source-07c1aeda5c19139d-0-0 -->providing<!-- d3d12-review-inline:end:diagnostics:dred-introduction:0:modified:source-07c1aeda5c19139d-0-0 --></ins> additional data about the state of GPU workload execution at (or near) the time of the GPU error.  DRED data includes automatic breadcrumbs (with optional PIX event/marker context) and GPU Page Fault analysis. DRED data can be examined in a user-mode debugger or with the use of the DRED interface <ins><!-- d3d12-review-inline:begin:diagnostics:dred-introduction:0:modified:source-07c1aeda5c19139d-0-1 -->APIs<!-- d3d12-review-inline:end:diagnostics:dred-introduction:0:modified:source-07c1aeda5c19139d-0-1 --></ins>.
+DRED extends the debugging toolset by providing additional data about the state of GPU workload execution at (or near) the time of the GPU error.  DRED data includes automatic breadcrumbs (with optional PIX event/marker context) and GPU Page Fault analysis. DRED data can be examined in a user-mode debugger or with the use of the DRED interface APIs.
 
 ### Automatic breadcrumbs
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-auto-breadcrumbs:1 -->In Windows 10 version 1803 (April 2018 Update / Redstone 4) Microsoft introduced the ID3D12GraphicsCommandList2::WriteBufferImmediate API and encouraged developers to use this to place "breadcrumbs" in the GPU command stream to track GPU progress before a timeout detection and recovery (TDR).  This is still a good approach if a developer wishes to create a custom, low-overhead breadcrumb implementation, but may lack some of the versatility of a standardized solution, such as debugger extensions, PIX event/marker support, or Windows Error Reporting (Watson).<!-- d3d12-review-inline:end:diagnostics:dred-auto-breadcrumbs:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-auto-breadcrumbs:2 -->DRED Auto-Breadcrumbs also uses WriteBufferImmediate to place progress counters in the GPU command stream.  DRED inserts a breadcrumb after each "render op" - meaning, after every operation that results in GPU work (e.g. Draw, Dispatch, Copy, Resolve, etc...).  If the device is removed in the middle of a GPU workload, the reported breadcrumb completion count is rebased to the retained history window described below.<!-- d3d12-review-inline:end:diagnostics:dred-auto-breadcrumbs:2 --></ins>
+DRED Auto-Breadcrumbs uses [WriteBufferImmediate](resource-operations.md#writebufferimmediate-contract) to place progress counters in the GPU command stream.  DRED inserts a breadcrumb after each "render op" - meaning, after every operation that results in GPU work (e.g. Draw, Dispatch, Copy, Resolve, etc...).  If the device is removed in the middle of a GPU workload, the reported breadcrumb completion count is rebased to the retained history window described below.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-auto-breadcrumbs:3 -->Returned breadcrumb history is normalized into chronological retained-window order. `BreadcrumbCount` is the number of retained operations. When `BreadcrumbCount` is nonzero, `pCommandHistory[0]` is the oldest retained operation. `pLastBreadcrumbValue` points to the completed-operation count rebased to that window. If GPU completion has not reached the retained window, that count is pinned to zero. Thus zero means no completed operation is represented **in the retained window**, not that no GPU work has completed overall.<!-- d3d12-review-inline:end:diagnostics:dred-auto-breadcrumbs:3 --></ins>
+Returned breadcrumb history is normalized into chronological retained-window order. `BreadcrumbCount` is the number of retained operations. When `BreadcrumbCount` is nonzero, `pCommandHistory[0]` is the oldest retained operation. `pLastBreadcrumbValue` points to the completed-operation count rebased to that window. If GPU completion has not reached the retained window, that count is pinned to zero. Thus zero means no completed operation is represented **in the retained window**, not that no GPU work has completed overall.
 
-<!-- d3d12-review-context:begin:diagnostics:dred-auto-breadcrumbs:6 -->
+#### Performance
+Although Auto-Breadcrumbs are designed to be low-overhead, they are far from free. Measurements during development reported between 2-5% performance loss on its typical "AAA" D3D12 graphics game engines.
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
+#### Hardware Requirements
+Because the breadcrumb counter values must be preserved after device removal, the resource containing breadcrumbs must exist in system memory and must persist in the event of device removal.  This means the driver must support D3D12_FEATURE_EXISTING_HEAPS.
 
-> **Historical raw-ring representation:** The source describes a 65,536-operation ring (operations, not 65,536 bytes), an absolute counter counting up to `UINT_MAX`, and `LastOpIndex = (BreadcrumbCount - 1) % 65536` for a nonzero historical recording count. This describes the raw-ring representation, not indexing of the normalized returned array. It establishes neither a current fixed retention capacity nor counter saturation/wrapping behavior or a runtime version boundary.
-
-<!-- d3d12-review-context:end:diagnostics:dred-auto-breadcrumbs:6 -->
-
-#### <ins><!-- d3d12-review-inline:begin:diagnostics:dred-auto-breadcrumbs:7 -->Performance
-Although Auto-Breadcrumbs are designed to be low-overhead, they are far from free.<!-- d3d12-review-inline:end:diagnostics:dred-auto-breadcrumbs:7 --></ins>
-
-<!-- d3d12-review-context:begin:diagnostics:dred-auto-breadcrumbs:8:modified:migration-5cb599c2e0016e9c-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> **Historical measurement (nonbinding):** The source reported between 2-5% performance loss on its typical "AAA" D3D12 graphics game engines. This is not a current performance bound.
-
-<!-- d3d12-review-context:end:diagnostics:dred-auto-breadcrumbs:8:modified:migration-5cb599c2e0016e9c-0 -->
-
-#### <ins><!-- d3d12-review-inline:begin:diagnostics:dred-auto-breadcrumbs:9 -->Hardware Requirements
-Because the breadcrumb counter values must be preserved after device removal, the resource containing breadcrumbs must exist in system memory and must persist in the event of device removal.  This means the driver must support D3D12_FEATURE_EXISTING_HEAPS.<!-- d3d12-review-inline:end:diagnostics:dred-auto-breadcrumbs:9 --></ins>
-
-<!-- d3d12-review-context:begin:diagnostics:dred-auto-breadcrumbs:10:modified:migration-47d4018105f27067-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> **Historical observation (nonbinding):** The source reported existing-heaps support in most 19H1 D3D12 drivers. This observation does not replace the existing-heaps capability requirement.
-
-<!-- d3d12-review-context:end:diagnostics:dred-auto-breadcrumbs:10:modified:migration-47d4018105f27067-0 -->
-
-<!-- d3d12-review-alert:begin:diagnostics:dred-auto-breadcrumbs:11:modified:migration-bc379277759a55b1-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> #### Caveats
-> * Because GPUs are heavily pipelined, there is no guarantee that the breadcrumb counter will indicate the exact operation that failed.  In fact on some tile-based deferred render devices, it is possible for the breadcrumb counter to be a full resource or uav barrier behind the actual GPU progress.
-> * Drivers can reorder commands, pre-fetch from resource memory well before executing a command, or flush cached memory well-after completion of a command.  Any of these can produce GPU errors.  In such cases the autobreadcrumb counters may be less helpful or misleading.
-
-<!-- d3d12-review-alert:end:diagnostics:dred-auto-breadcrumbs:11:modified:migration-bc379277759a55b1-0 -->
+#### Caveats
+* Because GPUs are heavily pipelined, there is no guarantee that the breadcrumb counter will indicate the exact operation that failed.  In fact on some tile-based deferred render devices, it is possible for the breadcrumb counter to be a full resource or uav barrier behind the actual GPU progress.
+* Drivers can reorder commands, pre-fetch from resource memory well before executing a command, or flush cached memory well-after completion of a command.  Any of these can produce GPU errors.  In such cases the autobreadcrumb counters may be less helpful or misleading.
 
 ### GPU page-fault data
-DRED v1.1, released in <ins><!-- d3d12-review-inline:begin:diagnostics:dred-pagefault:1:authored:source-53bbe1fa0332725b-0-0 -->Windows<!-- d3d12-review-inline:end:diagnostics:dred-pagefault:1:authored:source-53bbe1fa0332725b-0-0 --></ins> 10 19H1, provides GPU Page Fault Reporting.  GPU page faults commonly occur when:
+DRED v1.1 provides GPU Page Fault Reporting.  GPU page faults commonly occur when:
 * An application mistakenly executes work on the GPU that references a deleted object.
 * An application mistakenly executes work on the GPU that accesses an evicted resource or non-resident tile.
 * A shader references an uninitialized or stale descriptor.
 * A shader indexes beyond the end of a root binding.
 
-DRED attempts to address some of these scenarios by reporting the names and types of existing or recently freed API objects that match the <ins><!-- d3d12-review-inline:begin:diagnostics:dred-pagefault:2:modified:source-7f0dd5f190896409-0-0 -->GPU virtual address (VA)<!-- d3d12-review-inline:end:diagnostics:dred-pagefault:2:modified:source-7f0dd5f190896409-0-0 --></ins> of the GPU-reported page fault.
+DRED attempts to address some of these scenarios by reporting the names and types of existing or recently freed API objects that match the GPU virtual address (VA) of the GPU-reported page fault.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-pagefault:3 -->Premature release of objects in-flight is one of the top causes for unexpected device removals.  DRED retains a bounded history of recently freed objects. The historical source's 65,000-object figure is not established as a universal retention limit.  DRED reports when any of these objects correlate to the faulting VA.<!-- d3d12-review-inline:end:diagnostics:dred-pagefault:3 --></ins>
+Premature release of objects in-flight is one of the top causes for unexpected device removals.  DRED retains a bounded history of recently freed objects. DRED reports when any of these objects correlate to the faulting VA.
 
-#### <ins><!-- d3d12-review-inline:begin:diagnostics:dred-pagefault:4 -->Performance
-The D3D12 runtime must actively curate a collection of existing and recently-deleted API objects indexable by VA.  This increases the system memory overhead and introduces a small performance hit to object creation and destruction.<!-- d3d12-review-inline:end:diagnostics:dred-pagefault:4 --></ins>
+#### Performance
+The D3D12 runtime must actively curate a collection of existing and recently-deleted API objects indexable by VA.  This increases the system memory overhead and introduces a small performance hit to object creation and destruction.
 
-#### <ins><!-- d3d12-review-inline:begin:diagnostics:dred-pagefault:5 -->Hardware Requirements
-Many, but not all, GPUs currently support GPU page faults.  Hardware that doesn't support page faulting can still benefit from Auto-Breadcrumbs.<!-- d3d12-review-inline:end:diagnostics:dred-pagefault:5 --></ins>
+#### Hardware Requirements
+Many, but not all, GPUs currently support GPU page faults.  Hardware that doesn't support page faulting can still benefit from Auto-Breadcrumbs.
 
-#### <ins><!-- d3d12-review-inline:begin:diagnostics:dred-pagefault:6 -->Caveat
-Not all GPUs support page faults.  Some GPUs respond to memory faults by bit-bucket writes, reading simulated data (e.g. zeros), or simply hanging. Unfortunately, in cases where the GPU doesn't immediately hang, TDRs can happen later in the pipe, making it even harder to locate the root cause.<!-- d3d12-review-inline:end:diagnostics:dred-pagefault:6 --></ins>
+#### Caveat
+Not all GPUs support page faults.  Some GPUs respond to memory faults by bit-bucket writes, reading simulated data (e.g. zeros), or simply hanging. Unfortunately, in cases where the GPU doesn't immediately hang, TDRs can happen later in the pipe, making it even harder to locate the root cause.
 
 ### Breadcrumb context strings
 During command list recording, operations that support breadcrumb context data append both the command index and context string to the end of an array.  The array is naturally sorted, making it trivial to use a binary search utility such as std::equal_range.  Keeping the breadcrumb context strings separate from the auto-breadcrumb table reduces memory overhead over storing a string pointer for every breadcrumb.
@@ -1091,9 +1044,9 @@ The following is an example of DRED auto-breadcrumb data with context strings:
 
 ### Settings and collection lifetime
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-settings-snapshot:0:authored:migration-f3c5c2248729ba0e-0 -->Configure DRED settings before creating a device. Changes do not affect devices already created. Global entry point settings affect subsequent global creation. A factory's settings affect devices created from that factory's configuration snapshot. See [factory configuration](devices-and-capabilities.md#id3d12devicefactory-getconfigurationinterface) for settings retrieval, compatibility and snapshot transfer.<!-- d3d12-review-inline:end:diagnostics:dred-settings-snapshot:0:authored:migration-f3c5c2248729ba0e-0 --></ins>
+Configure DRED settings before creating a device. Use [D3D12GetDebugInterface](#d3d12getdebuginterface) for global settings, or [ID3D12DeviceFactory::GetConfigurationInterface](devices-and-capabilities.md#id3d12devicefactory-getconfigurationinterface) to configure a particular factory. Devices already created keep their settings.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-settings-snapshot:1:authored:migration-ea65746f59b568dd-0 -->Each `D3D12_DRED_ENABLEMENT` setting defaults to `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED`: the system policy determines whether collection is enabled. `FORCED_OFF` disables the selected feature regardless of system state; `FORCED_ON` enables it regardless of system state. These controls do not supply absent hardware capabilities. Context collection and markers-only selection do not themselves enable automatic breadcrumbs.<!-- d3d12-review-inline:end:diagnostics:dred-settings-snapshot:1:authored:migration-ea65746f59b568dd-0 --></ins>
+Each `D3D12_DRED_ENABLEMENT` setting defaults to `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED`: the system policy determines whether collection is enabled. `FORCED_OFF` disables the selected feature regardless of system state; `FORCED_ON` enables it regardless of system state. These controls do not supply absent hardware capabilities. Context collection and markers-only selection do not themselves enable automatic breadcrumbs.
 
 <a id="id3d12deviceremovedextendeddatasettings-setautobreadcrumbsenablement"></a>
 
@@ -1179,17 +1132,17 @@ void SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT Enablement);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:breadcrumb-context-setting:0:authored:migration-9f97c3c89856b867-0 -->Configures the enablement settings for DRED auto-breadcrumbs context data.<!-- d3d12-review-inline:end:diagnostics:breadcrumb-context-setting:0:authored:migration-9f97c3c89856b867-0 --></ins>
+Configures the enablement settings for DRED auto-breadcrumbs context data.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:breadcrumb-context-setting:2:authored:migration-c3506737e5cea564-0 -->`Enablement`
+`Enablement`
 
-A `D3D12_DRED_ENABLEMENT` value. Defaults to `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED`.<!-- d3d12-review-inline:end:diagnostics:breadcrumb-context-setting:2:authored:migration-c3506737e5cea564-0 --></ins>
+A `D3D12_DRED_ENABLEMENT` value. Defaults to `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED`.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:breadcrumb-context-setting:4:authored:migration-776f0e092e5f5259-0 -->None.<!-- d3d12-review-inline:end:diagnostics:breadcrumb-context-setting:4:authored:migration-776f0e092e5f5259-0 --></ins>
+None.
 
 <a id="id3d12deviceremovedextendeddatasettings2-usemarkersonlyautobreadcrumbs"></a>
 
@@ -1203,31 +1156,39 @@ void UseMarkersOnlyAutoBreadcrumbs(BOOL MarkersOnly);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:markers-only:0:authored:migration-ddadf5c53df41f5f-0 -->Suppresses DRED auto-breadcrumbs for all operations except `ID3D12GraphicsCommandList::SetMarker`, `BeginEvent` and `EndEvent`.<!-- d3d12-review-inline:end:diagnostics:markers-only:0:authored:migration-ddadf5c53df41f5f-0 --></ins>
+Suppresses DRED auto-breadcrumbs for all operations except `ID3D12GraphicsCommandList::SetMarker`, `BeginEvent` and `EndEvent`.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:markers-only:2:authored:migration-fc85d82e35e2791c-0 -->`MarkersOnly`
+`MarkersOnly`
 
-An input `BOOL`: `TRUE` selects markers-only recording; `FALSE` records the normal operation history. The default is `FALSE`.<!-- d3d12-review-inline:end:diagnostics:markers-only:2:authored:migration-fc85d82e35e2791c-0 --></ins>
+An input `BOOL`: `TRUE` selects markers-only recording; `FALSE` records the normal operation history. The default is `FALSE`.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:markers-only:4:authored:migration-73dde550efe8003c-0 -->None.<!-- d3d12-review-inline:end:diagnostics:markers-only:4:authored:migration-73dde550efe8003c-0 --></ins>
+None.
 
 <a id="dred-output-lifetime"></a>
 
 ### Access and ownership of output
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-output-lifetime:0:authored:migration-66a129826c2b7584-0 -->The DRED output interface is obtained from the device using `QueryInterface`. The output structures are caller-provided value containers. The runtime owns the nodes, arrays and strings to which they point. The application must not free or modify those referenced records. Their validity is tied to the device; retain the device while reading the output, and copy diagnostic data needed after device destruction.<!-- d3d12-review-inline:end:diagnostics:dred-output-lifetime:0:authored:migration-66a129826c2b7584-0 --></ins>
+The DRED output interface is obtained from the device using `QueryInterface`. The output structures are caller-provided value containers. The runtime owns the nodes, arrays and strings to which they point. The application must not free or modify those referenced records. Their validity is tied to the device; retain the device while reading the output, and copy diagnostic data needed after device destruction.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-output-lifetime:1:authored:migration-697f6d87ad491401-0 -->A node's `pCommandList`, `pCommandQueue` or allocation `pObject` records an object address. It is not an owning COM reference and does not make a destroyed object callable. Names can be absent, and the ANSI and wide name pointers are independent. Non-null name pointers denote null-terminated strings: narrow/ANSI for `A`, UTF-16 for `W`. A null list head denotes no records. A null `pNext` terminates a list. A successful output call can contain no breadcrumbs or no matching allocations.<!-- d3d12-review-inline:end:diagnostics:dred-output-lifetime:1:authored:migration-697f6d87ad491401-0 --></ins>
+DRED stores object addresses in `pCommandList`, `pCommandQueue`, and allocation `pObject` fields without retaining COM references to the objects. The application may receive an address after the object has been destroyed.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-output-lifetime:2:authored:migration-3125d612bd7422b5-0 -->For each breadcrumb node, `BreadcrumbCount` is the number of retained operations in `pCommandHistory`, ordered oldest first. `pLastBreadcrumbValue` points to the completed-operation count rebased to that retained window. It is not an operation identifier or the total amount of GPU work ever completed. Zero means no completed operation is represented in this retained window, including when completion precedes its oldest operation. For a completed count satisfying `0 < completedCount <= BreadcrumbCount`, the last completed retained operation is `pCommandHistory[completedCount - 1]`. A count equal to `BreadcrumbCount` means all retained operations completed. These indices are not reduced modulo a fixed ring size. Use `BreadcrumbCount` to bound history accesses. A null `pLastBreadcrumbValue` supplies no completed count, and a null `pCommandHistory` supplies no operation array.<!-- d3d12-review-inline:end:diagnostics:dred-output-lifetime:2:authored:migration-3125d612bd7422b5-0 --></ins>
+DRED may provide an ANSI name, a wide name, both, or neither for an object. Each non-null name pointer refers to a null-terminated string: ANSI for name fields ending in `A`, and UTF-16 for those ending in `W`.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-output-lifetime:2:authored:opus-breadcrumb-contexts -->`BreadcrumbContextsCount` is the number of elements in `pBreadcrumbContexts`. Contexts for dropped operations are removed. Each remaining `BreadcrumbIndex` is a zero-based index into the retained `pCommandHistory`. It is bounded by `BreadcrumbCount`, not by the number of contexts. Contexts are sorted by that index, and several contexts may identify the same retained operation. `pContextString` is a null-terminated UTF-16 string.<!-- d3d12-review-inline:end:diagnostics:dred-output-lifetime:2:authored:opus-breadcrumb-contexts --></ins>
+DRED output methods can succeed with no breadcrumbs or matching allocations. A null head pointer indicates an empty list. A null `pNext` marks the end of a list.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-output-lifetime:3:authored:migration-a4f21c140b438d83-0 -->Allocation lists contain existing and recently freed objects whose tracked VA ranges match the fault address. Multiple matches are possible. A matching name/address is not proof of fault responsibility. Finite retention and incomplete tracking can omit a relevant allocation. A missing match does not establish that the memory access was valid.<!-- d3d12-review-inline:end:diagnostics:dred-output-lifetime:3:authored:migration-a4f21c140b438d83-0 --></ins>
+DRED returns `BreadcrumbCount` retained operations in `pCommandHistory`, ordered oldest first. `pLastBreadcrumbValue` points to the number of completed operations in that returned array. Use `BreadcrumbCount` to bound array accesses.
+
+A completed count of zero means none of the retained operations has completed. The GPU may still have completed older operations that are no longer retained. A count equal to `BreadcrumbCount` means all retained operations have completed. For a count `completedCount` in the range `0 < completedCount <= BreadcrumbCount`, the last completed operation is `pCommandHistory[completedCount - 1]`.
+
+`BreadcrumbContextsCount` is the number of elements in `pBreadcrumbContexts`. Contexts for dropped operations are removed. Each remaining `BreadcrumbIndex` is a zero-based index into the retained `pCommandHistory`. It is bounded by `BreadcrumbCount`. Contexts are sorted by that index, and several contexts may identify the same retained operation. `pContextString` is a null-terminated UTF-16 string.
+
+DRED returns separate lists of existing and recently freed objects whose tracked GPU virtual address ranges contain the fault address. Several objects can match the same address. Treat these objects as candidates for investigation, not as the identified cause of the fault.
+
+DRED retains only a bounded history of freed objects, so older objects may no longer appear in the results.
 
 <a id="id3d12deviceremovedextendeddata-getautobreadcrumbsoutput"></a>
 
@@ -1245,13 +1206,13 @@ Retrieves the Device Removed Extended Data (DRED) auto-breadcrumbs output after 
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-parameters:0:authored:migration-5c3f0a436776b072-0 -->`pOutput`
+`pOutput`
 
-Points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-parameters:0:authored:migration-5c3f0a436776b072-0 --></ins>
+Points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).
 
 #### Return values
 
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-0 -->[HRESULT error code](devices-and-capabilities.md#api-result-codes)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-0 --></ins>. Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if auto-breadcrumbs have not been enabled with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-1 -->[ID3D12DeviceRemovedExtendedDataSettings::SetAutoBreadcrumbsEnablement](#id3d12deviceremovedextendeddatasettings-setautobreadcrumbsenablement)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetAutoBreadcrumbsOutput-Return-value:1:modified:source-fe77ba858da6f3d0-0-1 --></ins>.
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an [HRESULT error code](devices-and-capabilities.md#api-result-codes). Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if auto-breadcrumbs have not been enabled with [ID3D12DeviceRemovedExtendedDataSettings::SetAutoBreadcrumbsEnablement](#id3d12deviceremovedextendeddatasettings-setautobreadcrumbsenablement).
 
 <a id="id3d12deviceremovedextendeddata-getpagefaultallocationoutput"></a>
 
@@ -1269,13 +1230,13 @@ Retrieves the Device Removed Extended Data (DRED) page fault data, including mat
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-parameters:0:authored:migration-5193c6265e5f91ac-0 -->`pOutput`
+`pOutput`
 
-Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-parameters:0:authored:migration-5193c6265e5f91ac-0 --></ins>
+Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).
 
 #### Return values
 
-If the function succeeds, it returns **S\_OK**. Otherwise, it returns an <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-0 -->[HRESULT error code](devices-and-capabilities.md#api-result-codes)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-0 --></ins>. Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if page fault reporting has not been enabled with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-1 -->[ID3D12DeviceRemovedExtendedDataSettings::SetPageFaultEnablement](#id3d12deviceremovedextendeddatasettings-setpagefaultenablement)<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData-GetPageFaultAllocationOutput-Return-value:1:modified:source-c3b5222e33c5d26a-0-1 --></ins>.
+If the function succeeds, it returns **S\_OK**. Otherwise, it returns an [HRESULT error code](devices-and-capabilities.md#api-result-codes). Returns **DXGI\_ERROR\_NOT\_CURRENTLY\_AVAILABLE** if the device is *not* in a removed state. Returns **DXGI\_ERROR\_UNSUPPORTED** if page fault reporting has not been enabled with [ID3D12DeviceRemovedExtendedDataSettings::SetPageFaultEnablement](#id3d12deviceremovedextendeddatasettings-setpagefaultenablement).
 
 <a id="id3d12deviceremovedextendeddata1-getautobreadcrumbsoutput1"></a>
 
@@ -1293,13 +1254,13 @@ Gets the DRED v1.2 auto-breadcrumbs output.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-parameters:0:authored:migration-9638bc25b4e7059d-0 -->`pOutput`
+`pOutput`
 
-Points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-parameters:0:authored:migration-9638bc25b4e7059d-0 --></ins>
+Points to a caller-provided `D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-results:0:authored:migration-941bfa28f366bf0d-0 -->`S_OK` on success. `DXGI_ERROR_UNSUPPORTED` if the corresponding DRED collection feature was not enabled for the device; `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if that feature is enabled but the device is not removed. Do not read an output structure as successful data after a failing call.<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetAutoBreadcrumbsOutput1-results:0:authored:migration-941bfa28f366bf0d-0 --></ins>
+`S_OK` on success. `DXGI_ERROR_UNSUPPORTED` if the corresponding DRED collection feature was not enabled for the device; `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if that feature is enabled but the device is not removed. Do not read an output structure as successful data after a failing call.
 
 <a id="id3d12deviceremovedextendeddata1-getpagefaultallocationoutput1"></a>
 
@@ -1313,17 +1274,17 @@ HRESULT GetPageFaultAllocationOutput1(D3D12_DRED_PAGE_FAULT_OUTPUT1 *pOutput);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-behavior:0:modified:migration-26315084505be6d7-0 -->Gets the DRED page fault data, including matching allocation for both living and recently-deleted runtime objects.<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-behavior:0:modified:migration-26315084505be6d7-0 --></ins>
+Gets the DRED page fault data, including matching allocation for both living and recently-deleted runtime objects.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-parameters:0:authored:migration-acb366ad490c0c43-0 -->`pOutput`
+`pOutput`
 
-Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-parameters:0:authored:migration-acb366ad490c0c43-0 --></ins>
+Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT1` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-results:0:authored:migration-225158766d9a3de6-0 -->`S_OK` on success. `DXGI_ERROR_UNSUPPORTED` if the corresponding DRED collection feature was not enabled for the device; `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if that feature is enabled but the device is not removed. Do not read an output structure as successful data after a failing call.<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData1-GetPageFaultAllocationOutput1-results:0:authored:migration-225158766d9a3de6-0 --></ins>
+`S_OK` on success. `DXGI_ERROR_UNSUPPORTED` if the corresponding DRED collection feature was not enabled for the device; `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if that feature is enabled but the device is not removed. Do not read an output structure as successful data after a failing call.
 
 <a id="id3d12deviceremovedextendeddata2-getdevicestate"></a>
 
@@ -1337,15 +1298,15 @@ D3D12_DRED_DEVICE_STATE GetDeviceState();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData2-GetDeviceState-behavior:0:authored:migration-0a77cdc74b94b77e-0 -->Returns the DRED device state classification.<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData2-GetDeviceState-behavior:0:authored:migration-0a77cdc74b94b77e-0 --></ins>
+Returns the DRED device state classification.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:device-state-result:0:authored:migration-597d67622c4f95af-0 -->`UNKNOWN` means that DRED has no known device state classification. It is not proof that the device is healthy. `HUNG`, `FAULT` and `PAGEFAULT` distinguish the recorded device states. `GetDeviceRemovedReason` supplies the separate removal `HRESULT`.<!-- d3d12-review-inline:end:diagnostics:device-state-result:0:authored:migration-597d67622c4f95af-0 --></ins>
+`UNKNOWN` means that DRED has no known device state classification. It is not proof that the device is healthy. `HUNG`, `FAULT` and `PAGEFAULT` distinguish the recorded device states. `GetDeviceRemovedReason` supplies the separate removal `HRESULT`.
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:device-state-access:0:authored:migration-afcf7ebbc907fe9c-0 -->`GetDeviceState` can be called before device removal. The state can be `D3D12_DRED_DEVICE_STATE_UNKNOWN` after removal as well as before.<!-- d3d12-review-inline:end:diagnostics:device-state-access:0:authored:migration-afcf7ebbc907fe9c-0 --></ins>
+`GetDeviceState` can be called before device removal. The state can be `D3D12_DRED_DEVICE_STATE_UNKNOWN` after removal as well as before.
 
 <a id="id3d12deviceremovedextendeddata2-getpagefaultallocationoutput2"></a>
 
@@ -1359,24 +1320,24 @@ HRESULT GetPageFaultAllocationOutput2(D3D12_DRED_PAGE_FAULT_OUTPUT2 *pOutput);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-behavior:0:authored:migration-b27b8d6f0eacfeae-0 -->Retrieves page-fault allocation output in a [`D3D12_DRED_PAGE_FAULT_OUTPUT2`](#d3d12-dred-page-fault-output2) structure.<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-behavior:0:authored:migration-b27b8d6f0eacfeae-0 --></ins>
+Retrieves page-fault allocation output in a [`D3D12_DRED_PAGE_FAULT_OUTPUT2`](#d3d12-dred-page-fault-output2) structure.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-parameters:0:authored:migration-5a0dcbed7c8b2536-0 -->`pOutput`
+`pOutput`
 
-Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT2` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-parameters:0:authored:migration-5a0dcbed7c8b2536-0 --></ins>
+Points to a caller-provided `D3D12_DRED_PAGE_FAULT_OUTPUT2` output structure. On success the structure receives runtime-owned data pointers governed by [output lifetime](#dred-output-lifetime).
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-results:0:authored:migration-a95670a3cec9e5ec-0 -->`S_OK` on success. `DXGI_ERROR_UNSUPPORTED` if the corresponding DRED collection feature was not enabled for the device; `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if that feature is enabled but the device is not removed. Do not read an output structure as successful data after a failing call.<!-- d3d12-review-inline:end:diagnostics:ID3D12DeviceRemovedExtendedData2-GetPageFaultAllocationOutput2-results:0:authored:migration-a95670a3cec9e5ec-0 --></ins>
+`S_OK` on success. `DXGI_ERROR_UNSUPPORTED` if the corresponding DRED collection feature was not enabled for the device; `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if that feature is enabled but the device is not removed. Do not read an output structure as successful data after a failing call.
 
 <a id="dred-examples"></a>
 
 ### DRED examples
 
 #### Configure before device creation
-DRED settings must be <ins><!-- d3d12-review-inline:begin:diagnostics:dred-setup-example:1:modified:source-cd12ef1e9eb3037b-0-0 -->configured<!-- d3d12-review-inline:end:diagnostics:dred-setup-example:1:modified:source-cd12ef1e9eb3037b-0-0 --></ins> prior to creating a D3D12 Device.  Use D3D12GetDebugInterface to get an interface to the ID3D12DeviceRemovedExtendedDataSettings object.
+DRED settings must be configured prior to creating a D3D12 Device.  Use D3D12GetDebugInterface to get an interface to the ID3D12DeviceRemovedExtendedDataSettings object.
 
 Example:
 ```cpp
@@ -1429,22 +1390,15 @@ enum D3D12_DRED_VERSION
 };
 
 ```
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:3:modified:migration-3d57626eccf2dd4e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constants              | Meaning          |
-> |------------------------|:-----------------|
-> | `D3D12_DRED_VERSION_1_0` | Dred version 1.0 |
-> | `D3D12_DRED_VERSION_1_1` | Dred version 1.1 |
-> | `D3D12_DRED_VERSION_1_2` | Dred version 1.2 |
-> | `D3D12_DRED_VERSION_1_3` | Dred version 1.3 |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:3:modified:migration-3d57626eccf2dd4e-0 -->
+| Constants              | Meaning          |
+|------------------------|:-----------------|
+| `D3D12_DRED_VERSION_1_0` | Dred version 1.0 |
+| `D3D12_DRED_VERSION_1_1` | Dred version 1.1 |
+| `D3D12_DRED_VERSION_1_2` | Dred version 1.2 |
+| `D3D12_DRED_VERSION_1_3` | Dred version 1.3 |
 
 #### D3D12_AUTO_BREADCRUMB_OP
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-primary-types:5 -->Enum values corresponding to GPU operations<!-- d3d12-review-inline:end:diagnostics:dred-primary-types:5 --></ins>
+Enum values corresponding to GPU operations
 
 ```cpp
 enum D3D12_AUTO_BREADCRUMB_OP
@@ -1553,18 +1507,11 @@ typedef enum D3D12_DRED_ENABLEMENT
 } D3D12_DRED_ENABLEMENT;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:13:modified:migration-cbb866c9a78b82f8-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constants                               | Description                                                                                                                                     |
-> |-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-> | `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED` | The DRED feature is enabled only when DRED is turned on by the system automatically (e.g. when a user is reproducing a problem via FeedbackHub) |
-> | `D3D12_DRED_ENABLEMENT_FORCED_ON`                | Forces a DRED feature on, regardless of system state.                                                                                           |
-> | `D3D12_DRED_ENABLEMENT_FORCED_OFF` | Disables a DRED feature, regardless of system state.                                                                                            |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:13:modified:migration-cbb866c9a78b82f8-0 -->
+| Constants                               | Description                                                                                                                                     |
+|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `D3D12_DRED_ENABLEMENT_SYSTEM_CONTROLLED` | The DRED feature is enabled only when DRED is turned on by the system automatically (e.g. when a user is reproducing a problem via FeedbackHub) |
+| `D3D12_DRED_ENABLEMENT_FORCED_ON`                | Forces a DRED feature on, regardless of system state.                                                                                           |
+| `D3D12_DRED_ENABLEMENT_FORCED_OFF` | Disables a DRED feature, regardless of system state.                                                                                            |
 
 #### D3D12_AUTO_BREADCRUMB_NODE (DRED version 1.1)
 D3D12_AUTO_BREADCRUMB_NODE objects are singly linked to each other via the pNext member.  The last node in the list will have a null pNext.
@@ -1585,25 +1532,18 @@ typedef struct D3D12_AUTO_BREADCRUMB_NODE
 } D3D12_AUTO_BREADCRUMB_NODE;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:17:modified:migration-632a7774488554e7-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Members                 | Description                                                              |
-> |-------------------------|--------------------------------------------------------------------------|
-> | `pCommandListDebugNameA`  | Pointer to the ANSI debug name of the command list (if any)              |
-> | `pCommandListDebugNameW`  | Pointer to the wide debug name of the command list (if any)              |
-> | `pCommandQueueDebugNameA` | Pointer to the ANSI debug name of the command queue (if any)             |
-> | `pCommandQueueDebugNameW` | Pointer to the wide debug name of the command queue (if any)             |
-> | `pCommandList`            | Address of the command list at the time of execution                     |
-> | `pCommandQueue`           | Address of the command queue                                             |
-> | `BreadcrumbCount`         | Number of retained operation entries in pCommandHistory, in chronological order           |
-> | `pLastBreadcrumbValue`    | Pointer to the completed-operation count rebased to the retained window; zero means none represented in that window                 |
-> | `pCommandHistory`         | Pointer to BreadcrumbCount retained operations, ordered oldest to newest             |
-> | `pNext`                   | Pointer to the next node in the list or nullptr if this is the last node |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:17:modified:migration-632a7774488554e7-0 -->
+| Members                 | Description                                                              |
+|-------------------------|--------------------------------------------------------------------------|
+| `pCommandListDebugNameA`  | Pointer to the ANSI debug name of the command list (if any)              |
+| `pCommandListDebugNameW`  | Pointer to the wide debug name of the command list (if any)              |
+| `pCommandQueueDebugNameA` | Pointer to the ANSI debug name of the command queue (if any)             |
+| `pCommandQueueDebugNameW` | Pointer to the wide debug name of the command queue (if any)             |
+| `pCommandList`            | Address of the command list at the time of execution                     |
+| `pCommandQueue`           | Address of the command queue                                             |
+| `BreadcrumbCount`         | Number of retained operation entries in pCommandHistory, in chronological order           |
+| `pLastBreadcrumbValue`    | Pointer to the completed-operation count rebased to the retained window; zero means none represented in that window                 |
+| `pCommandHistory`         | Pointer to BreadcrumbCount retained operations, ordered oldest to newest             |
+| `pNext`                   | Pointer to the next node in the list or nullptr if this is the last node |
 
 #### D3D12_DRED_BREADCRUMB_CONTEXT (DRED version 1.2)
 Context string data associated with a DRED auto-breadcrumb.
@@ -1616,17 +1556,10 @@ typedef struct D3D12_DRED_BREADCRUMB_CONTEXT
 } D3D12_DRED_BREADCRUMB_CONTEXT;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:21:modified:migration-0cc84f28829ddf32-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Members         | Description                                                           |
-> |-----------------|-----------------------------------------------------------------------|
-> | `BreadcrumbIndex` | Zero-based index of the associated operation in retained pCommandHistory |
-> | `pContextString`  | Points to the breadcrumb context string                               |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:21:modified:migration-0cc84f28829ddf32-0 -->
+| Members         | Description                                                           |
+|-----------------|-----------------------------------------------------------------------|
+| `BreadcrumbIndex` | Zero-based index of the associated operation in retained pCommandHistory |
+| `pContextString`  | Points to the breadcrumb context string                               |
 
 #### D3D12_AUTO_BREADCRUMB_NODE1 (DRED version 1.2)
 An extended version of struct D3D12_AUTO_BREADCRUMB_NODE that includes breadcrumb context data.
@@ -1649,27 +1582,20 @@ typedef struct D3D12_AUTO_BREADCRUMB_NODE1
 } D3D12_AUTO_BREADCRUMB_NODE1;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:25:modified:migration-65a35502e68ff61e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Members                 | Description                                                                 |
-> |-------------------------|-----------------------------------------------------------------------------|
-> | `pCommandListDebugNameA`  | Pointer to the ANSI debug name of the command list (if any)                 |
-> | `pCommandListDebugNameW`  | Pointer to the wide debug name of the command list (if any)                 |
-> | `pCommandQueueDebugNameA` | Pointer to the ANSI debug name of the command queue (if any)                |
-> | `pCommandQueueDebugNameW` | Pointer to the wide debug name of the command queue (if any)                |
-> | `pCommandList`            | Address of the command list at the time of execution                        |
-> | `pCommandQueue`           | Address of the command queue                                                |
-> | `BreadcrumbCount`         | Number of retained operation entries in pCommandHistory, in chronological order              |
-> | `pLastBreadcrumbValue`    | Pointer to the completed-operation count rebased to the retained window; zero means none represented in that window                    |
-> | `pCommandHistory`         | Pointer to BreadcrumbCount retained operations, ordered oldest to newest                |
-> | `pNext`                   | Pointer to the next node in the list or nullptr if this is the last node    |
-> | `BreadcrumbContextsCount` | Number of surviving context elements after dropped-operation contexts are removed |
-> | `pBreadcrumbContexts`     | Pointer to BreadcrumbContextsCount surviving contexts with retained-window indices                         |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:25:modified:migration-65a35502e68ff61e-0 -->
+| Members                 | Description                                                                 |
+|-------------------------|-----------------------------------------------------------------------------|
+| `pCommandListDebugNameA`  | Pointer to the ANSI debug name of the command list (if any)                 |
+| `pCommandListDebugNameW`  | Pointer to the wide debug name of the command list (if any)                 |
+| `pCommandQueueDebugNameA` | Pointer to the ANSI debug name of the command queue (if any)                |
+| `pCommandQueueDebugNameW` | Pointer to the wide debug name of the command queue (if any)                |
+| `pCommandList`            | Address of the command list at the time of execution                        |
+| `pCommandQueue`           | Address of the command queue                                                |
+| `BreadcrumbCount`         | Number of retained operation entries in pCommandHistory, in chronological order              |
+| `pLastBreadcrumbValue`    | Pointer to the completed-operation count rebased to the retained window; zero means none represented in that window                    |
+| `pCommandHistory`         | Pointer to BreadcrumbCount retained operations, ordered oldest to newest                |
+| `pNext`                   | Pointer to the next node in the list or nullptr if this is the last node    |
+| `BreadcrumbContextsCount` | Number of surviving context elements after dropped-operation contexts are removed |
+| `pBreadcrumbContexts`     | Pointer to BreadcrumbContextsCount surviving contexts with retained-window indices                         |
 
 #### D3D12_DRED_ALLOCATION_NODE (DRED version 1.1)
 Describes allocation data for a DRED-tracked allocation.  If device removal is caused by a GPU page fault, DRED reports all matching allocation nodes for active and recently-freed runtime objects.
@@ -1686,19 +1612,12 @@ struct D3D12_DRED_ALLOCATION_NODE
 };
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:30:modified:migration-ab47c0c81e8e2c44-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Members        | Description                                                                          |
-> |----------------|--------------------------------------------------------------------------------------|
-> | `ObjectNameA`    | ANSI name of the API object or nullptr if no ANSI name exists.                       |
-> | `ObjectNameW`    | UTF-16 name of the API object or nullptr if no UTF-16 name exists.                   |
-> | `AllocationType` | Type of allocation                                                                   |
-> | `pNext`          | Pointer to next allocation node in linked list, or nullptr if this is the last node. |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:30:modified:migration-ab47c0c81e8e2c44-0 -->
+| Members        | Description                                                                          |
+|----------------|--------------------------------------------------------------------------------------|
+| `ObjectNameA`    | ANSI name of the API object or nullptr if no ANSI name exists.                       |
+| `ObjectNameW`    | UTF-16 name of the API object or nullptr if no UTF-16 name exists.                   |
+| `AllocationType` | Type of allocation                                                                   |
+| `pNext`          | Pointer to next allocation node in linked list, or nullptr if this is the last node. |
 
 #### D3D12_DRED_ALLOCATION_NODE1 (DRED version 1.2)
 Describes allocation data for a DRED-tracked allocation.  If device removal is caused by a GPU page fault, DRED reports all matching allocation nodes for active and recently-freed runtime objects.
@@ -1716,20 +1635,13 @@ struct D3D12_DRED_ALLOCATION_NODE1
 };
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-primary-types:35:modified:migration-d71e6e29ee8c065e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Members        | Description                                                                          |
-> |----------------|--------------------------------------------------------------------------------------|
-> | `ObjectNameA`    | ANSI name of the API object or nullptr if no ANSI name exists.                       |
-> | `ObjectNameW`    | UTF-16 name of the API object or nullptr if no UTF-16 name exists.                   |
-> | `AllocationType` | Type of allocation                                                                   |
-> | `pNext`          | Pointer to next allocation node in linked list, or nullptr if this is the last node. |
-> | `pObject`        | Address of the IUnknown object associated with the allocation.                       |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-primary-types:35:modified:migration-d71e6e29ee8c065e-0 -->
+| Members        | Description                                                                          |
+|----------------|--------------------------------------------------------------------------------------|
+| `ObjectNameA`    | ANSI name of the API object or nullptr if no ANSI name exists.                       |
+| `ObjectNameW`    | UTF-16 name of the API object or nullptr if no UTF-16 name exists.                   |
+| `AllocationType` | Type of allocation                                                                   |
+| `pNext`          | Pointer to next allocation node in linked list, or nullptr if this is the last node. |
+| `pObject`        | Address of the IUnknown object associated with the allocation.                       |
 
 
 #### D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT (DRED version 1.1)
@@ -1845,20 +1757,13 @@ typedef enum D3D12_DRED_FLAGS
 
 ##### Constants
 
-<!-- d3d12-review-alert:begin:diagnostics:D3D12-DRED-FLAGS-Constants:1:modified:migration-680261859f135d15-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_DRED_FLAG_NONE` | Typically specifies that Device Removed Extended Data (DRED) is disabled, except for when user-initiated feedback is used to produce a repro, or when otherwise enabled by Windows via automatic detection of process-instability issues. This is the default value. |
+| `D3D12_DRED_FLAG_FORCE_ENABLE` | Forces DRED to be enabled, regardless of the system state. |
+| `D3D12_DRED_FLAG_DISABLE_AUTOBREADCRUMBS` | Disables DRED auto breadcrumbs. |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant and meaning |
-> | --- |
-> | `D3D12_DRED_FLAG_NONE` Value: *(0x0)* Typically specifies that Device Removed Extended Data (DRED) is disabled, except for when user-initiated feedback is used to produce a repro, or when otherwise enabled by Windows via automatic detection of process-instability issues. This is the default value. |
-> | `D3D12_DRED_FLAG_FORCE_ENABLE` Value: *(0x1)* Forces DRED to be enabled, regardless of the system state. |
-> | `D3D12_DRED_FLAG_DISABLE_AUTOBREADCRUMBS` Value: *(0x2)* Disables DRED auto breadcrumbs. |
-
-<!-- d3d12-review-alert:end:diagnostics:D3D12-DRED-FLAGS-Constants:1:modified:migration-680261859f135d15-0 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:legacy-dred-flags-history:0:authored:migration-aa5c8a041bdd1b02-0 -->These flags belong to the legacy DRED 1.0 data layout. They were deprecated starting with Windows 10, version 1903. The versioned settings methods use the distinct `D3D12_DRED_ENABLEMENT` enumeration.<!-- d3d12-review-inline:end:diagnostics:legacy-dred-flags-history:0:authored:migration-aa5c8a041bdd1b02-0 --></ins>
+These flags belong to the legacy, deprecated DRED 1.0 data layout. The versioned settings methods use the distinct `D3D12_DRED_ENABLEMENT` enumeration.
 
 #### D3D12_DEVICE_REMOVED_EXTENDED_DATA
 
@@ -1906,7 +1811,7 @@ typedef struct D3D12_DRED_PAGE_FAULT_OUTPUT2
 } D3D12_DRED_PAGE_FAULT_OUTPUT2;
 ```
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-v13-fields:0:authored:migration-c7c599e6d9711505-0 -->`D3D12_DRED_PAGE_FAULT_OUTPUT2` retains the fault VA and both allocation lists from output version 1, and adds `PageFaultFlags`. The declared flags value is `D3D12_DRED_PAGE_FAULT_FLAGS_NONE` (0); no additional flag behavior is defined here. `PageFaultVA` describes a reported GPU page fault, not a valid fault address for every kind of removal.<!-- d3d12-review-inline:end:diagnostics:dred-v13-fields:0:authored:migration-c7c599e6d9711505-0 --></ins>
+`D3D12_DRED_PAGE_FAULT_OUTPUT2` retains the fault VA and both allocation lists from output version 1, and adds `PageFaultFlags`. The declared flags value is `D3D12_DRED_PAGE_FAULT_FLAGS_NONE` (0); no additional flag behavior is defined here. `PageFaultVA` describes a reported GPU page fault, not a valid fault address for every kind of removal.
 
 #### D3D12_DEVICE_REMOVED_EXTENDED_DATA3
 
@@ -1937,67 +1842,53 @@ struct D3D12_VERSIONED_DEVICE_REMOVED_EXTENDED_DATA
 };
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:dred-versioned-type:3:modified:migration-7b6dc8d9c6c5f063-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Members  | Description                                                                                |
-> |----------|--------------------------------------------------------------------------------------------|
-> | `Dred_1_0` | DRED data as of Windows 10 version 1809.  Valid only if Version is D3D12_DRED_VERSION_1_0. |
-> | `Dred_1_1` | DRED data as of Windows 10 19H1.  Valid only if Version is D3D12_DRED_VERSION_1_1.         |
-> | `Dred_1_2` | DRED version 1.2. Valid only if Version is D3D12_DRED_VERSION_1_2. |
-> | `Dred_1_3` | DRED version 1.3. Valid only if Version is D3D12_DRED_VERSION_1_3. |
-
-<!-- d3d12-review-alert:end:diagnostics:dred-versioned-type:3:modified:migration-7b6dc8d9c6c5f063-0 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:dred-v13-fields:1:authored:migration-54917d7c45f72f46-0 -->`D3D12_DEVICE_REMOVED_EXTENDED_DATA3` combines the removal reason, breadcrumb output version 1, page-fault output version 2 and device state. `D3D12_VERSIONED_DEVICE_REMOVED_EXTENDED_DATA::Version` selects the matching union member. The members are not interchangeable. The legacy `D3D12_DEVICE_REMOVED_EXTENDED_DATA` stores the legacy flags and breadcrumb head. None of these layouts transfers ownership of its pointed-to data to the caller.<!-- d3d12-review-inline:end:diagnostics:dred-v13-fields:1:authored:migration-54917d7c45f72f46-0 --></ins>
+`D3D12_DEVICE_REMOVED_EXTENDED_DATA3` combines the removal reason, breadcrumb output version 1, page-fault output version 2 and device state. `D3D12_VERSIONED_DEVICE_REMOVED_EXTENDED_DATA::Version` selects the matching union member. The members are not interchangeable. The legacy `D3D12_DEVICE_REMOVED_EXTENDED_DATA` stores the legacy flags and breadcrumb head. None of these layouts transfers ownership of its pointed-to data to the caller.
 
 <a id="debug-messages"></a>
 
 ## Debug message handling
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-summary:0 -->`ID3D12InfoQueue` stores, retrieves, and filters debug messages. The queue consists of a message queue, an optional storage filter stack, and an optional retrieval filter stack.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-summary:0 --></ins>
+`ID3D12InfoQueue` stores, retrieves, and filters debug messages. The queue consists of a message queue, an optional storage filter stack, and an optional retrieval filter stack.
 
 ### Context
 
-This interface is obtained by querying it from the [ID3D12Device](devices-and-capabilities.md#ordinary-creation) using `IUnknown::QueryInterface`. The <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-summary:1:modified:opus-debug-layer-name -->debug layer<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-summary:1:modified:opus-debug-layer-name --></ins> must be enabled through <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-summary:1:modified:opus-enable-link -->[`ID3D12Debug::EnableDebugLayer`](#id3d12debug-enabledebuglayer)<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-summary:1:modified:opus-enable-link --></ins> for that operation to succeed.
+This interface is obtained by querying it from the [ID3D12Device](devices-and-capabilities.md#ordinary-creation) using `IUnknown::QueryInterface`. The debug layer must be enabled through [`ID3D12Debug::EnableDebugLayer`](#id3d12debug-enabledebuglayer) for that operation to succeed.
 
 <a id="infoqueue-scope"></a>
 
-### Scope of the information queue
+### Scope of the info queue
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:infoqueue-scope:0:authored:migration-140b04b1f37deb05-0 -->The device's `ID3D12InfoQueue` controls messages associated with that device/producer. Applications must not assume that storage, counters, filter stacks or callback delivery are process-wide settings. The callback mechanism supports multiple registrations without replacing another component's callback.<!-- d3d12-review-inline:end:diagnostics:infoqueue-scope:0:authored:migration-140b04b1f37deb05-0 --></ins>
+The device's `ID3D12InfoQueue` controls messages associated with that device/producer. Applications must not assume that storage, counters, filter stacks or callback delivery are process-wide settings. The callback mechanism supports multiple registrations without replacing another component's callback.
 
 <a id="infoqueue-filtering"></a>
 
 ### Storage, retrieval and debug output
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:filtering-rules:0:authored:migration-e3f614f1176b7016-0 -->A storage filter is applied when a message is produced. A message denied by it is not stored. A retrieval filter selects among already stored messages. Changing it does not delete them and does not retroactively change storage filter counters. Debug text and break processing follow the storage/debug output path, not the retrieval view.<!-- d3d12-review-inline:end:diagnostics:filtering-rules:0:authored:migration-e3f614f1176b7016-0 --></ins>
+A storage filter is applied when a message is produced. A message denied by it is not stored. A retrieval filter selects among already stored messages. Changing it does not delete them and does not retroactively change storage filter counters. Debug text (`OutputDebugString`) and break processing follow the storage filters, not the retrieval filters.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:filtering-rules:1:authored:migration-46326fcc3238f9d7-0 -->For a filter descriptor, an empty allow list accepts all messages. A nonempty allow list accepts a message matching any listed category, severity or ID (OR, not AND). A match in any deny list rejects the message even if an allow entry matches. Thus an entirely empty filter permits all messages. Each nonzero `NumCategories`, `NumSeverities` or `NumIDs` requires an array of at least that many elements. Zero-count arrays are not read.<!-- d3d12-review-inline:end:diagnostics:filtering-rules:1:authored:migration-46326fcc3238f9d7-0 --></ins>
+For a filter descriptor, an empty allow list accepts all messages. A nonempty allow list accepts a message matching any listed category, severity or ID (OR, not AND). A match in any deny list rejects the message even if an allow entry matches. Thus an entirely empty filter permits all messages. Each nonzero `NumCategories`, `NumSeverities` or `NumIDs` requires an array of at least that many elements. Zero-count arrays are not read.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:filtering-rules:2:authored:migration-1178f52fdaff2dca-0 -->`AddStorageFilterEntries` and `AddRetrievalFilterEntries` merge entries into the top filter. They do not push a new stack element when a top already exists. If the stack is empty, adding entries first creates a top filter. Push-empty creates a new permissive top. Push copy duplicates the current top. Push filter copies the supplied descriptor and arrays. The caller retains its input storage. Clear empties the top filter without popping it. Pop restores the preceding top. Popping an empty stack has no effect. An empty stack has no filtering restriction of its own. Stack size getters count filters, not bytes.<!-- d3d12-review-inline:end:diagnostics:filtering-rules:2:authored:migration-1178f52fdaff2dca-0 --></ins>
+The top of a filter stack is the most recently pushed filter. `AddStorageFilterEntries` and `AddRetrievalFilterEntries` add the supplied entries to the top filter's allow and deny lists. If the stack is empty, they create its first filter.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:filtering-rules:2:authored:opus-initial-state -->By default, the debug layer's storage filter suppresses `INFO` messages. Without preexisting system or tool filters, the storage stack starts with that one default filter and the retrieval stack starts empty. Break conditions start disabled and debug output starts unmuted. System or tool settings can change these initial filters and the effective diagnostic behavior.<!-- d3d12-review-inline:end:diagnostics:filtering-rules:2:authored:opus-initial-state --></ins>
+Push-empty creates a new permissive top. Push copy duplicates the current top. Push filter copies the supplied descriptor and arrays. The caller retains its input storage. Clear empties the top filter without popping it. Pop restores the preceding top. Popping an empty stack has no effect. An empty stack has no filtering restriction of its own. Stack size getters count filters, not bytes.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:filtering-rules:3:authored:migration-92af910fd8967ee1-0 -->For the methods that add filter entries or push a supplied filter, a null descriptor, or a null list pointer with a nonzero list count, is invalid and returns `E_INVALIDARG`. A failed push does not establish a new top filter.<!-- d3d12-review-inline:end:diagnostics:filtering-rules:3:authored:migration-92af910fd8967ee1-0 --></ins>
+By default, the debug layer's storage filter suppresses `INFO` messages. Without preexisting system or tool filters, the storage stack starts with that one default filter and the retrieval stack starts empty. Break conditions start disabled and debug output starts unmuted. System or tool settings can change these initial filters and the effective diagnostic behavior.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:filtering-rules:4:authored:migration-f8950e45b144f835-0 -->Muting debug output suppresses debug text and callbacks registered with `NONE`, which are filtered like debug text. It does not affect configured breaks, storage, retrieval or callbacks registered with `IGNORE_FILTERS`.<!-- d3d12-review-inline:end:diagnostics:filtering-rules:4:authored:migration-f8950e45b144f835-0 --></ins>
+For the methods that add filter entries or push a supplied filter, a null descriptor, or a null list pointer with a nonzero list count, is invalid and returns `E_INVALIDARG`. A failed push does not establish a new top filter.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:injected-message-text:0:authored:migration-dff15e7aa1721d40-0 -->`AddMessage` and `AddApplicationMessage` take a readable null-terminated narrow description. The queue copies the message text. The application retains ownership of its input string. These messages follow storage filtering, count limits, break settings and output muting just as messages produced by the debug layer do. Injection does not force a filtered-out message into storage or the retrieval view.<!-- d3d12-review-inline:end:diagnostics:injected-message-text:0:authored:migration-dff15e7aa1721d40-0 --></ins>
+Muting debug output suppresses debug text and callbacks registered with `NONE`, which are filtered like debug text. It does not affect configured breaks, storage, retrieval or callbacks registered with `IGNORE_FILTERS`.
 
 <a id="infoqueue-counts-and-buffers"></a>
 
 ### Counts, limits and caller buffers
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:count-buffer-rules:0:authored:migration-a3579392f54af7b5-0 -->`GetNumStoredMessages` is the current stored count. `GetNumStoredMessagesAllowedByRetrievalFilter` is the current filtered count. `GetNumMessagesAllowedByStorageFilter` and `GetNumMessagesDeniedByStorageFilter` are cumulative processing counters, not current queue sizes. `GetNumMessagesDiscardedByMessageCountLimit` counts messages lost to the configured limit, including old messages evicted when a new allowed message arrives at capacity and messages removed when the limit is reduced. A storage-denied message increments the denied counter but neither the allowed nor the limit-discard counter. At capacity, an allowed message increments the allowed counter, evicts the oldest stored message for that producer and increments the limit-discard counter. The stored count stays at the limit. Clearing stored messages resets the current stored and retrieval-visible counts to zero, but does not reset those cumulative counters. The counters belong to the owning queue/producer lifetime, not to a retrieval filter snapshot.<!-- d3d12-review-inline:end:diagnostics:count-buffer-rules:0:authored:migration-a3579392f54af7b5-0 --></ins>
+`GetNumStoredMessages` is the current stored count. `GetNumStoredMessagesAllowedByRetrievalFilter` is the current filtered count. `GetNumMessagesAllowedByStorageFilter` and `GetNumMessagesDeniedByStorageFilter` are cumulative processing counters, not current queue sizes. `GetNumMessagesDiscardedByMessageCountLimit` counts messages lost to the configured limit, including old messages evicted when a new allowed message arrives at capacity and messages removed when the limit is reduced. A storage-denied message increments the denied counter but neither the allowed nor the limit-discard counter. At capacity, an allowed message increments the allowed counter, evicts the oldest stored message for that producer and increments the limit-discard counter. The stored count stays at the limit. Clearing stored messages resets the current stored and retrieval-visible counts to zero, but does not reset those cumulative counters. The counters belong to the owning queue/producer lifetime, not to a retrieval filter snapshot.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:count-buffer-rules:1:authored:migration-98d72e4c255a3fbc-0 -->The default count limit is `D3D12_INFO_QUEUE_DEFAULT_MESSAGE_COUNT_LIMIT` (1024). `UINT64(-1)` means unlimited. Zero is invalid and returns `E_INVALIDARG`, leaving the limit unchanged. Lowering a finite limit below the current count discards the oldest excess messages.<!-- d3d12-review-inline:end:diagnostics:count-buffer-rules:1:authored:migration-98d72e4c255a3fbc-0 --></ins>
+The default count limit is `D3D12_INFO_QUEUE_DEFAULT_MESSAGE_COUNT_LIMIT` (1024). `UINT64(-1)` means unlimited. Zero is invalid and returns `E_INVALIDARG`, leaving the limit unchanged. Lowering a finite limit below the current count discards the oldest excess messages.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:count-buffer-rules:2:authored:migration-316cb0dc1a610fd5-0 -->`GetMessage` indexes the retrieval-filtered sequence: valid indices satisfy `0 <= MessageIndex < GetNumStoredMessagesAllowedByRetrievalFilter()`. A count of zero has no valid index. It does not remove a message. `pMessageByteLength` is required. Its input is the caller buffer capacity in bytes, including the `D3D12_MESSAGE` structure and description. With `pMessage == nullptr`, the method reports the required size without writing a message. On success, `pDescription` points into the caller's returned buffer, not separately allocated runtime storage; `DescriptionByteLength` includes the terminating null byte. The description is narrow text. Keep the buffer alive while using that pointer.<!-- d3d12-review-inline:end:diagnostics:count-buffer-rules:2:authored:migration-316cb0dc1a610fd5-0 --></ins>
+`GetMessage` indexes the retrieval-filtered sequence: valid indices satisfy `0 <= MessageIndex < GetNumStoredMessagesAllowedByRetrievalFilter()`. A count of zero has no valid index. It does not remove a message. `pMessageByteLength` is required. Its input is the caller buffer capacity in bytes, including the `D3D12_MESSAGE` structure and description. With `pMessage == nullptr`, the method reports the required size without writing a message. On success, `pDescription` points into the caller's returned buffer, not separately allocated runtime storage; `DescriptionByteLength` includes the terminating null byte. The description is narrow text. Keep the buffer alive while using that pointer.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:count-buffer-rules:3:authored:migration-42ea2374ee6279e3-0 -->`GetStorageFilter` and `GetRetrievalFilter` similarly accept a null `pFilter` to report the required byte size through `pFilterByteLength`. A nonnull destination must hold both `D3D12_INFO_QUEUE_FILTER` and all returned arrays. Its list pointers refer inside that caller-owned buffer. The byte length pointer is required. A size query is not a transaction with the later read: messages or filters can change between calls. Invalid message indices or insufficient buffers fail rather than supplying a complete result. A short GetMessage read leaves the caller's length unchanged, whereas a short filter read reports its required byte size.<!-- d3d12-review-inline:end:diagnostics:count-buffer-rules:3:authored:migration-42ea2374ee6279e3-0 --></ins>
+`GetStorageFilter` and `GetRetrievalFilter` similarly accept a null `pFilter` to report the required byte size through `pFilterByteLength`. A nonnull destination must hold both `D3D12_INFO_QUEUE_FILTER` and all returned arrays. Its list pointers refer inside that caller-owned buffer. The byte length pointer is required. A size query is not a transaction with the later read: messages or filters can change between calls. Invalid message indices or insufficient buffers fail rather than supplying a complete result. A short GetMessage read leaves the caller's length unchanged, whereas a short filter read reports its required byte size.
 
 <a id="id3d12infoqueue-addapplicationmessage"></a>
 
@@ -2013,15 +1904,17 @@ HRESULT AddApplicationMessage(D3D12_MESSAGE_SEVERITY Severity, LPCSTR pDescripti
 
 Adds a user-defined message to the message queue and sends that message to debug output.
 
+The queue applies the same filtering, message count limit, break settings, and output muting as it does to messages produced by the debug layer.
+
 #### Parameters
 
 [`Severity`](#d3d12-message-severity)
 
-(input) Severity of a message.
+[in] Severity of a message.
 
 `pDescription`
 
-(input) Specifies the message string.
+[in] A readable, null-terminated narrow string containing the message text. The queue copies the text. The application retains ownership of its input string.
 
 #### Return values
 
@@ -2041,23 +1934,25 @@ HRESULT AddMessage(D3D12_MESSAGE_CATEGORY Category, D3D12_MESSAGE_SEVERITY Sever
 
 Adds a debug message to the message queue and sends that message to debug output.
 
+The queue applies the same filtering, message count limit, break settings, and output muting as it does to messages produced by the debug layer.
+
 #### Parameters
 
 [`Category`](#d3d12-message-category)
 
-(input) Category of a message.
+[in] Category of a message.
 
 [`Severity`](#d3d12-message-severity)
 
-(input) Severity of a message.
+[in] Severity of a message.
 
 [`ID`](#d3d12-message-id)
 
-(input) Unique identifier of a message.
+[in] Unique identifier of a message.
 
 `pDescription`
 
-(input) User-defined message.
+[in] A readable, null-terminated narrow string containing the message text. The queue copies the text. The application retains ownership of its input string.
 
 #### Return values
 
@@ -2079,13 +1974,13 @@ HRESULT AddRetrievalFilterEntries(D3D12_INFO_QUEUE_FILTER* pFilter);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-AddRetrievalFilterEntries-summary:0 -->Add retrieval filter entries to the top of the retrieval filter stack.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-AddRetrievalFilterEntries-summary:0 --></ins>
+Add retrieval filter entries to the top of the retrieval filter stack.
 
 #### Parameters
 
 [`pFilter`](#d3d12-info-queue-filter)
 
-(input) <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-AddRetrievalFilterEntries-Parameters:3 -->Pointer to one filter descriptor; its counted member arrays specify the entries to add.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-AddRetrievalFilterEntries-Parameters:3 --></ins>
+[in] Pointer to one filter descriptor; its counted member arrays specify the entries to add.
 
 #### Return values
 
@@ -2093,7 +1988,7 @@ This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#
 
 #### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-AddRetrievalFilterEntries-Remarks:1 -->The following fragment shows how to use this method. The ellipses stand for application-selected enum values:<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-AddRetrievalFilterEntries-Remarks:1 --></ins>
+The following fragment shows how to use this method. The ellipses stand for application-selected enum values:
 
 ```cpp
 
@@ -2135,13 +2030,13 @@ HRESULT AddStorageFilterEntries(D3D12_INFO_QUEUE_FILTER* pFilter);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-AddStorageFilterEntries-summary:0 -->Add storage filter entries to the top of the storage filter stack.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-AddStorageFilterEntries-summary:0 --></ins>
+Add storage filter entries to the top of the storage filter stack.
 
 #### Parameters
 
 [`pFilter`](#d3d12-info-queue-filter)
 
-(input) <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-AddStorageFilterEntries-Parameters:3 -->Pointer to one filter descriptor; its counted member arrays specify the entries to add.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-AddStorageFilterEntries-Parameters:3 --></ins>
+[in] Pointer to one filter descriptor; its counted member arrays specify the entries to add.
 
 #### Return values
 
@@ -2159,7 +2054,7 @@ void ClearRetrievalFilter();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-ClearRetrievalFilter-summary:0 -->Clear the retrieval filter at the top of the retrieval filter stack.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-ClearRetrievalFilter-summary:0 --></ins>
+Clear the retrieval filter at the top of the retrieval filter stack.
 
 #### Return values
 
@@ -2177,7 +2072,7 @@ void ClearStorageFilter();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-ClearStorageFilter-summary:0 -->Clear the storage filter at the top of the storage filter stack.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-ClearStorageFilter-summary:0 --></ins>
+Clear the storage filter at the top of the storage filter stack.
 
 #### Return values
 
@@ -2213,13 +2108,13 @@ BOOL GetBreakOnCategory(D3D12_MESSAGE_CATEGORY Category);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetBreakOnCategory-summary:0:modified:migration-1d3e1943112eb64c-0 -->Gets whether breaking is enabled for a message category when a message with that category passes through the storage filter.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetBreakOnCategory-summary:0:modified:migration-1d3e1943112eb64c-0 --></ins>
+Gets whether breaking is enabled for a message category when a message with that category passes through the storage filter.
 
 #### Parameters
 
 [`Category`](#d3d12-message-category)
 
-(input) Message category to break on.
+[in] Message category to break on.
 
 #### Return values
 
@@ -2237,13 +2132,13 @@ BOOL GetBreakOnID(D3D12_MESSAGE_ID ID);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetBreakOnID-summary:0:modified:migration-f4ddad67bf23f0f1-0 -->Gets whether breaking is enabled for a message identifier when a message with that identifier passes through the storage filter.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetBreakOnID-summary:0:modified:migration-f4ddad67bf23f0f1-0 --></ins>
+Gets whether breaking is enabled for a message identifier when a message with that identifier passes through the storage filter.
 
 #### Parameters
 
 [`ID`](#d3d12-message-id)
 
-(input) Message identifier to break on.
+[in] Message identifier to break on.
 
 #### Return values
 
@@ -2261,13 +2156,13 @@ BOOL GetBreakOnSeverity(D3D12_MESSAGE_SEVERITY Severity);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetBreakOnSeverity-summary:0:modified:migration-1f1dbabf4d407ed5-0 -->Gets whether breaking is enabled for a message severity when a message with that severity passes through the storage filter.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetBreakOnSeverity-summary:0:modified:migration-1f1dbabf4d407ed5-0 --></ins>
+Gets whether breaking is enabled for a message severity when a message with that severity passes through the storage filter.
 
 #### Parameters
 
 [`Severity`](#d3d12-message-severity)
 
-(input) Message severity level to break on.
+[in] Message severity level to break on.
 
 #### Return values
 
@@ -2291,37 +2186,28 @@ Get a message from the message queue.
 
 `MessageIndex`
 
-(input) Index into message queue after an optional retrieval filter has been applied. This can be between 0 <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:authored:source-f1aa2780791d1ab3-0-0 -->(inclusive) <!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:authored:source-f1aa2780791d1ab3-0-0 --></ins>and the number of messages in the message queue that pass through the retrieval filter (<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:authored:source-f1aa2780791d1ab3-0-1 -->exclusive) (<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:authored:source-f1aa2780791d1ab3-0-1 --></ins>which can be obtained with <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:modified:source-f1aa2780791d1ab3-0-2 -->[GetNumStoredMessagesAllowedByRetrievalFilter](#id3d12infoqueue-getnumstoredmessagesallowedbyretrievalfilter)<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:modified:source-f1aa2780791d1ab3-0-2 --></ins>). 0 is the <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:modified:source-f1aa2780791d1ab3-0-3 -->first message in the retrieval-filtered sequence<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMessage-Parameters:3:modified:source-f1aa2780791d1ab3-0-3 --></ins>.
+[in] Index into message queue after an optional retrieval filter has been applied. This can be between 0 (inclusive) and the number of messages in the message queue that pass through the retrieval filter (exclusive) (which can be obtained with [GetNumStoredMessagesAllowedByRetrievalFilter](#id3d12infoqueue-getnumstoredmessagesallowedbyretrievalfilter)). 0 is the first message in the retrieval-filtered sequence.
 
 [`pMessage`](#d3d12-message)
 
-(optional output) Returned message.
+[out, optional] Returned message.
 
 `pMessageByteLength`
 
-(input/output) Size of *pMessage* in bytes.
+[in, out] Size of *pMessage* in bytes.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMessage-Return-value:1 -->`pMessageByteLength` is a required readable/writable length pointer. The message buffer paths require it even when the supplied capacity is zero.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMessage-Return-value:1 --></ins>
+`pMessageByteLength` is a required readable/writable length pointer. The message buffer paths require it even when the supplied capacity is zero.
 
-<!-- d3d12-review-alert:begin:diagnostics:ID3D12InfoQueue-GetMessage-Return-value:2:modified:migration-7e65ef73c8266db7-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Result | Condition | Length/output effect |
-> | --- | --- | --- |
-> | `S_FALSE` | Valid `MessageIndex`, `pMessage == nullptr`, valid length pointer | Reports the required total D3D12 message buffer size through `*pMessageByteLength`; no message is copied. |
-> | `S_OK` | Valid index and nonnull message buffer with sufficient capacity | Copies the message and its description into the caller buffer. `*pMessageByteLength` remains the input capacity; `DescriptionByteLength` describes the returned string. |
-> | `E_INVALIDARG` | Index is outside the retrieval-filtered sequence, including index zero when no messages pass | Does not return a message or update the caller's length. |
-> | `E_INVALIDARG` | Nonnull message buffer is too small | Does not return a complete message. The caller's length remains unchanged; this is not a required size update on failure. |
-> | `E_INVALIDARG` | Both `pMessage` and the required length pointer are null | No size or message can be returned. |
-> | `E_OUTOFMEMORY` | Memory required to provide the result cannot be allocated | No complete message is returned; no general output initialization guarantee is established. |
-
-<!-- d3d12-review-alert:end:diagnostics:ID3D12InfoQueue-GetMessage-Return-value:2:modified:migration-7e65ef73c8266db7-0 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMessage-Return-value:3 -->With a nonnull `pMessage`, a null length pointer violates the required pointer precondition and is not covered by a guaranteed error-`HRESULT` path. A prior size query does not reserve a message or its size: the later read can fail, and the caller must check its result independently.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMessage-Return-value:3 --></ins>
+| Result | Condition | Length/output effect |
+| --- | --- | --- |
+| `S_FALSE` | Valid `MessageIndex`, `pMessage == nullptr`, valid length pointer | Reports the required total D3D12 message buffer size through `*pMessageByteLength`; no message is copied. |
+| `S_OK` | Valid index and nonnull message buffer with sufficient capacity | Copies the message and its description into the caller buffer. `*pMessageByteLength` remains the input capacity; `DescriptionByteLength` describes the returned string. |
+| `E_INVALIDARG` | Index is outside the retrieval-filtered sequence, including index zero when no messages pass | Does not return a message or update the caller's length. |
+| `E_INVALIDARG` | Nonnull message buffer is too small | Does not return a complete message. The caller's length remains unchanged; this is not a required size update on failure. |
+| `E_INVALIDARG` | Both `pMessage` and the required length pointer are null | No size or message can be returned. |
+| `E_OUTOFMEMORY` | Memory required to provide the result cannot be allocated | No complete message is returned; no general output initialization guarantee is established. |
 
 #### Context
 
@@ -2393,7 +2279,7 @@ Get a boolean that determines if debug output is on or off.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetMuteDebugOutput-Return-value:2 -->Whether debug output is muted (`TRUE` for muted, `FALSE` for unmuted).<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetMuteDebugOutput-Return-value:2 --></ins>
+Whether debug output is muted (`TRUE` for muted, `FALSE` for unmuted).
 
 <a id="id3d12infoqueue-getnummessagesallowedbystoragefilter"></a>
 
@@ -2501,38 +2387,31 @@ HRESULT GetRetrievalFilter(D3D12_INFO_QUEUE_FILTER* pFilter, SIZE_T* pFilterByte
 
 #### Behavior
 
-Get the retrieval filter at the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-GetRetrievalFilter:0:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-GetRetrievalFilter:0:modified:filter-name --></ins> stack.
+Get the retrieval filter at the top of the retrieval filter stack.
 
 #### Parameters
 
 [`pFilter`](#d3d12-info-queue-filter)
 
-(optional output) Retrieval filter at the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-GetRetrievalFilter:1:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-GetRetrievalFilter:1:modified:filter-name --></ins> stack.
+[out, optional] Retrieval filter at the top of the retrieval filter stack.
 
 `pFilterByteLength`
 
-(input/output) Size of the retrieval filter in bytes. If *pFilter* is NULL, the size of the retrieval filter will be output to this parameter.
+[in, out] Size of the retrieval filter in bytes. If *pFilter* is NULL, the size of the retrieval filter will be output to this parameter.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetRetrievalFilter-Return-value:1 -->`pFilterByteLength` is a required readable/writable length pointer.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetRetrievalFilter-Return-value:1 --></ins>
+`pFilterByteLength` is a required readable/writable length pointer.
 
-<!-- d3d12-review-alert:begin:diagnostics:ID3D12InfoQueue-GetRetrievalFilter-Return-value:2 -->
+| Result | Condition | Length/output effect |
+| --- | --- | --- |
+| `S_FALSE` | `pFilter == nullptr` with a valid length pointer | Writes the total required bytes for the filter structure and all counted arrays to `*pFilterByteLength`; no filter is copied. |
+| `S_OK` | Nonnull filter buffer with sufficient capacity | Copies the structure and arrays, points the returned lists into that caller-owned buffer, and writes the required/used byte count to `*pFilterByteLength`. |
+| `E_INVALIDARG` | Nonnull filter buffer is too small | Updates `*pFilterByteLength` with the required size; does not supply a complete filter. |
+| `E_INVALIDARG` | `pFilterByteLength == nullptr` | No size can be written. |
+| `E_OUTOFMEMORY` | Memory required to provide the result cannot be allocated | No complete filter is returned; no general output initialization guarantee is established. |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Result | Condition | Length/output effect |
-> | --- | --- | --- |
-> | `S_FALSE` | `pFilter == nullptr` with a valid length pointer | Writes the total required bytes for the filter structure and all counted arrays to `*pFilterByteLength`; no filter is copied. |
-> | `S_OK` | Nonnull filter buffer with sufficient capacity | Copies the structure and arrays, points the returned lists into that caller-owned buffer, and writes the required/used byte count to `*pFilterByteLength`. |
-> | `E_INVALIDARG` | Nonnull filter buffer is too small | Updates `*pFilterByteLength` with the required size; does not supply a complete filter. |
-> | `E_INVALIDARG` | `pFilterByteLength == nullptr` | No size can be written. |
-> | `E_OUTOFMEMORY` | Memory required to provide the result cannot be allocated | No complete filter is returned; no general output initialization guarantee is established. |
-
-<!-- d3d12-review-alert:end:diagnostics:ID3D12InfoQueue-GetRetrievalFilter-Return-value:2 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetRetrievalFilter-Return-value:3 -->An empty top filter, including an empty stack viewed as an empty filter, still requires the filter structure's bytes, but has zero counted list elements. A size query does not freeze the filter before the later read.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetRetrievalFilter-Return-value:3 --></ins>
+An empty top filter, including an empty stack viewed as an empty filter, still requires the filter structure's bytes, but has zero counted list elements.
 
 <a id="id3d12infoqueue-getretrievalfilterstacksize"></a>
 
@@ -2546,11 +2425,11 @@ UINT GetRetrievalFilterStackSize();
 
 #### Behavior
 
-Get the <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetRetrievalFilterStackSize-summary:0:modified:source-5851610b2afce83b-0-0 -->number of filters in the retrieval filter stack<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetRetrievalFilterStackSize-summary:0:modified:source-5851610b2afce83b-0-0 --></ins>.
+Get the number of filters in the retrieval filter stack.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetRetrievalFilterStackSize-Return-value:2:modified:source-6484d91b6a327a1d-0-0 -->Number of filters in the retrieval filter stack<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetRetrievalFilterStackSize-Return-value:2:modified:source-6484d91b6a327a1d-0-0 --></ins>.
+Number of filters in the retrieval filter stack.
 
 <a id="id3d12infoqueue-getstoragefilter"></a>
 
@@ -2564,38 +2443,31 @@ HRESULT GetStorageFilter(D3D12_INFO_QUEUE_FILTER* pFilter, SIZE_T* pFilterByteLe
 
 #### Behavior
 
-Get the storage filter at the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-GetStorageFilter:0:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-GetStorageFilter:0:modified:filter-name --></ins> stack.
+Get the storage filter at the top of the storage filter stack.
 
 #### Parameters
 
 [`pFilter`](#d3d12-info-queue-filter)
 
-(optional output) Storage filter at the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-GetStorageFilter:1:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-GetStorageFilter:1:modified:filter-name --></ins> stack.
+[out, optional] Storage filter at the top of the storage filter stack.
 
 `pFilterByteLength`
 
-(input/output) Size of the storage filter in bytes. If *pFilter* is NULL, the size of the storage filter will be output to this parameter.
+[in, out] Size of the storage filter in bytes. If *pFilter* is NULL, the size of the storage filter will be output to this parameter.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetStorageFilter-Return-value:1 -->`pFilterByteLength` is a required readable/writable length pointer.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetStorageFilter-Return-value:1 --></ins>
+`pFilterByteLength` is a required readable/writable length pointer.
 
-<!-- d3d12-review-alert:begin:diagnostics:ID3D12InfoQueue-GetStorageFilter-Return-value:2 -->
+| Result | Condition | Length/output effect |
+| --- | --- | --- |
+| `S_FALSE` | `pFilter == nullptr` with a valid length pointer | Writes the total required bytes for the filter structure and all counted arrays to `*pFilterByteLength`; no filter is copied. |
+| `S_OK` | Nonnull filter buffer with sufficient capacity | Copies the structure and arrays, points the returned lists into that caller-owned buffer, and writes the required/used byte count to `*pFilterByteLength`. |
+| `E_INVALIDARG` | Nonnull filter buffer is too small | Updates `*pFilterByteLength` with the required size; does not supply a complete filter. |
+| `E_INVALIDARG` | `pFilterByteLength == nullptr` | No size can be written. |
+| `E_OUTOFMEMORY` | Memory required to provide the result cannot be allocated | No complete filter is returned; no general output initialization guarantee is established. |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Result | Condition | Length/output effect |
-> | --- | --- | --- |
-> | `S_FALSE` | `pFilter == nullptr` with a valid length pointer | Writes the total required bytes for the filter structure and all counted arrays to `*pFilterByteLength`; no filter is copied. |
-> | `S_OK` | Nonnull filter buffer with sufficient capacity | Copies the structure and arrays, points the returned lists into that caller-owned buffer, and writes the required/used byte count to `*pFilterByteLength`. |
-> | `E_INVALIDARG` | Nonnull filter buffer is too small | Updates `*pFilterByteLength` with the required size; does not supply a complete filter. |
-> | `E_INVALIDARG` | `pFilterByteLength == nullptr` | No size can be written. |
-> | `E_OUTOFMEMORY` | Memory required to provide the result cannot be allocated | No complete filter is returned; no general output initialization guarantee is established. |
-
-<!-- d3d12-review-alert:end:diagnostics:ID3D12InfoQueue-GetStorageFilter-Return-value:2 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetStorageFilter-Return-value:3 -->An empty top filter, including an empty stack viewed as an empty filter, still requires the filter structure's bytes, but has zero counted list elements. A size query does not freeze the filter before the later read.<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetStorageFilter-Return-value:3 --></ins>
+An empty top filter, including an empty stack viewed as an empty filter, still requires the filter structure's bytes, but has zero counted list elements.
 
 <a id="id3d12infoqueue-getstoragefilterstacksize"></a>
 
@@ -2609,11 +2481,11 @@ UINT GetStorageFilterStackSize();
 
 #### Behavior
 
-Get the <ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetStorageFilterStackSize-summary:0:modified:source-d4fa9c70e837a0a2-0-0 -->number of filters in the storage filter stack<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetStorageFilterStackSize-summary:0:modified:source-d4fa9c70e837a0a2-0-0 --></ins>.
+Get the number of filters in the storage filter stack.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ID3D12InfoQueue-GetStorageFilterStackSize-Return-value:2:modified:source-f94d155a2943f02c-0-0 -->Number of filters in the storage filter stack<!-- d3d12-review-inline:end:diagnostics:ID3D12InfoQueue-GetStorageFilterStackSize-Return-value:2:modified:source-f94d155a2943f02c-0-0 --></ins>.
+Number of filters in the storage filter stack.
 
 <a id="id3d12infoqueue-popretrievalfilter"></a>
 
@@ -2627,7 +2499,7 @@ void PopRetrievalFilter();
 
 #### Behavior
 
-Pop a retrieval filter from the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PopRetrievalFilter:0:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PopRetrievalFilter:0:modified:filter-name --></ins> stack.
+Pop a retrieval filter from the top of the retrieval filter stack.
 
 #### Return values
 
@@ -2645,7 +2517,7 @@ void PopStorageFilter();
 
 #### Behavior
 
-Pop a storage filter from the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PopStorageFilter:0:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PopStorageFilter:0:modified:filter-name --></ins> stack.
+Pop a storage filter from the top of the storage filter stack.
 
 #### Return values
 
@@ -2663,7 +2535,7 @@ HRESULT PushCopyOfRetrievalFilter();
 
 #### Behavior
 
-Push a copy of retrieval filter currently on the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushCopyOfRetrievalFilter:0:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushCopyOfRetrievalFilter:0:modified:filter-name --></ins> stack onto the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushCopyOfRetrievalFilter:1:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushCopyOfRetrievalFilter:1:modified:filter-name --></ins> stack.
+Push a copy of retrieval filter currently on the top of the retrieval filter stack onto the retrieval filter stack.
 
 #### Return values
 
@@ -2681,7 +2553,7 @@ HRESULT PushCopyOfStorageFilter();
 
 #### Behavior
 
-Push a copy of storage filter currently on the top of the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushCopyOfStorageFilter:0:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushCopyOfStorageFilter:0:modified:filter-name --></ins> stack onto the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushCopyOfStorageFilter:1:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushCopyOfStorageFilter:1:modified:filter-name --></ins> stack.
+Push a copy of storage filter currently on the top of the storage filter stack onto the storage filter stack.
 
 #### Return values
 
@@ -2699,7 +2571,7 @@ HRESULT PushEmptyRetrievalFilter();
 
 #### Behavior
 
-Push an empty retrieval filter onto the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushEmptyRetrievalFilter:0:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushEmptyRetrievalFilter:0:modified:filter-name --></ins> stack.
+Push an empty retrieval filter onto the retrieval filter stack.
 
 #### Return values
 
@@ -2721,7 +2593,7 @@ HRESULT PushEmptyStorageFilter();
 
 #### Behavior
 
-Push an empty storage filter onto the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushEmptyStorageFilter:0:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushEmptyStorageFilter:0:modified:filter-name --></ins> stack.
+Push an empty storage filter onto the storage filter stack.
 
 #### Return values
 
@@ -2743,13 +2615,13 @@ HRESULT PushRetrievalFilter(D3D12_INFO_QUEUE_FILTER* pFilter);
 
 #### Behavior
 
-Push a retrieval filter onto the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushRetrievalFilter:0:modified:filter-name -->retrieval filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushRetrievalFilter:0:modified:filter-name --></ins> stack.
+Push a retrieval filter onto the retrieval filter stack.
 
 #### Parameters
 
 [`pFilter`](#d3d12-info-queue-filter)
 
-(input) Pointer to a retrieval filter.
+[in] Pointer to a retrieval filter.
 
 #### Return values
 
@@ -2767,13 +2639,13 @@ HRESULT PushStorageFilter(D3D12_INFO_QUEUE_FILTER* pFilter);
 
 #### Behavior
 
-Push a storage filter onto the <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-PushStorageFilter:0:modified:filter-name -->storage filter<!-- d3d12-review-inline:end:diagnostics:STYLE-PushStorageFilter:0:modified:filter-name --></ins> stack.
+Push a storage filter onto the storage filter stack.
 
 #### Parameters
 
 [`pFilter`](#d3d12-info-queue-filter)
 
-(input) Pointer to a storage filter.
+[in] Pointer to a storage filter.
 
 #### Return values
 
@@ -2797,11 +2669,11 @@ Set a message category to break on when a message with that category passes thro
 
 [`Category`](#d3d12-message-category)
 
-(input) Message category to break on.
+[in] Message category to break on.
 
 `bEnable`
 
-(input) Turns this breaking condition on or off (true for on, false for off).
+[in] Turns this breaking condition on or off (true for on, false for off).
 
 #### Return values
 
@@ -2825,11 +2697,11 @@ Set a message identifier to break on when a message with that identifier passes 
 
 [`ID`](#d3d12-message-id)
 
-(input) Message identifier to break on.
+[in] Message identifier to break on.
 
 `bEnable`
 
-(input) Turns this breaking condition on or off (true for on, false for off).
+[in] Turns this breaking condition on or off (true for on, false for off).
 
 #### Return values
 
@@ -2853,11 +2725,11 @@ Set a message severity level to break on when a message with that severity level
 
 [`Severity`](#d3d12-message-severity)
 
-(input) A message severity level to break on.
+[in] A message severity level to break on.
 
 `bEnable`
 
-(input) Turns this breaking condition on or off (true for on, false for off).
+[in] Turns this breaking condition on or off (true for on, false for off).
 
 #### Return values
 
@@ -2881,7 +2753,7 @@ Set the maximum number of messages that can be added to the message queue.
 
 `MessageCountLimit`
 
-(input) Maximum number of messages that can be added to the message queue. -1 means no limit.
+[in] Maximum number of messages that can be added to the message queue. -1 means no limit.
 
 When the number of messages in the message queue has reached the maximum limit, new messages coming in will push old messages out.
 
@@ -2907,7 +2779,7 @@ Set a boolean that turns the debug output on or off.
 
 `bMute`
 
-(input) Disable/Enable the debug output (true to disable or mute the output, false to enable the output).
+[in] Disable/Enable the debug output (true to disable or mute the output, false to enable the output).
 
 #### Return values
 
@@ -2923,7 +2795,7 @@ This will stop messages that pass the storage filter from being printed out in t
 
 #### D3D12_MESSAGE
 
-A debug message in the Information Queue.
+A debug message in the info queue.
 
 ##### Declaration
 
@@ -2963,7 +2835,7 @@ The length of *pDescription*, in bytes.
 
 #### D3D12_INFO_QUEUE_FILTER
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D3D12-INFO-QUEUE-FILTER-summary:0:modified:migration-2a35a08966d5f00b-0 -->Debug message filter; contains lists of message types to allow or deny.<!-- d3d12-review-inline:end:diagnostics:D3D12-INFO-QUEUE-FILTER-summary:0:modified:migration-2a35a08966d5f00b-0 --></ins>
+Debug message filter. Contains lists of message types to allow or deny.
 
 ##### Declaration
 
@@ -3055,32 +2927,9 @@ typedef enum D3D12_MESSAGE_CATEGORY {
 } D3D12_MESSAGE_CATEGORY;
 ```
 
-##### Constants
-
-<!-- d3d12-review-alert:begin:diagnostics:D3D12-MESSAGE-CATEGORY-Constants:1:modified:migration-c1d984e205184053-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant and meaning |
-> | --- |
-> | `D3D12_MESSAGE_CATEGORY_APPLICATION_DEFINED` Value: *0* Indicates a user defined message, see [ID3D12InfoQueue::AddMessage](#id3d12infoqueue-addmessage). |
-> | `D3D12_MESSAGE_CATEGORY_MISCELLANEOUS` |
-> | `D3D12_MESSAGE_CATEGORY_INITIALIZATION` |
-> | `D3D12_MESSAGE_CATEGORY_CLEANUP` |
-> | `D3D12_MESSAGE_CATEGORY_COMPILATION` |
-> | `D3D12_MESSAGE_CATEGORY_STATE_CREATION` |
-> | `D3D12_MESSAGE_CATEGORY_STATE_SETTING` |
-> | `D3D12_MESSAGE_CATEGORY_STATE_GETTING` |
-> | `D3D12_MESSAGE_CATEGORY_RESOURCE_MANIPULATION` |
-> | `D3D12_MESSAGE_CATEGORY_EXECUTION` |
-> | `D3D12_MESSAGE_CATEGORY_SHADER` |
-
-<!-- d3d12-review-alert:end:diagnostics:D3D12-MESSAGE-CATEGORY-Constants:1:modified:migration-c1d984e205184053-0 -->
-
 #### D3D12_MESSAGE_SEVERITY
 
-Debug message severity levels for an information queue.
+Debug message severity levels for an info queue.
 
 ##### Declaration
 
@@ -3096,34 +2945,17 @@ typedef enum D3D12_MESSAGE_SEVERITY {
 } D3D12_MESSAGE_SEVERITY;
 ```
 
-##### Constants
-
-<!-- d3d12-review-alert:begin:diagnostics:D3D12-MESSAGE-SEVERITY-Constants:1:modified:migration-61d8960c60393638-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant and meaning |
-> | --- |
-> | `D3D12_MESSAGE_SEVERITY_CORRUPTION` Value: *0* Indicates a corruption error. |
-> | `D3D12_MESSAGE_SEVERITY_ERROR` Indicates an error. |
-> | `D3D12_MESSAGE_SEVERITY_WARNING` Indicates a warning. |
-> | `D3D12_MESSAGE_SEVERITY_INFO` Indicates an information message. |
-> | `D3D12_MESSAGE_SEVERITY_MESSAGE` Indicates a message other than corruption, error, warning or information. |
-
-<!-- d3d12-review-alert:end:diagnostics:D3D12-MESSAGE-SEVERITY-Constants:1:modified:migration-61d8960c60393638-0 -->
-
 <a id="d3d12-message-id"></a>
 
 #### D3D12_MESSAGE_ID
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:message-id:0:authored:migration-0c4587b31063f15a-0 -->`D3D12_MESSAGE_ID` identifies an individual debug diagnostic. Its values are declared in [d3d12sdklayers.idl](https://raw.githubusercontent.com/microsoft/DirectX-Headers/461ef5138bd30922b44fbad77c4e47662812d2d5/include/directx/d3d12sdklayers.idl). `D3D12_MESSAGE_ID_UNKNOWN` is 0 and `D3D12_MESSAGE_ID_STRING_FROM_APPLICATION` is 1. `AddApplicationMessage` uses category `APPLICATION_DEFINED` and `STRING_FROM_APPLICATION`; `AddMessage` accepts the supplied category, severity and ID.<!-- d3d12-review-inline:end:diagnostics:message-id:0:authored:migration-0c4587b31063f15a-0 --></ins>
+`D3D12_MESSAGE_ID` identifies an individual debug diagnostic. Its values are declared in [d3d12sdklayers.idl](https://github.com/microsoft/DirectX-Headers/blob/main/include/directx/d3d12sdklayers.idl). `D3D12_MESSAGE_ID_UNKNOWN` is 0 and `D3D12_MESSAGE_ID_STRING_FROM_APPLICATION` is 1. `AddApplicationMessage` uses category `APPLICATION_DEFINED` and `STRING_FROM_APPLICATION`; `AddMessage` accepts the supplied category, severity and ID.
 
 <a id="message-callbacks"></a>
 
 ## Message callbacks
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:callback-overview:0:authored:migration-0d3b64720f530109-0 -->`ID3D12InfoQueue1` inherits `ID3D12InfoQueue` and adds callback registration and unregistration. A callback is invoked at the time a debug message is produced.<!-- d3d12-review-inline:end:diagnostics:callback-overview:0:authored:migration-0d3b64720f530109-0 --></ins>
+`ID3D12InfoQueue1` inherits `ID3D12InfoQueue` and adds callback registration and unregistration. A callback is invoked at the time a debug message is produced.
 
 <a id="id3d12infoqueue1-registermessagecallback"></a>
 
@@ -3141,35 +2973,35 @@ RegisterMessageCallback registers a callback that is called at the time a debug 
 
 #### Parameters
 
-<!-- d3d12-review-alert:begin:diagnostics:callback-RegisterMessageCallback:3:modified:migration-11ae7d949e4f404e-0 -->
+`CallbackFunc`
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Parameter | Description |
-> |--------|-------------|
-> | `CallbackFunc` | A callback function pointer which allows users to register a callback that is called at the time a debug message is produced. |
-> | `pContext` | Can be set to point to anything users want. They can access pContext they specified here in D3D12MessageFunc. This allows users to attach their own additional data to the callback. |
-> | `CallbackFilterFlags` | If this value is set to D3D12_MESSAGE_CALLBACK_IGNORE_FILTERS, current callback is unfiltered. If this value is set to D3D12_MESSAGE_CALLBACK_FLAG_NONE, current callback is filtered in the exact same way as what gets logged as debug text. |
-> | `pCallbackCookie` | An output parameter that uniquely identifies the registered callback, the value pointed to by a valid pCallbackCookie is set to zero if registration fails. |
+A callback function pointer which allows users to register a callback that is called at the time a debug message is produced.
 
-<!-- d3d12-review-alert:end:diagnostics:callback-RegisterMessageCallback:3:modified:migration-11ae7d949e4f404e-0 -->
+`CallbackFilterFlags`
+
+If this value is set to D3D12_MESSAGE_CALLBACK_IGNORE_FILTERS, current callback is unfiltered. If this value is set to D3D12_MESSAGE_CALLBACK_FLAG_NONE, current callback is filtered in the exact same way as what gets logged as debug text.
+
+`pContext`
+
+Can be set to point to anything users want. They can access pContext they specified here in D3D12MessageFunc. This allows users to attach their own additional data to the callback.
+
+`pCallbackCookie`
+
+An output parameter that uniquely identifies the registered callback, the value pointed to by a valid pCallbackCookie is set to zero if registration fails.
 
 #### Return values
 
-| Return Type | Description |
-|--------|-------------|
-| `HRESULT` | Returns E_OUTOFMEMORY if there is insufficient memory to register the callback. [See D3D12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
+Returns `S_OK` on success. Returns `E_INVALIDARG` if a required pointer is null, or an unknown flag bit is passed. Returns `E_OUTOFMEMORY` if there is insufficient memory to register the callback. [See D3D12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
 
 #### Context
 
-Apps should not rely on callbacks being invoked on the same thread that the API call was made. In particular callbacks could be invoked from internal debug layer threads related to queue virtualization and GPU-Based Validation. <ins><!-- d3d12-review-inline:begin:diagnostics:callback-RegisterMessageCallback:7:modified:source-9a3ef7809dc17d07-0-0 -->Callback<!-- d3d12-review-inline:end:diagnostics:callback-RegisterMessageCallback:7:modified:source-9a3ef7809dc17d07-0-0 --></ins> implementations must not make any Direct3D API calls. If multiple callbacks are active, they will be called sequentially in the same order that the callbacks were registered.
+Apps should not rely on callbacks being invoked on the same thread that the API call was made. In particular callbacks could be invoked from internal debug layer threads related to queue virtualization and GPU-Based Validation. Callback implementations must not make any Direct3D API calls. If multiple callbacks are active, they will be called sequentially in the same order that the callbacks were registered.
 
 #### Validation and results
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:callback-registration-validation:1:authored:migration-dbc06d2f376478bc-0 -->`CallbackFunc` and `pCallbackCookie` are required nonnull pointers. `pContext` may be null. It is passed through unchanged. `CallbackFilterFlags` must use only the declared bits (0 or 1). A null required pointer or an unknown flag bit is invalid and returns `E_INVALIDARG`. `S_OK` establishes the registration and its output cookie; `E_OUTOFMEMORY` reports allocation failure.<!-- d3d12-review-inline:end:diagnostics:callback-registration-validation:1:authored:migration-dbc06d2f376478bc-0 --></ins>
+`CallbackFunc` and `pCallbackCookie` are required nonnull pointers. `pContext` may be null. It is passed through unchanged. `CallbackFilterFlags` must use only the declared bits. A null required pointer or an unknown flag bit is invalid and returns `E_INVALIDARG`. `S_OK` establishes the registration and its output cookie; `E_OUTOFMEMORY` reports allocation failure.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:cookie-dispute:0:authored:migration-ee55095cf6e59387-0 -->`RegisterMessageCallback` must write zero through a valid `pCallbackCookie` output on any registration failure. The cookie is usable only after a successful registration `HRESULT`.<!-- d3d12-review-inline:end:diagnostics:cookie-dispute:0:authored:migration-ee55095cf6e59387-0 --></ins>
+`RegisterMessageCallback` must write zero through a valid `pCallbackCookie` output on any registration failure. The cookie is usable only after a successful registration `HRESULT`.
 
 <a id="id3d12infoqueue1-unregistermessagecallback"></a>
 
@@ -3187,9 +3019,9 @@ UnregisterMessageCallback unregisters a previously registered callback.
 
 #### Parameters
 
-| Parameter | Description |
-|--------|-------------|
-| `CallbackCookie` | The cookie that identifies the callback to unregister. |
+`CallbackCookie`
+
+The cookie that identifies the callback to unregister.
 
 #### Return values
 
@@ -3223,17 +3055,29 @@ typedef enum D3D12_MESSAGE_CALLBACK_FLAGS
 
 #### Parameters
 
-| Parameter | Description |
-|--------|-------------|
-| `Category` | Category of the debug message produced. |
-| `Severity` | Severity of the debug message produced. |
-| `ID` | ID of the debug message produced. |
-| `pDescription` | Debug message description. |
-| `pContext` | Pointer to user-supplied data that will be passed into each callback invocation. The memory pointed to by pContext must remain valid until the callback has been unregistered. |
+`Category`
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:callback-flags-and-lifetime:1:authored:migration-3227b89fa91e47ca-0 -->The application must copy the description if it needs it after the callback returns. Before freeing `pContext` or unloading the callback code, the application must successfully unregister the callback by calling `UnregisterMessageCallback` from outside a callback.<!-- d3d12-review-inline:end:diagnostics:callback-flags-and-lifetime:1:authored:migration-3227b89fa91e47ca-0 --></ins>
+Category of the debug message produced.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:callback-flags-and-lifetime:2:authored:migration-7070244cfb2a2cc6-0 -->Callbacks for one message are invoked sequentially in registration order. That order does not establish an ordering of messages produced on different application or internal validation threads.<!-- d3d12-review-inline:end:diagnostics:callback-flags-and-lifetime:2:authored:migration-7070244cfb2a2cc6-0 --></ins>
+`Severity`
+
+Severity of the debug message produced.
+
+`ID`
+
+ID of the debug message produced.
+
+`pDescription`
+
+Debug message description.
+
+`pContext`
+
+Pointer to user-supplied data that will be passed into each callback invocation. The memory pointed to by pContext must remain valid until the callback has been unregistered.
+
+The application must copy the description if it needs it after the callback returns. Before freeing `pContext` or unloading the callback code, the application must successfully unregister the callback by calling `UnregisterMessageCallback` from outside a callback.
+
+Callbacks for one message are invoked sequentially in registration order.
 
 ### Reentrancy restrictions
 
@@ -3243,9 +3087,9 @@ Callbacks may be invoked with the internal runtimes in states which are unsafe t
 
 ## Object-scoped validation and live object reporting
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-object-scope:0:authored:migration-742f186a1a54c8a0-0 -->Debug device, debug command list and debug command queue interfaces configure or inspect the debug layer associated with the corresponding D3D12 object. These controls are distinct from the [debug controller startup options](#debug-configuration). They do not enable GPU-based validation on a device that was created without it.<!-- d3d12-review-inline:end:diagnostics:D107-object-scope:0:authored:migration-742f186a1a54c8a0-0 --></ins>
+Debug device, debug command list and debug command queue interfaces configure or inspect the debug layer associated with the corresponding D3D12 object. These controls are distinct from the [debug controller startup options](#debug-configuration). They can not enable GPU-based validation on a device that was created without it.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-object-scope:1:authored:migration-4689f46c60848cad-0 -->`ID3D12DebugDevice1` and `ID3D12DebugCommandList1` derive directly from `IUnknown`, rather than from the unnumbered debug interfaces. `ID3D12DebugDevice2` derives from `ID3D12DebugDevice`; `ID3D12DebugCommandList2` derives from `ID3D12DebugCommandList`, and `ID3D12DebugCommandList3` derives from `ID3D12DebugCommandList2`. `ID3D12DebugCommandQueue1` derives from `ID3D12DebugCommandQueue`.<!-- d3d12-review-inline:end:diagnostics:D107-object-scope:1:authored:migration-4689f46c60848cad-0 --></ins>
+Be aware, the first revision of some of these interfaces was done incorrectly: `ID3D12DebugDevice1` and `ID3D12DebugCommandList1` derive directly from `IUnknown`, rather than from the unnumbered debug interfaces. Subsequent revisions attempted to resolve this: `ID3D12DebugDevice2` derives from `ID3D12DebugDevice`, `ID3D12DebugCommandList2` derives from `ID3D12DebugCommandList`, and `ID3D12DebugCommandList3` derives from `ID3D12DebugCommandList2`. `ID3D12DebugCommandQueue1` derives from `ID3D12DebugCommandQueue`.
 
 <a id="live-object-report-options"></a>
 
@@ -3264,23 +3108,16 @@ typedef enum D3D12_RLDO_FLAGS
 } D3D12_RLDO_FLAGS;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-D3D12_RLDO_FLAGS-meanings:0:modified:migration-f6a763b977939330-0 -->
+| Flag | Meaning |
+|---|---|
+| `D3D12_RLDO_NONE` | No report. |
+| `D3D12_RLDO_SUMMARY` | Obtain a summary about a live device object's lifetime. |
+| `D3D12_RLDO_DETAIL` | Obtain detailed information about a live device object's lifetime. |
+| `D3D12_RLDO_IGNORE_INTERNAL` | This flag indicates to ignore objects which have no external refcounts keeping them alive. D3D12 objects are printed using an external refcount and an internal refcount. Typically, all objects are printed. This flag means ignore the objects whose external refcount is 0, because the application is not responsible for keeping them alive. |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Flag | Meaning |
-> |---|---|
-> | `D3D12_RLDO_NONE` | `0`. No report. |
-> | `D3D12_RLDO_SUMMARY` | `0x1`. Obtain a summary about a live device object's lifetime. |
-> | `D3D12_RLDO_DETAIL` | `0x2`. Obtain detailed information about a live device object's lifetime. |
-> | `D3D12_RLDO_IGNORE_INTERNAL` | `0x4`. This flag indicates to ignore objects which have no external refcounts keeping them alive. D3D12 objects are printed using an external refcount and an internal refcount. Typically, all objects are printed. This flag means ignore the objects whose external refcount is 0, because the application is not responsible for keeping them alive. |
+Developers can combine `D3D12_RLDO_SUMMARY` and `D3D12_RLDO_DETAIL` to request both reports.
 
-<!-- d3d12-review-alert:end:diagnostics:D107-D3D12_RLDO_FLAGS-meanings:0:modified:migration-f6a763b977939330-0 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-report-results:0:authored:migration-c04b44401f59a26d-0 -->`SUMMARY` and `DETAIL` can be combined; `IGNORE_INTERNAL` filters objects with zero external references rather than releasing them. Objects retained internally by pending work are not, solely for that reason, application leaks. The report concerns objects belonging to the device on which the method is called. It is not an adapter-wide or process-wide leak report.<!-- d3d12-review-inline:end:diagnostics:D107-report-results:0:authored:migration-c04b44401f59a26d-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-report-results:1:authored:migration-b3325be265097537-0 -->`D3D12_RLDO_NONE` requests no report and succeeds. Bits outside `0x07` are invalid and return `E_INVALIDARG`; accepted flag combinations return `S_OK`. Application-held references, including references held by the reporting code, affect the report.<!-- d3d12-review-inline:end:diagnostics:D107-report-results:1:authored:migration-b3325be265097537-0 --></ins>
+`ReportLiveDeviceObjects` returns `S_OK` for valid flag combinations, including `D3D12_RLDO_NONE`. The method returns `E_INVALIDARG` if `Flags` contains bits outside `0x07`.
 
 <a id="object-debug-features"></a>
 
@@ -3299,30 +3136,23 @@ typedef enum D3D12_DEBUG_FEATURE
 } D3D12_DEBUG_FEATURE;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-D3D12_DEBUG_FEATURE-meanings:0:modified:migration-476c5b0b488ee1ac-0 -->
+| Flag | Meaning |
+|---|---|
+| `D3D12_DEBUG_FEATURE_NONE` | The default. No optional Debug Layer features. |
+| `D3D12_DEBUG_FEATURE_ALLOW_BEHAVIOR_CHANGING_DEBUG_AIDS` | The Debug Layer is allowed to deliberately change functional behavior of an application in order to help identify potential errors. By default, the Debug Layer allows most invalid API usage to run the natural course. |
+| `D3D12_DEBUG_FEATURE_CONSERVATIVE_RESOURCE_STATE_TRACKING` | When GPU-based validation is disabled, the debug layer checks resource states for bound CBV, SRV, and UAV root descriptors while recording draw and dispatch commands. It assumes the shader accesses those resources, so it may report state errors for resources the shader never accesses. |
+| `D3D12_DEBUG_FEATURE_DISABLE_VIRTUALIZED_BUNDLES_VALIDATION` | Disables validation of bundle commands by virtually injecting checks into the calling command list validation paths. |
+| `D3D12_DEBUG_FEATURE_EMULATE_WINDOWS7` | Historical Windows 7 emulation feature bit. |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Flag | Meaning |
-> |---|---|
-> | `D3D12_DEBUG_FEATURE_NONE` | `0`. The default. No optional Debug Layer features. |
-> | `D3D12_DEBUG_FEATURE_ALLOW_BEHAVIOR_CHANGING_DEBUG_AIDS` | `0x1`. The Debug Layer is allowed to deliberately change functional behavior of an application in order to help identify potential errors. By default, the Debug Layer allows most invalid API usage to run the natural course. |
-> | `D3D12_DEBUG_FEATURE_CONSERVATIVE_RESOURCE_STATE_TRACKING` | `0x2`. Performs additional resource state validation of resources set in descriptors at the time [ID3D12CommandQueue::ExecuteCommandLists](execution.md#execute-command-lists) is called. By design descriptors can be changed even after submitting command lists assuming proper synchronization. Conservative resource state tracking ignores this allowance and validates all resources used in descriptor tables when **ExecuteCommandLists** is called. The result may be false validation errors. |
-> | `D3D12_DEBUG_FEATURE_DISABLE_VIRTUALIZED_BUNDLES_VALIDATION` | `0x4`. Disables validation of bundle commands by virtually injecting checks into the calling command list validation paths. |
-> | `D3D12_DEBUG_FEATURE_EMULATE_WINDOWS7` | `0x08`. Historical Windows 7 emulation feature bit. |
+The ordinary device feature mask default is `D3D12_DEBUG_FEATURE_NONE`. The historical `EMULATE_WINDOWS7` bit is declared, but setting it through the device feature flags parameter is rejected with `E_INVALIDARG`.
 
-<!-- d3d12-review-alert:end:diagnostics:D107-D3D12_DEBUG_FEATURE-meanings:0:modified:migration-476c5b0b488ee1ac-0 -->
+GPU-based validation requires virtualized-bundle validation: attempting to set `DISABLE_VIRTUALIZED_BUNDLES_VALIDATION` while GPU-based validation is enabled produces a diagnostic and leaves that bit clear. Read back the effective mask with the feature flags parameter getter.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-feature-mask-boundaries:0:authored:migration-ee0f29da4752d4d6-0 -->The ordinary device feature mask default is `D3D12_DEBUG_FEATURE_NONE`. The active optional flags occupy bits `0x01`, `0x02` and `0x04`. The historical `EMULATE_WINDOWS7` bit is declared, but setting it through the device feature flags parameter is rejected with `E_INVALIDARG`. Bits outside the active mask are discarded by that parameter setter rather than enabling additional features.<!-- d3d12-review-inline:end:diagnostics:D107-feature-mask-boundaries:0:authored:migration-ee0f29da4752d4d6-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-feature-mask-boundaries:1:authored:migration-6abfbe4a6ae269f6-0 -->GPU-based validation requires virtualized-bundle validation: attempting to set `DISABLE_VIRTUALIZED_BUNDLES_VALIDATION` while GPU-based validation is enabled produces a diagnostic and leaves that bit clear. Read back the effective mask with the feature flags parameter getter.<!-- d3d12-review-inline:end:diagnostics:D107-feature-mask-boundaries:1:authored:migration-6abfbe4a6ae269f6-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-feature-mask-boundaries:2:authored:migration-63e2068d7e2d4745-0 -->The deprecated device/list feature mask methods below do not set or query these typed settings. Their current behavior is a no-op setter and a `NONE` getter; earlier mutating descriptions are retained only as history.<!-- d3d12-review-inline:end:diagnostics:D107-feature-mask-boundaries:2:authored:migration-63e2068d7e2d4745-0 --></ins>
+The deprecated device/list feature mask methods below do not set or query these typed settings. Their current behavior is a no-op setter and a `NONE` getter; earlier mutating descriptions are retained only as history.
 
 <a id="object-debug-parameters"></a>
 
-### Fixed-size debug parameters
+### Debug parameters
 
 <a id="d3d12-debug-device-parameter-type"></a>
 
@@ -3336,19 +3166,12 @@ typedef enum D3D12_DEBUG_DEVICE_PARAMETER_TYPE
 } D3D12_DEBUG_DEVICE_PARAMETER_TYPE;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-D3D12_DEBUG_DEVICE_PARAMETER_TYPE-selector-meanings:0:modified:migration-3e48da78b59bf266-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Selector | Meaning |
-> |---|---|
-> | `D3D12_DEBUG_DEVICE_PARAMETER_FEATURE_FLAGS` | `0`. Indicates *pData* points to a [D3D12_DEBUG_FEATURE](#d3d12-debug-feature) value. |
-> | `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings) structure. |
-> | `D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR](#d3d12-debug-device-gpu-slowdown-performance-factor) structure. |
-> | `D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE` | `3`. Indicates *pData* points to a [D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE](#d3d12-debug-device-bytecode-validation-mode) value. |
-
-<!-- d3d12-review-alert:end:diagnostics:D107-D3D12_DEBUG_DEVICE_PARAMETER_TYPE-selector-meanings:0:modified:migration-3e48da78b59bf266-0 -->
+| Selector | Meaning |
+|---|---|
+| `D3D12_DEBUG_DEVICE_PARAMETER_FEATURE_FLAGS` | Indicates *pData* points to a [D3D12_DEBUG_FEATURE](#d3d12-debug-feature) value. |
+| `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings) structure. |
+| `D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR](#d3d12-debug-device-gpu-slowdown-performance-factor) structure. |
+| `D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE](#d3d12-debug-device-bytecode-validation-mode) value. |
 
 <a id="d3d12-debug-command-list-parameter-type"></a>
 
@@ -3359,35 +3182,21 @@ typedef enum D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE
 } D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE-selector-meanings:0:modified:migration-2af89601f12e0f20-0 -->
+| Selector | Meaning |
+|---|---|
+| `D3D12_DEBUG_COMMAND_LIST_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | Indicates the parameter is type [D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-command-list-gpu-based-validation-settings). |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Selector | Meaning |
-> |---|---|
-> | `D3D12_DEBUG_COMMAND_LIST_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `0`. Indicates the parameter is type [D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-command-list-gpu-based-validation-settings). |
+| Scope and selector | Payload and exact `DataSize` |
+| --- | --- |
+| Device: `D3D12_DEBUG_DEVICE_PARAMETER_FEATURE_FLAGS` | `D3D12_DEBUG_FEATURE`, `sizeof(D3D12_DEBUG_FEATURE)` (4 bytes) |
+| Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS`, `sizeof(D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS)` (12 bytes) |
+| Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR` | `D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR`, `sizeof(D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR)` (4 bytes) |
+| Device: `D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE` | `D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE`, `sizeof(D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE)` (4 bytes) |
+| Command list: `D3D12_DEBUG_COMMAND_LIST_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS`, `sizeof(D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS)` (4 bytes) |
 
-<!-- d3d12-review-alert:end:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE-selector-meanings:0:modified:migration-2af89601f12e0f20-0 -->
+All four device selectors and the command list selector support both setting and getting: the setter copies the complete input payload and the getter must copy the complete current payload to application memory. `pData` must point to readable input storage for a setter or writable output storage for a getter, for the duration of the call. The layer does not retain the application's payload pointer. `DataSize` must equal the selected payload size, not merely be large enough.
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-parameter-selector-table:0:authored:migration-d9b0d81eb76360c0-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Scope and selector | Numeric value | Payload and exact `DataSize` |
-> |---|---|---|
-> | Device: `D3D12_DEBUG_DEVICE_PARAMETER_FEATURE_FLAGS` | `0` | `D3D12_DEBUG_FEATURE`, `sizeof(D3D12_DEBUG_FEATURE)` (4 bytes) |
-> | Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `1` | `D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS`, `sizeof(D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS)` (12 bytes) |
-> | Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR` | `2` | `D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR`, `sizeof(D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR)` (4 bytes) |
-> | Device: `D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE` | `3` | `D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE`, `sizeof(D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE)` (4 bytes) |
-> | Command list: `D3D12_DEBUG_COMMAND_LIST_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `0` | `D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS`, `sizeof(D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS)` (4 bytes) |
-
-<!-- d3d12-review-alert:end:diagnostics:D107-parameter-selector-table:0:authored:migration-d9b0d81eb76360c0-0 -->
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-parameter-selector-table:1:authored:migration-2d6ddb2d9c53880a-0 -->All four device selectors and the command list selector support both setting and getting: the setter copies the complete input payload and the getter must copy the complete current payload to application memory. `pData` must point to readable input storage for a setter or writable output storage for a getter, for the duration of the call. The layer does not retain the application's payload pointer. `DataSize` must equal the selected payload size, not merely be large enough.<!-- d3d12-review-inline:end:diagnostics:D107-parameter-selector-table:1:authored:migration-2d6ddb2d9c53880a-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-parameter-selector-table:2:authored:migration-73b554371e9a96cb-0 -->A null output/zero-size call is not a supported size query. An unrecognized selector or an incorrect `DataSize`, whether too small or too large, returns `E_INVALIDARG`. A successful operation returns `S_OK`. No failure-output initialization is promised. Device settings affect the associated device, not other devices or process-global startup configuration. Command list settings affect the associated recording and are restored to defaults by `Reset`.<!-- d3d12-review-inline:end:diagnostics:D107-parameter-selector-table:2:authored:migration-73b554371e9a96cb-0 --></ins>
+A null output/zero-size call is not a supported size query. An unrecognized selector or an incorrect `DataSize`, whether too small or too large, returns `E_INVALIDARG`. A successful operation returns `S_OK`. No failure-output initialization is promised. Device settings affect the associated device, not other devices or process-global startup configuration. Command list settings affect the associated recording and are restored to defaults by `Reset`.
 
 <a id="object-gbv-settings"></a>
 
@@ -3408,9 +3217,9 @@ typedef enum D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE
 } D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE;
 ```
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-bytecode-validation-policy:0:authored:migration-d286112101174084-0 -->`D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE` is a 4-byte enum payload. `DISABLED` (0) disables the layer's bytecode validation policy; `WHEN_HASH_BYPASSED` (1) selects validation when the normal bytecode hash check is bypassed; `ALL_BYTECODE` (2) requests validation for all bytecode reaching that policy. `MODE_DEFAULT` aliases `WHEN_HASH_BYPASSED`. The device default is `MODE_DEFAULT`.<!-- d3d12-review-inline:end:diagnostics:D107-bytecode-validation-policy:0:authored:migration-d286112101174084-0 --></ins>
+`D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE` is a 4-byte enum payload. `DISABLED` (0) disables the layer's bytecode validation policy; `WHEN_HASH_BYPASSED` (1) selects validation when the normal bytecode hash check is bypassed; `ALL_BYTECODE` (2) requests validation for all bytecode reaching that policy. `MODE_DEFAULT` aliases `WHEN_HASH_BYPASSED`. The device default is `MODE_DEFAULT`.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-bytecode-validation-policy:1:authored:migration-f316408dce34bc98-0 -->The setter accepts those three mode values. Other mode values return `E_INVALIDARG`. This changes the associated device's validation policy for subsequent validation calls, not previously created shader objects or the underlying shader format/acceptance contract.<!-- d3d12-review-inline:end:diagnostics:D107-bytecode-validation-policy:1:authored:migration-f316408dce34bc98-0 --></ins>
+The setter accepts those three mode values. Other mode values return `E_INVALIDARG`. This changes the associated device's validation policy for subsequent validation calls, not previously created shader objects.
 
 #### D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS
 
@@ -3427,11 +3236,11 @@ typedef struct D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS
 
 `MaxMessagesPerCommandList`
 
-Specifies a UINT that limits the number of messages that can be stored in the GPU-Based Validation message log. The default value is <ins><!-- d3d12-review-inline:begin:diagnostics:D107-D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-7cdb1090f3008c49-0-0 -->1024<!-- d3d12-review-inline:end:diagnostics:D107-D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-7cdb1090f3008c49-0-0 --></ins>. Since many identical errors can be produced in a single Draw/Dispatch call it may be useful to increase this number. Note this can become a memory burden if a large number of command lists are used as there is a committed message log per command list.
+Specifies a UINT that limits the number of messages that can be stored in the GPU-Based Validation message log. The default value is 1024. Since many identical errors can be produced in a single Draw/Dispatch call it may be useful to increase this number. Note this can become a memory burden if a large number of command lists are used as there is a committed message log per command list.
 
 `DefaultShaderPatchMode`
 
-Specifies the [D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE](#d3d12-gpu-based-validation-shader-patch-mode) that GPU-Based Validation uses when injecting validation code into shaders, except when overridden by <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-gbv-command-list:0:modified:concept-name -->per command list<!-- d3d12-review-inline:end:diagnostics:STYLE-gbv-command-list:0:modified:concept-name --></ins> GPU-Based Validation settings (see [D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-command-list-gpu-based-validation-settings)). The default value is D3D12\_GPU\_BASED\_VALIDATION\_SHADER\_PATCH\_MODE\_UNGUARDED\_VALIDATION.
+Specifies the [D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE](#d3d12-gpu-based-validation-shader-patch-mode) that GPU-Based Validation uses when injecting validation code into shaders, except when overridden by per command list GPU-Based Validation settings (see [D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-command-list-gpu-based-validation-settings)). The default value is D3D12\_GPU\_BASED\_VALIDATION\_SHADER\_PATCH\_MODE\_UNGUARDED\_VALIDATION.
 
 `PipelineStateCreateFlags`
 
@@ -3441,7 +3250,7 @@ Point to an object using this structure with the *pData* member of [ID3D12DebugD
 
 Individual command lists can override the default shader patch mode using [ID3D12DebugCommandList1::SetDebugParameter](#id3d12debugcommandlist1-setdebugparameter).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-gbv-default-dispute:0:authored:migration-0e69242f155eb187-0 -->`MaxMessagesPerCommandList` limits the GPU-based validation log for each command list. It is independent of the [information queue message count limit](#id3d12infoqueue-setmessagecountlimit). **History:** Earlier public documentation gave a default of 256 messages per command list.<!-- d3d12-review-inline:end:diagnostics:D107-gbv-default-dispute:0:authored:migration-0e69242f155eb187-0 --></ins>
+`MaxMessagesPerCommandList` limits the GPU-based validation log for each command list. It is independent of the [info queue message count limit](#id3d12infoqueue-setmessagecountlimit).
 
 #### D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS
 
@@ -3456,9 +3265,9 @@ typedef struct D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS
 
 `ShaderPatchMode`
 
-Specifies a <ins><!-- d3d12-review-inline:begin:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-168ad96d32f86ecf-0-0 -->[D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE](#d3d12-gpu-based-validation-shader-patch-mode)<!-- d3d12-review-inline:end:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-168ad96d32f86ecf-0-0 --></ins> that overrides the default device-level shader patch mode (see <ins><!-- d3d12-review-inline:begin:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-168ad96d32f86ecf-0-1 -->[ID3D12DebugDevice1::SetDebugParameter](#id3d12debugdevice1-setdebugparameter)<!-- d3d12-review-inline:end:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-168ad96d32f86ecf-0-1 --></ins>). By default this value is initialized to the *DefaultShaderPatchMode* assigned to the device (see <ins><!-- d3d12-review-inline:begin:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-168ad96d32f86ecf-0-2 -->[D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings)<!-- d3d12-review-inline:end:diagnostics:D107-D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS-members:1:modified:source-168ad96d32f86ecf-0-2 --></ins>).
+Specifies a [D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE](#d3d12-gpu-based-validation-shader-patch-mode) that overrides the default device-level shader patch mode (see [ID3D12DebugDevice1::SetDebugParameter](#id3d12debugdevice1-setdebugparameter)). By default this value is initialized to the *DefaultShaderPatchMode* assigned to the device (see [D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings)).
 
-Point to an object using this structure with the *pData* member of [ID3D12DebugCommandList1::SetDebugParameter](#id3d12debugcommandlist1-setdebugparameter) to configure <ins><!-- d3d12-review-inline:begin:diagnostics:STYLE-gbv-command-list:1:modified:concept-name -->per command list<!-- d3d12-review-inline:end:diagnostics:STYLE-gbv-command-list:1:modified:concept-name --></ins> GPU-Based Validation settings.
+Point to an object using this structure with the *pData* member of [ID3D12DebugCommandList1::SetDebugParameter](#id3d12debugcommandlist1-setdebugparameter) to configure per command list GPU-Based Validation settings.
 
 #### D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR
 
@@ -3477,13 +3286,13 @@ Specifies the amount of slowdown artificially applied, as a factor of the nomina
 
 The SlowdownFactor is applied by artificially delaying the time it takes for a fence to signal. When SlowdownFactor is non-zero, the time taken for a fence to signal is approximately 1.0 + SlowdownFactor times the length of the nominal timing.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-slowdown-validation:0:authored:migration-caa9fcbe39009c77-0 -->Negative values, including negative infinity, are invalid and return `E_INVALIDARG`. Zero, including negative zero, disables artificial slowdown; one requests approximately twice the nominal fence signal time. The contract does not specify the result for NaN or positive infinity.<!-- d3d12-review-inline:end:diagnostics:D107-slowdown-validation:0:authored:migration-caa9fcbe39009c77-0 --></ins>
+Negative values, including negative infinity, are invalid and return `E_INVALIDARG`. Zero, including negative zero, disables artificial slowdown; one requests approximately twice the nominal fence signal time.
 
 #### Shader patch selection and pipeline state creation
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-payload-layout-and-timing:1:authored:migration-ea4409d2c8f8c77c-0 -->Device GPU-based validation settings supply the default shader patch mode for command list creation and reset. A list override changes that list's patch mode. It does not replace the device default or change other lists. A [command list reset](execution.md#list-reset) resamples the device default. Use [ID3D12DebugCommandList1::SetDebugParameter](#id3d12debugcommandlist1-setdebugparameter) or [ID3D12DebugCommandList2::SetDebugParameter](#id3d12debugcommandlist2-setdebugparameter) to set a per-list override before recording the draw or dispatch operations to which it is intended to apply. A setting change does not retroactively patch previously recorded operations.<!-- d3d12-review-inline:end:diagnostics:D107-payload-layout-and-timing:1:authored:migration-ea4409d2c8f8c77c-0 --></ins>
+Device GPU-based validation settings supply the default shader patch mode for command list creation and reset. A list override changes that list's patch mode. A [command list reset](execution.md#list-reset) resamples the device default. Use [ID3D12DebugCommandList1::SetDebugParameter](#id3d12debugcommandlist1-setdebugparameter) or [ID3D12DebugCommandList2::SetDebugParameter](#id3d12debugcommandlist2-setdebugparameter) to set a per-list override before recording the draw or dispatch operations to which it is intended to apply. A setting change does not retroactively patch previously recorded operations.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-payload-layout-and-timing:2:authored:migration-b24f55feb6b0690a-0 -->`PipelineStateCreateFlags` control work performed when pipeline state objects are created, rather than retroactively recreating existing objects. The per-list mode selects the corresponding patched variant used for subsequent recording. When GPU-based validation state tracking is disabled, a device request for `STATE_TRACKING_ONLY` is diagnosed and normalized to `NONE`.<!-- d3d12-review-inline:end:diagnostics:D107-payload-layout-and-timing:2:authored:migration-b24f55feb6b0690a-0 --></ins>
+`PipelineStateCreateFlags` control work performed when pipeline state objects are created, rather than retroactively recreating existing objects. The per-list mode selects the corresponding patched variant used for subsequent recording. When GPU-based validation state tracking is disabled, a device request for `STATE_TRACKING_ONLY` is diagnosed and normalized to `NONE`.
 
 #### D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE
 
@@ -3500,20 +3309,13 @@ typedef enum D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE
 } D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE-meanings:0:modified:migration-9ad13eebe77abf51-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Value | Meaning |
-> |---|---|
-> | `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_NONE` | `0`. No shader patching is to be done. This will retain the original shader bytecode. Can lead to errors in some of the GPU-Based Validation state tracking as the unpatched shader may still change resource state (see [Common state promotion](synchronization.md#legacy-common-state-promotion)) but the promotion will be untracked without patching the shader. This can improve performance but no validation will be performed and may also lead to misleading GPU-Based Validation errors. Use this mode very carefully. |
-> | `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_STATE_TRACKING_ONLY` | Shaders can be patched with resource state tracking code but no validation. This may improve performance but no validation will be performed. |
-> | `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_UNGUARDED_VALIDATION` | The default. Shaders are patched with validation code but erroneous instructions will still be executed. |
-> | `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_GUARDED_VALIDATION` | Shaders are patched with validation code and erroneous instructions are skipped in execution. This can help avoid crashes or device removal. |
-> | `NUM_D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODES` | Unused, simply the count of the number of modes. |
-
-<!-- d3d12-review-alert:end:diagnostics:D107-D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE-meanings:0:modified:migration-9ad13eebe77abf51-0 -->
+| Value | Meaning |
+|---|---|
+| `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_NONE` | No shader patching is to be done. This will retain the original shader bytecode. Can lead to errors in some of the GPU-Based Validation state tracking as the unpatched shader may still change resource state (see [Common state promotion](synchronization.md#legacy-common-state-promotion)) but the promotion will be untracked without patching the shader. This can improve performance but no validation will be performed and may also lead to misleading GPU-Based Validation errors. Use this mode very carefully. |
+| `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_STATE_TRACKING_ONLY` | Shaders can be patched with resource state tracking code but no validation. This may improve performance but no validation will be performed. |
+| `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_UNGUARDED_VALIDATION` | The default. Shaders are patched with validation code but erroneous instructions will still be executed. |
+| `D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODE_GUARDED_VALIDATION` | Shaders are patched with validation code and erroneous instructions are skipped in execution. This can help avoid crashes or device removal. |
+| `NUM_D3D12_GPU_BASED_VALIDATION_SHADER_PATCH_MODES` | Unused, simply the count of the number of modes. |
 
 This enum is used by the [D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings) structure.
 
@@ -3532,28 +3334,21 @@ typedef enum D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAGS
 } D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAGS;
 ```
 
-<!-- d3d12-review-alert:begin:diagnostics:D107-D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAGS-meanings:0:modified:migration-10a4f98c54a6f493-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Value | Meaning |
-> |---|---|
-> | `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_NONE` | `0`. This is the default value. Indicates no patching of pipeline states should be done during PSO creation. Instead PSOs are patched on first use in a command list. This can help to reduce the up-front cost of PSO creation but may instead slow down command list recording until a steady-state is reached. |
-> | `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_FRONT_LOAD_CREATE_TRACKING_ONLY_SHADERS` | `0x1`. Indicates that state-tracking GPU-Based Validation PSOs should be created along with the original PSO at create time. |
-> | `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_FRONT_LOAD_CREATE_UNGUARDED_VALIDATION_SHADERS` | `0x2`. Indicates that unguarded GPU-Based Validation PSOs should be created along with the original PSO at create time. |
-> | `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_FRONT_LOAD_CREATE_GUARDED_VALIDATION_SHADERS` | `0x4`. Indicates that guarded GPU-Based Validation PSOs should be created along with the original PSO at create time. |
-> | `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAGS_VALID_MASK` | `0x7`. Internal use only. |
-
-<!-- d3d12-review-alert:end:diagnostics:D107-D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAGS-meanings:0:modified:migration-10a4f98c54a6f493-0 -->
+| Value | Meaning |
+|---|---|
+| `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_NONE` | This is the default value. Indicates no patching of pipeline states should be done during PSO creation. Instead PSOs are patched on first use in a command list. This can help to reduce the up-front cost of PSO creation but may instead slow down command list recording until a steady-state is reached. |
+| `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_FRONT_LOAD_CREATE_TRACKING_ONLY_SHADERS` | Indicates that state-tracking GPU-Based Validation PSOs should be created along with the original PSO at create time. |
+| `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_FRONT_LOAD_CREATE_UNGUARDED_VALIDATION_SHADERS` | Indicates that unguarded GPU-Based Validation PSOs should be created along with the original PSO at create time. |
+| `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAG_FRONT_LOAD_CREATE_GUARDED_VALIDATION_SHADERS` | Indicates that guarded GPU-Based Validation PSOs should be created along with the original PSO at create time. |
+| `D3D12_GPU_BASED_VALIDATION_PIPELINE_STATE_CREATE_FLAGS_VALID_MASK` | Internal use only. |
 
 This enum is used by the [D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings) structure.
 
 Generally speaking most application developers are likely to leave this parameter unchanged. However, if the overhead of deferring patched PSO creation is suspected to be too much of a performance problem, then developers should consider changing this setting.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-patch-validity:0:authored:migration-51985be574cdaf37-0 -->The front-load flags can be combined. Applications must not use undeclared patch modes or reserved pipeline create bits. The parameter methods check the selector and payload size, but need not reject every invalid payload field.<!-- d3d12-review-inline:end:diagnostics:D107-patch-validity:0:authored:migration-51985be574cdaf37-0 --></ins>
+The front-load flags can be combined. Applications must not use undeclared patch modes or reserved pipeline create bits. The parameter methods check the selector and payload size, but need not reject every invalid payload field.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-patch-validity:1:authored:migration-00ef02ecff992dc1-0 -->Guarded validation changes execution of erroneous instructions. It is not a guarantee that invalid work cannot remove the device. `NONE` and `STATE_TRACKING_ONLY` reduce or omit shader validation, and do not establish correctness of unreported work.<!-- d3d12-review-inline:end:diagnostics:D107-patch-validity:1:authored:migration-00ef02ecff992dc1-0 --></ins>
+Guarded validation changes execution of erroneous instructions. It is not a guarantee that invalid work cannot remove the device. `NONE` and `STATE_TRACKING_ONLY` reduce or omit shader validation, and do not establish correctness of unreported work.
 
 <a id="object-device-controls"></a>
 <a id="object-debug-control-methods"></a>
@@ -3570,23 +3365,11 @@ D3D12_DEBUG_FEATURE GetFeatureMask();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-GetFeatureMask-mask-qualification:0:authored:migration-a8b7c10f16eb3071-0 -->Deprecated. This method returns `D3D12_DEBUG_FEATURE_NONE`, not a readback of the typed parameter settings. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugdevice2-getdebugparameter) is a distinct operation.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-GetFeatureMask-mask-qualification:0:authored:migration-a8b7c10f16eb3071-0 --></ins>
+Deprecated. This method returns `D3D12_DEBUG_FEATURE_NONE`. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugdevice2-getdebugparameter) is a distinct operation.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-GetFeatureMask-current-returns:0:authored:migration-9a9800809f14be17-0 -->`D3D12_DEBUG_FEATURE_NONE`.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-GetFeatureMask-current-returns:0:authored:migration-9a9800809f14be17-0 --></ins>
-
-#### History
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-GetFeatureMask-history-context:0:authored:migration-a7320150e9b0dcba-0 -->Earlier public documentation described this method as follows.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-GetFeatureMask-history-context:0:authored:migration-a7320150e9b0dcba-0 --></ins>
-
-Gets a bit field of flags that indicates which debug features are on or off.
-
-##### Historical return description
-
-Type: **[D3D12_DEBUG_FEATURE](#d3d12-debug-feature)**
-
-Mask of feature-mask flags, as a bitwise OR'ed combination of [D3D12_DEBUG_FEATURE](#d3d12-debug-feature) enumeration constants. If a flag is present, then that feature will be set to on, otherwise the feature will be set to off.
+`D3D12_DEBUG_FEATURE_NONE`.
 
 <a id="id3d12debugdevice-reportlivedeviceobjects"></a>
 
@@ -3610,9 +3393,9 @@ A value from the [D3D12_RLDO_FLAGS](#d3d12-rldo-flags) enumeration. This method 
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-Return-value:1 -->This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-Return-value:1 --></ins>
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-report-contract:0:authored:migration-a0f31d896a6a35c5-0 -->See [live object report options](#live-object-report-options) for flag validation and results.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-ReportLiveDeviceObjects-report-contract:0:authored:migration-a0f31d896a6a35c5-0 --></ins>
+See [live object report options](#live-object-report-options).
 
 <a id="id3d12debugdevice-setfeaturemask"></a>
 
@@ -3626,35 +3409,17 @@ HRESULT SetFeatureMask(D3D12_DEBUG_FEATURE Mask);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-mask-qualification:0:authored:migration-f602da94ae9b5447-0 -->Deprecated. This method ignores `Mask`, changes no settings and returns `S_OK`. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugdevice2-setdebugparameter) is a distinct operation.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-mask-qualification:0:authored:migration-f602da94ae9b5447-0 --></ins>
+Deprecated. This method ignores `Mask`, changes no settings and returns `S_OK`. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugdevice2-setdebugparameter) is a distinct operation.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-parameters:0:authored:migration-ce54588c5f0c2afe-0 -->`Mask`
+`Mask`
 
-Ignored.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-parameters:0:authored:migration-ce54588c5f0c2afe-0 --></ins>
+Ignored.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-returns:0:authored:migration-dbe9752dc76a41db-0 -->`S_OK`.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-current-returns:0:authored:migration-dbe9752dc76a41db-0 --></ins>
-
-#### History
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-history-context:0:authored:migration-defdd9abbec9e4c2-0 -->Earlier public documentation described this method as follows.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-history-context:0:authored:migration-defdd9abbec9e4c2-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-behavior:0:modified:source-b1c4da3a2b28c08e-0-0 -->Sets<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-behavior:0:modified:source-b1c4da3a2b28c08e-0-0 --></ins> a bit field of flags that will turn debug features on and off.
-
-##### Historical parameter description
-
-[`Mask`](#d3d12-debug-feature)
-
-Feature-mask flags, as a bitwise-OR'd combination of [D3D12_DEBUG_FEATURE](#d3d12-debug-feature) enumeration constants. If a flag is present, that feature will be set to on; otherwise, the feature will be set to off.
-
-##### Historical return description
-
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-Return-value:1 -->This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice-SetFeatureMask-Return-value:1 --></ins>
+`S_OK`.
 
 <a id="id3d12debugdevice1-getdebugparameter"></a>
 
@@ -3674,11 +3439,11 @@ Gets optional device-wide Debug Layer settings.
 
 [`Type`](#d3d12-debug-device-parameter-type)
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-GetDebugParameter-Parameters:2 -->Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to get.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-GetDebugParameter-Parameters:2 --></ins>
+Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to get.
 
 `pData`
 
-(output) Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) given in the *Type* parameter.
+[out] Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) given in the *Type* parameter.
 
 `DataSize`
 
@@ -3688,7 +3453,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-GetDebugParameter-typed-contract:0:authored:migration-44eaee3d53619a81-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-GetDebugParameter-typed-contract:0:authored:migration-44eaee3d53619a81-0 --></ins>
+See [debug parameters](#object-debug-parameters).
 
 <a id="id3d12debugdevice1-reportlivedeviceobjects"></a>
 
@@ -3702,7 +3467,7 @@ HRESULT ReportLiveDeviceObjects(D3D12_RLDO_FLAGS Flags);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-ReportLiveDeviceObjects-behavior:0:modified:source-6410722c59487c8a-0-0 -->Reports information about live objects belonging to the associated device<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-ReportLiveDeviceObjects-behavior:0:modified:source-6410722c59487c8a-0-0 --></ins>.
+Reports information about live objects belonging to the associated device.
 
 #### Parameters
 
@@ -3714,7 +3479,7 @@ A value from the [D3D12_RLDO_FLAGS](#d3d12-rldo-flags) enumeration. This method 
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-ReportLiveDeviceObjects-report-contract:0:authored:migration-d9d655415bb06be7-0 -->See [live object report options](#live-object-report-options) for flag validation and results.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-ReportLiveDeviceObjects-report-contract:0:authored:migration-d9d655415bb06be7-0 --></ins>
+See [live object report options](#live-object-report-options).
 
 <a id="id3d12debugdevice1-setdebugparameter"></a>
 
@@ -3734,11 +3499,11 @@ Modifies the D3D12 optional device-wide Debug Layer settings.
 
 [`Type`](#d3d12-debug-device-parameter-type)
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-SetDebugParameter-Parameters:2 -->Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to set.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-SetDebugParameter-Parameters:2 --></ins>
+Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to set.
 
 `pData`
 
-(input) Debug parameter data to set.
+[in] Debug parameter data to set.
 
 `DataSize`
 
@@ -3748,7 +3513,7 @@ Size in bytes of the data pointed to by *pData*.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice1-SetDebugParameter-typed-contract:0:authored:migration-0f138ac7c9dad3cb-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors, and [validation payloads and patch settings](#object-gbv-settings) for when GPU-based validation settings apply.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice1-SetDebugParameter-typed-contract:0:authored:migration-0f138ac7c9dad3cb-0 --></ins>
+See [debug parameters](#object-debug-parameters) and [validation payloads and patch settings](#object-gbv-settings).
 
 <a id="id3d12debugdevice2-getdebugparameter"></a>
 
@@ -3768,11 +3533,11 @@ Gets optional device-wide Debug Layer settings.
 
 [`Type`](#d3d12-debug-device-parameter-type)
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice2-GetDebugParameter-Parameters:2 -->Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to get.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice2-GetDebugParameter-Parameters:2 --></ins>
+Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to get.
 
 `pData`
 
-(output) Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) given in the *Type* parameter.
+[out] Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) given in the *Type* parameter.
 
 `DataSize`
 
@@ -3782,7 +3547,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice2-GetDebugParameter-typed-contract:0:authored:migration-7e285d1e59a8edec-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice2-GetDebugParameter-typed-contract:0:authored:migration-7e285d1e59a8edec-0 --></ins>
+See [debug parameters](#object-debug-parameters).
 
 <a id="id3d12debugdevice2-setdebugparameter"></a>
 
@@ -3802,11 +3567,11 @@ Modifies the D3D12 optional device-wide Debug Layer settings.
 
 [`Type`](#d3d12-debug-device-parameter-type)
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice2-SetDebugParameter-Parameters:2 -->Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to set.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice2-SetDebugParameter-Parameters:2 --></ins>
+Specifies a [D3D12_DEBUG_DEVICE_PARAMETER_TYPE](#d3d12-debug-device-parameter-type) value that indicates which debug parameter data to set.
 
 `pData`
 
-(input) Debug parameter data to set.
+[in] Debug parameter data to set.
 
 `DataSize`
 
@@ -3816,7 +3581,7 @@ Size in bytes of the data pointed to by *pData*.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugDevice2-SetDebugParameter-typed-contract:0:authored:migration-25266b1b5a0aefdd-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors, and [validation payloads and patch settings](#object-gbv-settings) for when GPU-based validation settings apply.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugDevice2-SetDebugParameter-typed-contract:0:authored:migration-25266b1b5a0aefdd-0 --></ins>
+See [debug parameters](#object-debug-parameters) and [validation payloads and patch settings](#object-gbv-settings).
 
 <a id="id3d12debugcommandlist1-getdebugparameter"></a>
 
@@ -3840,7 +3605,7 @@ Specifies a [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-
 
 `pData`
 
-(output) Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
+[out] Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
 
 `DataSize`
 
@@ -3850,7 +3615,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 Returns [`S_OK`](devices-and-capabilities.md#api-result-codes) if successful, otherwise `E_INVALIDARG`.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList1-GetDebugParameter-typed-contract:0:authored:migration-cb124c5e721f6499-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList1-GetDebugParameter-typed-contract:0:authored:migration-cb124c5e721f6499-0 --></ins>
+See [debug parameters](#object-debug-parameters).
 
 <a id="id3d12debugcommandlist1-setdebugparameter"></a>
 
@@ -3874,7 +3639,7 @@ Specifies a [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-
 
 `pData`
 
-(input) Pointer to debug parameter data to set. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
+[in] Pointer to debug parameter data to set. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
 
 `DataSize`
 
@@ -3884,15 +3649,15 @@ Specifies the size in bytes of the debug parameter *pData*.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-#### Debug layer
+#### Context
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList1-SetDebugParameter-Remarks:0 -->Certain debug behaviors of D3D12 Debug Layer can be modified by setting debug parameters.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList1-SetDebugParameter-Remarks:0 --></ins>
+Certain debug behaviors of D3D12 Debug Layer can be modified by setting debug parameters.
 
 **ID3D12DebugCommandList1::SetDebugParameter** only impacts debug settings for the associated command list. For device-wide debug parameters see the [ID3D12DebugDevice1::SetDebugParameter](#id3d12debugdevice1-setdebugparameter) method.
 
 Resetting a command list restores the debug parameters to the default values. This is because a command list reset is treated as equivalent to creating a new command list.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList1-SetDebugParameter-typed-contract:0:authored:migration-0822e1157adf8965-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors, and [validation payloads and patch settings](#object-gbv-settings) for when GPU-based validation settings apply.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList1-SetDebugParameter-typed-contract:0:authored:migration-0822e1157adf8965-0 --></ins>
+See [debug parameters](#object-debug-parameters) and [validation payloads and patch settings](#object-gbv-settings).
 
 <a id="id3d12debugcommandlist2-getdebugparameter"></a>
 
@@ -3916,7 +3681,7 @@ Specifies a [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-
 
 `pData`
 
-(output) Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
+[out] Points to the memory that will be filled with a copy of the debug parameter data. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
 
 `DataSize`
 
@@ -3926,7 +3691,7 @@ Size in bytes of the memory buffer pointed to by *pData*.
 
 Returns [`S_OK`](devices-and-capabilities.md#api-result-codes) if successful, otherwise `E_INVALIDARG`.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList2-GetDebugParameter-typed-contract:0:authored:migration-65f2ef73e68419e4-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList2-GetDebugParameter-typed-contract:0:authored:migration-65f2ef73e68419e4-0 --></ins>
+See [debug parameters](#object-debug-parameters).
 
 <a id="id3d12debugcommandlist2-setdebugparameter"></a>
 
@@ -3950,7 +3715,7 @@ Specifies a [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-
 
 `pData`
 
-(input) Pointer to debug parameter data to set. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
+[in] Pointer to debug parameter data to set. The interpretation of this data depends on the [D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE](#d3d12-debug-command-list-parameter-type) given in the *Type* parameter.
 
 `DataSize`
 
@@ -3960,15 +3725,15 @@ Specifies the size in bytes of the debug parameter *pData*.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-#### Debug layer
+#### Context
 
 Certain debug behaviors of D3D12 Debug Layer can be modified by setting debug parameters.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList2-SetDebugParameter-Remarks:1 -->**ID3D12DebugCommandList2::SetDebugParameter** only impacts debug settings for the associated command list. For device-wide debug parameters see the [ID3D12DebugDevice1::SetDebugParameter](#id3d12debugdevice1-setdebugparameter) method.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList2-SetDebugParameter-Remarks:1 --></ins>
+**ID3D12DebugCommandList2::SetDebugParameter** only impacts debug settings for the associated command list. For device-wide debug parameters see the [ID3D12DebugDevice1::SetDebugParameter](#id3d12debugdevice1-setdebugparameter) method.
 
 Resetting a command list restores the debug parameters to the default values. This is because a command list reset is treated as equivalent to creating a new command list.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList2-SetDebugParameter-typed-contract:0:authored:migration-944a6f75fb838aeb-0 -->See [fixed-size debug parameters](#object-debug-parameters) for selectors, payload sizes and errors, and [validation payloads and patch settings](#object-gbv-settings) for when GPU-based validation settings apply.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList2-SetDebugParameter-typed-contract:0:authored:migration-944a6f75fb838aeb-0 --></ins>
+See [debug parameters](#object-debug-parameters) and [validation payloads and patch settings](#object-gbv-settings).
 
 <a id="id3d12debugcommandlist-getfeaturemask"></a>
 
@@ -3982,23 +3747,11 @@ D3D12_DEBUG_FEATURE GetFeatureMask();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-GetFeatureMask-mask-qualification:0:authored:migration-1debee9803470415-0 -->Deprecated. This method returns `D3D12_DEBUG_FEATURE_NONE`, not a readback of the typed parameter settings. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugcommandlist2-getdebugparameter) is a distinct operation.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-GetFeatureMask-mask-qualification:0:authored:migration-1debee9803470415-0 --></ins>
+Deprecated. This method returns `D3D12_DEBUG_FEATURE_NONE`, not a readback of the typed parameter settings. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugcommandlist2-getdebugparameter) is a distinct operation.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-GetFeatureMask-current-returns:0:authored:migration-b5bce7f19575ffce-0 -->`D3D12_DEBUG_FEATURE_NONE`.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-GetFeatureMask-current-returns:0:authored:migration-b5bce7f19575ffce-0 --></ins>
-
-#### History
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-GetFeatureMask-history-context:0:authored:migration-b33ad93b4fc20cc8-0 -->Earlier public documentation described this method as follows.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-GetFeatureMask-history-context:0:authored:migration-b33ad93b4fc20cc8-0 --></ins>
-
-Returns the debug feature flags that have been set on a command list.
-
-##### Historical return description
-
-Type: **[D3D12_DEBUG_FEATURE](#d3d12-debug-feature)**
-
-A bit mask containing the set debug features.
+`D3D12_DEBUG_FEATURE_NONE`.
 
 <a id="id3d12debugcommandlist-setfeaturemask"></a>
 
@@ -4012,45 +3765,27 @@ HRESULT SetFeatureMask(D3D12_DEBUG_FEATURE Mask);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-mask-qualification:0:authored:migration-556526d7dea22782-0 -->Deprecated. This method ignores `Mask`, changes no settings and returns `S_OK`. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugcommandlist2-setdebugparameter) is a distinct operation.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-mask-qualification:0:authored:migration-556526d7dea22782-0 --></ins>
+Deprecated. This method ignores `Mask`, changes no settings and returns `S_OK`. The debug layer emits a deprecated-API diagnostic. The [typed debug parameter control](#id3d12debugcommandlist2-setdebugparameter) is a distinct operation.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-parameters:0:authored:migration-2f7a3218413ee356-0 -->`Mask`
+`Mask`
 
-Ignored.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-parameters:0:authored:migration-2f7a3218413ee356-0 --></ins>
+Ignored.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-returns:0:authored:migration-080630e9bd0f3879-0 -->`S_OK`.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-current-returns:0:authored:migration-080630e9bd0f3879-0 --></ins>
-
-#### History
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-history-context:0:authored:migration-e1649a53bbf3afee-0 -->Earlier public documentation described this method as follows.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-SetFeatureMask-history-context:0:authored:migration-e1649a53bbf3afee-0 --></ins>
-
-Turns the debug features for a command list on or off.
-
-##### Historical parameter description
-
-[`Mask`](#d3d12-debug-feature)
-
-A combination of feature-mask flags that are combined by using a bitwise OR operation. If a flag is present, that feature will be set to on, otherwise the feature will be set to off.
-
-##### Historical return description
-
-Type: **[HRESULT](devices-and-capabilities.md#api-result-codes)**
-
-This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
+`S_OK`.
 
 <a id="object-resource-assertions"></a>
 
 ### Resource assertions
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-assertion-common:0:authored:migration-3793e2c232cdabf6-0 -->Resource assertions check the debug layer's tracked or assumed state, not the actual state in GPU memory. An assertion may establish a previously unknown validation assumption for later checks. It does not insert a transition or flush a cache.<!-- d3d12-review-inline:end:diagnostics:D107-assertion-common:0:authored:migration-3793e2c232cdabf6-0 --></ins>
+Resource assertions check the debug layer's tracked or assumed state, not the actual state in GPU memory. An assertion may establish a previously unknown validation assumption for later checks. It does not insert a transition or flush a cache.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-assertion-common:1:authored:migration-89eb18003b7364a6-0 -->`pResource` must identify a live resource belonging to the associated device. `Subresource` is a valid subresource index or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` (`0xffffffff`) to assert all subresources. A null resource or out-of-range subresource is invalid. An assertion does not replace a required barrier, and a successful assertion does not make it safe to destroy an object that is still in use.<!-- d3d12-review-inline:end:diagnostics:D107-assertion-common:1:authored:migration-89eb18003b7364a6-0 --></ins>
+`pResource` must identify a live resource belonging to the associated device. `Subresource` is a valid subresource index or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` (`0xffffffff`) to assert all subresources. A null resource or out-of-range subresource is invalid. An assertion does not replace a required barrier, and a successful assertion does not make it safe to destroy an object that is still in use.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-assertion-common:2:authored:migration-db07a48749e421dc-0 -->Command list assertions apply at their recording position. Queue assertions are ordered in the queue's diagnostic timeline. The CPU call does not wait for GPU completion. Each method links to the Synchronization section that defines the state, access or layout it checks and that section's limitations.<!-- d3d12-review-inline:end:diagnostics:D107-assertion-common:2:authored:migration-db07a48749e421dc-0 --></ins>
+Command list assertions apply at their recording position. Queue assertions are ordered in the queue's diagnostic timeline. The CPU call does not wait for GPU completion. Each method links to the Synchronization section that defines the state, access or layout it checks and that section's limitations.
 
 <a id="id3d12debugcommandlist-assertresourcestate"></a>
 
@@ -4070,7 +3805,7 @@ Checks whether a resource, or subresource, is in a specified state, or not.
 
 `pResource`
 
-(input) Specifies the [ID3D12Resource](resources.md#resource-storage) to check.
+[in] Specifies the [ID3D12Resource](resources.md#resource-storage) to check.
 
 `Subresource`
 
@@ -4084,9 +3819,9 @@ Specifies the state to check for. This can be one or more D3D12\_RESOURCE\_STATE
 
 This method returns true if the resource or subresource is in the specified state, false otherwise.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-AssertResourceState-model-qualification:0:authored:migration-db431e8b77abac28-0 -->`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-AssertResourceState-model-qualification:0:authored:migration-db431e8b77abac28-0 --></ins>
+`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList-AssertResourceState-model-qualification:1:authored:migration-f7dd56a9e9d2c52a-0 -->This method has the same recording-point and assumed-state behavior as [`ID3D12DebugCommandList1::AssertResourceState`](#id3d12debugcommandlist1-assertresourcestate). See [legacy resource states](synchronization.md#legacy-resource-states) for valid state combinations.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList-AssertResourceState-model-qualification:1:authored:migration-f7dd56a9e9d2c52a-0 --></ins>
+This method has the same recording-point and assumed-state behavior as [`ID3D12DebugCommandList1::AssertResourceState`](#id3d12debugcommandlist1-assertresourcestate). See [legacy resource states](synchronization.md#legacy-resource-states).
 
 <a id="id3d12debugcommandlist1-assertresourcestate"></a>
 
@@ -4106,7 +3841,7 @@ Validates that the given state matches the state of the subresource, assuming th
 
 `pResource`
 
-(input) Specifies the [ID3D12Resource](resources.md#resource-storage) to check.
+[in] Specifies the [ID3D12Resource](resources.md#resource-storage) to check.
 
 `Subresource`
 
@@ -4120,7 +3855,7 @@ Specifies the state to check for. This can be one or more [D3D12_RESOURCE_STATES
 
 This method returns **true** if the tracked state of the resource or subresource matches the specified state, **false** otherwise.
 
-#### Debug layer
+#### Context
 
 Since execution of command lists occurs sometime after recording, the state of a resource often cannot be known during command list recording. **AssertResourceState** gives an application developer the ability to impose an assumed state on a resource or subresource at a fixed recording point in a command list.
 
@@ -4128,9 +3863,9 @@ Often the state of a resource or subresource can either be known due to a previo
 
 This API is for debug validation only and does not affect the actual runtime or GPU state of the resource.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList1-AssertResourceState-model-qualification:0:authored:migration-a051420ff1ef1092-0 -->`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList1-AssertResourceState-model-qualification:0:authored:migration-a051420ff1ef1092-0 --></ins>
+`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList1-AssertResourceState-model-qualification:1:authored:migration-718e82ea654e8b47-0 -->See [legacy resource states](synchronization.md#legacy-resource-states) for valid state combinations.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList1-AssertResourceState-model-qualification:1:authored:migration-718e82ea654e8b47-0 --></ins>
+See [legacy resource states](synchronization.md#legacy-resource-states).
 
 <a id="id3d12debugcommandlist3-assertresourceaccess"></a>
 
@@ -4144,11 +3879,11 @@ void AssertResourceAccess(ID3D12Resource* pResource, UINT Subresource, D3D12_BAR
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-behavior:0:authored:migration-9a108a1b1d5a9a97-0 -->Asserts the specified [resource access](synchronization.md#debug-list-assert-access) in the command list validation model.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-behavior:0:authored:migration-9a108a1b1d5a9a97-0 --></ins>
+Asserts the specified [resource access](synchronization.md#debug-list-assert-access) in the command list validation model.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-parameters:0:authored:migration-a704b570486782ea-0 -->`pResource`
+`pResource`
 
 Identifies the live resource to assert.
 
@@ -4158,11 +3893,11 @@ Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined 
 
 `Access`
 
-Specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-parameters:0:authored:migration-a704b570486782ea-0 --></ins>
+Specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-returns:0:authored:migration-8dcd0324236e6268-0 -->None.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertResourceAccess-returns:0:authored:migration-8dcd0324236e6268-0 --></ins>
+None.
 
 <a id="id3d12debugcommandlist3-asserttexturelayout"></a>
 
@@ -4176,11 +3911,11 @@ void AssertTextureLayout(ID3D12Resource* pResource, UINT Subresource, D3D12_BARR
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-behavior:0:authored:migration-8a4b7b840fc34020-0 -->Asserts the specified [texture layout](synchronization.md#debug-list-assert-layout) in the command list validation model.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-behavior:0:authored:migration-8a4b7b840fc34020-0 --></ins>
+Asserts the specified [texture layout](synchronization.md#debug-list-assert-layout) in the command list validation model.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-parameters:0:authored:migration-f2dff0df84c3d82d-0 -->`pResource`
+`pResource`
 
 Identifies the live resource to assert.
 
@@ -4190,11 +3925,11 @@ Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined 
 
 `Layout`
 
-Specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-parameters:0:authored:migration-f2dff0df84c3d82d-0 --></ins>
+Specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-returns:0:authored:migration-8a7db64ecf872cb5-0 -->None.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandList3-AssertTextureLayout-returns:0:authored:migration-8a7db64ecf872cb5-0 --></ins>
+None.
 
 <a id="id3d12debugcommandqueue-assertresourcestate"></a>
 
@@ -4214,7 +3949,7 @@ Checks whether a resource, or subresource, is in a specified state, or not.
 
 `pResource`
 
-(input) Specifies the [ID3D12Resource](resources.md#resource-storage) to check.
+[in] Specifies the [ID3D12Resource](resources.md#resource-storage) to check.
 
 `Subresource`
 
@@ -4228,13 +3963,13 @@ Specifies the state to check for. This can be one or more D3D12\_RESOURCE\_STATE
 
 This method returns true if the resource or subresource is in the specified state, false otherwise.
 
-#### Debug layer
+#### Context
 
 This method is very similar to [ID3D12DebugCommandList::AssertResourceState](#id3d12debugcommandlist-assertresourcestate), however there are methods on the command queue that work directly with resources that might need to be monitored (for example [ID3D12CommandQueue::CopyTileMappings](resources.md#copy-tile-mappings)).
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue-AssertResourceState-model-qualification:0:authored:migration-3c60f52e58ce610e-0 -->`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue-AssertResourceState-model-qualification:0:authored:migration-3c60f52e58ce610e-0 --></ins>
+`FALSE` also covers a null resource, invalid subresource index or unrecognized state bits.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue-AssertResourceState-model-qualification:1:authored:migration-c048780c32097a0d-0 -->The assertion is ordered with queue operations in the queue's validation model, including resource uses performed directly by queue methods. See [legacy resource states](synchronization.md#legacy-resource-states) for valid state combinations.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue-AssertResourceState-model-qualification:1:authored:migration-c048780c32097a0d-0 --></ins>
+The assertion is ordered with queue operations in the queue's validation model, including resource uses performed directly by queue methods. See [legacy resource states](synchronization.md#legacy-resource-states).
 
 <a id="id3d12debugcommandqueue1-assertresourceaccess"></a>
 
@@ -4248,11 +3983,11 @@ void AssertResourceAccess(ID3D12Resource* pResource, UINT Subresource, D3D12_BAR
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-behavior:0:authored:migration-a72652905f227182-0 -->Asserts the specified [resource access](synchronization.md#debug-queue-assert-access) in the command queue validation model.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-behavior:0:authored:migration-a72652905f227182-0 --></ins>
+Asserts the specified [resource access](synchronization.md#debug-queue-assert-access) in the command queue validation model.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-parameters:0:authored:migration-bf32dc29f65e88c3-0 -->`pResource`
+`pResource`
 
 Identifies the live resource to assert.
 
@@ -4262,11 +3997,11 @@ Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined 
 
 `Access`
 
-Specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-parameters:0:authored:migration-bf32dc29f65e88c3-0 --></ins>
+Specifies the asserted `D3D12_BARRIER_ACCESS` value or valid combination. [Barrier access](synchronization.md#barrier-access) defines the access bits and their compatibility.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-returns:0:authored:migration-daa5920da88e505c-0 -->None.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertResourceAccess-returns:0:authored:migration-daa5920da88e505c-0 --></ins>
+None.
 
 <a id="id3d12debugcommandqueue1-asserttexturelayout"></a>
 
@@ -4280,11 +4015,11 @@ void AssertTextureLayout(ID3D12Resource* pResource, UINT Subresource, D3D12_BARR
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-behavior:0:authored:migration-f51de9719b255161-0 -->Asserts the specified [texture layout](synchronization.md#debug-queue-assert-layout) in the command queue validation model.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-behavior:0:authored:migration-f51de9719b255161-0 --></ins>
+Asserts the specified [texture layout](synchronization.md#debug-queue-assert-layout) in the command queue validation model.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-parameters:0:authored:migration-21dd766dfc41c40f-0 -->`pResource`
+`pResource`
 
 Identifies the live resource to assert.
 
@@ -4294,25 +4029,24 @@ Selects one subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` as defined 
 
 `Layout`
 
-Specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-parameters:0:authored:migration-21dd766dfc41c40f-0 --></ins>
+Specifies the asserted `D3D12_BARRIER_LAYOUT`. Buffers have no texture layout. A layout assertion on a buffer performs no layout check. [Barrier layouts](synchronization.md#barrier-layout) defines layout applicability.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-returns:0:authored:migration-49420d7e263baf00-0 -->None.<!-- d3d12-review-inline:end:diagnostics:D107-ID3D12DebugCommandQueue1-AssertTextureLayout-returns:0:authored:migration-49420d7e263baf00-0 --></ins>
+None.
 
 <a id="gbv-diagnostic-snapshots"></a>
 
 ## GPU-based validation diagnostic snapshots
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-gbv-model:0:authored:migration-4f1bd3a1181b8435-0 -->The `ID3D12GBVDiagnostics` methods read the state that GPU-based validation tracks for a resource. They require an available GBV diagnostic interface and
+The `ID3D12GBVDiagnostics` methods are intended for tests that inspect the state GPU-based validation tracks for a resource. They require an available GBV diagnostic interface and
 enabled, non-bypassed GPU-based validation. The three state queries also
 require state tracking. They can perform GPU readback and wait for that
 readback, but do not quiesce unrelated application producers automatically.
-Applications must establish the completion/synchronization needed for the
-data they intend to inspect.<!-- d3d12-review-inline:end:diagnostics:AB-gbv-model:0:authored:migration-4f1bd3a1181b8435-0 --></ins>
+Tests must establish the completion/synchronization needed for the
+data they intend to inspect.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-gbv-model:1:authored:migration-d7f6dc6e44ea2d6b-0 -->Returned hashes and state database offsets are internal to GPU-based validation. They are not persistent application identifiers or GPU
-virtual addresses.<!-- d3d12-review-inline:end:diagnostics:AB-gbv-model:1:authored:migration-d7f6dc6e44ea2d6b-0 --></ins>
+The returned state data, resource hashes, and state database offsets are opaque GBV implementation details.
 
 <a id="api-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata"></a>
 
@@ -4327,28 +4061,6 @@ HRESULT GetGBVEntireSubresourceStatesData(
     UINT DataSize);
 ```
 
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:0:authored:migration-5dc7418370a8ae6f-0 -->Copies the tracked state word block to CPU storage. Buffer resources use their subresource words; textures have a leading uniform state word followed by subresource words.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:0:authored:migration-5dc7418370a8ae6f-0 --></ins>
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:2:authored:migration-1e6520896908c37c-0 -->`pResource`
-
-The queried resource.
-
-`pData`
-
-The output buffer.
-
-`DataSize`
-
-Size in bytes, not an int element count. Capacity must cover the selected word layout; insufficient capacity fails.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:2:authored:migration-1e6520896908c37c-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:4:authored:migration-b6242abef088af55-0 -->Returns `S_OK` on success.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbventiresubresourcestatesdata-contract:4:authored:migration-b6242abef088af55-0 --></ins>
-
 <a id="api-id3d12gbvdiagnostics-getgbvsubresourcestate"></a>
 
 ### ID3D12GBVDiagnostics::GetGBVSubresourceState
@@ -4362,28 +4074,6 @@ HRESULT GetGBVSubresourceState(
     int *pData);
 ```
 
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:0:authored:migration-a3f37346ee02b18a-0 -->Copies the GBV state word for the selected subresource, skipping the texture's leading uniform word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:0:authored:migration-a3f37346ee02b18a-0 --></ins>
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:2:authored:migration-31649f4ec7f384f5-0 -->`pResource`
-
-Selects the resource.
-
-`Subresource`
-
-Must be in range.
-
-`pData`
-
-Receives one state word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:2:authored:migration-31649f4ec7f384f5-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:4:authored:migration-fa2c30de44481760-0 -->Returns `S_OK` on success.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvsubresourcestate-contract:4:authored:migration-fa2c30de44481760-0 --></ins>
-
 <a id="api-id3d12gbvdiagnostics-getgbvresourceuniformstate"></a>
 
 ### ID3D12GBVDiagnostics::GetGBVResourceUniformState
@@ -4395,24 +4085,6 @@ HRESULT GetGBVResourceUniformState(
     ID3D12Resource* pResource,
     int *pData);
 ```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:0:authored:migration-0537246ea252698a-0 -->Copies the leading tracked uniform state word; for a buffer its sole state word occupies that position.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:0:authored:migration-0537246ea252698a-0 --></ins>
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:2:authored:migration-a83d7c92bc139b6e-0 -->`pResource`
-
-Identifies the resource.
-
-`pData`
-
-Receives one diagnostic state word.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:2:authored:migration-a83d7c92bc139b6e-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:4:authored:migration-2e935bef7480f8b5-0 -->Returns `S_OK` on success.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceuniformstate-contract:4:authored:migration-2e935bef7480f8b5-0 --></ins>
 
 <a id="api-id3d12gbvdiagnostics-getgbvresourceinfo"></a>
 
@@ -4427,32 +4099,6 @@ HRESULT GetGBVResourceInfo(
     UINT32* pResourceHash,
     UINT32* pSubresourceStatesByteOffset);
 ```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:0:authored:migration-a2f05647d7700e5a-0 -->Retrieves the diagnostic resource hash and state database byte offset. The returned description is the GBV projection (array/depth and mip information and its simultaneous access flag), not a full replacement for ID3D12Resource::GetDesc.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:0:authored:migration-a2f05647d7700e5a-0 --></ins>
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:2:authored:migration-5f3b9e3673f42420-0 -->`pResource`
-
-Required resource.
-
-`pResourceDesc`
-
-Optional output storage.
-
-`pResourceHash`
-
-Optional output storage.
-
-`pSubresourceStatesByteOffset`
-
-Optional output storage. The offset is into the diagnostic state database, not the resource's allocation.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:2:authored:migration-5f3b9e3673f42420-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:4:authored:migration-617bb4f799a922d1-0 -->Returns `S_OK` on success.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12gbvdiagnostics-getgbvresourceinfo-contract:4:authored:migration-617bb4f799a922d1-0 --></ins>
 
 <a id="instrumentation-validation-controls"></a>
 
@@ -4471,19 +4117,19 @@ void EnableShaderInstrumentation(
 
 #### Behavior
 
-This method enables tools such as PIX to instrument shaders.
+This method enables tools such as PIX to instrument shaders. Shader instrumentation enables API callers to access otherwise-reserved bind points in the root signature.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:0:authored:migration-910c9f142663a685-0 -->The setting is part of the associated device creation configuration and applies to devices created after it changes.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:0:authored:migration-910c9f142663a685-0 --></ins>
+The setting is part of the associated device creation configuration and applies to devices created after it changes.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:2:authored:migration-2087cc1ebb2a5aa9-0 -->`bEnable`
+`bEnable`
 
-Selects enabled/disabled. This tools-only method requires developer mode.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:2:authored:migration-2087cc1ebb2a5aa9-0 --></ins>
+Selects enabled/disabled. This tools-only method requires developer mode.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:4:authored:migration-0da45ab3ca85f769-0 -->Returns no value.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-enableshaderinstrumentation-contract:4:authored:migration-0da45ab3ca85f769-0 --></ins>
+Returns no value.
 
 <a id="api-id3d12tools-shaderinstrumentationenabled"></a>
 
@@ -4499,11 +4145,11 @@ BOOL ShaderInstrumentationEnabled();
 
 Determines whether shader instrumentation is enabled.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-shaderinstrumentationenabled-contract:0:authored:migration-1eb06f780b21f5c4-0 -->Returns the associated configuration's shader instrumentation setting.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-shaderinstrumentationenabled-contract:0:authored:migration-1eb06f780b21f5c4-0 --></ins>
+Returns the associated configuration's shader instrumentation setting.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12tools-shaderinstrumentationenabled-contract:2:authored:migration-e6ecf50f45f9ccff-0 -->Returns `TRUE` if shader instrumentation is enabled in the associated configuration, otherwise `FALSE`.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12tools-shaderinstrumentationenabled-contract:2:authored:migration-e6ecf50f45f9ccff-0 --></ins>
+Returns `TRUE` if shader instrumentation is enabled in the associated configuration, otherwise `FALSE`.
 
 <a id="api-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime"></a>
 
@@ -4518,17 +4164,19 @@ void DisableFailuresFromStricterValidationInAppLocalRuntime(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:0:authored:migration-5ff87f9b39dbc77f-0 -->Sets the configuration's compatibility control for failures caused by stricter validation in an app-local runtime. It does not disable all validation. Changing the setting does not change existing devices.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:0:authored:migration-5ff87f9b39dbc77f-0 --></ins>
+Sets the configuration's compatibility control for failures caused by stricter validation in an app-local runtime. It does not disable all validation. Changing the setting does not change existing devices.
+
+Updated D3D12 versions in the Windows OS must maintain permanent backwards compatibility because it is impossible to enumerate which applications depend on missed validation. As we discover validation holes, we patch them in redistributable versions of D3D12. If a customer updates to a new D3D12 redist and encounters new errors, and cannot make the changes to satisfy validation, this escape hatch can be used to restore legacy validation.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:2:authored:migration-7c6f25b77cd45a44-0 -->`bDisable`
+`bDisable`
 
-`TRUE` to disable these failures, or `FALSE` to leave them enabled. Set it before creating the devices that are intended to use it.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:2:authored:migration-7c6f25b77cd45a44-0 --></ins>
+`TRUE` to disable these failures, or `FALSE` to leave them enabled. Set it before creating the devices that are intended to use it.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:4:authored:migration-bde1a2f1fdc2d4c4-0 -->Returns no value.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime-contract:4:authored:migration-bde1a2f1fdc2d4c4-0 --></ins>
+Returns no value.
 
 <a id="api-id3d12runtimevalidationcontrol-failuresfromstrictervalidationinapplocalruntimedisabled"></a>
 
@@ -4542,11 +4190,11 @@ BOOL FailuresFromStricterValidationInAppLocalRuntimeDisabled();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-failuresfromstrictervalidationinapplocalruntimedisabled-contract:0:authored:migration-d5b44707278dac8e-0 -->Queries that configuration's stricter-validation compatibility setting.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-failuresfromstrictervalidationinapplocalruntimedisabled-contract:0:authored:migration-d5b44707278dac8e-0 --></ins>
+Queries that configuration's stricter-validation compatibility setting.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12runtimevalidationcontrol-failuresfromstrictervalidationinapplocalruntimedisabled-contract:2:authored:migration-4a03d714f05515f0-0 -->Returns BOOL for the configured setting.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12runtimevalidationcontrol-failuresfromstrictervalidationinapplocalruntimedisabled-contract:2:authored:migration-4a03d714f05515f0-0 --></ins>
+Returns BOOL for the configured setting.
 
 <a id="sharing-contract-notifications"></a>
 
@@ -4569,11 +4217,11 @@ void Present(
 
 Notifies diagnostic tools about an end-of-frame operation without the use of a swap chain. Calling this API enables usage of tools like PIX with applications that either don't render to a window, or that do so in non-traditional ways.
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-present-contract:0:authored:migration-1b658d1b35b18422-0 -->The selected subresource must satisfy its COMMON/PRESENT access requirements.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-present-contract:0:authored:migration-1b658d1b35b18422-0 --></ins>
+The selected subresource must satisfy its COMMON/PRESENT access requirements.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-present-contract:2:authored:migration-73cde4bdb1ef922b-0 -->`pResource`
+`pResource`
 
 Identifies the final-frame resource.
 
@@ -4583,7 +4231,7 @@ Selects its subresource.
 
 `window`
 
-Optionally identifies a tool UI target.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-present-contract:2:authored:migration-73cde4bdb1ef922b-0 --></ins>
+Optionally identifies a tool UI target.
 
 <a id="api-id3d12sharingcontract-sharedfencesignal"></a>
 
@@ -4599,21 +4247,21 @@ void SharedFenceSignal(
 
 #### Behavior
 
-Signals a shared fence between the D3D12 layers and diagnostics tools.
+Indicates to diagnostic tools like PIX that a fence has been signaled by an external component that may not have been observed by capturing work within the process. Without this, playback of the resulting work would hang waiting indefinitely for the external signal that never arrives.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:2:authored:migration-f98ecf995f128a55-0 -->`pFence`
+`pFence`
 
 Must be a shared fence.
 
 `FenceValue`
 
-Its signal value.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:2:authored:migration-f98ecf995f128a55-0 --></ins>
+Its signal value.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:4:authored:migration-1dc0f865de700769-0 -->The selected wrapper diagnoses a non-shared fence.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-sharedfencesignal-contract:4:authored:migration-1dc0f865de700769-0 --></ins>
+The selected wrapper diagnoses a non-shared fence.
 
 <a id="api-id3d12sharingcontract-begincapturablework"></a>
 
@@ -4628,17 +4276,17 @@ void BeginCapturableWork(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:0:authored:migration-0c816b4bf2fe8507-0 -->Marks the start of a region of logical work for capture tools. The GUID identifies the category of work. When no interested tool is present, the selected runtime or layer can ignore the notification.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:0:authored:migration-0c816b4bf2fe8507-0 --></ins>
+Marks the start of a region of logical work for capture tools. The GUID identifies the category of work. When no interested tool is present, the selected runtime or layer can ignore the notification.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:2:authored:migration-ef8fce32c7c82bb1-0 -->`guid`
+`guid`
 
-Identifies the capture work category; begin/end delimit that logical region.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:2:authored:migration-ef8fce32c7c82bb1-0 --></ins>
+Identifies the capture work category; begin/end delimit that logical region.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:4:authored:migration-7b7266f70fbf8615-0 -->Returns no value.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-begincapturablework-contract:4:authored:migration-7b7266f70fbf8615-0 --></ins>
+Returns no value.
 
 <a id="api-id3d12sharingcontract-endcapturablework"></a>
 
@@ -4653,13 +4301,13 @@ void EndCapturableWork(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:0:authored:migration-8afad0df1ebc8091-0 -->Marks the end of a region of logical work begun by [`BeginCapturableWork`](#api-id3d12sharingcontract-begincapturablework) with the same GUID. When no interested tool is present, the selected runtime or layer can ignore the notification.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:0:authored:migration-8afad0df1ebc8091-0 --></ins>
+Marks the end of a region of logical work begun by [`BeginCapturableWork`](#api-id3d12sharingcontract-begincapturablework) with the same GUID. When no interested tool is present, the selected runtime or layer can ignore the notification.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:2:authored:migration-c5cdfa1cfe1a5619-0 -->`guid`
+`guid`
 
-Identifies the capture work category; begin/end delimit that logical region.<!-- d3d12-review-inline:end:diagnostics:AB-id3d12sharingcontract-endcapturablework-contract:2:authored:migration-c5cdfa1cfe1a5619-0 --></ins>
+Identifies the capture work category; begin/end delimit that logical region.
 
 <a id="driver-marker-allocation-comment"></a>
 
@@ -4696,32 +4344,29 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003 )(
     D3D12DDI_HDEVICE hDevice, D3D12DDI_HPIPELINESTATE hPipelineState, _Out_writes_z_(*CharacterCountIncludingNullTerminator) WCHAR * pBuffer, _Inout_ SIZE_T * CharacterCountIncludingNullTerminator );
 ```
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:CS-diagnostic-services:0:authored:migration-0f74eed9b78da542-0 -->SetMarker receives a `UINT64` runtime marker sequence number, not the application's metadata/pointer/byte count tuple. Its ordinary-handle signature is retained in both 3D layouts and the selected video tables.<!-- d3d12-review-inline:end:diagnostics:CS-diagnostic-services:0:authored:migration-0f74eed9b78da542-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:CS-diagnostic-services:1:authored:migration-945fba59a49b5dd1-0 -->GetDebugAllocationInfo reports per-physical-adapter GPU ranges and kernel allocation records through independent count/array pairs. Null arrays query sizes. The driver reports current counts even if they changed since an earlier query and must not exceed supplied capacities.<!-- d3d12-review-inline:end:diagnostics:CS-diagnostic-services:1:authored:migration-945fba59a49b5dd1-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:diagnostics:CS-diagnostic-services:2:authored:migration-a4f19dae2e35a219-0 -->RetrieveShaderComment counts `WCHAR` elements including the terminator. The runtime converts the byte count used by `WKPDID_CommentStringW`.<!-- d3d12-review-inline:end:diagnostics:CS-diagnostic-services:2:authored:migration-a4f19dae2e35a219-0 --></ins>
-
-
 ### PFND3D12DDI_SET_MARKER
+
+SetMarker receives a `UINT64` runtime marker sequence number, not the application's metadata/pointer/byte count tuple. Its ordinary-handle signature is retained in both 3D layouts and the selected video tables.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ddi-parameters-PFND3D12DDI_SET_MARKER:0:authored:reference-completion -->`hCommandList`
+`hCommandList`
 
 Driver command list for the operation.
 
 `Marker`
 
-Runtime marker sequence number.<!-- d3d12-review-inline:end:diagnostics:ddi-parameters-PFND3D12DDI_SET_MARKER:0:authored:reference-completion --></ins>
+Runtime marker sequence number.
 
 
 
 ### PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014
 
+GetDebugAllocationInfo reports per-physical-adapter GPU ranges and kernel allocation records through independent count/array pairs. Null arrays query sizes. The driver reports current counts even if they changed since an earlier query and must not exceed supplied capacities.
+
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ddi-parameters-PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
 Driver device receiving the call.
 
@@ -4743,15 +4388,17 @@ Driver object handle and object kind identifying the allocation query target.
 
 `pKMTInfos`
 
-[out, optional] Receives kernel allocation records.<!-- d3d12-review-inline:end:diagnostics:ddi-parameters-PFND3D12DDI_GET_DEBUG_ALLOCATION_INFO_0014:0:authored:reference-completion --></ins>
+[out, optional] Receives kernel allocation records.
 
 
 
 ### PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003
 
+RetrieveShaderComment counts `WCHAR` elements including the terminator. The runtime converts the byte count used by `WKPDID_CommentStringW`.
+
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:diagnostics:ddi-parameters-PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
 Driver device receiving the call.
 
@@ -4765,5 +4412,5 @@ Driver pipeline state handle.
 
 `CharacterCountIncludingNullTerminator`
 
-[in, out] Input character capacity and returned character count, including the terminating `WCHAR`.<!-- d3d12-review-inline:end:diagnostics:ddi-parameters-PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003:0:authored:reference-completion --></ins>
+[in, out] Input character capacity and returned character count, including the terminating `WCHAR`.
 

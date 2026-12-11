@@ -269,7 +269,7 @@ not create independent storage. A different `Identifier` selects independent
 storage. The `DXGI_ERROR_ALREADY_EXISTS` rule covers a `Version` mismatch,
 not every descriptor difference.<!-- d3d12-review-inline:end:shader-cache:session-identity:1:authored:migration-a4ba106d5584bc20-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:session-identity:2:authored:migration-96642cf79f6d7c9d-0 -->See [Threading](execution.md#threading) for the thread safety of session methods.
+<ins><!-- d3d12-review-inline:begin:shader-cache:session-identity:2:authored:migration-96642cf79f6d7c9d-0 -->See [Threading](execution.md#threading).
 Individual operations on shared cache storage can synchronize internally, but
 a size query followed by a data retrieval is not one atomic operation.<!-- d3d12-review-inline:end:shader-cache:session-identity:2:authored:migration-96642cf79f6d7c9d-0 --></ins>
 
@@ -298,15 +298,15 @@ Creates an object that grants access to a shader cache, potentially opening an e
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:1 -->`pDesc`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:1 --></ins>
 
-(input) A `D3D12_SHADER_CACHE_SESSION_DESC` structure describing the shader cache session to create.
+[in] A `D3D12_SHADER_CACHE_SESSION_DESC` structure describing the shader cache session to create.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:3 -->`riid`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:3 --></ins>
 
-(input) The globally unique identifier (`GUID`) for the shader cache session interface.
+[in] The globally unique identifier (`GUID`) for the shader cache session interface.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:5 -->`ppvSession`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:5 --></ins>
 
-(output, optional) A pointer to a memory block that receives a pointer to the [`ID3D12ShaderCacheSession`](#cache-sessions) interface for the shader cache session.
+[out, optional] A pointer to a memory block that receives a pointer to the [`ID3D12ShaderCacheSession`](#cache-sessions) interface for the shader cache session.
 
 #### Return values
 
@@ -357,19 +357,19 @@ Looks up an entry in the cache whose key exactly matches the provided key.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:1 -->`pKey`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:1 --></ins>
 
-(input) The key of the entry to look up.
+[in] The key of the entry to look up.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:3 -->`KeySize`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:3 --></ins>
 
-(input) The size of the key, in bytes.
+[in] The size of the key, in bytes.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:5 -->`pValue`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:5 --></ins>
 
-(output, optional) A pointer to a memory block that receives the cached entry.
+[out, optional] A pointer to a memory block that receives the cached entry.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:7 -->`pValueSize`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-FindValue-parameters:7 --></ins>
 
-(input, output) A pointer to a `UINT` that receives the size of the cached entry, in bytes.
+[in, out] A pointer to a `UINT` that receives the size of the cached entry, in bytes.
 
 #### Return values
 
@@ -419,19 +419,19 @@ Adds an entry to the cache.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:1 -->`pKey`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:1 --></ins>
 
-(input) The key of the entry to add.
+[in] The key of the entry to add.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:3 -->`KeySize`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:3 --></ins>
 
-(input) The size of the key, in bytes.
+[in] The size of the key, in bytes.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:5 -->`pValue`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:5 --></ins>
 
-(input) A pointer to a memory block containing the entry to add.
+[in] A pointer to a memory block containing the entry to add.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:7 -->`ValueSize`<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-StoreValue-parameters:7 --></ins>
 
-(input) The size of the entry to add, in bytes.
+[in] The size of the entry to add, in bytes.
 
 #### Return values
 
@@ -469,7 +469,7 @@ void SetDeleteOnDestroy();
 
 When all cache session objects corresponding to a given cache are destroyed, the cache is cleared.
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 -->See [`D3D12_SHADER_CACHE_MODE`](#d3d12-shader-cache-mode) for the ways to clear a disk cache.<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 -->See [`D3D12_SHADER_CACHE_MODE`](#d3d12-shader-cache-mode).<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 --></ins>
 
 #### Shared lifetime
 
@@ -518,18 +518,17 @@ HRESULT ShaderCacheControl(D3D12_SHADER_CACHE_KIND_FLAGS Kinds, D3D12_SHADER_CAC
 `CLEAR` alone is permitted without developer mode when
 `D3D12_SHADER_CACHE_SUPPORT_SHADER_CONTROL_CLEAR` is reported.
 `ENABLE` and `DISABLE` require developer mode, including when combined with
-`CLEAR`. See [Control scope and failure ordering](#cache-control-scope) for
-per-device enable/disable state and partial effects on failure.<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-ShaderCacheControl-description:1 --></ins>
+`CLEAR`. See [Control scope and failure ordering](#cache-control-scope).<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-ShaderCacheControl-description:1 --></ins>
 
 #### Parameters
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-ShaderCacheControl-parameters:1 -->`Kinds`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-ShaderCacheControl-parameters:1 --></ins>
 
-(input) The caches to modify. Any one of these caches may or may not exist.
+[in] The caches to modify. Any one of these caches may or may not exist.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-ShaderCacheControl-parameters:3 -->`Control`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-ShaderCacheControl-parameters:3 --></ins>
 
-(input) The way in which to modify the caches. You can't pass both `DISABLE` and `ENABLE` at the same time; and you must pass at least one flag.
+[in] The way in which to modify the caches. You can't pass both `DISABLE` and `ENABLE` at the same time; and you must pass at least one flag.
 
 #### Return values
 
@@ -600,7 +599,7 @@ Creates a cached pipeline library. For pipeline state objects (PSOs) that are ex
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:1 -->`pLibraryBlob`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:1 --></ins>
 
-(input) If the input library blob is empty, then the initial content of the library is empty. If the input library blob is not empty, then it is validated for integrity, parsed, and the pointer is stored. The pointer provided as input to this method must remain valid for the lifetime of the object returned. For efficiency reasons, the data is not copied.
+[in] If the input library blob is empty, then the initial content of the library is empty. If the input library blob is not empty, then it is validated for integrity, parsed, and the pointer is stored. The pointer provided as input to this method must remain valid for the lifetime of the object returned. For efficiency reasons, the data is not copied.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-CreatePipelineLibrary:0:authored:migration-270fa54fdc9d8411-0 -->With `BlobLength == 0`, no input bytes are consumed. For nonzero length,
 `pLibraryBlob` must point to that many readable, unchanging bytes.<!-- d3d12-review-inline:end:shader-cache:contract-CreatePipelineLibrary:0:authored:migration-270fa54fdc9d8411-0 --></ins>
@@ -610,15 +609,15 @@ portable shader or standalone PSO description.<!-- d3d12-review-inline:end:shade
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:3 -->`BlobLength`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:3 --></ins>
 
-(input) Specifies the length of `pLibraryBlob` in bytes.
+[in] Specifies the length of `pLibraryBlob` in bytes.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:5 -->`riid`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:5 --></ins>
 
-(input) Specifies a unique `REFIID` for the [`ID3D12PipelineLibrary`](#pipeline-libraries) object. Typically set this and the following parameter with the macro `IID_PPV_ARGS(&Library)`, where **Library** is the name of the object.
+[in] Specifies a unique `REFIID` for the [`ID3D12PipelineLibrary`](#pipeline-libraries) object. Typically set this and the following parameter with the macro `IID_PPV_ARGS(&Library)`, where **Library** is the name of the object.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:7 -->`ppPipelineLibrary`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device1-CreatePipelineLibrary-parameters:7 --></ins>
 
-(output, optional) Returns a pointer to the created library.
+[out, optional] Returns a pointer to the created library.
 
 #### Return values
 
@@ -668,11 +667,11 @@ Adds the input PSO to an internal database with the corresponding name.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:1 -->`pName`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:1 --></ins>
 
-(input, optional) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:2 -->Specifies a unique name for the PSO in the library. Overwriting is not supported.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:2 --></ins>
+[in, optional] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:2 -->Specifies a unique name for the PSO in the library. Overwriting is not supported.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:2 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:3 -->`pPipeline`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:3 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:4 -->Specifies the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) to add.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:4 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:4 -->Specifies the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) to add.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-StorePipeline-parameters:4 --></ins>
 
 #### Return values
 
@@ -683,8 +682,7 @@ This method returns an `HRESULT` success or error code, including `E_INVALIDARG`
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-StorePipeline:0:authored:migration-2e3ae540dcf3da06-0 -->PSO entry names are null-terminated
 wide strings, case-sensitive and unique within the library. An empty string is
 a name. Null `pName` uses the PSO's previously assigned object name. If no name
-exists, the call returns `E_INVALIDARG`. See [`ID3D12Object::SetName`](diagnostics.md#id3d12object-setname)
-for assigning an object name.<!-- d3d12-review-inline:end:shader-cache:contract-StorePipeline:0:authored:migration-2e3ae540dcf3da06-0 --></ins>
+exists, the call returns `E_INVALIDARG`. See [`ID3D12Object::SetName`](diagnostics.md#id3d12object-setname).<!-- d3d12-review-inline:end:shader-cache:contract-StorePipeline:0:authored:migration-2e3ae540dcf3da06-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-StorePipeline:1:authored:migration-7f32b2fe7f694a64-0 -->`pPipeline` must be a valid PSO belonging to the library's device. The
 application need not retain the name string after the call.
@@ -714,19 +712,19 @@ Retrieves the requested PSO from the library.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:1 -->`pName`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:1 --></ins>
 
-(input) The unique name of the PSO.
+[in] The unique name of the PSO.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:3 -->`pDesc`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:3 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:4 -->Specifies a description of the required PSO in a [`D3D12_GRAPHICS_PIPELINE_STATE_DESC`](pipeline-state.md#graphics-description) structure. This input description is matched against the data in the current library database, and stored in order to prevent duplication of PSO contents.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:4 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:4 -->Specifies a description of the required PSO in a [`D3D12_GRAPHICS_PIPELINE_STATE_DESC`](pipeline-state.md#graphics-description) structure. This input description is matched against the data in the current library database, and stored in order to prevent duplication of PSO contents.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:4 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:5 -->`riid`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:5 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:6 -->Specifies a `REFIID` for the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) object. Typically set this, and the following parameter, with the macro `IID_PPV_ARGS(&PSO1)`, where `PSO1` is the name of the object.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:6 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:6 -->Specifies a `REFIID` for the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) object. Typically set this, and the following parameter, with the macro `IID_PPV_ARGS(&PSO1)`, where `PSO1` is the name of the object.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:6 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:7 -->`ppPipelineState`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadGraphicsPipeline-parameters:7 --></ins>
 
-(output) Specifies a pointer that will reference the returned PSO.
+[out] Specifies a pointer that will reference the returned PSO.
 
 #### Return values
 
@@ -736,15 +734,12 @@ This method returns an `HRESULT` success or error code, which can include `E_INV
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-LoadGraphicsPipeline:0:authored:migration-435b108482f8421c-0 -->`pName` and `pDesc` are required. Names are case-sensitive.
 A same-name entry of another pipeline kind does not satisfy a graphics load.
-See [Graphics descriptions](pipeline-state.md#graphics-description) for the
-input state and [Creation validation](pipeline-state.md#creation-validation)
-for common input validity and dependency lifetimes.<!-- d3d12-review-inline:end:shader-cache:contract-LoadGraphicsPipeline:0:authored:migration-435b108482f8421c-0 --></ins>
+See [Graphics descriptions](pipeline-state.md#graphics-description) and [Creation validation](pipeline-state.md#creation-validation).<!-- d3d12-review-inline:end:shader-cache:contract-LoadGraphicsPipeline:0:authored:migration-435b108482f8421c-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-LoadGraphicsPipeline:1:authored:migration-b575809912170db1-0 -->`ppPipelineState` is a required output for the requested `riid` interface.
 Successful load returns a COM reference owned by the caller. It may refer to a
 PSO already retained by the library. The caller must release its reference.
-See [Library thread safety](#library-thread-safety) for concurrent loads of
-the same PSO.<!-- d3d12-review-inline:end:shader-cache:contract-LoadGraphicsPipeline:1:authored:migration-b575809912170db1-0 --></ins>
+See [Library thread safety](#library-thread-safety).<!-- d3d12-review-inline:end:shader-cache:contract-LoadGraphicsPipeline:1:authored:migration-b575809912170db1-0 --></ins>
 
 <a id="id3d12pipelinelibrary-loadcomputepipeline"></a>
 
@@ -764,19 +759,19 @@ Retrieves the requested PSO from the library.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:1 -->`pName`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:1 --></ins>
 
-(input) The unique name of the PSO.
+[in] The unique name of the PSO.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:3 -->`pDesc`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:3 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:4 -->Specifies a description of the required PSO in a [`D3D12_COMPUTE_PIPELINE_STATE_DESC`](pipeline-state.md#compute-description) structure. This input description is matched against the data in the current library database, and stored in order to prevent duplication of PSO contents.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:4 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:4 -->Specifies a description of the required PSO in a [`D3D12_COMPUTE_PIPELINE_STATE_DESC`](pipeline-state.md#compute-description) structure. This input description is matched against the data in the current library database, and stored in order to prevent duplication of PSO contents.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:4 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:5 -->`riid`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:5 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:6 -->Specifies a `REFIID` for the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) object. Typically set this, and the following parameter, with the macro `IID_PPV_ARGS(&PSO1)`, where `PSO1` is the name of the object.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:6 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:6 -->Specifies a `REFIID` for the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) object. Typically set this, and the following parameter, with the macro `IID_PPV_ARGS(&PSO1)`, where `PSO1` is the name of the object.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:6 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:7 -->`ppPipelineState`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-LoadComputePipeline-parameters:7 --></ins>
 
-(output) Specifies a pointer that will reference the returned PSO.
+[out] Specifies a pointer that will reference the returned PSO.
 
 #### Return values
 
@@ -786,15 +781,12 @@ This method returns an `HRESULT` success or error code, which can include `E_INV
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-LoadComputePipeline:0:authored:migration-877c7dc95a8e1fb2-0 -->`pName` and `pDesc` are required. Names are case-sensitive. A same-name
 entry of another pipeline kind does not satisfy a compute load.
-See [Compute descriptions](pipeline-state.md#compute-description) for the
-input state and [Creation validation](pipeline-state.md#creation-validation)
-for common input validity and dependency lifetimes.<!-- d3d12-review-inline:end:shader-cache:contract-LoadComputePipeline:0:authored:migration-877c7dc95a8e1fb2-0 --></ins>
+See [Compute descriptions](pipeline-state.md#compute-description) and [Creation validation](pipeline-state.md#creation-validation).<!-- d3d12-review-inline:end:shader-cache:contract-LoadComputePipeline:0:authored:migration-877c7dc95a8e1fb2-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-LoadComputePipeline:1:authored:migration-b85b61b6be268a7a-0 -->`ppPipelineState` is a required output for the requested `riid` interface.
 Successful load returns a COM reference owned by the caller. It may refer to a
 PSO already retained by the library. The caller must release its reference.
-See [Library thread safety](#library-thread-safety) for concurrent loads of
-the same PSO.<!-- d3d12-review-inline:end:shader-cache:contract-LoadComputePipeline:1:authored:migration-b85b61b6be268a7a-0 --></ins>
+See [Library thread safety](#library-thread-safety).<!-- d3d12-review-inline:end:shader-cache:contract-LoadComputePipeline:1:authored:migration-b85b61b6be268a7a-0 --></ins>
 
 <a id="id3d12pipelinelibrary1-loadpipeline"></a>
 
@@ -814,21 +806,21 @@ Retrieves the requested PSO from the library.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:1 -->`pName`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:1 --></ins>
 
-(input) The unique name of the PSO.
+[in] The unique name of the PSO.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:3 -->`pDesc`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:3 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:4 -->Describes the required PSO using a [`D3D12_PIPELINE_STATE_STREAM_DESC`](pipeline-state.md#streams) structure. This description is matched against the library database, and stored in order to prevent duplication of PSO contents.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:4 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:4 -->Describes the required PSO using a [`D3D12_PIPELINE_STATE_STREAM_DESC`](pipeline-state.md#streams) structure. This description is matched against the library database, and stored in order to prevent duplication of PSO contents.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:4 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:5 -->`riid`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:5 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:6 -->Specifies a `REFIID` for the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) object.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:6 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:6 -->Specifies a `REFIID` for the [`ID3D12PipelineState`](pipeline-state.md#ordinary-pipeline-state) object.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:6 --></ins>
 
 Your app should typically set this argument and the following argument, `ppPipelineState`, by using the macro `IID_PPV_ARGS(&PSO1)`, where PSO1 is the name of the object.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:8 -->`ppPipelineState`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary1-LoadPipeline-parameters:8 --></ins>
 
-(output) Specifies the pointer that will reference the PSO after the function successfully returns.
+[out] Specifies the pointer that will reference the PSO after the function successfully returns.
 
 #### Return values
 
@@ -837,14 +829,11 @@ This method returns an `HRESULT` success or error code, which can include `E_INV
 #### Stream dependencies and references
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-LoadPipeline:0:authored:migration-778e056c3264fb6c-0 -->`pName`, `pDesc` and `ppPipelineState` are required. Matching includes the
-pipeline kind. See [Pipeline state streams](pipeline-state.md#streams) for
-layout and subobjects, and [Creation validation](pipeline-state.md#creation-validation)
-for common input validity and dependency lifetimes.
+pipeline kind. See [Pipeline state streams](pipeline-state.md#streams) and [Creation validation](pipeline-state.md#creation-validation).
 A malformed stream or incompatible description can return `E_INVALIDARG`.<!-- d3d12-review-inline:end:shader-cache:contract-LoadPipeline:0:authored:migration-778e056c3264fb6c-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-LoadPipeline:1:authored:migration-86cd254fb50a8aef-0 -->Successful load returns the requested `riid` COM reference to the caller,
-which must release it. See [Library thread safety](#library-thread-safety)
-for concurrent loads of the same PSO.<!-- d3d12-review-inline:end:shader-cache:contract-LoadPipeline:1:authored:migration-86cd254fb50a8aef-0 --></ins>
+which must release it. See [Library thread safety](#library-thread-safety).<!-- d3d12-review-inline:end:shader-cache:contract-LoadPipeline:1:authored:migration-86cd254fb50a8aef-0 --></ins>
 
 <a id="id3d12pipelinelibrary-getserializedsize"></a>
 
@@ -889,11 +878,11 @@ Writes the contents of the library to the provided memory, to be provided back t
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:1 -->`pData`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:1 --></ins>
 
-(output) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:2 -->Specifies a pointer to the data. This memory must be readable and writable up to the input size. This data can be saved and provided to [CreatePipelineLibrary](#id3d12device1-createpipelinelibrary) at a later time, including future instances of this or other processes. The data becomes invalidated if the runtime or driver is updated, and is not portable to other hardware or devices.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:2 --></ins>
+[out] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:2 -->Specifies a pointer to the data. This memory must be readable and writable up to the input size. This data can be saved and provided to [CreatePipelineLibrary](#id3d12device1-createpipelinelibrary) at a later time, including future instances of this or other processes. The data becomes invalidated if the runtime or driver is updated, and is not portable to other hardware or devices.<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:2 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:3 -->`DataSizeInBytes`<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:3 --></ins>
 
-(input) <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:4 -->The size provided must be at least the size returned from [GetSerializedSize](#id3d12pipelinelibrary-getserializedsize).<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:4 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:4 -->The size provided must be at least the size returned from [GetSerializedSize](#id3d12pipelinelibrary-getserializedsize).<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:4 --></ins>
 
 #### Return values
 
@@ -918,8 +907,7 @@ valid persisted library or assume that all destination bytes were zeroed.<!-- d3
 <ins><!-- d3d12-review-inline:begin:shader-cache:blob-model:0:authored:migration-85b2c97d3aa67d87-0 -->A cached PSO blob is an opaque optimization input for later pipeline creation,
 not a portable shader binary and not a replacement for a complete PSO description.
 The description and cached data must match, and the bytes can be specific to
-hardware, driver and machine. See [Cached pipeline data](pipeline-state.md#cached-data)
-for compatibility and consumption.<!-- d3d12-review-inline:end:shader-cache:blob-model:0:authored:migration-85b2c97d3aa67d87-0 --></ins>
+hardware, driver and machine. See [Cached pipeline data](pipeline-state.md#cached-data).<!-- d3d12-review-inline:end:shader-cache:blob-model:0:authored:migration-85b2c97d3aa67d87-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:blob-model:1:authored:migration-563f778f6a9dd396-0 -->The ordinary `CachedPSO` creation input must remain readable for the duration of
 that creation call. Unlike the serialized library passed to
@@ -943,7 +931,7 @@ Gets the cached blob representing the pipeline state.
 
 `ppBlob`
 
-(output) After this method returns, points to the cached blob representing the pipeline state.
+[out] After this method returns, points to the cached blob representing the pipeline state.
 
 #### Return values
 
@@ -1148,7 +1136,7 @@ Implicit shader-cache control flags.<!-- d3d12-review-inline:end:shader-delivery
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:0:authored:migration-fe48fa85476660e5-0 -->The size query and Create receive the same driver-private initial bytes, not the runtime-wrapped API blob. Fresh driver-library creation uses a zero byte count and null pointer.<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:0:authored:migration-fe48fa85476660e5-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 -->After successful creation, the driver may retain the immutable initial bytes for the library's lifetime. The `D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010` structure itself is borrowed for the call. The initial bytes' backing storage is caller-owned. See [`CreatePipelineLibrary`](#id3d12device1-createpipelinelibrary) for its retained lifetime.<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 -->After successful creation, the driver may retain the immutable initial bytes for the library's lifetime. The `D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010` structure itself is borrowed for the call. The initial bytes' backing storage is caller-owned. See [pipeline library input lifetime](#id3d12device1-createpipelinelibrary).<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:2:authored:migration-04f4a8986fe131e8-0 -->Creation, not the private size query, validates the driver's serialized format.<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:2:authored:migration-04f4a8986fe131e8-0 --></ins>
 

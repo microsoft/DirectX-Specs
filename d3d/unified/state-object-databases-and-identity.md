@@ -46,8 +46,7 @@ The state object database <ins><!-- d3d12-review-inline:begin:sodb-input:overvie
 <!-- d3d12-review-alert:end:sodb-input:creation-owners:1:authored:migration-0bed3f80f521e149-0 -->
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 -->The bytecode and serialized root signature blobs are opaque to storage.
-See [Generic programs](state-objects.md#generic-programs) for the graphics and
-compute programs whose inputs are stored.<!-- d3d12-review-inline:end:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 --></ins>
+See [Generic programs](state-objects.md#generic-programs).<!-- d3d12-review-inline:end:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 --></ins>
 
 <a id="keys-and-versions"></a>
 
@@ -95,9 +94,7 @@ a nonnull, nonempty key identifying the already stored parent.<!-- d3d12-review-
 
 ### Published database format
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:format-forward:0:authored:migration-d30e51b54401b735-0 -->See [Published SQLite format](state-object-database-format.md#published-sql-schema)
-for the SQL schema and [Tables and relationships](state-object-database-format.md#tables-and-relationships)
-for its mapping to object keys, dependencies and application metadata.<!-- d3d12-review-inline:end:sodb-input:format-forward:0:authored:migration-d30e51b54401b735-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:format-forward:0:authored:migration-d30e51b54401b735-0 -->See [Published SQLite format](state-object-database-format.md#published-sql-schema) and [Tables and relationships](state-object-database-format.md#tables-and-relationships).<!-- d3d12-review-inline:end:sodb-input:format-forward:0:authored:migration-d30e51b54401b735-0 --></ins>
 
 <a id="application-metadata"></a>
 
@@ -174,7 +171,7 @@ filename fallback does not supply missing database metadata.<!-- d3d12-review-in
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:D138-registration-metadata:0:authored:migration-83b50add828d586a-0 -->Shader cache registration uses its own [D3D_SHADER_CACHE_APPLICATION_DESC and D3D_VERSION_NUMBER](shader-cache-registration.md#registration-abi) ABI declarations. [RegisterApplication](shader-cache-registration.md#id3dshadercacheinstaller-registerapplication) distinguishes its full executable lookup path from the stable identifying filename in its metadata. Those catalog inputs are separate from the version-4 `AppId` passed to `SetApplicationIdentity`.<!-- d3d12-review-inline:end:sodb-input:D138-registration-metadata:0:authored:migration-83b50add828d586a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:D126-compiler-profile-metadata-forward:0:authored:migration-24ac5887e4ff84d5-0 -->See [ID3D12CompilerFactory::GetApplicationProfileVersion](offline-compilation.md#id3d12compilerfactory-getapplicationprofileversion) for using this description to supply explicit executable, title and engine metadata in an offline profile query. The identity method's process name fallback does not apply to that query.<!-- d3d12-review-inline:end:sodb-input:D126-compiler-profile-metadata-forward:0:authored:migration-24ac5887e4ff84d5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:D126-compiler-profile-metadata-forward:0:authored:migration-24ac5887e4ff84d5-0 -->See [offline application profile queries](offline-compilation.md#id3d12compilerfactory-getapplicationprofileversion). The identity method's process name fallback does not apply to that query.<!-- d3d12-review-inline:end:sodb-input:D126-compiler-profile-metadata-forward:0:authored:migration-24ac5887e4ff84d5-0 --></ins>
 
 The member `pExeFilename` is used to help uniquely identify an application, but SODBs and PSDBs generated with this value may be used from other executables within the same application. For usermode drivers and the D3D12 runtime, this value is not guaranteed to match the host executable.
 
@@ -214,16 +211,14 @@ global default identity used in subsequent device creation. Use
 with the same class identifier for a factory's identity configuration.
 Both expose `ID3D12ApplicationIdentity`, derived from `IUnknown`.<!-- d3d12-review-inline:end:sodb-input:identity-scope:0:authored:migration-4f4ed27e1ab1bce3-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 -->See the [factory snapshot rules](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate)
-and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate)
-for copying configuration between global and factory state. Changing the
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 -->See [factory snapshot rules](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate) and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate). Changing the
 global identity does not mutate a previously taken factory snapshot. Changing
 configuration does not retroactively change identity already used for an
 existing device. Set the intended configuration before the corresponding
 device creation. The input strings and values are copied into configuration.
 The caller need not keep their buffers alive after the call returns.<!-- d3d12-review-inline:end:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 -->See [Effective runtime identity](runtime-cache-discovery.md#effective-identity) for the precedence of explicit configuration, registered metadata and available process filename fallback, and for the distinction between initialization and reuse of an existing device. See [PSDB compatibility](runtime-cache-discovery.md#compatibility) for registered compiled cache reuse.<!-- d3d12-review-inline:end:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 -->See [Effective runtime identity](runtime-cache-discovery.md#effective-identity). See [PSDB compatibility](runtime-cache-discovery.md#compatibility).<!-- d3d12-review-inline:end:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 --></ins>
 
 #### Parameters
 
@@ -276,9 +271,7 @@ In release 1.619.3, the database obtains the serialized container through
 [Released storage corrections](#released-storage-corrections). Serialized input is
 the explicit driver-independent form.<!-- d3d12-review-inline:end:sodb-input:root-signature-versioned-input:0:authored:migration-c5b58ef9bece680a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 -->See [root signatures](binding.md#root-signatures) and
-[state object root signature associations](state-objects.md#root-binding) for the root signature
-binary format and its creation and association semantics.<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 -->See [root signatures](binding.md#root-signatures) and [state object root signature associations](state-objects.md#root-binding).<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 --></ins>
 
 <!-- d3d12-review-alert:begin:sodb-input:serialized-root-members:1:authored:migration-62e4c3ec87e5c69c-0 -->
 
@@ -294,11 +287,7 @@ binary format and its creation and association semantics.<!-- d3d12-review-inlin
 
 <!-- d3d12-review-alert:end:sodb-input:serialized-root-members:1:authored:migration-62e4c3ec87e5c69c-0 -->
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 -->See [Pipeline state streams](pipeline-state.md#streams) for stream record
-layout and alignment, [`D3D12_STATE_SUBOBJECT`](state-objects.md#d3d12_state_subobject)
-for state object type/payload layout, and
-[Subobject associations](state-objects.md#subobject-association-behavior)
-for association rules.<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 -->See [Pipeline state streams](pipeline-state.md#streams), [`D3D12_STATE_SUBOBJECT`](state-objects.md#d3d12_state_subobject), and [Subobject associations](state-objects.md#subobject-association-behavior).<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:D126-compiler-root-helper-forward:0:authored:migration-3f6a0ad03e2dd79f-0 -->See the compiler host [D3D12CompilerSerializeVersionedRootSignature](offline-compilation.md#d3d12compilerserializeversionedrootsignature) for producing root signature blobs for offline inputs.<!-- d3d12-review-inline:end:sodb-input:D126-compiler-root-helper-forward:0:authored:migration-3f6a0ad03e2dd79f-0 --></ins>
 
@@ -400,7 +389,7 @@ its own `HRESULT`, validation and capability requirements. Failure in a
 creation failure: record it in caller-owned context and check it separately
 from the lookup result.<!-- d3d12-review-inline:end:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 -->For offline compilation, see the [compiler input and ownership contract](compiler-invocation-and-cache-output.md#input-ownership) for serialized root signatures, live compiler collections and live addition parents after restoring database key dependencies. See [Compiler output groups](compiler-invocation-and-cache-output.md#id3d12compilercachesession-storegroupvaluekeys) for their mapping and version rules. An SODB object mapping is not a PSDB group or compiled value.<!-- d3d12-review-inline:end:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 -->For offline compilation, see the [compiler input and ownership contract](compiler-invocation-and-cache-output.md#input-ownership) for serialized root signatures, live compiler collections and live addition parents after restoring database key dependencies. See [Compiler output groups](compiler-invocation-and-cache-output.md#id3d12compilercachesession-storegroupvaluekeys). An SODB object mapping is not a PSDB group or compiled value.<!-- d3d12-review-inline:end:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 --></ins>
 
 <a id="reconstruction-callbacks"></a>
 
@@ -658,8 +647,7 @@ Set or update the Application Desc stored in the database.  This should be updat
 
 (`const D3D12_APPLICATION_DESC*`, input) <ins><!-- d3d12-review-inline:begin:sodb-input:SetApplicationDesc-parameters:1 -->Required readable pointer to the application description to store in the
 database. Its referenced strings must remain readable for the duration of the
-call. See [`D3D12_APPLICATION_DESC`](#d3d12_application_desc) for the required
-nonempty filename/application name and optional engine fields.<!-- d3d12-review-inline:end:sodb-input:SetApplicationDesc-parameters:1 --></ins>
+call. See [`D3D12_APPLICATION_DESC`](#d3d12_application_desc).<!-- d3d12-review-inline:end:sodb-input:SetApplicationDesc-parameters:1 --></ins>
 
 #### Return values
 
@@ -749,8 +737,7 @@ Stores a Pipeline State Desc in the database by key.
 
 These types do not have driver dependencies.
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:StorePipelineStateDesc-remarks:4 -->See [Driver-independent description forms](#storage-only-forms) for root
-signature API object inputs.<!-- d3d12-review-inline:end:sodb-input:StorePipelineStateDesc-remarks:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:StorePipelineStateDesc-remarks:4 -->See [Driver-independent description forms](#storage-only-forms).<!-- d3d12-review-inline:end:sodb-input:StorePipelineStateDesc-remarks:4 --></ins>
 
 #### Return values
 
@@ -805,9 +792,7 @@ This method returns a compatible desc to what was stored, but may not be a bit e
 <ins><!-- d3d12-review-inline:begin:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 -->The key must identify a PSO:
 the PSO finder does not reinterpret a state object entry as a pipeline stream.
 Successful retrieval returns `S_OK`. A missing PSO returns
-`DXGI_ERROR_NOT_FOUND`. See [Reconstruction callbacks](#reconstruction-callbacks)
-for borrowed storage lifetime and [Driver-independent description forms](#storage-only-forms)
-for returned input representations.<!-- d3d12-review-inline:end:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 --></ins>
+`DXGI_ERROR_NOT_FOUND`. See [Reconstruction callbacks](#reconstruction-callbacks) and [Driver-independent description forms](#storage-only-forms).<!-- d3d12-review-inline:end:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 --></ins>
 
 <a id="state-object-input-methods"></a>
 
@@ -867,8 +852,7 @@ Stores a State Object Desc in the database by key.
 
 These types do not have driver dependencies.
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:StoreStateObjectDesc-remarks:4 -->See [Driver-independent description forms](#storage-only-forms) for root
-signature API object inputs.<!-- d3d12-review-inline:end:sodb-input:StoreStateObjectDesc-remarks:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:StoreStateObjectDesc-remarks:4 -->See [Driver-independent description forms](#storage-only-forms).<!-- d3d12-review-inline:end:sodb-input:StoreStateObjectDesc-remarks:4 --></ins>
 
 #### Return values
 
@@ -879,8 +863,7 @@ existing entry unchanged. Read-only storage returns `DXGI_ERROR_ACCESS_DENIED`.
 The description and all reachable input data are consumed during the call.
 Parent and existing-collection keys identify already stored state object inputs,
 not live COM pointers. An unrelated PSO cannot satisfy those dependencies.
-See [Restoring stored input graphs](#restoring-stored-input-graphs) for dependency
-reconstruction and input substitutions.<!-- d3d12-review-inline:end:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 --></ins>
+See [Restoring stored input graphs](#restoring-stored-input-graphs).<!-- d3d12-review-inline:end:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 --></ins>
 
 <a id="id3d12stateobjectdatabase-findstateobjectdesc"></a>
 

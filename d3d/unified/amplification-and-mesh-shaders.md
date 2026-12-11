@@ -544,8 +544,7 @@ and can only be written to after a call to
 [`SetMeshOutputCounts`](#setmeshoutputcounts) is made
 to set the actual vertex and primitive output sizes
 for this thread group invocation.
-See [`SetMeshOutputCounts`](#setmeshoutputcounts)
-for interactions and restrictions for sizes and indexing.
+See [`SetMeshOutputCounts`](#setmeshoutputcounts).
 
 When writing to the indices,
 the whole uint2 or uint3 vector element of the indices array must be written to at once.
@@ -989,7 +988,7 @@ with the exception of the arbitrary ordering of mesh shader rasterization retire
 
 ## Pipeline statistics
 
-The [pipeline statistics result, capability and invocation units](counters-queries-and-predication.md#mesh-statistics) are defined in the general query chapter. See [view-instance counting](vertex-processing.md#view-instancing-statistics) for view instancing's effect on `MSPrimitives`.
+The [pipeline statistics result, capability and invocation units](counters-queries-and-predication.md#mesh-statistics) are defined in the general query chapter. See [view-instance counting](vertex-processing.md#view-instancing-statistics).
 
 <a id="render-target-array-index"></a>
 

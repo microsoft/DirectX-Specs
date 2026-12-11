@@ -163,7 +163,7 @@ A [GUID](https://learn.microsoft.com/en-us/windows/win32/api/guiddef/ns-guiddef-
 
 The meta command name.
 
-<ins><!-- d3d12-review-inline:begin:meta-command:N-desc-state:0:authored:migration-a338b325ade16645-0 -->`InitializationDirtyState` and `ExecutionDirtyState` use [`D3D12_GRAPHICS_STATES`](#d3d12_graphics_states). See [meta command state effects](command-list-state.md#meta-commands) for reestablishing affected state.<!-- d3d12-review-inline:end:meta-command:N-desc-state:0:authored:migration-a338b325ade16645-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:meta-command:N-desc-state:0:authored:migration-a338b325ade16645-0 -->`InitializationDirtyState` and `ExecutionDirtyState` use [`D3D12_GRAPHICS_STATES`](#d3d12_graphics_states). See [meta command state effects](command-list-state.md#meta-commands).<!-- d3d12-review-inline:end:meta-command:N-desc-state:0:authored:migration-a338b325ade16645-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:meta-command:N-reflection-storage:0:authored:migration-4c40407ed176f9ee-0 -->The application owns the descriptor array storage supplied to enumeration. Both command description `Name` strings and parameter description `Name` strings are borrowed device lifetime storage. The application must not free these strings.<!-- d3d12-review-inline:end:meta-command:N-reflection-storage:0:authored:migration-4c40407ed176f9ee-0 --></ins>
 
@@ -391,7 +391,7 @@ If this method succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESUL
 
 <ins><!-- d3d12-review-inline:begin:meta-command:N-cpu-parameter-lifetime:0:authored:migration-3e23ba332aecc67d-0 -->The application owns the CPU parameter value blocks passed to creation, initialization and execution. It must keep each block's bytes valid through the call; after the call returns, that CPU storage may be reused or freed. GPU resources and descriptor storage identified by values in the block have their separate GPU use lifetime; releasing the CPU block does not release or shorten those obligations.<!-- d3d12-review-inline:end:meta-command:N-cpu-parameter-lifetime:0:authored:migration-3e23ba332aecc67d-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:meta-command:N-resource-roles:0:authored:migration-d2f7a71d96ffe4f1-0 -->Persistent-cache and temporary/scratch roles belong to the selected algorithm's parameter definition, rather than the generic input/output flags. The application must keep storage needed by later executions valid for those uses. The algorithm's definition specifies the rules for repeated initialization, persistent-storage replacement and scratch reuse. See [resource lifetime](execution.md#lifetime) and [synchronization](synchronization.md) for the GPU lifetime and access ordering that such reuse also requires.<!-- d3d12-review-inline:end:meta-command:N-resource-roles:0:authored:migration-d2f7a71d96ffe4f1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:meta-command:N-resource-roles:0:authored:migration-d2f7a71d96ffe4f1-0 -->Persistent-cache and temporary/scratch roles belong to the selected algorithm's parameter definition, rather than the generic input/output flags. The application must keep storage needed by later executions valid for those uses. The algorithm's definition specifies the rules for repeated initialization, persistent-storage replacement and scratch reuse. See [resource lifetime](execution.md#lifetime) and [synchronization](synchronization.md).<!-- d3d12-review-inline:end:meta-command:N-resource-roles:0:authored:migration-d2f7a71d96ffe4f1-0 --></ins>
 
 <a id="parameter-validation"></a>
 

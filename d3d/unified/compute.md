@@ -132,7 +132,7 @@ Starting with Shader Model 6.8, `[WaveSize(minWaveSize,maxWaveSize)]` accepts a 
 
 SM6.8 requires support for the ranged metadata's restrictions. The device and shader ranges must overlap, or else pipeline creation will fail. The driver selects a supported size within the requested range. If the preferred size is supported by the device, it must be used. An unsupported preference does not reject the shader when some other size in the allowed range is available.
 
-See [DXIL wave size properties](dxil.md#wave-size-properties) for the property tags and operands.
+See [DXIL wave size properties](dxil.md#wave-size-properties).
 
 <a id="compute-quads"></a>
 
@@ -262,7 +262,7 @@ When the pipeline has an amplification shader, API DispatchMesh dimensions launc
 
 ### Work graph grid configuration
 
-The work graph grid limits apply to CPU input records, GPU input records and shader-produced records. Dynamic grids must also fit the node's configured maximum grid. See [shader grid declarations](work-graphs.md#shader-function-attributes) and [state object grid overrides](state-objects.md#d3d12_broadcasting_launch_overrides) for program configuration. The independent 24-bit total applies even when the device's compute 1D capability is larger.
+The work graph grid limits apply to CPU input records, GPU input records and shader-produced records. Dynamic grids must also fit the node's configured maximum grid. See [shader grid declarations](work-graphs.md#shader-function-attributes) and [state object grid overrides](state-objects.md#d3d12_broadcasting_launch_overrides). The independent 24-bit total applies even when the device's compute 1D capability is larger.
 
 The selected shader compiler requires directly authored `NodeDispatchGrid` and `NodeMaxDispatchGrid` attribute values to be positive, at most 65,535 per axis and at most 16,777,215 in total. State object dispatch grid or maximum grid overrides can supply expanded one-dimensional X values, subject to the configured-grid and total constraints above.
 
@@ -339,7 +339,7 @@ None
 
 ### Recording and execution constraints
 
-Dispatch records work on DIRECT and COMPUTE command lists and BUNDLE recordings, not COPY lists. Dispatch must execute outside an active render pass, including when a Dispatch-containing bundle executes under its parent's [render pass context](command-list-state.md#render-pass). A zero count on any axis does not bypass these constraints. See [pipeline selection](command-list-state.md#pipeline-selection) and [resource binding inheritance](command-list-state.md#resource-binding) for the pipeline state and bindings a bundle uses. Dispatches can be [predicated](counters-queries-and-predication.md#predication-operation-matrix).
+Dispatch records work on DIRECT and COMPUTE command lists and BUNDLE recordings, not COPY lists. Dispatch must execute outside an active render pass, including when a Dispatch-containing bundle executes under its parent's [render pass context](command-list-state.md#render-pass). A zero count on any axis does not bypass these constraints. See [pipeline selection](command-list-state.md#pipeline-selection) and [resource binding inheritance](command-list-state.md#resource-binding). Dispatches can be [predicated](counters-queries-and-predication.md#predication-operation-matrix).
 
 <a id="indirect-dispatch"></a>
 

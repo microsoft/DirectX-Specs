@@ -44,7 +44,7 @@ pipeline simultaneously.
 
 <ins><!-- d3d12-review-inline:begin:formats:N-family:0:authored:migration-6cc12d32255e4e4a-0 -->A name containing TYPELESS only for padding does not make the view's accessed components untyped: for example, `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is a depth plane SRV format. Buffer resources use `DXGI_FORMAT_UNKNOWN`. Typed, raw, and structured buffer views supply their respective interpretations.<!-- d3d12-review-inline:end:formats:N-family:0:authored:migration-6cc12d32255e4e4a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:formats:N-cast-forward:0:authored:migration-29e6fb819e537e8b-0 -->See [R32_UINT UAV casting](#r32-uav-casting) and [explicit castable format lists](#cast-lists) for exceptions to ordinary component layout restrictions.<!-- d3d12-review-inline:end:formats:N-cast-forward:0:authored:migration-29e6fb819e537e8b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:formats:N-cast-forward:0:authored:migration-29e6fb819e537e8b-0 -->See [R32_UINT UAV casting](#r32-uav-casting) and [explicit castable format lists](#cast-lists).<!-- d3d12-review-inline:end:formats:N-cast-forward:0:authored:migration-29e6fb819e537e8b-0 --></ins>
 
 <a id="format-values"></a>
 
@@ -1636,7 +1636,7 @@ The list
 
 Formats "casted" in this way are _reinterpreted_ as the target format for consumption in shaders.
 
-<ins><!-- d3d12-review-inline:begin:formats:C-list:5:authored:opus-format-list-route -->See [Initial layout and format list parameters](resources.md#initial-layout-and-format-lists) for `NumCastableFormats`, `pCastableFormats` and the resource creation methods that accept them.<!-- d3d12-review-inline:end:formats:C-list:5:authored:opus-format-list-route --></ins>
+<ins><!-- d3d12-review-inline:begin:formats:C-list:5:authored:opus-format-list-route -->See [Initial layout and format list parameters](resources.md#initial-layout-and-format-lists).<!-- d3d12-review-inline:end:formats:C-list:5:authored:opus-format-list-route --></ins>
 
 <ins><!-- d3d12-review-inline:begin:formats:N-list-cap:0:authored:migration-1597d287f1ff4adc-0 -->A zero-count, null castable format list uses ordinary format-casting rules. The resource's own format need not be repeated in a nonempty list. Explicit format list casting requires `D3D12_FEATURE_DATA_D3D12_OPTIONS12.RelaxedFormatCastingSupported`.<!-- d3d12-review-inline:end:formats:N-list-cap:0:authored:migration-1597d287f1ff4adc-0 --></ins>
 
@@ -1844,7 +1844,7 @@ YUV 4:2:0 formats are listed in [DXGI_FORMAT](#dxgi-format).<!-- d3d12-review-in
 
 <a id="id3d12devicecheckfeaturesupport"></a>
 
-<ins><!-- d3d12-review-inline:begin:formats:N-device-query-owner:0:authored:section-query-route -->See [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) for query dispatch and payload size requirements.<!-- d3d12-review-inline:end:formats:N-device-query-owner:0:authored:section-query-route --></ins>
+<ins><!-- d3d12-review-inline:begin:formats:N-device-query-owner:0:authored:section-query-route -->See [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:N-device-query-owner:0:authored:section-query-route --></ins>
 
 <a id="runtime-validation-for-the-selected-query-cases"></a>
 
@@ -2252,7 +2252,7 @@ Implemented by the client driver to check the format support.
 
 <ins><!-- d3d12-review-inline:begin:formats:FQ-driver-bit-mapping:4:authored:migration-21b4448c4d1b8d18-0 -->From DDI revision `_0107`, optional scanout reporting as `Support2.DISPLAYABLE` requires the driver's `DISPLAY` bit. Optional render target support can preserve `Support1.DISPLAY` for swap-chain use when that driver bit is clear.<!-- d3d12-review-inline:end:formats:FQ-driver-bit-mapping:4:authored:migration-21b4448c4d1b8d18-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 -->Below DDI revision `_0107`, optional render target/UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is not reported regardless of the driver bits. Its shader resource support is unchanged. For eligible drivers, see [R9G9B9E5 optional view support](#shared-exponent-support) for all-or-nothing and derived-resolve rules.<!-- d3d12-review-inline:end:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 -->Below DDI revision `_0107`, optional render target/UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is not reported regardless of the driver bits. Its shader resource support is unchanged. For eligible drivers, see [R9G9B9E5 optional view support](#shared-exponent-support).<!-- d3d12-review-inline:end:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 --></ins>
 
 ##### Parameters
 

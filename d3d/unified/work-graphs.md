@@ -314,7 +314,7 @@ The `x` `y` and `z` values used to launch at a node cannot exceed the `NodeMaxDi
 
 ### Node input declaration
 
-Node input can be in one of the following forms.  See [Node input](#node-input) for examples.  This is in addition to standard compute shader inputs like various thread ID system values.
+Node input can be in one of the following forms.  See [Node input](#node-input).  This is in addition to standard compute shader inputs like various thread ID system values.
 
 Options for [Broadcasting launch](#broadcasting-launch-nodes):
 
@@ -348,7 +348,7 @@ Options for [Thread launch](#thread-launch-nodes):
   - <ins><!-- d3d12-review-inline:begin:work-graphs:W-empty-thread-input:0 -->a thread launch node with no input record declaration simply gets one thread group launched for every empty input record sent to it, with thread group size (1,1,1) by the definition of a thread launch node.  The shader is left to manually access its resource bindings for any necessary context information.  Nodes that output to this type of node use `EmptyNodeOutput` which lets a counter of empty records be incremented.<!-- d3d12-review-inline:end:work-graphs:W-empty-thread-input:0 --></ins>
 
 Notes about all of the above objects:
-- They behave as objects holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.   See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders) for implications.
+- They behave as objects holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.   See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
 - `{RW}{Dispatch|Thread}NodeInputRecord` objects have a `Get()` method which returns a reference to the template argument type for member access and for assignment or copying record contents into and out of function calls when the contained record type is used instead of a matching object type.
 - `{RW}GroupNodeInputRecords` objects have an `operator[]` defined that retrieves a reference to the record at the provided array index.  This reference is used for member access or copying in/out of functions or for assignments using the record type.  For convenience, a `Get(int index=0)` is also defined with a default index of `0`, so that the first record can be accessed in the same way as objects that only hold a single record.
 - All of the above objects can be passed as parameters into internal linkage function calls.  Internal linkage refers to static functions defined within the same module that are not `export` functions.
@@ -372,7 +372,7 @@ Notes about all of the above objects:
 
 ### Node output declaration
 
-Node output can be in one of the following forms.  See [Node output](#node-output) for examples.  A shader <ins><!-- d3d12-review-inline:begin:work-graphs:H-output:2:modified:source-212b351ddb452cdd-0-0 -->declares<!-- d3d12-review-inline:end:work-graphs:H-output:2:modified:source-212b351ddb452cdd-0-0 --></ins> 0 or more outputs.
+Node output can be in one of the following forms.  See [Node output](#node-output).  A shader <ins><!-- d3d12-review-inline:begin:work-graphs:H-output:2:modified:source-212b351ddb452cdd-0-0 -->declares<!-- d3d12-review-inline:end:work-graphs:H-output:2:modified:source-212b351ddb452cdd-0-0 --></ins> 0 or more outputs.
 
 - *attribute-list* `NodeOutput<`*recordType*`>` *nameInShader*
 - *attribute-list* `NodeOutputArray<`*recordType*`>` *nameInShader*
@@ -383,7 +383,7 @@ Node output can be in one of the following forms.  See [Node output](#node-outpu
 *attribute-list* is composed of [Node output attributes](#node-output-attributes).
 
 Notes about all of the above objects:
-- They behave as objects holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.  See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders) for implications.
+- They behave as objects holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.  See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
 - They can be passed as parameters into internal linkage function calls.  Internal linkage refers to static functions defined within the same module that are not `export` functions.
 - `NodeOutputArray` and `EmptyNodeOutputArray` are objects representing a range of node outputs as an array, with a shared `MaxRecords` pool, and the array size specified in the `[NodeArraySize(count)]` attribute, or `[UnboundedSparseNodes]`.  They support indexing like an array with the [`operator[]`](#node-output-array-indexing), which returns the singular `NodeOutput` or `EmptyNodeOutput` objects.
 - Since the array size is not part of the object type, you can pass `NodeOutputArray` and `EmptyNodeOutputArray` to functions without those functions needing to be specialized for different declared array sizes.
@@ -442,7 +442,7 @@ Record access examples:
 
 #### Record access examples
 
-See [Node input](#node-input) for more examples, as well as [Examples of input and output use in shaders](#examples-of-input-and-output-use-in-shaders).
+See [Node input](#node-input) and [Examples of input and output use in shaders](#examples-of-input-and-output-use-in-shaders).
 
 <a id="input-lifetime"></a>
 
@@ -515,7 +515,7 @@ For coalescing or thread launch nodes, input records aren't shared across thread
 
 Of course the app could figure this out on its own by using an atomic on a scratch variable in its input record too.  And in fact that might be worth doing for more complex situations, such as coordinating multiple stages of execution across all dispatched threads.  For the simple [FinishedCrossGroupSharing()](#finishedcrossgroupsharing) case though, the system might be able to do better, or it might just use an additional atomic counter behind the scenes - no worse than an app doing this manually.
 
-[FinishedCrossGroupSharing()](#finishedcrossgroupsharing) can't be called in graph entrypoint nodes. See [FinishedCrossGroupSharing()](#finishedcrossgroupsharing) for the reason.
+[FinishedCrossGroupSharing()](#finishedcrossgroupsharing) can't be called in graph entrypoint nodes. See [FinishedCrossGroupSharing()](#finishedcrossgroupsharing).
 
 <a id="sharing-input-records-across-nodes"></a>
 
@@ -558,7 +558,7 @@ Wave operations in shaders exhibit the following rules for thread visibility:
 
 #### Support for WaveSize shader function attribute
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:migration-ad2a4f683e4d1dd3-0 -->For HLSL shaders in general there is a `WaveSize(N)`<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:migration-ad2a4f683e4d1dd3-0 --></ins> shader function attribute for forcing a wave size for a shader out of the options a given device supports.  <ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:node-wave-support-route -->This is also supported for node shaders of all launch types. See [Wave size](compute.md#wave-size) for the common fixed and ranged `WaveSize` rules.<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:node-wave-support-route --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:migration-ad2a4f683e4d1dd3-0 -->For HLSL shaders in general there is a `WaveSize(N)`<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:migration-ad2a4f683e4d1dd3-0 --></ins> shader function attribute for forcing a wave size for a shader out of the options a given device supports.  <ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:node-wave-support-route -->This is also supported for node shaders of all launch types. See [Wave size](compute.md#wave-size).<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:node-wave-support-route --></ins>
 
 <a id="quad-and-derivative-operation-semantics"></a>
 
@@ -779,7 +779,7 @@ The record counts passed in to `GetThreadNodeOutputRecords()` count against the 
 
 Notes about the `ThreadNodeOutputRecords` object:
 
-- This behaves as an object holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.   See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders) for implications.
+- This behaves as an object holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.   See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
 - <ins><!-- d3d12-review-inline:begin:work-graphs:H-output-methods:13 -->`ThreadNodeOutputRecords` objects have an `operator[]` defined that retrieves a reference to the record at the provided array index.  This reference is used for member access or copying in/out of functions or for assignments using the record type.  For convenience, a `Get(int index=0)` is also defined with a default index of `0`, so that the first record can be accessed in the same way as objects that only hold a single record.<!-- d3d12-review-inline:end:work-graphs:H-output-methods:13 --></ins>
 - See the requirement that a matching [OutputComplete()](#outputcomplete) call must be present after any call to  `GetThreadNodeOutputRecords()`.
 
@@ -835,7 +835,7 @@ It's allowed for `NumRecords` to be `0`, in which case, the node handle is not u
 
 Notes about `GroupNodeOutputRecords` object:
 
-- This behaves as an object holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.  See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders) for implications.
+- This behaves as an object holding a handle value.  Assignment and function parameter passing with matching object types will copy handle values, rather than copying contents of records.  See [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
 - <ins><!-- d3d12-review-inline:begin:work-graphs:H-output-methods:27 -->`GroupNodeOutputRecords` objects have an `operator[]` defined that retrieves a reference to the record at the provided array index.  This reference is used for member access or copying in/out of functions or for assignments using the record type.  For convenience, a `Get(int index=0)` is also defined with a default index of `0`, so that the first record can be accessed in the same way as objects that only hold a single record.<!-- d3d12-review-inline:end:work-graphs:H-output-methods:27 --></ins>
 - All of the above objects can be passed as parameters into internal linkage function calls.  Internal linkage refers to static functions defined within the same module that are not `export` functions.
 - See the requirement that a matching [OutputComplete()](#outputcomplete) call must be present after any call to  `GetGroupNodeOutputRecords()`.
@@ -906,7 +906,7 @@ Variables representing output records (or output nodes) can be assigned to other
 
 If function calls remain in the code after any inlining, calls to `records.OutputComplete()` must be in the same function as the call to `Get*NodeOutputRecords()` that it matches with.  This avoids the compiler needing its analysis to span function boundaries.
 
-Also see [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders) for more nuance around how  uninitialized or null objects behave wrt `OutputComplete()`.
+Also see [Node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
 
 To see lots of different uses of `OutputComplete()` see [Examples of input and output use in shaders](#examples-of-input-and-output-use-in-shaders).   Other examples are in [Node output](#node-output).
 
@@ -943,7 +943,7 @@ Also see [Node and record object semantics in DXIL](#node-and-record-object-sema
 
 #### Common group-uniform object semantics
 
-These node and record objects can all be thought of as being represented by a handle or pointer. This handle value must be group-uniform, meaning it holds the same value across all threads in a group.  (See [Uniform handle vs. per-thread records](#uniform-handle-vs-per-thread-records) for the distinction between the handle being uniform vs the records accessed which might not be.)
+These node and record objects can all be thought of as being represented by a handle or pointer. This handle value must be group-uniform, meaning it holds the same value across all threads in a group.  (See [Uniform handle vs. per-thread records](#uniform-handle-vs-per-thread-records).)
 
 As a result, assignment to the object or passing it to a function call through an `out` or `inout` parameter must be performed in group-uniform control flow.  In order to satisfy DXIL restrictions on non-inlined functions [described here](#node-and-record-object-semantics-in-dxil), functions that return node/record objects or have `out` or `inout` node/record object parameters must be inlined.
 
@@ -989,7 +989,7 @@ In the context of work graphs, `Barrier()` helps by enabling a memory barrier on
 
 DXIL definition [here](../WorkGraphs.md#lowering-barrier).
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-barrier-ser:0:authored:scope-route -->The declarations and flag rules below describe the [Shader Model 6.8 interface](../WorkGraphs.md#barrier). Shader Model 6.9 adds `REORDER_SCOPE` (`0x8`). See [Reorder points - memory coherence and visibility](raytracing-pipelines.md#reorder-points---memory-coherence-and-visibility) for communication across reorder points, `reordercoherent` UAVs and required writer barriers.<!-- d3d12-review-inline:end:work-graphs:N-barrier-ser:0:authored:scope-route --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-barrier-ser:0:authored:scope-route -->The declarations and flag rules below describe the [Shader Model 6.8 interface](../WorkGraphs.md#barrier). Shader Model 6.9 adds `REORDER_SCOPE` (`0x8`). See [Reorder points - memory coherence and visibility](raytracing-pipelines.md#reorder-points---memory-coherence-and-visibility).<!-- d3d12-review-inline:end:work-graphs:N-barrier-ser:0:authored:scope-route --></ins>
 
 ```hlsl
 enum class MEMORY_TYPE_FLAG : uint {
@@ -1142,7 +1142,7 @@ GroupMemoryBarrierWithGroupSync() ->
 
 Below are some examples illustrating input (outputs shown later in [node outputs](#node-output)).
 
-See [Shader and record declarations](#hlsl) for the complete syntax.
+See [Shader and record declarations](#hlsl).
 
 Here is an example of a compute shader whose input record includes a dispatch grid size:
 
@@ -1301,7 +1301,7 @@ Each such output declaration specifies various [attributes](#node-output-attribu
 
 Below are some examples illustrating node output variations.
 
-See [Shader and record declarations](#hlsl) for the complete syntax.
+See [Shader and record declarations](#hlsl).
 
 Here is a shader that outputs to 66 different nodes.  They are declared as 3 individual output nodes and one array of 63 output nodes, the latter being dynamically indexable.
 
@@ -1446,7 +1446,7 @@ Some output examples are shown here:
     outRec.OutputComplete();
 ```
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:C-output-examples:15 -->A call to `records.OutputComplete()` must be reached for every call to `Get*NodeOutputRecords()` - see [OutputComplete()](#outputcomplete) for more detail.<!-- d3d12-review-inline:end:work-graphs:C-output-examples:15 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:C-output-examples:15 -->A call to `records.OutputComplete()` must be reached for every call to `Get*NodeOutputRecords()` - see [OutputComplete()](#outputcomplete).<!-- d3d12-review-inline:end:work-graphs:C-output-examples:15 --></ins>
 
 Once outputs have been declared, any threads in the thread group can collectively generate any of the output.
 
@@ -2128,11 +2128,11 @@ Note the discussion in [D3D12_SET_WORK_GRAPH_FLAGS](state-objects.md#d3d12_set_w
 
 #### Recording, validation and pass context
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:3:authored:migration-7560c1984ff557ed-0 -->`pDesc` must point to a valid `D3D12_DISPATCH_GRAPH_DESC` and must not be null. A work graph must be selected by [SetProgram](state-objects.md#setprogram), with compatible root/descriptor bindings. See [Close](execution.md#close) for how command list recording errors are reported.<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:3:authored:migration-7560c1984ff557ed-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:3:authored:migration-7560c1984ff557ed-0 -->`pDesc` must point to a valid `D3D12_DISPATCH_GRAPH_DESC` and must not be null. A work graph must be selected by [SetProgram](state-objects.md#setprogram), with compatible root/descriptor bindings. See [command list recording errors](execution.md#close).<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:3:authored:migration-7560c1984ff557ed-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:4:authored:migration-c44927b2c499db62-0 -->The debug layer can inspect CPU-side entrypoint indices, record alignment and strides, and CPU-resident dynamic grid fields. For GPU input modes the CPU can inspect the outer GPU address/range, not arbitrary future GPU contents.<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:4:authored:migration-c44927b2c499db62-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:5:authored:migration-072f0b13ba3fbe2d-0 -->See [Render pass operation surface](output-merger.md#render-pass-operation-surface) for operation admission and preservation in an open render pass. Compatibility of graph-internal UAV communication, input and backing memory writes, and `INITIALIZE` with pass-local preservation or suspend/resume is not fully established. Neither recording admission nor the rule for an ordinary compute `Dispatch` establishes this compatibility.<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:5:authored:migration-072f0b13ba3fbe2d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:5:authored:migration-072f0b13ba3fbe2d-0 -->See [Render pass operation surface](output-merger.md#render-pass-operation-surface). Compatibility of graph-internal UAV communication, input and backing memory writes, and `INITIALIZE` with pass-local preservation or suspend/resume is not fully established. Neither recording admission nor the rule for an ordinary compute `Dispatch` establishes this compatibility.<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:5:authored:migration-072f0b13ba3fbe2d-0 --></ins>
 
 <a id="reflection"></a>
 
@@ -2566,7 +2566,7 @@ The order that hardware executes ready work is undefined.  It would seem appeali
 
 As mentioned earlier, if there is no work ready to run (e.g. execution requirements not met, such as no output space), this behaves identically to there being no more tasks queued at all - execution simply stops, as opposed to, say, hanging.
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:W-scheduling-qualification:0:authored:completion-route -->See [No deadlocks / system overload](#no-deadlocks--system-overload) for the completion guarantee for well-behaved graphs and [Discovering backing memory size requirements](state-objects.md#discovering-backing-memory-size-requirements) for the minimum backing memory requirement. The meaning of “execution simply stops” for pending graph work is unresolved.<!-- d3d12-review-inline:end:work-graphs:W-scheduling-qualification:0:authored:completion-route --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:W-scheduling-qualification:0:authored:completion-route -->See [No deadlocks / system overload](#no-deadlocks--system-overload) and [Discovering backing memory size requirements](state-objects.md#discovering-backing-memory-size-requirements). The meaning of “execution simply stops” for pending graph work is unresolved.<!-- d3d12-review-inline:end:work-graphs:W-scheduling-qualification:0:authored:completion-route --></ins>
 
 #### Input memory management
 

@@ -46,7 +46,7 @@ The tessellation model processes a patch at a time, either a quad, tri or "isoli
 
 Patches can be used at the Input Assembler without tessellation (no Hull Shader or Domain Shader), as long as the Geometry Shader and/or Stream Output are being used.
 
-<ins><!-- d3d12-review-inline:begin:tessellation:STAGES-selection-owner:0:authored:migration-1668c258695257d6-0 -->See [Compatibility and validation](pipeline-state.md#compatibility) for HS/DS signature, control point count and domain matching. [IASetPrimitiveTopology](vertex-processing.md#iasetprimitivetopology) supplies the patch's actual input control point count.<!-- d3d12-review-inline:end:tessellation:STAGES-selection-owner:0:authored:migration-1668c258695257d6-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:STAGES-selection-owner:0:authored:migration-1668c258695257d6-0 -->See [Compatibility and validation](pipeline-state.md#compatibility). [IASetPrimitiveTopology](vertex-processing.md#iasetprimitivetopology) supplies the patch's actual input control point count.<!-- d3d12-review-inline:end:tessellation:STAGES-selection-owner:0:authored:migration-1668c258695257d6-0 --></ins>
 
 ## Untessellated patch routing
 
@@ -102,7 +102,7 @@ The hull shader is represented as two functions, related via metadata: (1) contr
 
 <ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-patch-inputs:0:modified:migration-c2bfcc7f4a8eeac4-0 -->The inputs to both functions are the input control points for an entire patch, and therefore each element may be indexed by row and, in addition, is indexed by vertex.<!-- d3d12-review-inline:end:tessellation:DXIL-HS-patch-inputs:0:modified:migration-c2bfcc7f4a8eeac4-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-execution-bridge:0:authored:migration-fa404562dc53c3fc-0 -->The control point function logically processes each output control point, identified by `SV_OutputControlPointID`. Patch constant computation can read the patch's input control points and completed output control points and produces data shared by the patch, including its tessellation factors. See [Patch constant computation](#patch-constant-overview) for the dependencies between control point and patch constant computation. See [logical interface capacities](vertex-processing.md#geometry-interface-capacities) for the hull shader's logical storage limits.<!-- d3d12-review-inline:end:tessellation:DXIL-HS-execution-bridge:0:authored:migration-fa404562dc53c3fc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-execution-bridge:0:authored:migration-fa404562dc53c3fc-0 -->The control point function logically processes each output control point, identified by `SV_OutputControlPointID`. Patch constant computation can read the patch's input control points and completed output control points and produces data shared by the patch, including its tessellation factors. See [Patch constant computation](#patch-constant-overview). See [logical interface capacities](vertex-processing.md#geometry-interface-capacities).<!-- d3d12-review-inline:end:tessellation:DXIL-HS-execution-bridge:0:authored:migration-fa404562dc53c3fc-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-patch-function:0:modified:migration-aeb998f0c4fe43bf-0 -->The patch constant function represents original HLSL computation, and is not separated into fork and join phases, as is the case in DXBC. The driver compiler may perform such separation if this is profitable for the target GPU.<!-- d3d12-review-inline:end:tessellation:DXIL-HS-patch-function:0:modified:migration-aeb998f0c4fe43bf-0 --></ins>
 
@@ -110,7 +110,7 @@ The hull shader is represented as two functions, related via metadata: (1) contr
 
 #### Signatures and data flow
 
-<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-signatures:0:authored:migration-45f91e01e12df336-0 -->The input signature describes one input control point and is used across the input patch. The output signature describes one output control point. The patch constant signature describes the per-patch data passed to the domain shader, including tessellation factors. See [Compatibility and validation](pipeline-state.md#compatibility) for matching both control point and patch constant interfaces between HS and DS.<!-- d3d12-review-inline:end:tessellation:DXIL-HS-signatures:0:authored:migration-45f91e01e12df336-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-signatures:0:authored:migration-45f91e01e12df336-0 -->The input signature describes one input control point and is used across the input patch. The output signature describes one output control point. The patch constant signature describes the per-patch data passed to the domain shader, including tessellation factors. See [Compatibility and validation](pipeline-state.md#compatibility).<!-- d3d12-review-inline:end:tessellation:DXIL-HS-signatures:0:authored:migration-45f91e01e12df336-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-system-values:0:modified:migration-22c813389645dc9b-0 -->`SV_OutputControlPointID` and `SV_PrimitiveID` input elements are system-generated values loaded through DXIL intrinsics, and are not present in the signature at all.  These have a semantic interpretation of `SemanticInterpretationKind::NotInSig`.<!-- d3d12-review-inline:end:tessellation:DXIL-HS-system-values:0:modified:migration-22c813389645dc9b-0 --></ins>
 
@@ -162,7 +162,7 @@ The following table summarizes the <ins><!-- d3d12-review-inline:begin:tessellat
 
 <!-- d3d12-review-alert:end:tessellation:DXIL-HS-properties:1:modified:migration-1fd49760aea302ec-0 -->
 
-<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-properties:2:authored:maxfactor-route -->See [Tessellator State Specified Via Hull Shader Declarations](#tessellator-state) for the tessellator state these properties specify. Declaring the maximum tessellation factor does not by itself enforce it. See [Declared maximum tessellation factor](#maximum-tessellation-factor) for the compiler-generated clamping that enforces the declared maximum.<!-- d3d12-review-inline:end:tessellation:DXIL-HS-properties:2:authored:maxfactor-route --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-properties:2:authored:maxfactor-route -->See [Tessellator State Specified Via Hull Shader Declarations](#tessellator-state). Declaring the maximum tessellation factor does not by itself enforce it. See [Declared maximum tessellation factor](#maximum-tessellation-factor).<!-- d3d12-review-inline:end:tessellation:DXIL-HS-properties:2:authored:maxfactor-route --></ins>
 
 <a id="dxbc-hull-processing"></a>
 
@@ -1100,4 +1100,4 @@ The domain location is another System Generated Value, appearing in its own inpu
 
 ## Hull and domain shader creation DDIs
 
-<ins><!-- d3d12-review-inline:begin:tessellation:PC-stage-creation-owner:0:authored:driver-route -->See [driver shader objects](pipeline-state.md#driver-shader-objects) and [device slots](pipeline-state.md#driver-object-slots) for the hull and domain shader creation DDIs.<!-- d3d12-review-inline:end:tessellation:PC-stage-creation-owner:0:authored:driver-route --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:PC-stage-creation-owner:0:authored:driver-route -->See [driver shader objects](pipeline-state.md#driver-shader-objects) and [device slots](pipeline-state.md#driver-object-slots).<!-- d3d12-review-inline:end:tessellation:PC-stage-creation-owner:0:authored:driver-route --></ins>

@@ -280,8 +280,7 @@ HRESULT D3D12CompilerSerializeVersionedRootSignature(
 #### Behavior
 
 <ins><!-- d3d12-review-inline:begin:compiler-foundation:serializer:0:authored:migration-0e1e6a217df097d4-0 -->Serializes a versioned root signature description into an `ID3DBlob` for
-compiler host inputs. See [Root signatures](binding.md#root-signatures) for
-root signature structures, contents and root binding.<!-- d3d12-review-inline:end:compiler-foundation:serializer:0:authored:migration-0e1e6a217df097d4-0 --></ins>
+compiler host inputs. See [Root signatures](binding.md#root-signatures).<!-- d3d12-review-inline:end:compiler-foundation:serializer:0:authored:migration-0e1e6a217df097d4-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:compiler-foundation:serializer:1:authored:migration-88fae3d5de600d0d-0 -->Serialization does not create an `ID3D12RootSignature`, require an IHV compiler
 plugin or establish that a particular device supports the serialized contents.

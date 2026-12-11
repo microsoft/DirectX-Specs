@@ -24,7 +24,7 @@ In "Indexed" rendering of strip topologies, such as triangle strips, a mechanism
 
 <ins><!-- d3d12-review-inline:begin:geometry:N-state-owners:0:authored:migration-9718544bd8082929-0 -->The selected [graphics PSO](pipeline-state.md#graphics-description) contains the [input layout](pipeline-state.md#input-and-stream-output) and topology class. The command list supplies the vertex/index buffer views and detailed primitive topology.<!-- d3d12-review-inline:end:geometry:N-state-owners:0:authored:migration-9718544bd8082929-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-state-owners:0:authored:section-20261117-input-state -->See [Input and output buffer bindings](command-list-state.md#buffer-bindings) for initial buffer bindings and bundle inheritance, [Base graphics state](command-list-state.md#base-graphics) for topology initialization and bundle behavior, and [Indirect execution](command-list-state.md#indirect) for input bindings cleared after `ExecuteIndirect`.<!-- d3d12-review-inline:end:geometry:N-state-owners:0:authored:section-20261117-input-state --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:N-state-owners:0:authored:section-20261117-input-state -->See [Input and output buffer bindings](command-list-state.md#buffer-bindings), [Base graphics state](command-list-state.md#base-graphics), and [Indirect execution](command-list-state.md#indirect).<!-- d3d12-review-inline:end:geometry:N-state-owners:0:authored:section-20261117-input-state --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-state:0:modified:migration-dbb1d61154ade3bf-0 -->Draw*() commands recorded on a command list, described [below](#direct-draws), use the currently active IA state to define most of their behavior.<!-- d3d12-review-inline:end:geometry:H-state:0:modified:migration-dbb1d61154ade3bf-0 --></ins>
 
@@ -315,12 +315,21 @@ Draws non-indexed, instanced primitives.
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Parameter | Meaning |
-> | --- | --- |
-> | `VertexCountPerInstance` | How many vertices to read sequentially from Buffer(s) marked as Vertex Data (same set repeated for each Instance). |
-> | `InstanceCount` | How many Instances to render. |
-> | `StartVertexLocation` | Which Vertex to start at in each Buffer marked as Vertex Data (for each Instance). |
-> | `StartInstanceLocation` | Which Instance to start sequentially fetching from in each Buffer marked as Instance Data. |
+> `VertexCountPerInstance`
+>
+> How many vertices to read sequentially from Buffer(s) marked as Vertex Data (same set repeated for each Instance).
+>
+> `InstanceCount`
+>
+> How many Instances to render.
+>
+> `StartVertexLocation`
+>
+> Which Vertex to start at in each Buffer marked as Vertex Data (for each Instance).
+>
+> `StartInstanceLocation`
+>
+> Which Instance to start sequentially fetching from in each Buffer marked as Instance Data.
 
 <!-- d3d12-review-alert:end:geometry:P-DrawInstanced:0:modified:migration-434a0fc36163cb65-0 -->
 
@@ -359,13 +368,25 @@ Draws indexed, instanced primitives.
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Parameter | Meaning |
-> | --- | --- |
-> | `IndexCountPerInstance` | How many indices to read sequentially from the Index Buffer (same set repeated for each Instance). |
-> | `InstanceCount` | How many Instances to render. |
-> | `StartIndexLocation` | Which Index to start at in the Index Buffer (for each Instance). |
-> | `BaseVertexLocation` | Which Vertex in each buffer marked as Vertex Data to consider as Index "0". Note that this value is signed. A negative BaseVertexLocation allows, for example, the first vertex to be referenced by an index value > 0. |
-> | `StartInstanceLocation` | Which Instance to start sequentially fetching from in each Buffer marked as Instance Data. |
+> `IndexCountPerInstance`
+>
+> How many indices to read sequentially from the Index Buffer (same set repeated for each Instance).
+>
+> `InstanceCount`
+>
+> How many Instances to render.
+>
+> `StartIndexLocation`
+>
+> Which Index to start at in the Index Buffer (for each Instance).
+>
+> `BaseVertexLocation`
+>
+> Which Vertex in each buffer marked as Vertex Data to consider as Index "0". Note that this value is signed. A negative BaseVertexLocation allows, for example, the first vertex to be referenced by an index value > 0.
+>
+> `StartInstanceLocation`
+>
+> Which Instance to start sequentially fetching from in each Buffer marked as Instance Data.
 
 <!-- d3d12-review-alert:end:geometry:P-DrawIndexedInstanced:0:modified:migration-46a0f58d118d6bbc-0 -->
 
@@ -595,7 +616,7 @@ for(UINT InstanceID = 0; InstanceID < InstanceCount; InstanceID++)
 
 ### Primitive topologies
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-topologies:0:modified:triangle-fan-integration -->The diagram below defines the vertex ordering for the point, line and triangle-list/strip topologies shown. [Triangle fans](#triangle-fans) are described separately below. See [Detailed primitive topology](#topology-enumeration) for the enumeration of primitive topologies.<!-- d3d12-review-inline:end:geometry:H-topologies:0:modified:triangle-fan-integration --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:H-topologies:0:modified:triangle-fan-integration -->The diagram below defines the vertex ordering for the point, line and triangle-list/strip topologies shown. [Triangle fans](#triangle-fans) are described separately below. See [Detailed primitive topology](#topology-enumeration).<!-- d3d12-review-inline:end:geometry:H-topologies:0:modified:triangle-fan-integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-topologies:1 -->As an example, suppose the IA is asked to draw triangle lists with adjacency, and it is invoked with a vertex count of 36 by a DrawInstanced() call with one instance. From the diagram it should be apparent that a 36-vertex triangle list with adjacency will result in 6 completed primitives.<!-- d3d12-review-inline:end:geometry:H-topologies:1 --></ins>
 
@@ -631,7 +652,7 @@ Even if the current Primitive Topology is not a strip, then the cut index value 
 
 <ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-restart:0:authored:integration -->For triangle fans, a cut ends the current fan and discards its shared center. The first index after the cut selects the center of the next fan. Each fan needs at least three vertices to produce a triangle. A cut does not reset `PrimitiveID`; the counter continues across fans within the same instance.<!-- d3d12-review-inline:end:geometry:triangle-fan-restart:0:authored:integration --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 -->`D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED` disables index value restart. The two enabled cut values are 0xffff and 0xffffffff. `IsCutIndex` in the pseudocode tests the fetched index against the enabled cut value before adding `BaseVertexLocation`. The PSO's `IBStripCutValue` selects the static cut value. See [IASetIndexBufferStripCutValue](#iasetindexbufferstripcutvalue) for the dynamic value.<!-- d3d12-review-inline:end:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 -->`D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED` disables index value restart. The two enabled cut values are 0xffff and 0xffffffff. `IsCutIndex` in the pseudocode tests the fetched index against the enabled cut value before adding `BaseVertexLocation`. The PSO's `IBStripCutValue` selects the static cut value. See [dynamic index buffer strip-cut selection](#iasetindexbufferstripcutvalue).<!-- d3d12-review-inline:end:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 --></ins>
 
 <a id="d3d12-index-buffer-strip-cut-value"></a>
 
@@ -696,7 +717,7 @@ VertexID is a 32-bit unsigned integer scalar counter value coming out of Draw*()
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-vertex-id:4 -->For Primitive Topologies with adjacency, such as a triangle strip w/adjacency, the "adjacent" vertices have a VertexID associated with them just like the "non-adjacent" vertices do, all generated uniformly (i.e. without regards to which vertices are adjacent and which are not in the topology).<!-- d3d12-review-inline:end:geometry:H-vertex-id:4 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-vertex-id:5 -->For more information, see the general discussion of [System Generated Values](../archive/D3D11_3_FunctionalSpec.htm#SystemGeneratedValues), the [reference for VertexID](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_VERTEX_ID), and the System Interpreted/Generated Value [input](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV) declaration for Shaders.<!-- d3d12-review-inline:end:geometry:H-vertex-id:5 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:H-vertex-id:5 -->For more information, see [System Generated Values](../archive/D3D11_3_FunctionalSpec.htm#SystemGeneratedValues), the [VertexID reference](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_VERTEX_ID), and shader [input declarations](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV).<!-- d3d12-review-inline:end:geometry:H-vertex-id:5 --></ins>
 
 <a id="primitive-id"></a>
 
@@ -710,9 +731,9 @@ PrimitiveID starts at 0 for the first primitive generated by a Draw*() call, and
 
 For [Primitive Topologies](#primitive-topologies) with adjacency, such as a triangle strip w/adjacency, the PrimitiveID is only maintained for the interior primitives in the topology (the non-adjacent primitives), just like the set of primitives in a triangle strip without adjacency. No point in the Pipeline has a way of asking for an auto-generated PrimitiveID for adjacent primitives.
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-primitive-id:4 -->For more information, see the general discussion of [System Generated Values](../archive/D3D11_3_FunctionalSpec.htm#SystemGeneratedValues), the [reference for PrimitiveID](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_PRIMITIVE_ID), and the System Interpreted/Generated Value [input](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV) and [output](../archive/D3D11_3_FunctionalSpec.htm#inst_oDCL_SGV) declarations for Shaders.<!-- d3d12-review-inline:end:geometry:H-primitive-id:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:H-primitive-id:4 -->For more information, see [System Generated Values](../archive/D3D11_3_FunctionalSpec.htm#SystemGeneratedValues), the [PrimitiveID reference](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_PRIMITIVE_ID), and shader [input declarations](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV) and [output declarations](../archive/D3D11_3_FunctionalSpec.htm#inst_oDCL_SGV).<!-- d3d12-review-inline:end:geometry:H-primitive-id:4 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-primitive-id:5 -->See [tessellated PrimitiveID](tessellation.md#tessellated-primitive-id) for the PrimitiveID values of points, lines and triangles generated from patches.<!-- d3d12-review-inline:end:geometry:H-primitive-id:5 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:H-primitive-id:5 -->See [tessellated PrimitiveID](tessellation.md#tessellated-primitive-id).<!-- d3d12-review-inline:end:geometry:H-primitive-id:5 --></ins>
 
 <a id="instance-id"></a>
 
@@ -724,7 +745,7 @@ For [Primitive Topologies](#primitive-topologies) with adjacency, such as a tria
 
 The mere presence of InstanceID in the Vertex Shader's input declarations activates the feature (there is no other control outside the shader). If the application wishes to pass this data to later Pipeline stages, the application can do so by simply writing the value to a Shader output register like any other data.
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-instance-id:3 -->For more information, see the general discussion of [System Generated Values](../archive/D3D11_3_FunctionalSpec.htm#SystemGeneratedValues), the [reference for InstanceID](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_INSTANCE_ID), and the System Interpreted/Generated Value [input](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV) declaration for Shaders.<!-- d3d12-review-inline:end:geometry:H-instance-id:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:H-instance-id:3 -->For more information, see [System Generated Values](../archive/D3D11_3_FunctionalSpec.htm#SystemGeneratedValues), the [InstanceID reference](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_INSTANCE_ID), and shader [input declarations](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV).<!-- d3d12-review-inline:end:geometry:H-instance-id:3 --></ins>
 
 <a id="nonindexed-identifiers"></a>
 
@@ -1081,7 +1102,7 @@ For every vertex generated by the IA, Vertex Shader is invoked, provided that th
 
 <!-- d3d12-review-alert:end:geometry:STAGES-common-interface-capacities:1:authored:migration-7ea22b87d9a69f50-0 -->
 
-<ins><!-- d3d12-review-inline:begin:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 -->These are logical slot/storage budgets. The DXBC tables' 32-bit notation does not prohibit supported minimum-precision or native lower-precision component types, and narrower types do not by themselves double these capacities. See [View-dependent interface storage](#geometry-view-storage) for how outputs that depend on SV_ViewID count against these capacities.<!-- d3d12-review-inline:end:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 -->These are logical slot/storage budgets. The DXBC tables' 32-bit notation does not prohibit supported minimum-precision or native lower-precision component types, and narrower types do not by themselves double these capacities. See [View-dependent interface storage](#geometry-view-storage).<!-- d3d12-review-inline:end:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:STAGES-logical-model:0:authored:migration-7ac0d98d44040101-0 -->Tables explicitly labeled DXBC describe that register and declaration model. They do not prescribe a DXIL register encoding.<!-- d3d12-review-inline:end:geometry:STAGES-logical-model:0:authored:migration-7ac0d98d44040101-0 --></ins>
 
@@ -1119,7 +1140,7 @@ The output of a Vertex Shader is up to 32 32-bit*4 component registers (o#). The
 
 ## View instancing across geometry stages
 
-<ins><!-- d3d12-review-inline:begin:geometry:STAGES-view-owners:0:authored:migration-2349a49c96b0281c-0 -->See [View instancing](pipeline-state.md#view-instancing) for the PSO declaration and capability gates, and [View mask](command-list-state.md#view-mask) for command list masking.<!-- d3d12-review-inline:end:geometry:STAGES-view-owners:0:authored:migration-2349a49c96b0281c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:STAGES-view-owners:0:authored:migration-2349a49c96b0281c-0 -->See [View instancing](pipeline-state.md#view-instancing) and [View mask](command-list-state.md#view-mask).<!-- d3d12-review-inline:end:geometry:STAGES-view-owners:0:authored:migration-2349a49c96b0281c-0 --></ins>
 
 <a id="geometry-view-id"></a>
 
@@ -1401,7 +1422,7 @@ PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099                      pfnIASetI
 
 Driver support for unrestricted vertex element alignment (potentially unaligned input element layouts) is reported via `UnrestrictedVertexElementAlignmentSupported` in `D3D12DDI_OPTIONS_DATA_0091` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0091`; available starting with DDI version `e_DDI_12_8_0091`.
 
-<ins><!-- d3d12-review-inline:begin:geometry:PC-stage-creation-owner:0:authored:migration-da759e5d17fcae67-0 -->See [Vertex shader creation](pipeline-state.md#driver-shader-objects), [Input layout translation](pipeline-state.md#driver-element-layout) and [Device slots](pipeline-state.md#driver-object-slots) for the related pipeline state driver interfaces.<!-- d3d12-review-inline:end:geometry:PC-stage-creation-owner:0:authored:migration-da759e5d17fcae67-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:PC-stage-creation-owner:0:authored:migration-da759e5d17fcae67-0 -->See [Vertex shader creation](pipeline-state.md#driver-shader-objects), [Input layout translation](pipeline-state.md#driver-element-layout), and [Device slots](pipeline-state.md#driver-object-slots).<!-- d3d12-review-inline:end:geometry:PC-stage-creation-owner:0:authored:migration-da759e5d17fcae67-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:GRI08:0:modified:actor -->The runtime resolves input semantics to shader registers in the [element layout driver representation](pipeline-state.md#driver-element-layout).<!-- d3d12-review-inline:end:geometry:GRI08:0:modified:actor --></ins>
 

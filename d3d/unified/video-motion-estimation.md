@@ -23,8 +23,7 @@ guarantee VR quality. A prior heap may supply hints, not mandatory search result
 <ins><!-- d3d12-review-inline:begin:video-motion:N-search:2:authored:migration-f1a1df4ff9884832-0 -->Motion estimation uses a list and allocator of
 `D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE`, submitted to a VIDEO_ENCODE queue.
 The application is responsible for synchronizing use of a motion estimator
-across multiple queue instances. See [driver object lifetime](#motion-driver-objects)
-for the restriction on concurrent execution.<!-- d3d12-review-inline:end:video-motion:N-search:2:authored:migration-f1a1df4ff9884832-0 --></ins>
+across multiple queue instances. See [driver object lifetime](#motion-driver-objects).<!-- d3d12-review-inline:end:video-motion:N-search:2:authored:migration-f1a1df4ff9884832-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion:N-search:3:authored:migration-54e43a80756075ad-0 -->Both motion objects derive from `ID3D12Pageable`.
 The estimator, output and hint heaps, and input, reference and resolved output
@@ -36,22 +35,13 @@ CPU descriptions and argument structures are [recording inputs](execution.md#com
 are `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` for those pictures and
 `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` for the resolve destination texture.
 The opaque heap is not an `ID3D12Resource` to which an application applies
-resource barriers. See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier)
-and [Legacy encode barriers](synchronization.md#encode-resource-barrier)
-for transitions, [access](synchronization.md#barrier-access),
-[synchronization scopes](synchronization.md#barrier-sync), and
-[barrier model interoperation](synchronization.md#model-interoperation).
+resource barriers. See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier), [Legacy encode barriers](synchronization.md#encode-resource-barrier), [access](synchronization.md#barrier-access), [synchronization scopes](synchronization.md#barrier-sync), and [barrier model interoperation](synchronization.md#model-interoperation).
 The application supplies any resource transitions and cross-queue fence waits
 required by `EstimateMotion` and `ResolveMotionVectorHeap`. Neither call
 inserts them.<!-- d3d12-review-inline:end:video-motion:N-search:4:authored:migration-eaccf3a92d4d05c5-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion:N-search:5:authored:migration-45077137965abf9d-0 -->Both `EstimateMotion` and `ResolveMotionVectorHeap` are predicated.
-See [Encode predication](counters-queries-and-predication.md#videoencode-setpredication)
-and the [operation matrix](counters-queries-and-predication.md#predication-operation-matrix)
-for conditional execution. See [Encode queries](counters-queries-and-predication.md#videoencode-beginquery),
-[timestamp ending](counters-queries-and-predication.md#videoencode-endquery), and
-[query resolution](counters-queries-and-predication.md#videoencode-resolvequerydata)
-for supported query/list/heap combinations and query recording. Video encode command lists support timestamp queries, not motion estimation
+See [Encode predication](counters-queries-and-predication.md#videoencode-setpredication) and [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix). See [Encode queries](counters-queries-and-predication.md#videoencode-beginquery), [timestamp ending](counters-queries-and-predication.md#videoencode-endquery), and [query resolution](counters-queries-and-predication.md#videoencode-resolvequerydata). Video encode command lists support timestamp queries, not motion estimation
 statistics or completion queries.<!-- d3d12-review-inline:end:video-motion:N-search:5:authored:migration-45077137965abf9d-0 --></ins>
 
 <a id="motion-capabilities"></a>
@@ -375,7 +365,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory during recording.
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
-See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Runtime validation
 
@@ -411,7 +401,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory.
 - **E\_INVALIDARG** if the allocator is currently being used with another command list in the "recording" state or if the specified allocator was created with the wrong type.
 
- See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+ See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Recording storage
 
@@ -649,7 +639,7 @@ typedef enum D3D12_VIDEO_MOTION_ESTIMATOR_VECTOR_PRECISION_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_FEATURE_AREA_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-motion-estimation:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_FEATURE_AREA_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:weekend-shared-area-api-route:0 -->See [command family availability payload](video.md#video-feature-area-support-api) for this query.<!-- d3d12-review-inline:end:video-motion:weekend-shared-area-api-route:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:weekend-shared-area-api-route:0 -->See [command family availability payload](video.md#video-feature-area-support-api).<!-- d3d12-review-inline:end:video-motion:weekend-shared-area-api-route:0 --></ins>
 
 <a id="d3d12-feature-data-video-motion-estimator"></a>
 
@@ -1565,7 +1555,7 @@ Driver handle for a video encode command list.
 
 <ins><!-- d3d12-review-inline:begin:video-motion:R-498:0:modified:migration-12354d7e0d3e95b2-0 -->`hDrvMotionEstimator`<!-- d3d12-review-inline:end:video-motion:R-498:0:modified:migration-12354d7e0d3e95b2-0 --></ins>
 
- Handle to the motion estimator context object. <ins><!-- d3d12-review-inline:begin:video-motion:R-498:1:modified:migration-3cb1cb41736fe831-0 -->See [driver object lifetime and allocation](#motion-driver-objects)<!-- d3d12-review-inline:end:video-motion:R-498:1:modified:migration-3cb1cb41736fe831-0 --></ins> for more details.
+ Handle to the motion estimator context object. <ins><!-- d3d12-review-inline:begin:video-motion:R-498:1:modified:migration-3cb1cb41736fe831-0 -->See [driver object lifetime and allocation](#motion-driver-objects)<!-- d3d12-review-inline:end:video-motion:R-498:1:modified:migration-3cb1cb41736fe831-0 --></ins>.
 
 <ins><!-- d3d12-review-inline:begin:video-motion:R-501:0 -->`pOutputArguments`<!-- d3d12-review-inline:end:video-motion:R-501:0 --></ins>
 

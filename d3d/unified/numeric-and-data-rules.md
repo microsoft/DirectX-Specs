@@ -11,7 +11,7 @@
 <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.1:0 -->Direct3D supports several different floating point representations for storage. Floating point computations in Shader programs and fixed function operations such as texture filtering or RenderTarget blending
 follow the rules in this section for the floating point representation they use.<!-- d3d12-review-inline:end:numeric-rules:L-3.1.1:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-owners:0:authored:section-operation-routes -->See [texture filtering](common-shader-internals.md#archive-7-18-16-2), [interpolator setup](rasterization.md#interpolator-precision), [depth clamping](output-merger.md#depth-clamp), [blending precision](output-merger.md#blending-precision) and [clear conversion](resource-operations.md#clear-conversion) for operation-specific numeric requirements.<!-- d3d12-review-inline:end:numeric-rules:N-owners:0:authored:section-operation-routes --></ins>
+<ins><!-- d3d12-review-inline:begin:numeric-rules:N-owners:0:authored:section-operation-routes -->See [texture filtering](common-shader-internals.md#archive-7-18-16-2), [interpolator setup](rasterization.md#interpolator-precision), [depth clamping](output-merger.md#depth-clamp), [blending precision](output-merger.md#blending-precision), and [clear conversion](resource-operations.md#clear-conversion).<!-- d3d12-review-inline:end:numeric-rules:N-owners:0:authored:section-operation-routes --></ins>
 
 <a id="numeric-3-1-2"></a>
 
@@ -106,7 +106,7 @@ of deviations or additions to IEEE-754 (some of which are significant). Refer to
   the implementation, the multiply and the divide must each independently operate at
   the Direct3D 32-bit floating point precision level (accuracy to 0.5 ULP for multiply, 1.0 ULP for reciprocal). If x/y is implemented
   directly, results must be of greater or equal accuracy than a two-step method.
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.3.2:0:occurrence:424d34673afa-16 -->See the [Floating Point Conversion](#numeric-3-2-2) section for rules on converting to/from float representations.<!-- d3d12-review-inline:end:numeric-rules:L-3.1.3.2:0:occurrence:424d34673afa-16 --></ins>
+- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.3.2:0:occurrence:424d34673afa-16 -->See [Floating Point Conversion](#numeric-3-2-2).<!-- d3d12-review-inline:end:numeric-rules:L-3.1.3.2:0:occurrence:424d34673afa-16 --></ins>
 
 <a id="shader-denorm-mode"></a>
 
@@ -689,7 +689,6 @@ values with an encoded exponent of 31 may not be treated as INF or NAN.<!-- d3d1
 ### float11/float10 Floating Point Format: DXGI_FORMAT_R11G11B10_FLOAT
 
 This format consists of 3 independent, reduced-mantissa floating point channels.
-See the [11-bit and 10-bit Floating Point](#numeric-3-1-6) section for a description
-of the mechanics of these reduced precision numbers.
+See [11-bit and 10-bit Floating Point](#numeric-3-1-6).
 
 <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.3:1 -->![](../archive/images/d3d11/D3D11_3_R11G11B10_FLOAT.png)<!-- d3d12-review-inline:end:numeric-rules:L-19.3.3:1 --></ins>

@@ -37,9 +37,9 @@ Command queues can be created by calling [`ID3D12Device::CreateCommandQueue`](co
 
 In general, DIRECT queues and command lists accept <ins><!-- d3d12-review-inline:begin:execution:P03:2:modified:source-7d6789ef7d350142-0-0 -->graphics, compute, and copy commands<!-- d3d12-review-inline:end:execution:P03:2:modified:source-7d6789ef7d350142-0-0 --></ins>, COMPUTE queues and command lists accept compute and copy related commands, and COPY queues and command lists accept only copy commands.
 
-<ins><!-- d3d12-review-inline:begin:execution:D157-video-recording-reference:0:authored:opus-video-list-references -->See [video decode recording and lifetime](video.md#video-recording-lifetime), [video process lists, queues and processors](video.md#video-processing-model), [video encode list lifecycle and motion operations](video-motion-estimation.md#motion-recording), [video extension command recording](video-extension-commands.md#extension-recording) and [video encoding recording, ordering and lifetime](video-encoding.md#encoding-recording) for the video command list types. GPU extension commands record into the selected compatible video list. The motion estimator adds a [cross-queue exclusion rule](video-motion-estimation.md#motion-driver-objects). The [device extension method](video-extension-commands.md#videodevice2-executeextensioncommand) completes before it returns. Its parameter stages are not GPU execution stages.<!-- d3d12-review-inline:end:execution:D157-video-recording-reference:0:authored:opus-video-list-references --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:D157-video-recording-reference:0:authored:opus-video-list-references -->See [video decode recording and lifetime](video.md#video-recording-lifetime), [video process lists, queues and processors](video.md#video-processing-model), [video encode list lifecycle and motion operations](video-motion-estimation.md#motion-recording), [video extension command recording](video-extension-commands.md#extension-recording), and [video encoding recording, ordering and lifetime](video-encoding.md#encoding-recording). GPU extension commands record into the selected compatible video list. The motion estimator adds a [cross-queue exclusion rule](video-motion-estimation.md#motion-driver-objects). The [device extension method](video-extension-commands.md#videodevice2-executeextensioncommand) completes before it returns. Its parameter stages are not GPU execution stages.<!-- d3d12-review-inline:end:execution:D157-video-recording-reference:0:authored:opus-video-list-references --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:D151-meta-command-reference:0:authored:opus-meta-command-reference -->See [Meta commands](meta-commands.md) for meta command discovery, parameters and execution.<!-- d3d12-review-inline:end:execution:D151-meta-command-reference:0:authored:opus-meta-command-reference --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:D151-meta-command-reference:0:authored:opus-meta-command-reference -->See [Meta commands](meta-commands.md).<!-- d3d12-review-inline:end:execution:D151-meta-command-reference:0:authored:opus-meta-command-reference --></ins>
 
 <a id="synchronization-only-queues"></a>
 
@@ -186,7 +186,7 @@ command list type returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:execution:
 
 <ins><!-- d3d12-review-inline:begin:execution:D189-008:0:modified:migration-e24c1c365e3cf428-0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the command allocator.<!-- d3d12-review-inline:end:execution:D189-008:0:modified:migration-e24c1c365e3cf428-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:D189-009:0:authored:opus-allocator-other-results -->See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:D189-009:0:authored:opus-allocator-other-results --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:D189-009:0:authored:opus-allocator-other-results -->See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:execution:D189-009:0:authored:opus-allocator-other-results --></ins>
 
 <a id="command-list-get-type"></a>
 
@@ -366,7 +366,7 @@ list<!-- d3d12-review-inline:end:execution:P08-allocator:0:modified:source-70ada
 
 #### Initial recording state
 
-<ins><!-- d3d12-review-inline:begin:execution:A07:0:authored:migration-421af0376f7a96ba-0 -->See [command list state](command-list-state.md#state-index) for the values established by creation and Reset and for bundle entry and exit behavior.<!-- d3d12-review-inline:end:execution:A07:0:authored:migration-421af0376f7a96ba-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:A07:0:authored:migration-421af0376f7a96ba-0 -->See [command list state](command-list-state.md#state-index).<!-- d3d12-review-inline:end:execution:A07:0:authored:migration-421af0376f7a96ba-0 --></ins>
 
 #### Return values
 
@@ -420,7 +420,7 @@ It's undefined behavior to call **Reset** on a command allocator while it has a 
 
 <ins><!-- d3d12-review-inline:begin:execution:A10:0:authored:migration-0135b082f3aab547-0 -->Returns `S_OK` on success.<!-- d3d12-review-inline:end:execution:A10:0:authored:migration-0135b082f3aab547-0 --></ins>
 
-This method returns `E_FAIL` if there is an actively recording command list referencing the command allocator. The debug layer will also issue an error in this case. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns `E_FAIL` if there is an actively recording command list referencing the command allocator. The debug layer will also issue an error in this case. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Debug layer
 
@@ -447,7 +447,7 @@ void ClearState(
 
 Resets the state of a direct <ins><!-- d3d12-review-inline:begin:execution:AB-primary-id3d12graphicscommandlist-clearstate:0:authored:source-30b405a035a90708-0-0 -->or compute <!-- d3d12-review-inline:end:execution:AB-primary-id3d12graphicscommandlist-clearstate:0:authored:source-30b405a035a90708-0-0 --></ins>command list back to the state it was in when the command list was created.
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12graphicscommandlist-clearstate-contract:0:authored:migration-1e71fd96b951a510-0 -->See [ClearState effects](command-list-state.md#clear-state) for the state it resets, its defaults and its exceptions.<!-- d3d12-review-inline:end:execution:AB-id3d12graphicscommandlist-clearstate-contract:0:authored:migration-1e71fd96b951a510-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12graphicscommandlist-clearstate-contract:0:authored:migration-1e71fd96b951a510-0 -->See [ClearState effects](command-list-state.md#clear-state).<!-- d3d12-review-inline:end:execution:AB-id3d12graphicscommandlist-clearstate-contract:0:authored:migration-1e71fd96b951a510-0 --></ins>
 
 #### Parameters
 
@@ -510,7 +510,7 @@ Executes a bundle.
 
 <ins><!-- d3d12-review-inline:begin:execution:EF-bundle-api-contract:0:authored:migration-e87ff5cd7e0a5ca3-0 -->`pCommandList` must identify a closed BUNDLE from the same device. The caller must be an open DIRECT recording. A bundle cannot execute another bundle. The bundle's device node selection must include the parent's execution node. Descriptor heaps explicitly set by the bundle must match the parent's corresponding heaps. Recording the call selects the bundle recording at that call, not a later re-recording of the same bundle object.<!-- d3d12-review-inline:end:execution:EF-bundle-api-contract:0:authored:migration-e87ff5cd7e0a5ca3-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:EF-bundle-api-contract:1:authored:migration-2efa30ac00f75acf-0 -->See [bundle entry/exit state](command-list-state.md#base-bundle-state) for state inheritance, [resource binding](command-list-state.md#resource-binding) for root/descriptor inheritance, and [static descriptors](command-list-state.md#static-descriptors) for descriptor/data promises. A bundle does not inherit the parent's PSO or primitive topology. `ExecuteBundle` is not predicated, but eligible work inside the bundle uses the inherited predicate under the [operation matrix](counters-queries-and-predication.md#predication-operation-matrix). Its state effects are not skipped with that work.<!-- d3d12-review-inline:end:execution:EF-bundle-api-contract:1:authored:migration-2efa30ac00f75acf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:EF-bundle-api-contract:1:authored:migration-2efa30ac00f75acf-0 -->See [bundle entry/exit state](command-list-state.md#base-bundle-state), [resource binding](command-list-state.md#resource-binding), and [static descriptors](command-list-state.md#static-descriptors). A bundle does not inherit the parent's PSO or primitive topology. `ExecuteBundle` is not predicated, but eligible work inside the bundle uses the inherited predicate under the [operation matrix](counters-queries-and-predication.md#predication-operation-matrix). Its state effects are not skipped with that work.<!-- d3d12-review-inline:end:execution:EF-bundle-api-contract:1:authored:migration-2efa30ac00f75acf-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:execution:EF-bundle-api-contract:2:authored:migration-912d7ee2a6430376-0 -->The bundle's contents must satisfy the parent's [render pass admission and dependencies](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:execution:EF-bundle-api-contract:2:authored:migration-912d7ee2a6430376-0 --></ins>
 
@@ -522,7 +522,7 @@ Executes a bundle.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:execution:EF-bundle-api-return:0:authored:migration-1dd397974a696d2b-0 -->This method returns no value. Recording failures are reported by the parent's [Close](#close). See [deferred recording errors](#deferred-recording-errors) for first-recorded-error precedence, including when a validation failure records `E_INVALIDARG`.<!-- d3d12-review-inline:end:execution:EF-bundle-api-return:0:authored:migration-1dd397974a696d2b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:EF-bundle-api-return:0:authored:migration-1dd397974a696d2b-0 -->This method returns no value. Recording failures are reported by the parent's [Close](#close). See [deferred recording errors](#deferred-recording-errors).<!-- d3d12-review-inline:end:execution:EF-bundle-api-return:0:authored:migration-1dd397974a696d2b-0 --></ins>
 
 #### Runtime validation
 
@@ -582,7 +582,7 @@ The driver is free to patch the submitted command lists. It is the calling appli
 
 Applications are encouraged to batch together command list executions to reduce fixed costs associated with submitted commands to the GPU.
 
-<ins><!-- d3d12-review-inline:begin:execution:SUB-recording:0:authored:migration-a693956154f7fca9-0 -->The application's responsibility for previous executions concerns each recorded command stream, not the command list object. See [recorded commands and allocator storage](#command-storage) for submitting a new recording while an older recording made through the same object executes.<!-- d3d12-review-inline:end:execution:SUB-recording:0:authored:migration-a693956154f7fca9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:SUB-recording:0:authored:migration-a693956154f7fca9-0 -->The application's responsibility for previous executions concerns each recorded command stream, not the command list object. See [recorded commands and allocator storage](#command-storage).<!-- d3d12-review-inline:end:execution:SUB-recording:0:authored:migration-a693956154f7fca9-0 --></ins>
 
 <a id="validation"></a>
 
@@ -619,7 +619,7 @@ Applications can submit command lists to any command queue from multiple threads
 <a id="legacy-resource-state-rules"></a>
 <a id="enhanced-layouts-and-cross-queue-access"></a>
 
-<ins><!-- d3d12-review-inline:begin:execution:SUB-barrier-boundary:0:authored:opus-barrier-references -->Fence ordering does not select a resource's legacy state or change a texture's enhanced layout. See [common state promotion and decay](synchronization.md#legacy-promotion-and-decay) for legacy resource states at submission boundaries, [legacy multi-queue state rules](synchronization.md#legacy-common-state-promotion) for legacy states across queues, [layout transitions](synchronization.md#layout-transitions) for texture layouts, and [queue compatibility](synchronization.md#queue-compatibility) for the enhanced layout, access and copy queue requirements.<!-- d3d12-review-inline:end:execution:SUB-barrier-boundary:0:authored:opus-barrier-references --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:SUB-barrier-boundary:0:authored:opus-barrier-references -->Fence ordering does not select a resource's legacy state or change a texture's enhanced layout. See [common state promotion and decay](synchronization.md#legacy-promotion-and-decay), [legacy multi-queue state rules](synchronization.md#legacy-common-state-promotion), [layout transitions](synchronization.md#layout-transitions), and [queue compatibility](synchronization.md#queue-compatibility).<!-- d3d12-review-inline:end:execution:SUB-barrier-boundary:0:authored:opus-barrier-references --></ins>
 
 <ins><!-- d3d12-review-inline:begin:execution:SUB-barrier-boundary:1:authored:migration-f0f8358691258b1b-0 -->Suspended/resumed render passes must be paired within one `ExecuteCommandLists` group. See [render pass recording and execution context](command-list-state.md#render-pass). A list boundary inside a batch is not a new submission boundary. Fine-grained [fence barriers](fence-barriers.md) synchronize selected barrier work within a submission.<!-- d3d12-review-inline:end:execution:SUB-barrier-boundary:1:authored:migration-f0f8358691258b1b-0 --></ins>
 
@@ -688,7 +688,7 @@ Receives a caller-owned COM reference, which the caller releases.<!-- d3d12-revi
 
 ##### Return values
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 -->Returns `S_OK` on success, or `E_NOINTERFACE` if the status fence does not support `riid`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 -->Returns `S_OK` on success, or `E_NOINTERFACE` if the status fence does not support `riid`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:execution:AB-id3d12protectedsession-getstatusfence-contract:4:authored:migration-ebeffec4f914d6a7-0 --></ins>
 
 <a id="fence-flags"></a>
 
@@ -715,12 +715,12 @@ typedef enum D3D12_FENCE_FLAGS
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Flag | Value | Meaning |
-> |---|---|---|
-> | `D3D12_FENCE_FLAG_NONE` | `0` | No options are specified. |
-> | `D3D12_FENCE_FLAG_SHARED` | `0x1` | The fence is shared. |
-> | `D3D12_FENCE_FLAG_SHARED_CROSS_ADAPTER` | `0x2` | The fence is shared with another GPU adapter. |
-> | `D3D12_FENCE_FLAG_NON_MONITORED` | `0x4` | The fence is of the non-monitored type. Non-monitored fences should only be used when the adapter doesn't support monitored fences, or when a fence is shared with an adapter that doesn't support monitored fences. |
+> | Flag | Meaning |
+> | --- | --- |
+> | `D3D12_FENCE_FLAG_NONE` | No options are specified. |
+> | `D3D12_FENCE_FLAG_SHARED` | The fence is shared. |
+> | `D3D12_FENCE_FLAG_SHARED_CROSS_ADAPTER` | The fence is shared with another GPU adapter. |
+> | `D3D12_FENCE_FLAG_NON_MONITORED` | The fence is of the non-monitored type. Non-monitored fences should only be used when the adapter doesn't support monitored fences, or when a fence is shared with an adapter that doesn't support monitored fences. |
 
 <!-- d3d12-review-alert:end:execution:fence-flags-meanings:0:modified:migration-c793409899ea3352-0 -->
 
@@ -757,7 +757,7 @@ All fences created with `D3D12_FENCE_FLAG_SHARED` or `D3D12_FENCE_FLAG_SHARED_CR
 
 <ins><!-- d3d12-review-inline:begin:execution:F-flag-validation:1:authored:migration-ee4d6cd55d7371d3-0 -->Adapter fence support is described by [`DXGI_ADAPTER_DESC3::Flags`](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/ns-dxgi1_6-dxgi_adapter_desc3), including `DXGI_ADAPTER_FLAG3_SUPPORT_MONITORED_FENCES` and `DXGI_ADAPTER_FLAG3_SUPPORT_NON_MONITORED_FENCES`. When `IDXGIAdapter4` is available, obtain the description through [`IDXGIAdapter4::GetDesc3`](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/nf-dxgi1_6-idxgiadapter4-getdesc3).<!-- d3d12-review-inline:end:execution:F-flag-validation:1:authored:migration-ee4d6cd55d7371d3-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:D111-shared-fence-handles:0:authored:migration-f8f0909315523b2f-0 -->See [shared fences](sharing-and-interoperability.md#sharing-synchronization) for how participating devices and processes export and open the same fence.<!-- d3d12-review-inline:end:execution:D111-shared-fence-handles:0:authored:migration-f8f0909315523b2f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:D111-shared-fence-handles:0:authored:migration-f8f0909315523b2f-0 -->See [shared fences](sharing-and-interoperability.md#sharing-synchronization).<!-- d3d12-review-inline:end:execution:D111-shared-fence-handles:0:authored:migration-f8f0909315523b2f-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:execution:F-cpu-limits:0:authored:migration-c2ca8aadf2070774-0 -->Non-monitored fences are used for GPU-side synchronization. They do not provide the CPU progress observation operations of monitored fences. `ID3D12Fence::Signal` and `ID3D12Fence::SetEventOnCompletion` reject a non-monitored fence with `E_INVALIDARG`. `GetCompletedValue` is invalid for a non-monitored fence and returns `UINT64_MAX`. That value is not a completed-work measurement. Multi-fence CPU notification/wait also requires CPU-wait-capable fences, not non-monitored fences. Non-monitored instances do not report `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` and are not eligible for command list fence barriers.<!-- d3d12-review-inline:end:execution:F-cpu-limits:0:authored:migration-c2ca8aadf2070774-0 --></ins>
 
@@ -871,7 +871,7 @@ The value to set the fence to.
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
-<ins><!-- d3d12-review-inline:begin:execution:F-queue-signal-result:0:authored:migration-be169bef254a2f6a-0 -->A successful return on a device that has not failed queues the signal. It does not wait for the GPU to reach it. See [Fence values and timelines](#fence-operations) for when the signal completes. A [native UMD device failure report](execution.md#native-queue-errors) need not be reflected as failure from this call.<!-- d3d12-review-inline:end:execution:F-queue-signal-result:0:authored:migration-be169bef254a2f6a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:F-queue-signal-result:0:authored:migration-be169bef254a2f6a-0 -->A successful return on a device that has not failed queues the signal. It does not wait for the GPU to reach it. See [Fence values and timelines](#fence-operations). A [native UMD device failure report](execution.md#native-queue-errors) need not be reflected as failure from this call.<!-- d3d12-review-inline:end:execution:F-queue-signal-result:0:authored:migration-be169bef254a2f6a-0 --></ins>
 
 <a id="queue-waits"></a>
 
@@ -955,7 +955,7 @@ UINT64 GetCompletedValue();
 
 Returns the current value of the fence. If the device has been removed, the return value will be `UINT64_MAX`.
 
-<ins><!-- d3d12-review-inline:begin:execution:F-completed-scope:0:authored:migration-e15bc1867be3224f-0 -->`GetCompletedValue` is invalid for a [non-monitored fence](#fence-observation-requirements) and returns `UINT64_MAX`. A [command list scoped fence](#command-list-scoped-fences) always returns `UINT64_MAX`. In both cases the value does not indicate progress. An observed [status fence counter](#status-fences) tracks protected content validity changes, not GPU work completion. See [Completion, device removal, and lifetime](#completion-lifetime) for interpreting `UINT64_MAX` after device removal.<!-- d3d12-review-inline:end:execution:F-completed-scope:0:authored:migration-e15bc1867be3224f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:F-completed-scope:0:authored:migration-e15bc1867be3224f-0 -->`GetCompletedValue` is invalid for a [non-monitored fence](#fence-observation-requirements) and returns `UINT64_MAX`. A [command list scoped fence](#command-list-scoped-fences) always returns `UINT64_MAX`. In both cases the value does not indicate progress. An observed [status fence counter](#status-fences) tracks protected content validity changes, not GPU work completion. See [Completion, device removal, and lifetime](#completion-lifetime).<!-- d3d12-review-inline:end:execution:F-completed-scope:0:authored:migration-e15bc1867be3224f-0 --></ins>
 
 <a id="id3d12fenceseteventoncompletion"></a>
 
@@ -990,7 +990,7 @@ A handle to the event object.
 
 #### Return values
 
-This method returns `E_OUTOFMEMORY` if the kernel components don’t have sufficient memory to store the event in a list. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns `E_OUTOFMEMORY` if the kernel components don’t have sufficient memory to store the event in a list. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:execution:F-event-results:0:authored:migration-9a79c1a63a5eb695-0 -->If the method fails, including with a NULL `hEvent`, it can return before the fence reaches `Value`. Device removal can also satisfy a notification. See [Completion, device removal, and lifetime](#completion-lifetime). [Command list scoped fences](#command-list-scoped-fences) do not support this notification.<!-- d3d12-review-inline:end:execution:F-event-results:0:authored:migration-9a79c1a63a5eb695-0 --></ins>
 
@@ -1057,11 +1057,11 @@ typedef enum D3D12_MULTIPLE_FENCE_WAIT_FLAGS
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Flag | Value | Meaning |
-> |---|---|---|
-> | `D3D12_MULTIPLE_FENCE_WAIT_FLAG_NONE` | `0` | No flags are being passed. This means to use the default behavior, which is to wait for all fences before signaling the event. |
-> | `D3D12_MULTIPLE_FENCE_WAIT_FLAG_ANY` | `0x1` | Modifies behavior to indicate that the event should be signaled after any one of the fence values has been reached by its corresponding fence. |
-> | `D3D12_MULTIPLE_FENCE_WAIT_FLAG_ALL` | `0` | An alias for `D3D12_MULTIPLE_FENCE_WAIT_FLAG_NONE`, meaning to use the default behavior and wait for all fences. |
+> | Flag | Meaning |
+> | --- | --- |
+> | `D3D12_MULTIPLE_FENCE_WAIT_FLAG_NONE` | No flags are being passed. This means to use the default behavior, which is to wait for all fences before signaling the event. |
+> | `D3D12_MULTIPLE_FENCE_WAIT_FLAG_ANY` | Modifies behavior to indicate that the event should be signaled after any one of the fence values has been reached by its corresponding fence. |
+> | `D3D12_MULTIPLE_FENCE_WAIT_FLAG_ALL` | An alias for `D3D12_MULTIPLE_FENCE_WAIT_FLAG_NONE`, meaning to use the default behavior and wait for all fences. |
 
 <!-- d3d12-review-alert:end:execution:wait-flags-meanings:0:modified:migration-ebd4dc0393580648-0 -->
 
@@ -1081,7 +1081,7 @@ This method returns an HRESULT success or error code.
 
 <ins><!-- d3d12-review-inline:begin:execution:F-removal-lifetime:0:authored:migration-f6f8b21626deaa77-0 -->An event becoming signaled or a fence reading `UINT64_MAX` is not by itself proof of successful GPU execution. Check device status rather than interpreting removal-induced notification as normally completed rendering or valid output data.<!-- d3d12-review-inline:end:execution:F-removal-lifetime:0:authored:migration-f6f8b21626deaa77-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:execution:F-removal-lifetime:1:authored:migration-147abd771401b522-0 -->A completion value is useful for storage reuse only when its signal follows the relevant work and competing CPU/queue signals cannot satisfy the same threshold prematurely. See [allocator storage](#command-storage) and [resource lifetime](#lifetime) for reuse requirements.<!-- d3d12-review-inline:end:execution:F-removal-lifetime:1:authored:migration-147abd771401b522-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:F-removal-lifetime:1:authored:migration-147abd771401b522-0 -->A completion value is useful for storage reuse only when its signal follows the relevant work and competing CPU/queue signals cannot satisfy the same threshold prematurely. See [allocator storage](#command-storage) and [resource lifetime](#lifetime).<!-- d3d12-review-inline:end:execution:F-removal-lifetime:1:authored:migration-147abd771401b522-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:execution:F-removal-lifetime:2:authored:migration-0c2ba1b72e47fcfb-0 -->`hEvent` names an application-supplied Windows event, not an event created by these D3D12 methods. Event handle ownership and CPU waits follow the [Windows event object contract](https://learn.microsoft.com/en-us/windows/win32/sync/event-objects).<!-- d3d12-review-inline:end:execution:F-removal-lifetime:2:authored:migration-0c2ba1b72e47fcfb-0 --></ins>
 
@@ -1235,7 +1235,7 @@ Identifies the device child belonging to this tracker, not an arbitrary device c
 
 ##### Return values
 
-<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 -->Returns `S_OK` for the owned-object destruction request. An object not in this tracker's ownership set returns `E_INVALIDARG`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 -->Returns `S_OK` for the owned-object destruction request. An object not in this tracker's ownership set returns `E_INVALIDARG`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:execution:AB-id3d12lifetimetracker-destroyownedobject-contract:4:authored:migration-801717008a31c8e9-0 --></ins>
 
 <a id="threading"></a>
 
@@ -1530,8 +1530,7 @@ that each such DDI call identify a different recording.<!-- d3d12-review-inline:
 may be reused, retargeted or destroyed while older recordings execute, provided
 their pool storage remains valid. Reusing the recorder or resetting the
 command list object does not reset that storage or prove GPU completion.
-See [recorded commands and allocator storage](execution.md#command-storage)
-for the application's recorded stream and bundle storage rules.<!-- d3d12-review-inline:end:execution:R005:0:authored:migration-eccc82fe8f7f5b9b-0 --></ins>
+See [recorded commands and allocator storage](execution.md#command-storage).<!-- d3d12-review-inline:end:execution:R005:0:authored:migration-eccc82fe8f7f5b9b-0 --></ins>
 
 <a id="recording-identifiers"></a>
 
@@ -2018,9 +2017,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_EXECUTECOMMANDLISTS ) (
     );
 ```
 
-<ins><!-- d3d12-review-inline:begin:execution:QT-N03:0:authored:migration-9d23c1699ce7216f-0 -->See [`ExecuteCommandLists`](execution.md#execute-command-lists) for the
-ordering and recording lifetime of the supplied recordings, and
-[driver recording objects](execution.md#object-model) for their storage.<!-- d3d12-review-inline:end:execution:QT-N03:0:authored:migration-9d23c1699ce7216f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:execution:QT-N03:0:authored:migration-9d23c1699ce7216f-0 -->See [submission ordering and recording lifetime](execution.md#execute-command-lists) and [driver recording objects](execution.md#object-model).<!-- d3d12-review-inline:end:execution:QT-N03:0:authored:migration-9d23c1699ce7216f-0 --></ins>
 
 Drivers must implement command list execution DDIs in a free threaded
 manner so that multiple queues can accept command lists for execution
@@ -2035,8 +2032,7 @@ the UMD cannot resolve is reported through `PFND3D12DDI_SETERROR_CB`, not
 through the command list recording error callback or an application return
 value. Callback failures may be handled within the execution attempt, but
 do not provide a recoverable execution error return channel to the application.
-See [completion and device removal](execution.md#completion-lifetime) for how
-applications observe device removal.<!-- d3d12-review-inline:end:execution:QT-N04:0:authored:migration-2aee6c96187e4490-0 --></ins>
+See [completion and device removal](execution.md#completion-lifetime).<!-- d3d12-review-inline:end:execution:QT-N04:0:authored:migration-2aee6c96187e4490-0 --></ins>
 
 #### Parameters
 
@@ -2425,8 +2421,7 @@ apply. An opened-native failure and monitored retry must also satisfy the
 ownership. Monitored, native and command list scoped representations have
 driver-visible objects on these paths. A runtime-managed legacy non-monitored
 fence does not imply a UMD CreateFence/DestroyFence pair.
-See [fence completion](#completion) for application fence lifetimes and
-operation restrictions.<!-- d3d12-review-inline:end:execution:QF-FN12:0:authored:migration-b801520f175964de-0 --></ins>
+See [fence completion](#completion).<!-- d3d12-review-inline:end:execution:QF-FN12:0:authored:migration-b801520f175964de-0 --></ins>
 
 <a id="scoped-fence-output"></a>
 
@@ -2589,8 +2584,7 @@ Driver fence handle.<!-- d3d12-review-inline:end:execution:ddi-parameters-PFND3D
 queue handle and a fence operation description. `Fence` and `Value` identify
 the requested fence operation. `PhysicalAdapterMask` is an output used by the
 runtime-broadcast path described below. These DDIs return no `HRESULT`.
-See [fence operations](#fence-operations) for application fence timelines
-and queue ordering. [Synchronization-only queues](#synchronization-only-queues)
+See [fence operations](#fence-operations). [Synchronization-only queues](#synchronization-only-queues)
 use their runtime-managed path rather than a UMD command queue object.<!-- d3d12-review-inline:end:execution:QF-T01:0:authored:migration-848bc7d31fcecf81-0 --></ins>
 
 ```cpp

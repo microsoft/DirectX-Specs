@@ -6,7 +6,7 @@
 
 ## H.264 and legacy HEVC headers and picture controls
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 -->These tables give the expected header values for H.264 and for HEVC Main/Main10 4:2:0 on the legacy reference list path. The HEVC VPS/SPS/PPS tables do not describe the higher-profile or HEVC2 path. Their enum-to-header arithmetic must not be extended to higher profiles. See [HEVC higher-profile configuration](#family-hevc-422-444) for profile-dependent configuration and [HEVC2 complete temporary reference lists](#family-hevc-referencelistextension) for temporary lists and active-list limits. <!-- d3d12-review-inline:end:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 -->These tables give the expected header values for H.264 and for HEVC Main/Main10 4:2:0 on the legacy reference list path. The HEVC VPS/SPS/PPS tables do not describe the higher-profile or HEVC2 path. Their enum-to-header arithmetic must not be extended to higher profiles. See [HEVC higher-profile configuration](#family-hevc-422-444) and [HEVC2 complete temporary reference lists](#family-hevc-referencelistextension). <!-- d3d12-review-inline:end:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:E-header-arithmetic:0:authored:opus-split -->These tables are header coding expectations, not an instruction to treat API enum ordinals as codec syntax. In header formulas, `minCuSize`, `maxCuSize`, `minTuSize` and `maxTuSize` denote the pixel dimensions represented by the selected CU/TU enums, not their ordinal values. <!-- d3d12-review-inline:end:video-encoding-codecs:E-header-arithmetic:0:authored:opus-split --></ins>
 
@@ -1885,7 +1885,7 @@ The type of frame used to encode the described reference frame associated to thi
 
 `WarpedMotionInfo`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-058:12 -->Global motion parameters. Used only when the associated transformation is supported as reported by `D3D12_VIDEO_ENCODER_CODEC_AV1_PICTURE_CONTROL_SUPPORT.SupportedReferenceWarpedMotionFlags`. See [AV1 picture control support](#source-s02-037) for supported transformations.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-058:12 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-058:12 -->Global motion parameters. Used only when the associated transformation is supported as reported by `D3D12_VIDEO_ENCODER_CODEC_AV1_PICTURE_CONTROL_SUPPORT.SupportedReferenceWarpedMotionFlags`. See [AV1 picture control support](#source-s02-037).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-058:12 --></ins>
 
 `OrderHint`
 

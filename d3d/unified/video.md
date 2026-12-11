@@ -108,9 +108,7 @@ The core device creates the command allocator, command list and queue. The
 video interface creates the decoder and decoder heap. See
 [Decode list lifecycle](video-decode.md#decode-list-lifecycle) for ClearState, Close and Reset.<!-- d3d12-review-inline:end:video-foundation:N-recording:0:authored:migration-a5109b03ad5aa0d3-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-recording:1:authored:migration-5ea01e0663627a5e-0 -->See [Execution](execution.md#creation) for command list creation,
-[submission](execution.md#execute-command-lists), [command storage](execution.md#command-storage),
-and [CPU threading](execution.md#threading).
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-recording:1:authored:migration-5ea01e0663627a5e-0 -->See [command list creation](execution.md#creation), [submission](execution.md#execute-command-lists), [command storage](execution.md#command-storage), and [CPU threading](execution.md#threading).
 A video decode list is submitted to a compatible video decode queue.
 Successful Close is a recording result, not a decoded picture success status.
 The [video decode statistics](counters-queries-and-predication.md#video-decode-statistics)
@@ -157,13 +155,13 @@ Cross-queue producer/decode/consumer dependencies use
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:D158-processing-route:0:authored:migration-cd72d6a269910155-0 -->A video processor fixes input and output stream descriptions. Each [processing call](video-processing.md#process-recording) supplies current/reference pictures and per-call operation arguments. The [processing capability and reflection reference](video-processing.md#process-discovery) defines the supported tuple, stream limits and immutable descriptions.<!-- d3d12-review-inline:end:video-foundation:D158-processing-route:0:authored:migration-cd72d6a269910155-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:D158-processing-route:1:authored:migration-08c69cec1fb1d6f4-0 -->A video process command list has type `D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS` and is submitted to a compatible video process queue. See [Execution](execution.md#creation) for command list creation, [submission](execution.md#execute-command-lists), [threading](execution.md#threading) and [lifetime](execution.md#lifetime). See [Processing model](video-processing.md#process-model) for resource states and object lifetimes.<!-- d3d12-review-inline:end:video-foundation:D158-processing-route:1:authored:migration-08c69cec1fb1d6f4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:D158-processing-route:1:authored:migration-08c69cec1fb1d6f4-0 -->A video process command list has type `D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS` and is submitted to a compatible video process queue. See [command list creation](execution.md#creation), [submission](execution.md#execute-command-lists), [threading](execution.md#threading), and [lifetime](execution.md#lifetime). See [Processing model](video-processing.md#process-model).<!-- d3d12-review-inline:end:video-foundation:D158-processing-route:1:authored:migration-08c69cec1fb1d6f4-0 --></ins>
 
 <a id="video-motion-model"></a>
 
 ## Motion estimation and vector resolution
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:D160-motion-route:0:authored:migration-75e287dec13ad99d-0 -->A [motion estimator](video-motion-estimation.md#motion-model) compares current and reference pictures. An opaque vector heap holds its output, and a resolve writes the published vector representation into an application texture. Motion estimation and resolution use VIDEO_ENCODE lists, allocators and queues. See [Encode list lifecycle](video-motion-estimation.md#motion-recording) for ClearState, Close and Reset.<!-- d3d12-review-inline:end:video-foundation:D160-motion-route:0:authored:migration-75e287dec13ad99d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:D160-motion-route:0:authored:migration-75e287dec13ad99d-0 -->A [motion estimator](video-motion-estimation.md#motion-model) compares current and reference pictures. An opaque vector heap holds its output, and a resolve writes the published vector representation into an application texture. Motion estimation and resolution use VIDEO_ENCODE lists, allocators and queues. See [Encode list lifecycle](video-motion-estimation.md#motion-recording).<!-- d3d12-review-inline:end:video-foundation:D160-motion-route:0:authored:migration-75e287dec13ad99d-0 --></ins>
 
 <a id="video-extension-model"></a>
 
@@ -177,9 +175,7 @@ Cross-queue producer/decode/consumer dependencies use
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:section-encoding-model:0:authored:section-20261117-reread -->Encoding produces codec payloads from input pictures. The application codes
 the remaining bitstream headers and manages reconstructed reference pictures
-in the decoded picture buffer (DPB). See [Video encoding](video-encoding.md#encoding-objects)
-for encoder objects and [Recording](video-encoding.md#encoding-recording)
-for frame submission and resource use.<!-- d3d12-review-inline:end:video-foundation:section-encoding-model:0:authored:section-20261117-reread --></ins>
+in the decoded picture buffer (DPB). See [Video encoding](video-encoding.md#encoding-objects) and [video encoding recording](video-encoding.md#encoding-recording).<!-- d3d12-review-inline:end:video-foundation:section-encoding-model:0:authored:section-20261117-reread --></ins>
 
 <a id="video-resource-contract"></a>
 
@@ -213,8 +209,7 @@ Reference-only allocations are restricted by
 [`VIDEO_DECODE_REFERENCE_ONLY`](resources.md#d3d12_resource_flag_video_decode_reference_only)
 and the [ordinary-copy prohibition](resource-operations.md#copy-self-and-alias).<!-- d3d12-review-inline:end:video-foundation:N-states:1:authored:migration-a4576329a063c838-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-states:2:authored:migration-f43aab781580f988-0 -->See [Video format views](formats.md#video-views), [Logical planes](formats.md#planes),
-and [Format support](formats.md#support) for supported formats, channels and views.
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-states:2:authored:migration-f43aab781580f988-0 -->See [Video format views](formats.md#video-views), [Logical planes](formats.md#planes), and [Format support](formats.md#support).
 Decode capability does not by itself establish shader, RTV or UAV view support.
 Video color space labels do not change the stored DXGI format. Codec bitstream grammar and codec-specific DXVA payload
 layouts are [external decode inputs](video-decode.md#codec-input-boundary),
@@ -333,7 +328,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_PROTECTED_RESOURCES
 
 ## Video driver objects and recording
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:CS-video-shared:0:authored:migration-74a48cc3400822ac-0 -->Video uses its own `pfnGetCaps`. See [Decode](video-decode.md#ddi-capability-payloads), [Processing](video-processing.md#process-ddi-associations), [Motion estimation](video-motion-estimation.md#motion-driver-capabilities), [Extension commands](video-extension-commands.md#extension-ddi-capabilities) and [Encoding](video-encoding.md#encoding-driver-capabilities) for driver capability payloads and query protocols.<!-- d3d12-review-inline:end:video-foundation:CS-video-shared:0:authored:migration-74a48cc3400822ac-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:CS-video-shared:0:authored:migration-74a48cc3400822ac-0 -->Video uses its own `pfnGetCaps`. See [decode driver capabilities](video-decode.md#ddi-capability-payloads), [processing driver capabilities](video-processing.md#process-ddi-associations), [motion estimation driver capabilities](video-motion-estimation.md#motion-driver-capabilities), [extension command driver capabilities](video-extension-commands.md#extension-ddi-capabilities), and [encoding driver capabilities](video-encoding.md#encoding-driver-capabilities).<!-- d3d12-review-inline:end:video-foundation:CS-video-shared:0:authored:migration-74a48cc3400822ac-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:CS-video-shared:1:authored:migration-d758997e8d59af04-0 -->The runtime allocates the reported private CPU object storage. The driver unwinds failed creation and destroys successfully created objects without freeing runtime-provided storage. Picture allocations and L0/L1 memory requirements are separate. The driver-private CPU object sizing DDIs are distinct from the [decoder heap size query](video-decode.md#d3d12-feature-data-video-decoder-heap-size).<!-- d3d12-review-inline:end:video-foundation:CS-video-shared:1:authored:migration-d758997e8d59af04-0 --></ins>
 

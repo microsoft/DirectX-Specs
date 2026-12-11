@@ -385,7 +385,7 @@ protected resources of the same type can refer to that session. After
 calling `SetProtectedResourceSession` with `NULL`, no protected resources
 can be accessed.
 
-Supported direct, compute and copy command lists start each recording with no protected resource session selected. `ClearState` also clears the selection on supported direct and compute lists. A bundle uses its parent's protection context and cannot select a session. Session selection cannot change inside an active render pass. See [protected session status fences](execution.md#status-fences) for session validity and the read-only status counter.
+Supported direct, compute and copy command lists start each recording with no protected resource session selected. `ClearState` also clears the selection on supported direct and compute lists. A bundle uses its parent's protection context and cannot select a session. Session selection cannot change inside an active render pass. See [protected session status fences](execution.md#status-fences).
 
 Changing the protected resource session selection preserves pipeline state, root bindings, descriptor bindings, output bindings and predication. Predication must be disabled for protected operations.
 

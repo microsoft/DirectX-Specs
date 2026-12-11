@@ -67,7 +67,7 @@ typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
 <a id="barrier-groups"></a>
 <a id="sync-access"></a>
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:FB-canonical-access:0:authored:migration-1787283390edf420-0 -->`SignalBarrier` and `WaitBarrier` use the enhanced [barrier types](synchronization.md#barrier-operations) and [structures and groups](synchronization.md#barrier-groups). See [texture layouts](synchronization.md#barrier-layout), [synchronization scopes](synchronization.md#barrier-sync), [access masks](synchronization.md#barrier-access), and [access/synchronization compatibility](synchronization.md#access-sync-compatibility) for the common barrier definitions.<!-- d3d12-review-inline:end:fence-barriers:FB-canonical-access:0:authored:migration-1787283390edf420-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:fence-barriers:FB-canonical-access:0:authored:migration-1787283390edf420-0 -->`SignalBarrier` and `WaitBarrier` use the enhanced [barrier types](synchronization.md#barrier-operations) and [structures and groups](synchronization.md#barrier-groups). See [texture layouts](synchronization.md#barrier-layout), [synchronization scopes](synchronization.md#barrier-sync), [access masks](synchronization.md#barrier-access), and [access/synchronization compatibility](synchronization.md#access-sync-compatibility).<!-- d3d12-review-inline:end:fence-barriers:FB-canonical-access:0:authored:migration-1787283390edf420-0 --></ins>
 
 <a id="fence-kinds"></a>
 
@@ -152,12 +152,21 @@ void SignalBarrier(
 
 #### Parameters
 
-| Parameter          |                                                         |
-|--------------------|---------------------------------------------------------|
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups` |
-| `pBarrierGroups`   | Pointer to an array of `D3D12_BARRIER_GROUP` objects    |
-| `pFence`           | Fence to signal upon completion of barriers             |
-| `FenceValue`       | Fence value to signal                                   |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`
+
+`pBarrierGroups`
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects
+
+`pFence`
+
+Fence to signal upon completion of barriers
+
+`FenceValue`
+
+Fence value to signal
 
 #### Requirements
 
@@ -191,13 +200,25 @@ If a wait barrier on a texture subresource corresponds to a preceding signal bar
 
 #### Parameters
 
-| Parameter          |                                                                   |
-|--------------------|-------------------------------------------------------------------|
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups`           |
-| `pBarrierGroups`   | Pointer to an array of `D3D12_BARRIER_GROUP` objects              |
-| `NumFences`        | Number of fence/value pairs                                       |
-| `ppFences`         | Pointer to an array of `ID3D12Fence` pointers of size `NumFences` |
-| `pFenceValues`     | Pointer to an array of fence values of size `NumFences`           |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`
+
+`pBarrierGroups`
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects
+
+`NumFences`
+
+Number of fence/value pairs
+
+`ppFences`
+
+Pointer to an array of `ID3D12Fence` pointers of size `NumFences`
+
+`pFenceValues`
+
+Pointer to an array of fence values of size `NumFences`
 
 #### Requirements
 

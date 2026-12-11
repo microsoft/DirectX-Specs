@@ -100,8 +100,7 @@ textures on the fly (perhaps driven by material data).
 
 Descriptor heaps are bound to command lists before descriptor tables are set.
 Each table refers to a range in the currently bound heap of the matching type.
-See [Binding changes](command-list-state.md#binding-changes) for how changing
-heaps affects table bindings.
+See [Binding changes](command-list-state.md#binding-changes).
 
 Descriptor tables also allow representing the fact that depending on the
 hardware certain object types may only have a limited number visible to
@@ -409,7 +408,7 @@ any changes to be compatible with root signatures.
 
 ### Recording and bundle state
 
-See [initial binding state](command-list-state.md#initial-bindings), [binding-change invalidation](command-list-state.md#binding-changes), and [bundle binding rules](command-list-state.md#bundle-bindings) for how bindings are set and inherited on command lists. Note that setting a pipeline state on a command list does not automatically apply that root signature. Root arguments are independently maintained for graphics and compute.
+See [initial binding state](command-list-state.md#initial-bindings), [binding-change invalidation](command-list-state.md#binding-changes), and [bundle binding rules](command-list-state.md#bundle-bindings). Note that setting a pipeline state on a command list does not automatically apply that root signature. Root arguments are independently maintained for graphics and compute.
 
 <a id="table-indexing"></a>
 
@@ -1218,7 +1217,7 @@ static descriptors are the default assumption, given the application has
 to go out of its way to specify the `DESCRIPTORS_VOLATILE` flag when
 needed.
 
-See [static descriptor bundle requirements](command-list-state.md#static-descriptors) for rules about using static descriptors in bundles.
+See [static descriptor bundle requirements](command-list-state.md#static-descriptors).
 
 When descriptors are static there is another change in behavior vs
 `DESCRIPTORS_VOLATILE`: Out of bounds accesses to any Buffer views (as
@@ -1435,7 +1434,7 @@ since modification and subsequent use require the applicable [synchronization](s
 
 ## Static and dynamic samplers
 
-See [common sampler/filtering model](common-shader-internals.md#sampler-model) for more details about what the sampler fields actually do.
+See [common sampler/filtering model](common-shader-internals.md#sampler-model).
 
 Many applications only need a fixed set of samplers, and these are often
 common across many pipeline states.  Another view of this is that it
@@ -1960,7 +1959,7 @@ heap are always set to `WRITE_BACK`.
 
 `NodeMask`
 
-Selects the descriptor heap's creation node. For single-adapter operation, set this to zero. If there are multiple adapter nodes, select exactly one node bit. See [Adapter identity and linked nodes](devices-and-capabilities.md#identity) for node numbering and mask interpretation.
+Selects the descriptor heap's creation node. For single-adapter operation, set this to zero. If there are multiple adapter nodes, select exactly one node bit. See [Adapter identity and linked nodes](devices-and-capabilities.md#identity).
 
 <a id="d3d12-cpu-descriptor-handle"></a>
 
@@ -2036,7 +2035,7 @@ The globally unique identifier (**GUID**) for the descriptor heap interface. An 
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the descriptor heap object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the descriptor heap object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12device-getdescriptorhandleincrementsize"></a>
 
@@ -2665,7 +2664,7 @@ The size of each element in the buffer structure (in bytes) when the buffer repr
 
 `Flags`
 
-A [`D3D12_BUFFER_SRV_FLAGS`](#d3d12-buffer-srv-flags)-typed value that identifies view options for the buffer. Currently, the only option is to identify a raw view of the buffer. See [buffer view kinds](#buffer-view-kinds) for the RAW interpretation.
+A [`D3D12_BUFFER_SRV_FLAGS`](#d3d12-buffer-srv-flags)-typed value that identifies view options for the buffer. Currently, the only option is to identify a raw view of the buffer. See [buffer view kinds](#buffer-view-kinds).
 
 <a id="texture-srv"></a>
 
@@ -2909,7 +2908,7 @@ Shader access through `RWTexture2DMS<Type, Samples>` and `RWTexture2DMSArray<Typ
 
 These shader objects have the methods of `Texture2DMS` and `Texture2DMSArray`, respectively, but their subscript operations return writable resource variables. `texture[pos]` selects sample zero. `texture.sample[sampleIndex][pos]` selects the given sample index. `sampleIndex` is `uint`. `pos` is `uint2` for `RWTexture2DMS` and `uint3` for `RWTexture2DMSArray`.
 
-See [writable multisampled resource creation](resources.md#writable-msaa) for resource flag requirements.
+See [writable multisampled resource creation](resources.md#writable-msaa).
 
 ##### D3D12_TEX2DMS_UAV
 
@@ -3014,7 +3013,7 @@ When a counter resource is supplied, `CounterOffsetInBytes` must satisfy `D3D12_
 
 `Flags`
 
-A [`D3D12_BUFFER_UAV_FLAGS`](#d3d12-buffer-uav-flags)-typed value that specifies the view options for the resource. See [buffer view kinds](#buffer-view-kinds) for the RAW interpretation.
+A [`D3D12_BUFFER_UAV_FLAGS`](#d3d12-buffer-uav-flags)-typed value that specifies the view options for the resource. See [buffer view kinds](#buffer-view-kinds).
 
 <a id="texture-uav"></a>
 
@@ -4244,7 +4243,7 @@ void SetGraphicsRootConstantBufferView(
 
 #### Behavior
 
-Sets `BufferLocation` as the GPU virtual address for the CBV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors) for more details.
+Sets `BufferLocation` as the GPU virtual address for the CBV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors).
 
 #### Parameters
 
@@ -4274,7 +4273,7 @@ void SetGraphicsRootShaderResourceView(
 
 #### Behavior
 
-Sets `BufferLocation` as the GPU virtual address for the SRV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors) for more details.
+Sets `BufferLocation` as the GPU virtual address for the SRV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors).
 
 #### Parameters
 
@@ -4304,7 +4303,7 @@ void SetGraphicsRootUnorderedAccessView(
 
 #### Behavior
 
-Sets `BufferLocation` as the GPU virtual address for the UAV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors) for more details.
+Sets `BufferLocation` as the GPU virtual address for the UAV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors).
 
 #### Parameters
 
@@ -4464,7 +4463,7 @@ void SetComputeRootConstantBufferView(
 
 #### Behavior
 
-Sets `BufferLocation` as the GPU virtual address for the CBV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors) for more details.
+Sets `BufferLocation` as the GPU virtual address for the CBV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors).
 
 #### Parameters
 
@@ -4494,7 +4493,7 @@ void SetComputeRootShaderResourceView(
 
 #### Behavior
 
-Sets `BufferLocation` as the GPU virtual address for the SRV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors) for more details.
+Sets `BufferLocation` as the GPU virtual address for the SRV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors).
 
 #### Parameters
 
@@ -4524,7 +4523,7 @@ void SetComputeRootUnorderedAccessView(
 
 #### Behavior
 
-Sets `BufferLocation` as the GPU virtual address for the UAV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors) for more details.
+Sets `BufferLocation` as the GPU virtual address for the UAV root descriptor parameter at `RootParameterIndex`. See [Root descriptors](#root-descriptors).
 
 #### Parameters
 

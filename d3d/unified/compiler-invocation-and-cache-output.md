@@ -39,7 +39,7 @@ the application and engine versions in the
 [application descriptor](state-object-databases-and-identity.md#d3d12_application_desc),
 group versions and database format versions are all separate version domains.
 
-See [Compatibility](runtime-cache-discovery.md#compatibility) and [Failure and lifetime](runtime-cache-discovery.md#failure-and-lifetime) for how the D3D12 runtime selects and opens registered output for read-only use. An eligible PSDB need not contain a matching group or value. Runtime eligibility does not permit writable cache maintenance or metadata replacement. A producer that reopens a database for writing uses [CreateCompilerCacheSession](#id3d12compilerfactory-createcompilercachesession), which applies its own full identity checks.
+See [Compatibility](runtime-cache-discovery.md#compatibility) and [Failure and lifetime](runtime-cache-discovery.md#failure-and-lifetime). An eligible PSDB need not contain a matching group or value. Runtime eligibility does not permit writable cache maintenance or metadata replacement. A producer that reopens a database for writing uses [CreateCompilerCacheSession](#id3d12compilerfactory-createcompilercachesession), which applies its own full identity checks.
 
 Group keys and value keys are opaque byte sequences, not necessarily text
 or null-terminated strings. `KeySize` counts bytes. Each `pKey` must address
@@ -266,7 +266,7 @@ Specifies a value and its type, such as object code, metadata etc.
 
 `Type`
 
-The type of the value, such as object code, metadata, etc.  See [D3D12_COMPILER_VALUE_TYPE](#d3d12_compiler_value_type) for more information on types.
+The type of the value, such as object code, metadata, etc.  See [D3D12_COMPILER_VALUE_TYPE](#d3d12_compiler_value_type).
 
 `Value`
 
@@ -320,7 +320,7 @@ typedef struct D3D12_COMPILER_CACHE_TYPED_CONST_VALUE
 
 `Type`
 
-The type of the value, such as object code, metadata, etc.  See [D3D12_COMPILER_VALUE_TYPE](#d3d12_compiler_value_type) for more information on types.
+The type of the value, such as object code, metadata, etc.  See [D3D12_COMPILER_VALUE_TYPE](#d3d12_compiler_value_type).
 
 `Value`
 
@@ -437,8 +437,7 @@ typedef void(__stdcall* D3D12CompilerCacheSessionGroupValuesFunc) (
 
 A callback function for retrieving the binary values of each value in a group.
 
-See [FindGroupValues](#id3d12compilercachesession-findgroupvalues) for type
-filtering and the per-query scope of `ValueKeyIndex`.
+See [FindGroupValues](#id3d12compilercachesession-findgroupvalues).
 
 #### Arguments
 
@@ -611,8 +610,7 @@ inherits its target, application descriptor and selected value types.
 The caller owns the returned compiler reference and releases it when no
 longer needed.
 
-See [Compilation inputs and ownership](#input-ownership) for using a cache
-session created by another factory. Failure before the final interface query
+See [Compilation inputs and ownership](#input-ownership). Failure before the final interface query
 need not initialize `ppCompiler`. Plugin creation and allocation failures fail
 this call.
 
@@ -685,8 +683,7 @@ representations using common runtime validation. See
 Capability checks are made against the compiler's target using the
 [negotiated plugin capabilities](compiler-plugin-foundation.md#get-caps).
 Invalid descriptions and unsupported target capabilities are distinct from
-IHV compiler failures. See the [compiler error protocol](#compile-error-protocol)
-for plugin and cache callback failures.
+IHV compiler failures. See [compiler error protocol](#compile-error-protocol).
 
 After a successful compile call, the caller can free the top-level description.
 
@@ -701,8 +698,7 @@ reference or plugin handle. After the addition succeeds, the application need
 not retain the addition-parent API reference for the child's lifetime.
 Releasing the last parent reference destroys the parent's plugin handle;
 the plugin must retain whatever dependency state it needs for the child.
-See [state object driver lifetime](state-objects.md#driver-lifetime) for the
-distinction between descriptions and handles.
+See [state object driver lifetime](state-objects.md#driver-lifetime).
 
 <a id="id3d12compiler-compilepipelinestate"></a>
 
@@ -722,8 +718,7 @@ HRESULT CompilePipelineState(
 
 Compile a graphics or compute pipeline state.
 
-See [Output storage](#output-storage) for how compiled output is divided into
-values, stored and recorded as a group.
+See [Output storage](#output-storage).
 
 <a id="compile-completion"></a>
 
@@ -785,7 +780,7 @@ HRESULT CompileStateObject(
 
 This method creates an object that implements [ID3D12CompilerStateObject](#id3d12compiler-compilestateobject) to support using it as a base object when deriving new state objects with [ID3D12Compiler::CompileAddToStateObject](#id3d12compiler-compileaddtostateobject).
 
-See [Output storage](#output-storage) for the compiled values and group mapping.
+See [Output storage](#output-storage).
 Output selection and synchronous completion are the same as for
 [CompilePipelineState](#compile-completion).
 
@@ -834,8 +829,7 @@ validation failures return `E_INVALIDARG`. Unsupported target capabilities can r
 An unsupported requested interface returns `E_NOINTERFACE`. The output pointer
 is required. That interface failure can occur after compilation and storage.
 
-See the [compiler error protocol](#compile-error-protocol) for plugin and
-cache callback failures.
+See [compiler error protocol](#compile-error-protocol).
 
 <a id="id3d12compiler-compileaddtostateobject"></a>
 
@@ -860,7 +854,7 @@ Compiles an addition to an existing compiler state object. `ID3D12Device7::AddTo
 
 During offline compilation, CPU overhead during compile is much less of an issue, so these incremental additions to a base state object instead could be factored as independent state objects.  However, this may result in higher runtime memory usage than the original extended state objects that may share state, so the compiler API and state object database support both.
 
-See [Output storage](#output-storage) for the compiled values and group mapping.
+See [Output storage](#output-storage).
 Output selection and synchronous completion are the same as for
 [CompilePipelineState](#compile-completion). See also [Compiler state object results](#compiler-state-object-results).
 
@@ -869,8 +863,7 @@ A null `pGroupKey`, `pAddition`, `pCompilerStateObjectToGrowFrom` or `ppNewCompi
 
 `pCompilerStateObjectToGrowFrom` is required and must have been created by this
 compiler. The result is a new compiler state object, not a replacement of the
-parent. See [Compilation inputs and ownership](#input-ownership) for parent
-and collection lifetimes.
+parent. See [Compilation inputs and ownership](#input-ownership).
 
 The base must permit additions under
 [`ALLOW_STATE_OBJECT_ADDITIONS`](state-objects.md#d3d12_state_object_flags),
@@ -912,8 +905,7 @@ validation failures return `E_INVALIDARG`. Unsupported target capabilities can r
 An unsupported requested interface returns `E_NOINTERFACE`. The output pointer
 is required. That interface failure can occur after compilation and storage.
 
-See the [compiler error protocol](#compile-error-protocol) for plugin and
-cache callback failures.
+See [compiler error protocol](#compile-error-protocol).
 
 <a id="id3d12compiler-getcachesession"></a>
 
@@ -1779,9 +1771,7 @@ Handle for plugin compiler object.
 | `PFND3D12DDI_COMPILER_COMPILE_CREATE_STATE_OBJECT` | [CompileStateObject](#id3d12compiler-compilestateobject) |
 | `PFND3D12DDI_COMPILER_COMPILE_ADD_TO_STATE_OBJECT` | [CompileAddToStateObject](#id3d12compiler-compileaddtostateobject) |
 
-See [Output storage](#output-storage), [completion](#compile-completion) and
-[the compiler error protocol](#compile-error-protocol) for their common
-operation semantics. The plugin uses [store](#pfnd3d12ddi_compiler_cache_store_value_cb)
+See [Output storage](#output-storage), [completion](#compile-completion), and [the compiler error protocol](#compile-error-protocol). The plugin uses [store](#pfnd3d12ddi_compiler_cache_store_value_cb)
 and [find](#pfnd3d12ddi_compiler_cache_find_value_cb) callbacks for compiled values.
 The [cache callback table](compiler-plugin-foundation.md#callback-table-type)
 is installed before compiler creation. On success, a compile DDI must not
@@ -1979,7 +1969,7 @@ A compiler plugin specified context pointer that is passed to the callback.  Use
 
 #### Remarks
 
-See [FindValue](#id3d12compilercachesession-findvalue) for the result and buffer protocol. Its allocator must return suitably aligned storage or null and must not let exceptions escape. The plugin frees successful allocations, including those made before a later lookup failure.
+See [FindValue](#id3d12compilercachesession-findvalue). Its allocator must return suitably aligned storage or null and must not let exceptions escape. The plugin frees successful allocations, including those made before a later lookup failure.
 
 <a id="pfnd3d12ddi_compiler_cache_store_value_cb"></a>
 
@@ -2011,7 +2001,7 @@ The number of values in the pValues array.
 
 Flags during the compile operation indicate which values must be stored.  See [D3D12DDI_COMPILER_VALUE_TYPE_FLAGS](compiler-plugin-foundation.md#callback-dependencies).  Values are optionally stored to accommodate various scenarios such as generating PDB for existing object code with a matching compiler and source or Shader Explorer only needing the performance data output.
 
-See [StoreValue](#id3d12compilercachesession-storevalue) for the more details. The DDI uses its
+See [StoreValue](#id3d12compilercachesession-storevalue). The DDI uses its
 [const value buffer layout](#d3d12ddi_compiler_cache_const_value). Input buffers
 remain plugin-owned and are only consumed during the callback.
 Before a compile function returns success, the plugin must make every requested value type available through the cache callbacks, by storing it or by reusing a stored value. The plugin may store types separately. It handles store failures and need not undo earlier successful stores.

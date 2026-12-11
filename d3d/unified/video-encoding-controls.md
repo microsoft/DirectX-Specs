@@ -306,7 +306,7 @@ The host allocates the memory for this array based on the resolution count query
 
 #### Remarks
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-030:2 -->The legacy 4:2:0 path supports 8- and 10-bit samples using `DXGI_FORMAT_NV12` and `DXGI_FORMAT_P010`. See the [codec-specific capability gates](video-encoding-codecs.md) for higher-profile HEVC and AV1 formats.<!-- d3d12-review-inline:end:video-encoding-controls:S01-030:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-030:2 -->The legacy 4:2:0 path supports 8- and 10-bit samples using `DXGI_FORMAT_NV12` and `DXGI_FORMAT_P010`. See [codec-specific capability gates](video-encoding-codecs.md).<!-- d3d12-review-inline:end:video-encoding-controls:S01-030:2 --></ins>
 
 #### Members
 
@@ -788,7 +788,7 @@ Indicates maximum number of references used in a frame that can be marked as lon
 
 MaxDPBCapacity should be the maximum number of unique pictures that can be used from the DPB the user manages (number of unique indices in L0 union L1) for a given EncodeFrame command on the underlying HW.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-051:12 -->See the [H.264 capability declaration](video-encoding-types.md#d3d12-video-encoder-codec-picture-control-support-h264) for the corresponding H.264 structure. These legacy L0/L1 limits describe H.264 and HEVC/HEVC1. For HEVC2, the named limits apply to the final active-list counts rather than complete temporary list lengths; see [HEVC2 reference limits](video-encoding-codecs.md#family-hevc-referencelistextension). AV1 uses its [eight-slot complete DPB contract](video-encoding-codecs.md#family-av1), not these legacy list structures.<!-- d3d12-review-inline:end:video-encoding-controls:S01-051:12 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-051:12 -->See [H.264 capability declaration](video-encoding-types.md#d3d12-video-encoder-codec-picture-control-support-h264). These legacy L0/L1 limits describe H.264 and HEVC/HEVC1. For HEVC2, the named limits apply to the final active-list counts rather than complete temporary list lengths; see [HEVC2 reference limits](video-encoding-codecs.md#family-hevc-referencelistextension). AV1 uses its [eight-slot complete DPB contract](video-encoding-codecs.md#family-av1), not these legacy list structures.<!-- d3d12-review-inline:end:video-encoding-controls:S01-051:12 --></ins>
 
 <a id="source-s01-052"></a>
 
@@ -836,7 +836,7 @@ Describes the support check structure for multiple codecs.
 
 Reports the support for a given configuration. The first flag specifies if there is general support or not, the rest of the flags can be combined to convey further information.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-054:3 -->**Allocation qualification:** The published encoding-wide claim that all buffers support both pools is withheld pending allocation-contract reconciliation. This claim does not establish an encoding-specific allocation permission. See [Memory pools](resources.md#memory-pools) for pool meanings and architecture availability.<!-- d3d12-review-inline:end:video-encoding-controls:S01-054:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-054:3 -->**Allocation qualification:** The published encoding-wide claim that all buffers support both pools is withheld pending allocation-contract reconciliation. This claim does not establish an encoding-specific allocation permission. See [Memory pools](resources.md#memory-pools).<!-- d3d12-review-inline:end:video-encoding-controls:S01-054:3 --></ins>
 
 #### Constants
 
@@ -1692,8 +1692,7 @@ This flag can be enabled when `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_SPA
 
 ## Immutable object parameters and reflection
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:section-object-reflection:0:authored:section-20261117-reread -->See [Encoder creation and reflection](video-encoding.md#encoding-api)
-for creation methods and immutable parameter getters.<!-- d3d12-review-inline:end:video-encoding-controls:section-object-reflection:0:authored:section-20261117-reread --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:section-object-reflection:0:authored:section-20261117-reread -->See [Encoder creation and reflection](video-encoding.md#encoding-api).<!-- d3d12-review-inline:end:video-encoding-controls:section-object-reflection:0:authored:section-20261117-reread --></ins>
 
 <a id="source-s01-037"></a>
 
@@ -1767,11 +1766,11 @@ Indicates the list of resolutions requested to be supported.
 
 `MemoryPoolL0Size`
 
-[out] The L0 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 -->L0 is physical system memory. See [Memory pools](resources.md#memory-pools) for pool definitions<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 --></ins>.
+[out] The L0 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 -->L0 is physical system memory. See [Memory pools](resources.md#memory-pools)<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:7:modified:source-877049d15c67f8ca-0-0 --></ins>.
 
 `MemoryPoolL1Size`
 
-[out] The L1 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 -->L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools) for pool definitions<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 --></ins>.
+[out] The L1 size of the heap object. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 -->L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools)<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:9:modified:source-c7202591d93becb0-0-0 --></ins>.
 
 <a id="source-s01-082"></a>
 
@@ -2389,7 +2388,7 @@ Output structure to place the readable metadata.
 
 ### Resolved metadata memory layout for ID3D12Resource example
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-143:0 -->See [Optional statistics](video-encoding-controls.md#family-stats-metadata) for additional resolved metadata layout data.<!-- d3d12-review-inline:end:video-encoding-controls:S01-143:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-143:0 -->See [Optional statistics](video-encoding-controls.md#family-stats-metadata).<!-- d3d12-review-inline:end:video-encoding-controls:S01-143:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-143:1 -->![Resolved metadata layout](../images/D3D12VideoEncoding/arrayallocation-diagram.png)<!-- d3d12-review-inline:end:video-encoding-controls:S01-143:1 --></ins>
 
@@ -2858,7 +2857,7 @@ Only used when `NotificationMode` is `D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_N
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-011:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1).<!-- d3d12-review-inline:end:video-encoding-controls:S04-011:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:E-driver-notification-route:0:authored:opus-application -->See [Driver subregion notification contracts](#driver-subregion-notifications) for the corresponding DDI and fence signaling.<!-- d3d12-review-inline:end:video-encoding-controls:E-driver-notification-route:0:authored:opus-application --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:E-driver-notification-route:0:authored:opus-application -->See [Driver subregion notification contracts](#driver-subregion-notifications).<!-- d3d12-review-inline:end:video-encoding-controls:E-driver-notification-route:0:authored:opus-application --></ins>
 
 <a id="source-s04-015"></a>
 
@@ -3922,11 +3921,11 @@ Redefines `D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE` by passing `D3D12_VIDEO_E
 
 `MemoryPoolL0Size`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL0Size:0:authored:reference-normalization -->[out] The L0 size of the heap object. L0 is physical system memory. See [Memory pools](resources.md#memory-pools) for pool definitions.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL0Size:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL0Size:0:authored:reference-normalization -->[out] The L0 size of the heap object. L0 is physical system memory. See [Memory pools](resources.md#memory-pools).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL0Size:0:authored:reference-normalization --></ins>
 
 `MemoryPoolL1Size`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL1Size:0:authored:reference-normalization -->[out] The L1 size of the heap object. L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools) for pool definitions.<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL1Size:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL1Size:0:authored:reference-normalization -->[out] The L1 size of the heap object. L1 is physical video memory on discrete adapters. L1 is not available on UMA. See [Memory pools](resources.md#memory-pools).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-MemoryPoolL1Size:0:authored:reference-normalization --></ins>
 
 <a id="source-s08-012"></a>
 
@@ -4399,13 +4398,13 @@ A host might follow the steps outlined below to use the low level D3D12 API in a
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:E-driver-array-layout:0:authored:opus-application -->`D3D12DDI_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_0102` uses arrays of handles for sizes and offsets, not one handle for each entire array.<!-- d3d12-review-inline:end:video-encoding-controls:E-driver-array-layout:0:authored:opus-application --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:E-driver-api-association:0:authored:opus-application -->See [`D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM`](#source-s04-007) for the API subregion outputs.<!-- d3d12-review-inline:end:video-encoding-controls:E-driver-api-association:0:authored:opus-application --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:E-driver-api-association:0:authored:opus-application -->See [`D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM`](#source-s04-007).<!-- d3d12-review-inline:end:video-encoding-controls:E-driver-api-association:0:authored:opus-application --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-011:2 -->Released declaration: [`D3D12DDI_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_0102`](video-encoding.md#d3d12ddi-video-encoder-subregion-compressed-bitstream-0102).<!-- d3d12-review-inline:end:video-encoding-controls:S04-011:2 --></ins>
 
 *Driver implementation notes:*
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-011:4 -->For monitored backing, `D3D12DDIARG_CREATE_FENCE_0116.MonitoredFenceArgs.FenceValue.BaseAddress` supplies the GPU value address of a subregion notification fence. See [Fence creation](execution.md#fence-creation-lifecycle) for creating subregion notification fences and for the payloads and open protocols of each fence kind.<!-- d3d12-review-inline:end:video-encoding-controls:S04-011:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-011:4 -->For monitored backing, `D3D12DDIARG_CREATE_FENCE_0116.MonitoredFenceArgs.FenceValue.BaseAddress` supplies the GPU value address of a subregion notification fence. See [Fence creation](execution.md#fence-creation-lifecycle).<!-- d3d12-review-inline:end:video-encoding-controls:S04-011:4 --></ins>
 
 When receiving `D3D12DDI_HFENCE* hDrvSubregionFences` to notify each subregion completion, the driver already has the `FenceValueGPUVirtualAddress`, which is a read-write mapping of the fence value for the GPU. A driver can signal a new fence value by inserting a GPU write command for this address into a command buffer, and the DirectX graphics kernel will unblock waiters for this fence object value when receiving the interrupt [`DXGK_INTERRUPT_MONITORED_FENCE_SIGNALED`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/ne-d3dkmddi-_dxgk_interrupt_type).
 

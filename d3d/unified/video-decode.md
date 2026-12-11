@@ -161,7 +161,7 @@ HRESULT CreateVideoDecoder1(
 
 Creates a video decoder instance that contains the resolution-independent driver resources and state, with support for protected resources.
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodevice2-createvideodecoder1-contract:0:authored:migration-55e23fc6139022c7-0 -->See [CreateVideoDecoder](#create-video-decoder) for decoder creation.
+<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodevice2-createvideodecoder1-contract:0:authored:migration-55e23fc6139022c7-0 -->See [CreateVideoDecoder](#create-video-decoder).
 `pProtectedResourceSession` associates the decoder with a protected session.
 Null selects an unprotected object. Non-null requires the
 [supported protected decode configuration](video.md#protected-video-support)
@@ -229,7 +229,7 @@ HRESULT CreateVideoDecoderHeap1(
 
 Allocates a video decoder heap that contains the resolution-dependent driver resources and state, with support for protected resources.
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodevice2-createvideodecoderheap1-contract:0:authored:migration-1e63c2d572b52951-0 -->See [CreateVideoDecoderHeap](#create-video-decoder-heap) for decoder heap creation.
+<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodevice2-createvideodecoderheap1-contract:0:authored:migration-1e63c2d572b52951-0 -->See [CreateVideoDecoderHeap](#create-video-decoder-heap).
 `pProtectedResourceSession` associates the heap with a protected session.
 Null selects an unprotected object. Non-null requires the
 [supported protected decode configuration](video.md#protected-video-support)
@@ -347,10 +347,8 @@ returns `E_NOINTERFACE`.<!-- d3d12-review-inline:end:video-decode:AB-id3d12video
 
 ## Decode command list lifecycle
 
-<ins><!-- d3d12-review-inline:begin:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 -->See [Command list annotations](diagnostics.md#command-list-annotations) for the internal
-BeginEvent, EndEvent and SetMarker support methods on `ID3D12VideoDecodeCommandList`.
-See [Annotation state](command-list-state.md#annotations) for their recording
-and allocator data lifetime.<!-- d3d12-review-inline:end:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
+See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 --></ins>
 
 <a id="decode-clear-state"></a>
 
@@ -396,7 +394,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory during recording.
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
-See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Remarks
 
@@ -435,7 +433,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory.
 - **E\_INVALIDARG** if the allocator is currently being used with another command list in the "recording" state or if the specified allocator was created with the wrong type.
 
-See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-reset:0:authored:migration-086a9c7c4f96dbb4-0 -->`pAllocator` must have the video decode type and must be available for
 recording with this list. Successful Reset puts the list into the recording
@@ -460,11 +458,7 @@ void SetProtectedResourceSession(
 Specifies whether or not protected resources can be accessed by subsequent commands in the video decode command list. By default, no protected resources are enabled. After calling **SetProtectedResourceSession** with a valid session, protected resources of the same type can refer to that session. After calling **SetProtectedResourceSession** with **NULL**, no protected resources can be accessed.
 
 <ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecodecommandlist2-setprotectedresourcesession-contract:0:authored:migration-e6ba4c8c91a66a9b-0 -->This changes the command list's protection context and preserves ordinary
-bindings. See [Protected video](video.md#protected-video-support) for
-session/device/node/type compatibility and operation support,
-[Protection state](command-list-state.md#protection) for selection and open-query restrictions,
-and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix)
-for protected operations.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecodecommandlist2-setprotectedresourcesession-contract:0:authored:migration-e6ba4c8c91a66a9b-0 --></ins>
+bindings. See [Protected video](video.md#protected-video-support), [Protection state](command-list-state.md#protection), and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecodecommandlist2-setprotectedresourcesession-contract:0:authored:migration-e6ba4c8c91a66a9b-0 --></ins>
 
 <a id="decode-frame-apis"></a>
 
@@ -907,9 +901,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ARCHITECTURE
 [out] Indicates video I/O coherence. Its
 declaration does not provide a complete decode-specific heap or cacheability
 truth table. This reference does not derive a new memory consistency rule or
-universal CPU-cacheable allocation permission from it. See [CPU/GPU access and heap properties](resources.md#cpu-access) for
-allocation and access restrictions, and [Completion](execution.md#completion-lifetime)
-for tracking GPU use.
+universal CPU-cacheable allocation permission from it. See [CPU/GPU access and heap properties](resources.md#cpu-access) and [Completion](execution.md#completion-lifetime).
 
 <!-- d3d12-review-context:end:video-decode:N-feature_data_video_architecture:0:authored:migration-9a985d1c0e694be6-0 -->
 
@@ -1997,8 +1989,7 @@ In tier 1, the hardware decoder requires that the application allocate reference
 
 #### D3D12_VIDEO_DECODE_TIER_3
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-tier-qualification:0:authored:migration-f292ebc3a1545771-0 -->See the [reference-only resource restriction](resources.md#d3d12_resource_flag_video_decode_reference_only)
-for the resource flag's requirements.<!-- d3d12-review-inline:end:video-decode:N-tier-qualification:0:authored:migration-f292ebc3a1545771-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:N-tier-qualification:0:authored:migration-f292ebc3a1545771-0 -->See [reference-only resource restriction](resources.md#d3d12_resource_flag_video_decode_reference_only).<!-- d3d12-review-inline:end:video-decode:N-tier-qualification:0:authored:migration-f292ebc3a1545771-0 --></ins>
 
 <a id="codec-input-boundary"></a>
 

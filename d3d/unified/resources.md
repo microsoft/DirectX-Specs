@@ -106,7 +106,7 @@ UINT D3D12CalcSubresource(
 
 <ins><!-- d3d12-review-inline:begin:resources:R-placed:0:modified:migration-2159762b94824311-0 -->Applications may<!-- d3d12-review-inline:end:resources:R-placed:0:modified:migration-2159762b94824311-0 --></ins> create heaps separate from resources. Afterward, the application may locate multiple resources within a single heap. This can be done without creating tiled or reserved resources, enabling the capabilities for all resource types able to be created directly by applications. <ins><!-- d3d12-review-inline:begin:resources:R-placed:0:modified:migration-159b699465a9e227-1 -->Multiple resources may overlap.<!-- d3d12-review-inline:end:resources:R-placed:0:modified:migration-159b699465a9e227-1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:R-placement-links:0:authored:migration-8bd8b3f8a3c88069-0 -->Overlapping placement does not synchronize accesses or initialize texture metadata. See [aliasing and metadata initialization](synchronization.md#enhanced-aliasing) for reusing overlapping memory, and [`CreatePlacedResource`](resources.md#create-placed-resource) for placement requirements.<!-- d3d12-review-inline:end:resources:R-placement-links:0:authored:migration-8bd8b3f8a3c88069-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:R-placement-links:0:authored:migration-8bd8b3f8a3c88069-0 -->Overlapping placement does not synchronize accesses or initialize texture metadata. See [aliasing and metadata initialization](synchronization.md#enhanced-aliasing) and [`CreatePlacedResource`](resources.md#create-placed-resource).<!-- d3d12-review-inline:end:resources:R-placement-links:0:authored:migration-8bd8b3f8a3c88069-0 --></ins>
 
 <a id="reserved-resources"></a>
 
@@ -221,7 +221,7 @@ the number of tiles that would be required to back the entire surface area. For 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.8:1 -->This means that the number of tiles that will be used by a given surface size and format element width is well defined/predictable based on the following tables.
 For Resources that contain mipmaps, or cases where surface dimensions don't fill a tile, however, there are some constraints, discussed in [mipmap packing](#tiled-mipmap-packing).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.8:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.8:2 -->See [shared tiles and compatible data inheritance](#tiled-data-compatibility) for sharing tile data between resources with different formats, dimensions or flags.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.8:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.8:2 -->See [shared tiles and compatible data inheritance](#tiled-data-compatibility).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.8:2 --></ins>
 
 The layout of data within a tile does not depend on where the tile is mapped in a resource overall. So, for example, a tile can be reused in different locations of a surface at once with consistent behavior in all locations.
 
@@ -648,12 +648,12 @@ typedef enum D3D12_TILE_RANGE_FLAGS {
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Meaning |
-> | --- | --- | --- |
-> | `D3D12_TILE_RANGE_FLAG_NONE` | `0` | No tile-mapping flags are specified. |
-> | `D3D12_TILE_RANGE_FLAG_NULL` | `1` | The tile range is **NULL**. |
-> | `D3D12_TILE_RANGE_FLAG_SKIP` | `2` | Skip the tile range. |
-> | `D3D12_TILE_RANGE_FLAG_REUSE_SINGLE_TILE` | `4` | Reuse a single tile in the tile range. |
+> | Constant | Meaning |
+> | --- | --- |
+> | `D3D12_TILE_RANGE_FLAG_NONE` | No tile-mapping flags are specified. |
+> | `D3D12_TILE_RANGE_FLAG_NULL` | The tile range is **NULL**. |
+> | `D3D12_TILE_RANGE_FLAG_SKIP` | Skip the tile range. |
+> | `D3D12_TILE_RANGE_FLAG_REUSE_SINGLE_TILE` | Reuse a single tile in the tile range. |
 
 <!-- d3d12-review-alert:end:resources:TILED-D3D12_TILE_RANGE_FLAGS:3:modified:migration-4198f8cc39360c86-0 -->
 
@@ -683,10 +683,10 @@ typedef enum D3D12_TILE_MAPPING_FLAGS {
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Meaning |
-> | --- | --- | --- |
-> | `D3D12_TILE_MAPPING_FLAG_NONE` | `0` | No tile-mapping flags are specified. |
-> | `D3D12_TILE_MAPPING_FLAG_NO_HAZARD` | `0x1` | Unsupported, do not use. |
+> | Constant | Meaning |
+> | --- | --- |
+> | `D3D12_TILE_MAPPING_FLAG_NONE` | No tile-mapping flags are specified. |
+> | `D3D12_TILE_MAPPING_FLAG_NO_HAZARD` | Unsupported, do not use. |
 
 <!-- d3d12-review-alert:end:resources:TILED-D3D12_TILE_MAPPING_FLAGS:3:modified:migration-8a824841fa94e270-0 -->
 
@@ -766,7 +766,7 @@ Some adapters have significantly less bits available per resource than per proce
 
 [out] The maximum GPU virtual address bits per process.
 
-When this value is nearly equal to the available residency budget, [Evict](#evict) will not be a feasible option to manage residency. See [MakeResident](#make-resident) for more details.
+When this value is nearly equal to the available residency budget, [Evict](#evict) will not be a feasible option to manage residency. See [MakeResident](#make-resident).
 
 
 ##### Feature-level requirements
@@ -793,8 +793,7 @@ If all tiles behind a memory access footprint from a shader are mapped to unique
 
 #### Shader resource views
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:0 -->Behavior for SRV reads that involve non-mapped tiles depends on the level of hardware support - see read behavior in [tiled resource tiers](#tiled-tiers)
-for a breakdown of requirements. The following summarizes Tier 2 and higher read behavior.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.1:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:0 -->Behavior for SRV reads that involve non-mapped tiles depends on the level of hardware support - see [tiled resource read requirements](#tiled-tiers). The following summarizes Tier 2 and higher read behavior.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.1:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:1 -->Consider a texture filter operation that reads from a set of texels in an SRV. Texels that fall on non-mapped tiles contribute 0 in all non-missing components of the format, and the
 [default for missing components](formats.md#missing-components), into the overall filter operation
@@ -803,12 +802,11 @@ alongside contributions from mapped texels. The texels are all weighted and comb
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:2 -->**Compatibility:** Some first generation Tier 2 level hardware does not meet this spec requirement and returns the 0 with defaults described above as the overall filter result if ANY texels (with nonzero weight) fall on non-mapped tiles.
 Other hardware must include all nonzero-weight texels in the filter.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.1:2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-feedback-owners:0:authored:migration-4a12df88eae9c786-0 -->See [shader mapping status feedback](common-shader-internals.md#mapping-feedback) for the opaque access status, Fully Mapped Check (including zero-weight texels and missing components) and per-sample MinLOD clamp, [min/max reduction filtering](common-shader-internals.md#minmax-filtering) for the reduction rules, and [sampler feedback](common-shader-internals.md#sampler-feedback) for recording sampling usage.<!-- d3d12-review-inline:end:resources:TILED-feedback-owners:0:authored:migration-4a12df88eae9c786-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-feedback-owners:0:authored:migration-4a12df88eae9c786-0 -->See [shader mapping status feedback](common-shader-internals.md#mapping-feedback), [min/max reduction filtering](common-shader-internals.md#minmax-filtering), and [sampler feedback](common-shader-internals.md#sampler-feedback).<!-- d3d12-review-inline:end:resources:TILED-feedback-owners:0:authored:migration-4a12df88eae9c786-0 --></ins>
 
 #### Unordered access views
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.2:0 -->Behavior of UAV reads and writes depends on the level of hardware support. See overall read and write behavior for [tiled resource tiers](#tiled-tiers)
-for a breakdown of requirements.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.2:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.2:0 -->Behavior of UAV reads and writes depends on the level of hardware support. See [tiled resource read and write requirements](#tiled-tiers).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.2:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.2:1 -->For accesses to unmapped tiles on Tier 2 and higher (subject to the cache qualification below):<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.2:1 --></ins>
 
@@ -820,8 +818,7 @@ proceed). This ideal definition for write handling is not required by Tier 2 - w
 
 #### Depth-stencil views
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.1:0 -->Behavior of DSV reads and writes depends on the level of hardware support. See overall read and write behavior for [tiled resource tiers](#tiled-tiers)
-for a breakdown of requirements.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.1:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.1:0 -->Behavior of DSV reads and writes depends on the level of hardware support. See [tiled resource read and write requirements](#tiled-tiers).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.1:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.1:1 -->For accesses to unmapped tiles on Tier 2 and higher (subject to the cache qualification below):<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.1:1 --></ins>
 
@@ -830,8 +827,7 @@ This ideal definition for write handling is not required by Tier 2 - writes to n
 
 #### Render target views
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.2:0 -->Behavior of RTV reads and writes depends on the level of hardware support. See overall read and write behavior for [tiled resource tiers](#tiled-tiers)
-for a breakdown of requirements.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.2:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.2:0 -->Behavior of RTV reads and writes depends on the level of hardware support. See [tiled resource read and write requirements](#tiled-tiers).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.2:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.2:1 -->On all implementations it is valid for different RTVs (and DSV) bound simultaneously to have different areas mapped vs non-mapped and have different sized surface formats (which means different tile shapes).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.2:1 --></ins>
 
@@ -904,7 +900,7 @@ the [D3D12 aliasing synchronization](synchronization.md#enhanced-aliasing) must 
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-sharing-synchronization:1:authored:migration-931075b2e81f1332-0 -->For reserved textures, the legacy state compatibility requirement for data inheritance is `COMMON`. Per-tile inheritance through either `64KB_UNDEFINED_SWIZZLE` or `64KB_STANDARD_SWIZZLE` also requires `COMMON`. Render target/depth-stencil textures cannot use ordinary per-tile aliasing to inherit their optimization metadata. These requirements apply in addition to format and dimension compatibility.<!-- d3d12-review-inline:end:resources:TILED-sharing-synchronization:1:authored:migration-931075b2e81f1332-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-sharing-synchronization:2:authored:migration-cc9fbc87d6488b55-0 -->See [copy overlap and duplicate-destination rules](resource-operations.md#copy-self-and-alias) for content copies. The overlapping-region guarantee of [`CopyTileMappings`](#copy-tile-mappings) applies to copied mappings, not tile contents, and does not permit overlapping content copies.<!-- d3d12-review-inline:end:resources:TILED-sharing-synchronization:2:authored:migration-cc9fbc87d6488b55-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-sharing-synchronization:2:authored:migration-cc9fbc87d6488b55-0 -->See [copy overlap and duplicate-destination rules](resource-operations.md#copy-self-and-alias). The overlapping-region guarantee of [`CopyTileMappings`](#copy-tile-mappings) applies to copied mappings, not tile contents, and does not permit overlapping content copies.<!-- d3d12-review-inline:end:resources:TILED-sharing-synchronization:2:authored:migration-cc9fbc87d6488b55-0 --></ins>
 
 <a id="reserved-resource-apis"></a>
 
@@ -968,7 +964,7 @@ If the function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESU
 | --- | --- |
 | E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
 
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Operation requirements
 
@@ -980,7 +976,7 @@ These resource types can only be created when the adapter supports tiled resourc
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-reserved-creation-validation:0:authored:migration-ee1db96a87a0bf2e-0 -->Reserved textures, including those created by `CreateReservedResource1` and `CreateReservedResource2`, must use `D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE`. Texture1D reserved resources are not supported. Creation does not initialize texture contents.<!-- d3d12-review-inline:end:resources:TILED-reserved-creation-validation:0:authored:migration-ee1db96a87a0bf2e-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-reserved-creation-validation:1:authored:opus-reserved-routes -->See [texture layouts](#texture-layout), [resource descriptions](#resource-description), [tiled format support](formats.md#support), [resource flags](#resource-flags) and [tiers](#tiled-tiers) for the other restrictions on reserved resources. See [creation contracts](#creation-contracts), [optimized clear values](#optimized-clear-value), [initial state/layout rules](#initial-layout-and-format-lists) and [protected creation](#protected-creation) for the common creation requirements of all three reserved resource methods.<!-- d3d12-review-inline:end:resources:TILED-reserved-creation-validation:1:authored:opus-reserved-routes --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-reserved-creation-validation:1:authored:opus-reserved-routes -->See [texture layouts](#texture-layout), [resource descriptions](#resource-description), [tiled format support](formats.md#support), [resource flags](#resource-flags), and [tiers](#tiled-tiers). See [creation contracts](#creation-contracts), [optimized clear values](#optimized-clear-value), [initial state/layout rules](#initial-layout-and-format-lists), and [protected creation](#protected-creation).<!-- d3d12-review-inline:end:resources:TILED-reserved-creation-validation:1:authored:opus-reserved-routes --></ins>
 
 <a id="create-reserved-resource1"></a>
 
@@ -1047,7 +1043,7 @@ If the function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESU
 | --- | --- |
 | E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
 
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Operation requirements
 
@@ -1130,11 +1126,11 @@ If the function succeeds, it returns **S\_OK**. Otherwise, it returns an **HRESU
 | --- | --- |
 | E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
 
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Operation requirements
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource2-contract:32 -->See [CreateReservedResource](resources.md#create-reserved-resource) for the backing, layout and tier requirements.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource2-contract:32 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource2-contract:32 -->See [CreateReservedResource](resources.md#create-reserved-resource).<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource2-contract:32 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-reserved2-context:0:authored:migration-643dd2066874abe3-0 -->It uses the [enhanced barrier creation layout](#initial-layout-and-format-lists); buffers use `D3D12_BARRIER_LAYOUT_UNDEFINED`. Enhanced barriers must be supported. The [castable format creation contract](formats.md#casting) defines `NumCastableFormats`, `pCastableFormats`, relaxed casting support and validation. A protected reserved resource can map only heap tiles created with the same protected resource session, as for `CreateReservedResource1`.<!-- d3d12-review-inline:end:resources:TILED-reserved2-context:0:authored:migration-643dd2066874abe3-0 --></ins>
 
@@ -1303,7 +1299,7 @@ You can organize the parameters of **UpdateTileMappings** in these ways to perfo
     - If *pRangeFlags[i]* is **D3D12\_TILE\_RANGE\_FLAG\_NULL**, *pRangeTileCounts[i]* specifies how many tiles from the tile regions to map to NULL. If *NumRanges* is 1, *pRangeTileCounts* can be NULL and defaults to the total number of tiles specified by all the tile regions. *pHeapRangeStartOffsets[i]* is ignored for NULL mappings.
     - If *pRangeFlags[i]* is **D3D12\_TILE\_RANGE\_FLAG\_SKIP**, *pRangeTileCounts[i]* specifies how many tiles from the tile regions to skip over and leave existing mappings unchanged for. This can be useful if a tile region conveniently bounds an area of tile mappings to update except with some exceptions that need to be left the same as whatever they were mapped to before. *pHeapRangeStartOffsets[i]* is ignored for SKIP mappings.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:28 -->Reserved resources must follow the same rules for tile aliasing, initialization, and data inheritance as placed resources. See [CreatePlacedResource](resources.md#create-placed-resource) for more details.<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:28 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:28 -->Reserved resources must follow the same rules for tile aliasing, initialization, and data inheritance as placed resources. See [CreatePlacedResource](resources.md#create-placed-resource).<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:28 --></ins>
 
 #### Examples
 
@@ -1680,7 +1676,7 @@ A *SampleDesc.Count* greater than 1 and/ or non-zero *Quality* are only supporte
 - <ins><!-- d3d12-review-inline:begin:resources:P-format-samples:2:occurrence:8c74138f9f00-2 -->`D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS`,<!-- d3d12-review-inline:end:resources:P-format-samples:2:occurrence:8c74138f9f00-2 --></ins>
 - <ins><!-- d3d12-review-inline:begin:resources:P-format-samples:2:occurrence:5fbea469b2b7-3 -->`D3D12_HEAP_FLAG_ALLOW_DISPLAY`<!-- d3d12-review-inline:end:resources:P-format-samples:2:occurrence:5fbea469b2b7-3 --></ins>
 
-See [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](formats.md#d3d12-feature-data-multisample-quality-levels) for determining valid *Count* and *Quality* values.
+See [multisample count and quality support](formats.md#d3d12-feature-data-multisample-quality-levels).
 
 <a id="extended-description"></a>
 
@@ -1749,7 +1745,7 @@ They are created with the flag `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS`.
 
 <ins><!-- d3d12-review-inline:begin:resources:sf-simultaneous-access:0:modified:flag-name -->They may also use `D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS`; their [legacy resource states and promotion/decay](synchronization.md#sampler-feedback-states) follow the ordinary rules.<!-- d3d12-review-inline:end:resources:sf-simultaneous-access:0:modified:flag-name --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:P-feedback-link:0:authored:migration-d1c77d27f7f16797-0 -->See [feedback map interpretation and updating](common-shader-internals.md#feedback-map-interpretation) for logical entries and the values recorded for each mip region, [feedback UAV creation](binding.md#create-sampler-feedback-uav) for pairing, and [copy, clear and transcoding](resource-operations.md#feedback-transcoding) for data transfer.<!-- d3d12-review-inline:end:resources:P-feedback-link:0:authored:migration-d1c77d27f7f16797-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:P-feedback-link:0:authored:migration-d1c77d27f7f16797-0 -->See [feedback map interpretation and updating](common-shader-internals.md#feedback-map-interpretation), [feedback UAV creation](binding.md#create-sampler-feedback-uav), and [copy, clear and transcoding](resource-operations.md#feedback-transcoding).<!-- d3d12-review-inline:end:resources:P-feedback-link:0:authored:migration-d1c77d27f7f16797-0 --></ins>
 
 <a id="resource-flags"></a>
 
@@ -1883,13 +1879,13 @@ However, your application should avoid setting this flag when multiple readers a
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:2 -->[`D3D12_VIDEO_DECODE_TIER_3`](video-decode.md#d3d12-video-decode-tier) must not set the [`D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`](video-decode.md#d3d12-video-decode-configuration-flags) configuration flag, and must not require the use of this resource flag.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:D157-decode-reference-allocations:0:authored:migration-e3eb1cad21761787-0 -->See [Video decode](video-decode.md#decode-capabilities) for decode capability/tier requirements and native reference/output roles, and [reference-only copy restrictions](resource-operations.md#reference-only-copy-restrictions) for the ordinary-copy prohibition.<!-- d3d12-review-inline:end:resources:D157-decode-reference-allocations:0:authored:migration-e3eb1cad21761787-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:D157-decode-reference-allocations:0:authored:migration-e3eb1cad21761787-0 -->See [video decode capabilities and reference resources](video-decode.md#decode-capabilities) and [reference-only copy restrictions](resource-operations.md#reference-only-copy-restrictions).<!-- d3d12-review-inline:end:resources:D157-decode-reference-allocations:0:authored:migration-e3eb1cad21761787-0 --></ins>
 
 ### D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY:0 -->Specifies that this resource may be used only as an encode reference frame. It may be written to or read only by the video encode operation.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:D162-encoding-resources-forward:0:authored:migration-ea0052c74ba29839-0 -->Encoding's [readable reconstructed-picture contract](video-encoding-controls.md#control-readable-reconstruction) permits ordinary reconstructed/DPB textures when the supported encoding tuple reports readable-layout support. The reference-only path is also supported. See [full/downscaled DPB allocations](video-encoding-controls.md#family-lowerresolution-2pass) for their allocation requirements.<!-- d3d12-review-inline:end:resources:D162-encoding-resources-forward:0:authored:migration-ea0052c74ba29839-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:D162-encoding-resources-forward:0:authored:migration-ea0052c74ba29839-0 -->Encoding's [readable reconstructed-picture contract](video-encoding-controls.md#control-readable-reconstruction) permits ordinary reconstructed/DPB textures when the supported encoding tuple reports readable-layout support. The reference-only path is also supported. See [full/downscaled DPB allocations](video-encoding-controls.md#family-lowerresolution-2pass).<!-- d3d12-review-inline:end:resources:D162-encoding-resources-forward:0:authored:migration-ea0052c74ba29839-0 --></ins>
 
 ### D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE
 
@@ -2296,7 +2292,7 @@ D3D12_HEAP_FLAG_ALLOW_DISPLAY
 
 <ins><!-- d3d12-review-inline:begin:resources:N-compute-only-heap-support:0:authored:migration-27cf9ef4428a2ab2-0 -->For a device whose maximum supported feature level is [`D3D_FEATURE_LEVEL_1_0_CORE`](devices-and-capabilities.md#compute-only-feature-level), a `FALSE` value of `D3D12_FEATURE_DATA_D3D12_OPTIONS19::ComputeOnlyCustomHeapSupported` prohibits all `D3D12_HEAP_TYPE_CUSTOM` creation, including implicit heaps for committed resources. A `FALSE` value of `D3D12_FEATURE_DATA_D3D12_OPTIONS20::ComputeOnlyWriteWatchSupported` prohibits all uses of `D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH` on that device class.<!-- d3d12-review-inline:end:resources:N-compute-only-heap-support:0:authored:migration-27cf9ef4428a2ab2-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:N-compute-only-heap-support:1:authored:migration-6eefdfe8d4255d08-0 -->These restrictions use the device's maximum supported feature level, not the minimum requested when creating it. See [`D3D12_FEATURE_DATA_D3D12_OPTIONS19`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options19) and [`D3D12_FEATURE_DATA_D3D12_OPTIONS20`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options20) for these capability fields.<!-- d3d12-review-inline:end:resources:N-compute-only-heap-support:1:authored:migration-6eefdfe8d4255d08-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:N-compute-only-heap-support:1:authored:migration-6eefdfe8d4255d08-0 -->These restrictions use the device's maximum supported feature level, not the minimum requested when creating it. See [`D3D12_FEATURE_DATA_D3D12_OPTIONS19`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options19) and [`D3D12_FEATURE_DATA_D3D12_OPTIONS20`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options20).<!-- d3d12-review-inline:end:resources:N-compute-only-heap-support:1:authored:migration-6eefdfe8d4255d08-0 --></ins>
 
 <a id="heap-description"></a>
 
@@ -2577,9 +2573,9 @@ typedef struct DXGI_QUERY_VIDEO_MEMORY_INFO
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-resident-objects:2:authored:migration-277e92a7659cb264-0 -->A placed resource borrows its heap's memory. A reserved resource's tile mappings refer to heaps. Residency of that backing memory is managed through its owning heap rather than by treating each mapping as an independent allocation. Inheritance from `ID3D12Pageable` is not by itself permission to call application residency methods: command allocators, command queues, pipeline state objects, meta commands and state objects are not direct application residency targets.<!-- d3d12-review-inline:end:resources:RH-resident-objects:2:authored:migration-277e92a7659cb264-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:D160-motion-residency-forward:0:authored:migration-f983a78927a8f7b5-0 -->See [motion estimator allocation and residency](video-motion-estimation.md#motion-driver-objects) for the distinction between driver-private CPU object bytes and [GPU memory pool sizes](video-motion-estimation.md#d3d12-feature-data-video-motion-estimator-size) for motion estimators and motion vector heaps.<!-- d3d12-review-inline:end:resources:D160-motion-residency-forward:0:authored:migration-f983a78927a8f7b5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:D160-motion-residency-forward:0:authored:migration-f983a78927a8f7b5-0 -->See [motion estimator private-object allocation](video-motion-estimation.md#motion-driver-objects) and [motion estimator GPU memory pool sizes](video-motion-estimation.md#d3d12-feature-data-video-motion-estimator-size).<!-- d3d12-review-inline:end:resources:D160-motion-residency-forward:0:authored:migration-f983a78927a8f7b5-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:D161-extension-residency-forward:0:authored:migration-3c00749494296170-0 -->See [video extension command objects](video-extension-commands.md#extension-objects) for allocation and resource parameters, and [allocation size qualifications](video-extension-commands.md#extension-qualifications) for creation-dependent sizes.<!-- d3d12-review-inline:end:resources:D161-extension-residency-forward:0:authored:migration-3c00749494296170-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:D161-extension-residency-forward:0:authored:migration-3c00749494296170-0 -->See [video extension command objects](video-extension-commands.md#extension-objects) and [allocation size qualifications](video-extension-commands.md#extension-qualifications).<!-- d3d12-review-inline:end:resources:D161-extension-residency-forward:0:authored:migration-3c00749494296170-0 --></ins>
 
 D3D12's heap eviction interface gives applications the ability to reduce their memory footprint by evicting without actually destroying the heap. The application can then "make the heap resident" again to make it available for rendering.
 
@@ -2860,7 +2856,7 @@ The offset, in bytes, denoting the end of a memory range. **End** is one-past-th
 
 ### Mapping, ranges and synchronization
 
-<ins><!-- d3d12-review-inline:begin:resources:RH-mapping-not-sync:0:authored:migration-a91275a75fc89ef9-0 -->Read/write ranges describe CPU access for cache management and tooling. They are not permissions or synchronization barriers. Mapping or unmapping does not permit races with GPU accesses. See [state and barrier requirements](synchronization.md) and [completion dependencies](execution.md#completion) for synchronizing those accesses.<!-- d3d12-review-inline:end:resources:RH-mapping-not-sync:0:authored:migration-a91275a75fc89ef9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:RH-mapping-not-sync:0:authored:migration-a91275a75fc89ef9-0 -->Read/write ranges describe CPU access for cache management and tooling. They are not permissions or synchronization barriers. Mapping or unmapping does not permit races with GPU accesses. See [state and barrier requirements](synchronization.md) and [completion dependencies](execution.md#completion).<!-- d3d12-review-inline:end:resources:RH-mapping-not-sync:0:authored:migration-a91275a75fc89ef9-0 --></ins>
 
 <a id="resource-map"></a>
 
@@ -2903,7 +2899,7 @@ This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#
 
 #### Nested mapping and address lifetime
 
-**Map** and [Unmap](#resource-unmap) can be called by multiple threads safely. Nested **Map** calls are supported and are ref-counted. The first call to **Map** allocates a CPU virtual address range for the resource. The last call to **Unmap** deallocates the CPU virtual address range. The CPU virtual address is commonly returned to the application; but manipulating the contents of textures with unknown layouts precludes disclosing the CPU virtual address. See [WriteToSubresource](#resource-write-to-subresource) for more details. Applications cannot rely on the address being consistent, unless **Map** is persistently nested.
+**Map** and [Unmap](#resource-unmap) can be called by multiple threads safely. Nested **Map** calls are supported and are ref-counted. The first call to **Map** allocates a CPU virtual address range for the resource. The last call to **Unmap** deallocates the CPU virtual address range. The CPU virtual address is commonly returned to the application; but manipulating the contents of textures with unknown layouts precludes disclosing the CPU virtual address. See [WriteToSubresource](#resource-write-to-subresource). Applications cannot rely on the address being consistent, unless **Map** is persistently nested.
 
 Pointers returned by **Map** are not guaranteed to have all the capabilities of normal pointers, but most applications won't notice a difference in normal usage. For example, pointers with WRITE\_COMBINE behavior have weaker CPU memory ordering guarantees than WRITE\_BACK behavior. Memory accessible by both CPU and GPU are not guaranteed to share the same atomic memory guarantees that the CPU has, due to PCIe limitations. Use fences for synchronization.
 
@@ -3180,7 +3176,7 @@ See `pResourceAllocationInfo1` in [GetResourceAllocationInfo2](#get-resource-all
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N015:0:authored:migration-3838746e8785c224-0 -->Returns the aggregate allocation information and optional per-resource results.
-See [extended allocation information](#allocation-info-variants) for the result rules.<!-- d3d12-review-inline:end:resources:RQ-N015:0:authored:migration-3838746e8785c224-0 --></ins>
+See [extended allocation information](#allocation-info-variants).<!-- d3d12-review-inline:end:resources:RQ-N015:0:authored:migration-3838746e8785c224-0 --></ins>
 
 <a id="resource-query-helpers"></a>
 
@@ -3521,8 +3517,7 @@ outputs are omitted. Its tile mappings do not identify one backing heap.<!-- d3d
 <a id="shared-cpu-subresource-transfer-contract"></a>
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N042:0:authored:migration-2c39b1073702b653-0 -->ReadFromSubresource and WriteToSubresource use the CPU to copy between linear
-application memory and a texture subresource. See [CPU access and mapping](#cpu-access)
-for CPU access, opaque layout and synchronization requirements.
+application memory and a texture subresource. See [CPU access and mapping](#cpu-access).
 Buffers, reserved resources and heaps without CPU access are not supported.<!-- d3d12-review-inline:end:resources:RQ-N042:0:authored:migration-2c39b1073702b653-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N043:0:authored:migration-33319e6f9650346d-0 -->CPU transfers exclude multisampled, depth/stencil, video-reference-only and
@@ -3763,7 +3758,7 @@ When the runtime has to clamp up, a debug-layer INFO message `D3D12_MESSAGE_ID_C
 
 <ins><!-- d3d12-review-inline:begin:resources:A-tight-input-floors:2:authored:migration-e1c4e511d01a46d9-0 -->These are input limits, not the driver-selected output ranges in the tables above. Small-resource qualifications do not reduce the texture input limits. A valid requested floor can raise the selected alignment above the no-floor small-resource range.<!-- d3d12-review-inline:end:resources:A-tight-input-floors:2:authored:migration-e1c4e511d01a46d9-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:A-tight-use-alignment:0:authored:migration-256b3880dd50ee93-0 -->Resource allocation alignment does not relax the alignment required by a particular use of a buffer. See [buffer use alignment](../D3D12TightPlacedResourceAlignment.md#choosing-an-alignment-floor-for-buffer-use-cases) for use-specific requirements. Explicit heap alignment is a separate requirement from a resource's placement alignment.<!-- d3d12-review-inline:end:resources:A-tight-use-alignment:0:authored:migration-256b3880dd50ee93-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:A-tight-use-alignment:0:authored:migration-256b3880dd50ee93-0 -->Resource allocation alignment does not relax the alignment required by a particular use of a buffer. See [buffer use alignment](../D3D12TightPlacedResourceAlignment.md#choosing-an-alignment-floor-for-buffer-use-cases). Explicit heap alignment is a separate requirement from a resource's placement alignment.<!-- d3d12-review-inline:end:resources:A-tight-use-alignment:0:authored:migration-256b3880dd50ee93-0 --></ins>
 
 <a id="creation-contracts"></a>
 
@@ -3785,7 +3780,7 @@ Resource creation is free-threaded. The initial resource state must be valid for
 
 <ins><!-- d3d12-review-inline:begin:resources:D113-shared-cross-adapter-creation:1:authored:migration-5c48557bcc0c4397-0 -->Use [CreatePlacedResource](#create-placed-resource) on a shared cross-adapter heap for other supported formats or layouts, subject to the [complete cross-adapter sharing restrictions](sharing-and-interoperability.md#cross-adapter-heaps), [resource flags](#resource-flags) and [texture layout requirements](#texture-layout). The [format support query](formats.md#d3d12-feature-data-format-support) defines the format result bits.<!-- d3d12-review-inline:end:resources:D113-shared-cross-adapter-creation:1:authored:migration-5c48557bcc0c4397-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:D113-shared-cross-adapter-creation:2:authored:migration-16eb2dd26c60ef0f-0 -->The [displayable feature query](devices-and-capabilities.md#d3d12_feature_data_displayable) is separate from these format support bits. See [Shared backing and resource descriptions](sharing-and-interoperability.md#shared-backing) for heap backing and resource descriptions shared between devices.<!-- d3d12-review-inline:end:resources:D113-shared-cross-adapter-creation:2:authored:migration-16eb2dd26c60ef0f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:D113-shared-cross-adapter-creation:2:authored:migration-16eb2dd26c60ef0f-0 -->The [displayable feature query](devices-and-capabilities.md#d3d12_feature_data_displayable) is separate from these format support bits. See [Shared backing and resource descriptions](sharing-and-interoperability.md#shared-backing).<!-- d3d12-review-inline:end:resources:D113-shared-cross-adapter-creation:2:authored:migration-16eb2dd26c60ef0f-0 --></ins>
 
 <a id="create-heap"></a>
 
@@ -3830,7 +3825,7 @@ An optional pointer to a memory block that receives the requested interface poin
 | --- | --- |
 | `E_OUTOFMEMORY` | There is insufficient memory to create the heap. |
 
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Lifetime
 
@@ -3909,7 +3904,7 @@ An optional pointer to a memory block that receives the requested interface poin
 | --- | --- |
 | `E_OUTOFMEMORY` | There is insufficient memory to create the resource. |
 
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Storage, residency and lifetime
 
@@ -3984,7 +3979,7 @@ The **REFIID**, or **GUID**, of the interface to the resource can be obtained by
 
 #### Return values
 
-This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the resource. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the resource. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Storage and initialization
 
@@ -4137,11 +4132,17 @@ HRESULT CreatePlacedResource2(
 
 ### Initial layout and format list parameters
 
-| Parameter            |                                                                                  |
-|----------------------|----------------------------------------------------------------------------------|
-| `InitialLayout`      | Initial layout of texture resource, `D3D12_BARRIER_LAYOUT_UNDEFINED` for buffers |
-| `NumCastableFormats` | The number of elements in `pCastableFormats`                                     |
-| `pCastableFormats`   | A contiguous array of `DXGI_FORMAT`s that this resource may be cast to           |
+`InitialLayout`
+
+Initial layout of texture resource, `D3D12_BARRIER_LAYOUT_UNDEFINED` for buffers
+
+`NumCastableFormats`
+
+The number of elements in `pCastableFormats`
+
+`pCastableFormats`
+
+A contiguous array of `DXGI_FORMAT`s that this resource may be cast to
 
 <ins><!-- d3d12-review-inline:begin:resources:A-enhanced-support:0:authored:migration-98ef1500cd9dc816-0 -->Creation methods that accept `InitialLayout` require `D3D12_FEATURE_DATA_D3D12_OPTIONS12::EnhancedBarriersSupported`. Buffer resources use `D3D12_BARRIER_LAYOUT_UNDEFINED`; texture resources use a layout compatible with their resource description.<!-- d3d12-review-inline:end:resources:A-enhanced-support:0:authored:migration-98ef1500cd9dc816-0 --></ins>
 
@@ -4258,7 +4259,7 @@ The address used to create the heap.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-return:0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-return:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-return:0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-return:0 --></ins>
 
 #### Backing and resource use
 
@@ -4352,7 +4353,7 @@ A pointer to a memory block. On success, the D3D12 runtime will write a pointer 
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-return:0 -->This method returns **E_OUTOFMEMORY** if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-return:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-return:0 -->This method returns **E_OUTOFMEMORY** if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-return:0 --></ins>
 
 #### Backing and resource use
 
@@ -4386,7 +4387,7 @@ This method returns the GPU virtual address. `D3D12_GPU_VIRTUAL_ADDRESS` is a ty
 
 <ins><!-- d3d12-review-inline:begin:resources:A-gpu-va-not-completion:0:authored:migration-dd46c48ce33a79d6-0 -->Resource and backing storage lifetime must cover the GPU accesses that use the address under the [execution lifetime rules](execution.md#lifetime).<!-- d3d12-review-inline:end:resources:A-gpu-va-not-completion:0:authored:migration-dd46c48ce33a79d6-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:N-indirect-canonical-owner:0:authored:migration-79a983ff1ca84b85-0 -->For GPU virtual addresses stored in [indirect argument records](indirect-execution.md#argument-records), the application is responsible for the addressed resource's lifetime, residency, alignment and access requirements. See [acceleration structure storage and lifetime](acceleration-structures.md#storage-and-lifetime) and [state object lifetime](state-objects.md#object-model) for GPU resources referenced by acceleration structures and state objects.<!-- d3d12-review-inline:end:resources:N-indirect-canonical-owner:0:authored:migration-79a983ff1ca84b85-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:N-indirect-canonical-owner:0:authored:migration-79a983ff1ca84b85-0 -->For GPU virtual addresses stored in [indirect argument records](indirect-execution.md#argument-records), the application is responsible for the addressed resource's lifetime, residency, alignment and access requirements. See [acceleration structure storage and lifetime](acceleration-structures.md#storage-and-lifetime) and [state object lifetime](state-objects.md#object-model).<!-- d3d12-review-inline:end:resources:N-indirect-canonical-owner:0:authored:migration-79a983ff1ca84b85-0 --></ins>
 
 <a id="protected-resource-sessions"></a>
 
@@ -5585,7 +5586,7 @@ The application expects the residency budget to be immediately affected by the d
 
 <!-- d3d12-review-alert:end:resources:RH-hardware-write-bytes:0:modified:migration-ad71b87c2b63d2cd-0 -->
 
-<ins><!-- d3d12-review-inline:begin:resources:N-resource-operations-memory-boundary:0:authored:migration-37bd2589abb94598-0 -->These write boundaries apply to the [ordinary resource operations](resource-operations.md#resource-operations), including their copy, clear, resolve and discard regions. See [formatted transfer footprints](resource-operations.md#copy-representation) and [pitch/dimension capabilities](resource-operations.md#copy-pitch) for those operations' transfer layouts. Transfer footprints do not expose opaque texture allocation layout.<!-- d3d12-review-inline:end:resources:N-resource-operations-memory-boundary:0:authored:migration-37bd2589abb94598-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:N-resource-operations-memory-boundary:0:authored:migration-37bd2589abb94598-0 -->These write boundaries apply to the [ordinary resource operations](resource-operations.md#resource-operations), including their copy, clear, resolve and discard regions. See [formatted transfer footprints](resource-operations.md#copy-representation) and [pitch/dimension capabilities](resource-operations.md#copy-pitch). Transfer footprints do not expose opaque texture allocation layout.<!-- d3d12-review-inline:end:resources:N-resource-operations-memory-boundary:0:authored:migration-37bd2589abb94598-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-hardware-io-coherence:0 -->GPUs capable of I/O coherence must use it when write-back is required or chosen for pages that reside in physical system memory.<!-- d3d12-review-inline:end:resources:RH-hardware-io-coherence:0 --></ins>
 

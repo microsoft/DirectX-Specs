@@ -16,7 +16,7 @@ rendering state during the course of rendering.
 
 <ins><!-- d3d12-review-inline:begin:pipeline:C-count:0:modified:migration-53fba76e2aed653a-0 -->The API imposes no fixed limit on the number of live pipeline state objects. Creation is subject to allocation and device constraints.<!-- d3d12-review-inline:end:pipeline:C-count:0:modified:migration-53fba76e2aed653a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-state-owners:0:authored:migration-5f1cd8a0fd6a1dce-0 -->Selecting a PSO does not bind root arguments. See [Pipeline compatibility](binding.md#pipeline-compatibility) for root signature compatibility between a PSO and the command list.<!-- d3d12-review-inline:end:pipeline:N-state-owners:0:authored:migration-5f1cd8a0fd6a1dce-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-state-owners:0:authored:migration-5f1cd8a0fd6a1dce-0 -->Selecting a PSO does not bind root arguments. See [Pipeline compatibility](binding.md#pipeline-compatibility).<!-- d3d12-review-inline:end:pipeline:N-state-owners:0:authored:migration-5f1cd8a0fd6a1dce-0 --></ins>
 
 <a id="descriptions"></a>
 
@@ -369,7 +369,7 @@ typedef enum D3D12_PIPELINE_STATE_SUBOBJECT_TYPE
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-zero-init:0:authored:migration-6e9efd8193ee3829-0 -->A zero-initialized graphics description is not the default state description. The application must supply valid specified values for enums, blend factors and masks. Defaults for omitted stream records do not apply to explicit zero-initialized records.<!-- d3d12-review-inline:end:pipeline:N-zero-init:0:authored:migration-6e9efd8193ee3829-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:D121-stored-pipeline-inputs:0:authored:migration-01c815fad20e8275-0 -->For recorded offline-compilation inputs, see [database stream and root signature substitutions](state-object-databases-and-identity.md#storage-only-forms) for how a database stores and reconstructs a pipeline state stream independently of pipeline creation. A successful database store or find does not create a PSO or validate the input against driver capabilities.<!-- d3d12-review-inline:end:pipeline:D121-stored-pipeline-inputs:0:authored:migration-01c815fad20e8275-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:D121-stored-pipeline-inputs:0:authored:migration-01c815fad20e8275-0 -->For recorded offline-compilation inputs, see [database stream and root signature substitutions](state-object-databases-and-identity.md#storage-only-forms). A successful database store or find does not create a PSO or validate the input against driver capabilities.<!-- d3d12-review-inline:end:pipeline:D121-stored-pipeline-inputs:0:authored:migration-01c815fad20e8275-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:D131-offline-pipeline-inputs:0:authored:migration-655dca21ee025aa9-0 -->[ID3D12Compiler::CompilePipelineState](compiler-invocation-and-cache-output.md#id3d12compiler-compilepipelinestate) uses [serialized root signatures rather than live device root signatures](compiler-invocation-and-cache-output.md#input-ownership) and does not produce a device PSO.<!-- d3d12-review-inline:end:pipeline:D131-offline-pipeline-inputs:0:authored:migration-655dca21ee025aa9-0 --></ins>
 
@@ -452,7 +452,7 @@ typedef enum D3D12_PRIMITIVE_TOPOLOGY_TYPE
 
 `SemanticName`
 
-The HLSL semantic associated with this element in a shader input-signature. See [HLSL Semantics](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-semantics) for more info.
+The HLSL semantic associated with this element in a shader input-signature. See [HLSL Semantics](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-semantics).
 
 `SemanticIndex`
 
@@ -713,7 +713,7 @@ A combination of [`D3D12_COLOR_WRITE_ENABLE`](#d3d12-color-write-enable)-typed v
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-alpha-factor:0:authored:migration-a2e3bffcaa50b558-0 -->`D3D12_BLEND_ALPHA_FACTOR` and `D3D12_BLEND_INV_ALPHA_FACTOR` use the alpha component of the command list blend factor and require `D3D12_FEATURE_DATA_D3D12_OPTIONS13.AlphaBlendFactorSupported`. Logic operations require the `D3D12_FEATURE_DATA_D3D12_OPTIONS.OutputMergerLogicOp` capability. The two feature conditions are independent.<!-- d3d12-review-inline:end:pipeline:N-alpha-factor:0:authored:migration-a2e3bffcaa50b558-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-formats:0:authored:migration-f54e6a37f36ccd02-0 -->`NumRenderTargets` selects the active `RTVFormats` entries and cannot exceed eight. `DSVFormat`, active render target formats and `SampleDesc` describe the attachments expected by the pipeline, not bindings of resource views. [Formats](formats.md#support) defines per-format and sample support. See [R9G9B9E5 write mask restriction](../D3D12R9G9B9E5Format.md#interaction-with-rendertargetwritemask) for the `RenderTargetWriteMask` restriction on the R9G9B9E5 format.<!-- d3d12-review-inline:end:pipeline:N-formats:0:authored:migration-f54e6a37f36ccd02-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-formats:0:authored:migration-f54e6a37f36ccd02-0 -->`NumRenderTargets` selects the active `RTVFormats` entries and cannot exceed eight. `DSVFormat`, active render target formats and `SampleDesc` describe the attachments expected by the pipeline, not bindings of resource views. [Formats](formats.md#support) defines per-format and sample support. See [R9G9B9E5 write mask restriction](../D3D12R9G9B9E5Format.md#interaction-with-rendertargetwritemask).<!-- d3d12-review-inline:end:pipeline:N-formats:0:authored:migration-f54e6a37f36ccd02-0 --></ins>
 
 <a id="rasterizer"></a>
 
@@ -854,7 +854,7 @@ Scalar on a given pixel's slope. For info about depth bias, see [Depth Bias](ras
 
 Specifies whether to enable clipping based on distance.
 
-<ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_RASTERIZER_DESC:14 -->Disabling depth clipping does not disable the other required clipping stages. See [Clipping](rasterization.md#clipping) for clipping behavior.<!-- d3d12-review-inline:end:pipeline:P-D3D12_RASTERIZER_DESC:14 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_RASTERIZER_DESC:14 -->Disabling depth clipping does not disable the other required clipping stages. See [Clipping](rasterization.md#clipping).<!-- d3d12-review-inline:end:pipeline:P-D3D12_RASTERIZER_DESC:14 --></ins>
 
 `MultisampleEnable`
 
@@ -895,7 +895,7 @@ To set the initial dynamic depth bias state, `D3D12_RASTERIZER_DESC1` has a `FLO
 
 <ins><!-- d3d12-review-inline:begin:pipeline:C-line-version:0 -->`D3D12_RASTERIZER_DESC2` replaces the two legacy line selection BOOLs with `LineRasterizationMode`. `D3D12_FEATURE_DATA_D3D12_OPTIONS19` reports `RasterizerDesc2Supported` indicating that the struct itself is supported, and `NarrowQuadrilateralLinesSupported` indicating that `D3D12_LINE_RASTERIZATION_MODE_QUADRILATERAL_NARROW` can be used.<!-- d3d12-review-inline:end:pipeline:C-line-version:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 -->See [line mode selection](rasterization.md#line-mode-selection) for the legacy Boolean combinations, explicit `LineRasterizationMode` selection and wide/narrow coverage.<!-- d3d12-review-inline:end:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 -->See [line mode selection](rasterization.md#line-mode-selection).<!-- d3d12-review-inline:end:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-conservative:0:authored:migration-8cd36d4518319eea-0 -->Enabling conservative rasterization requires a supported `D3D12_FEATURE_DATA_D3D12_OPTIONS.ConservativeRasterizationTier`.<!-- d3d12-review-inline:end:pipeline:N-conservative:0:authored:migration-8cd36d4518319eea-0 --></ins>
 
@@ -1082,7 +1082,7 @@ Identify a portion of the depth-stencil buffer for writing stencil data.
 
 <ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_DEPTH_STENCIL_DESC:15 -->A [`D3D12_DEPTH_STENCILOP_DESC`](#d3d12-depth-stencilop-desc) structure that describes how to use the results of the depth test and the stencil test for back-facing primitives as defined by rasterizer winding state.<!-- d3d12-review-inline:end:pipeline:P-D3D12_DEPTH_STENCIL_DESC:15 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-depth-versions:0:authored:migration-991928b2547f878f-0 -->`D3D12_DEPTH_STENCIL_DESC1` adds `DepthBoundsTestEnable`. Support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS2.DepthBoundsTestSupported`. `D3D12_DEPTH_STENCIL_DESC2` moves the read/write masks into its per-face `D3D12_DEPTH_STENCILOP_DESC1` members. Independent front/back support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS14.IndependentFrontAndBackStencilRefMaskSupported`. See [Stencil references](command-list-state.md#stencil-references) and [Depth bounds range](command-list-state.md#depth-bounds) for the corresponding dynamic command list state.<!-- d3d12-review-inline:end:pipeline:N-depth-versions:0:authored:migration-991928b2547f878f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-depth-versions:0:authored:migration-991928b2547f878f-0 -->`D3D12_DEPTH_STENCIL_DESC1` adds `DepthBoundsTestEnable`. Support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS2.DepthBoundsTestSupported`. `D3D12_DEPTH_STENCIL_DESC2` moves the read/write masks into its per-face `D3D12_DEPTH_STENCILOP_DESC1` members. Independent front/back support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS14.IndependentFrontAndBackStencilRefMaskSupported`. See [Stencil references](command-list-state.md#stencil-references) and [Depth bounds range](command-list-state.md#depth-bounds).<!-- d3d12-review-inline:end:pipeline:N-depth-versions:0:authored:migration-991928b2547f878f-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-mask-fallback:0:authored:migration-b22a26697b2e1d89-0 -->When independent front/back stencil masks are unsupported, the front and back read masks must match each other, and the front and back write masks must match each other. This does not prohibit the DESC2 representation when those masks agree.<!-- d3d12-review-inline:end:pipeline:N-mask-fallback:0:authored:migration-b22a26697b2e1d89-0 --></ins>
 
@@ -1092,7 +1092,7 @@ Identify a portion of the depth-stencil buffer for writing stencil data.
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-default-scope:0:authored:migration-a32ae6967ea8604e-0 -->An application that uses an aggregate pipeline description supplies each state description explicitly. The runtime supplies defaults for optional records omitted from a pipeline state stream. Description version upgrade rules determine which additional defaults it supplies when an older version is selected.<!-- d3d12-review-inline:end:pipeline:N-default-scope:0:authored:migration-a32ae6967ea8604e-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 -->See [Defaults for subobjects missing from a generic program](state-objects.md#defaults-for-subobjects-missing-from-a-generic-program) for the defaults used by [generic programs](state-objects.md#generic-programs), which reuse the graphics and compute pipeline definitions in this chapter.<!-- d3d12-review-inline:end:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 -->See [defaults for missing generic program subobjects](state-objects.md#defaults-for-subobjects-missing-from-a-generic-program). [Generic programs](state-objects.md#generic-programs) reuse the graphics and compute pipeline definitions in this chapter.<!-- d3d12-review-inline:end:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-version-defaults:0:authored:migration-ff56693b76b75501-0 -->Selecting the original `D3D12_DEPTH_STENCIL_DESC` supplies `DepthBoundsTestEnable == FALSE` when it is expanded to the newer description. The common stencil read/write masks in DESC and DESC1 are propagated to both faces of DESC2. Their standard 0xff read/write defaults therefore apply to each face. The standard legacy rasterizer defaults have both line selection BOOLs false, corresponding to `D3D12_LINE_RASTERIZATION_MODE_ALIASED`. Conversion to DESC1 or DESC2 preserves the selected bias and line state.<!-- d3d12-review-inline:end:pipeline:N-version-defaults:0:authored:migration-ff56693b76b75501-0 --></ins>
 
@@ -1268,7 +1268,7 @@ Configures view instancing with additional options.
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-view-gate:0:authored:migration-2174bcbb4e474bdb-0 -->`ViewInstanceCount` cannot exceed `D3D12_MAX_VIEW_INSTANCE_COUNT` (4). `D3D12_FEATURE_DATA_D3D12_OPTIONS3.ViewInstancingTier` reports the supported tier. The view mask is command list state, not PSO state. See [View mask](command-list-state.md#view-mask).<!-- d3d12-review-inline:end:pipeline:N-view-gate:0:authored:migration-2174bcbb4e474bdb-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-view-support:0:authored:migration-dd0b3cbd2de2a8a1-0 -->A view count greater than one or `D3D12_VIEW_INSTANCING_FLAG_ENABLE_VIEW_INSTANCE_MASKING` requires `ViewInstancingTier` other than `D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED`. A count of one additionally requires device support for Shader Model 6.1 or higher, even if the shaders do not consume `SV_ViewID`. A count of zero disables view instancing and does not impose that creation requirement. Shaders that use `SV_ViewID` require Shader Model 6.1 support. Supported tiers do not introduce an additional prohibition on shader output of viewport/render target array indices. See [view-dependent stage storage and work ordering](vertex-processing.md#geometry-view-instancing) for how view instances execute across stages.<!-- d3d12-review-inline:end:pipeline:N-view-support:0:authored:migration-dd0b3cbd2de2a8a1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-view-support:0:authored:migration-dd0b3cbd2de2a8a1-0 -->A view count greater than one or `D3D12_VIEW_INSTANCING_FLAG_ENABLE_VIEW_INSTANCE_MASKING` requires `ViewInstancingTier` other than `D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED`. A count of one additionally requires device support for Shader Model 6.1 or higher, even if the shaders do not consume `SV_ViewID`. A count of zero disables view instancing and does not impose that creation requirement. Shaders that use `SV_ViewID` require Shader Model 6.1 support. Supported tiers do not introduce an additional prohibition on shader output of viewport/render target array indices. See [view-dependent stage storage and work ordering](vertex-processing.md#geometry-view-instancing).<!-- d3d12-review-inline:end:pipeline:N-view-support:0:authored:migration-dd0b3cbd2de2a8a1-0 --></ins>
 
 <a id="apis"></a>
 
@@ -1282,7 +1282,7 @@ Configures view instancing with additional options.
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-validation-only:0:authored:migration-6925b56be8216bdc-0 -->For successful validation-only creation, a null `ppPipelineState` returns `S_FALSE` rather than a pipeline object. This is not an allocation-free or driver-call-free probe: runtime/shader/state validation can create internal subobjects, and it does not exercise final driver PSO creation.<!-- d3d12-review-inline:end:pipeline:N-validation-only:0:authored:migration-6925b56be8216bdc-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-creation-results:0:authored:migration-bdcd965011c0fea0-0 -->Successful object creation returns `S_OK`. Failed creation clears a supplied output pointer. Invalid descriptions/program combinations can return `E_INVALIDARG`; allocation failure can return `E_OUTOFMEMORY`, and driver failures can propagate. See [Cached pipeline data](#cached-data) for the additional cache compatibility errors.<!-- d3d12-review-inline:end:pipeline:N-creation-results:0:authored:migration-bdcd965011c0fea0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-creation-results:0:authored:migration-bdcd965011c0fea0-0 -->Successful object creation returns `S_OK`. Failed creation clears a supplied output pointer. Invalid descriptions/program combinations can return `E_INVALIDARG`; allocation failure can return `E_OUTOFMEMORY`, and driver failures can propagate. See [Cached pipeline data](#cached-data).<!-- d3d12-review-inline:end:pipeline:N-creation-results:0:authored:migration-bdcd965011c0fea0-0 --></ins>
 
 <a id="id3d12device-creategraphicspipelinestate"></a>
 
@@ -1318,7 +1318,7 @@ The globally unique identifier (**GUID**) for the pipeline state interface ([ID3
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12device-createcomputepipelinestate"></a>
 
@@ -1354,7 +1354,7 @@ The globally unique identifier (**GUID**) for the pipeline state interface ([ID3
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12device2-createpipelinestate"></a>
 
@@ -1394,7 +1394,7 @@ The pipeline state object is an immutable state object.
 
 #### Return values
 
-This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+This method returns **E\_OUTOFMEMORY** if there is insufficient memory to create the pipeline state object. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="pipeline-root-signature-retrieval"></a>
 <a id="retrieving-a-pipeline-states-root-signature"></a>
@@ -1433,7 +1433,7 @@ Receives the caller-owned COM reference.<!-- d3d12-review-inline:end:pipeline:AB
 
 ### Legacy cached blob retrieval
 
-<ins><!-- d3d12-review-inline:begin:pipeline:D117-cached-blob-forward:0:authored:migration-e286918a3abad616-0 -->See [ID3D12PipelineState::GetCachedBlob](shader-delivery-and-caching.md#id3d12pipelinestate-getcachedblob) for retrieving a PSO's cached data.<!-- d3d12-review-inline:end:pipeline:D117-cached-blob-forward:0:authored:migration-e286918a3abad616-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:D117-cached-blob-forward:0:authored:migration-e286918a3abad616-0 -->See [ID3D12PipelineState::GetCachedBlob](shader-delivery-and-caching.md#id3d12pipelinestate-getcachedblob).<!-- d3d12-review-inline:end:pipeline:D117-cached-blob-forward:0:authored:migration-e286918a3abad616-0 --></ins>
 
 <a id="id3d12graphicscommandlist-setpipelinestate"></a>
 
@@ -1451,7 +1451,7 @@ void SetPipelineState(
 
 Sets all shaders and <ins><!-- d3d12-review-inline:begin:pipeline:GRI05:0:modified:grammar -->most<!-- d3d12-review-inline:end:pipeline:GRI05:0:modified:grammar --></ins> of the fixed-function state of the graphics processing unit (GPU) pipeline.
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-id3d12graphicscommandlist-setpipelinestate:0:authored:migration-5d2ccee35d959ec4-0 -->Selects an ordinary graphics or compute PSO. See [Pipeline selection](command-list-state.md#pipeline-selection) for initial/reset and bundle effects, [binding compatibility](binding.md#pipeline-compatibility) for root signature independence, and [dynamic application state](command-list-state.md#dynamic-application-state) for the depth bias and strip-cut values established by PSO selection.<!-- d3d12-review-inline:end:pipeline:N-id3d12graphicscommandlist-setpipelinestate:0:authored:migration-5d2ccee35d959ec4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-id3d12graphicscommandlist-setpipelinestate:0:authored:migration-5d2ccee35d959ec4-0 -->Selects an ordinary graphics or compute PSO. See [Pipeline selection](command-list-state.md#pipeline-selection), [binding compatibility](binding.md#pipeline-compatibility), and [dynamic application state](command-list-state.md#dynamic-application-state).<!-- d3d12-review-inline:end:pipeline:N-id3d12graphicscommandlist-setpipelinestate:0:authored:migration-5d2ccee35d959ec4-0 --></ins>
 
 #### Parameters
 
@@ -1465,7 +1465,7 @@ None
 
 #### Recording preconditions and lifetime
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-setter-preconditions:0:authored:migration-8185053fd8a199a2-0 -->`pPipelineState` must be a non-null compatible PSO for the device and command list node. This method has no null-unbind operation. It is valid on DIRECT, COMPUTE and BUNDLE recordings, not COPY. On COMPUTE recordings, selection is not restricted to compute PSOs. Work recorded afterward requires a compatible selected program and a recording type that supports that work. See [recording/execution lifetime rules](execution.md#lifetime) for the lifetime of the recorded PSO reference.<!-- d3d12-review-inline:end:pipeline:N-setter-preconditions:0:authored:migration-8185053fd8a199a2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-setter-preconditions:0:authored:migration-8185053fd8a199a2-0 -->`pPipelineState` must be a non-null compatible PSO for the device and command list node. This method has no null-unbind operation. It is valid on DIRECT, COMPUTE and BUNDLE recordings, not COPY. On COMPUTE recordings, selection is not restricted to compute PSOs. Work recorded afterward requires a compatible selected program and a recording type that supports that work. See [recording/execution lifetime rules](execution.md#lifetime).<!-- d3d12-review-inline:end:pipeline:N-setter-preconditions:0:authored:migration-8185053fd8a199a2-0 --></ins>
 
 <a id="compatibility"></a>
 
@@ -1486,7 +1486,7 @@ The runtime validates:
 - Whether pixel shader output type is compatible with render target format.
 - Whether the sample count and quality are supported for the render target/depth stencil formats.
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-linkage:0:authored:fragment-prefix -->Traditional graphics creation requires a vertex shader. Compute creation requires a compute shader. Hull and domain shaders occur together and use patch topology. The hull shader's output control point count and tessellator domain must match the domain shader's declarations. Both their control point and patch constant signatures must match. A geometry shader's input primitive must agree with the preceding topology or tessellator output. Other stage linkages check consumed inputs and their compatible semantics/types/components, not identical complete signatures. See <!-- d3d12-review-inline:end:pipeline:N-linkage:0:authored:fragment-prefix --></ins><ins><!-- d3d12-review-inline:begin:pipeline:XC02:0:modified:reference -->[Vertex processing](vertex-processing.md#vertex-processing) for stage execution. See the tessellation [hull shader](tessellation.md#hull-shader), [factor output](tessellation.md#tessellation-factor-output) and [domain shader](tessellation.md#domain-shader) sections<!-- d3d12-review-inline:end:pipeline:XC02:0:modified:reference --></ins><ins><!-- d3d12-review-inline:begin:pipeline:N-linkage:0:authored:fragment-suffix --> for tessellation factors and patch identity.<!-- d3d12-review-inline:end:pipeline:N-linkage:0:authored:fragment-suffix --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-linkage:0:authored:fragment-prefix -->Traditional graphics creation requires a vertex shader. Compute creation requires a compute shader. Hull and domain shaders occur together and use patch topology. The hull shader's output control point count and tessellator domain must match the domain shader's declarations. Both their control point and patch constant signatures must match. A geometry shader's input primitive must agree with the preceding topology or tessellator output. Other stage linkages check consumed inputs and their compatible semantics/types/components, not identical complete signatures. See <!-- d3d12-review-inline:end:pipeline:N-linkage:0:authored:fragment-prefix --></ins><ins><!-- d3d12-review-inline:begin:pipeline:XC02:0:modified:reference -->[Vertex processing](vertex-processing.md#vertex-processing). See the tessellation [hull shader](tessellation.md#hull-shader), [factor output](tessellation.md#tessellation-factor-output) and [domain shader](tessellation.md#domain-shader) sections<!-- d3d12-review-inline:end:pipeline:XC02:0:modified:reference --></ins><ins><!-- d3d12-review-inline:begin:pipeline:N-linkage:0:authored:fragment-suffix --> for tessellation factors and patch identity.<!-- d3d12-review-inline:end:pipeline:N-linkage:0:authored:fragment-suffix --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-bytecode-family:0:authored:migration-1d0f3399873785cf-0 -->Active shader stages within one graphics PSO must not mix DXBC and DXIL bytecode. If they do, creation returns `E_INVALIDARG`. The stages need not use the same shader model number.<!-- d3d12-review-inline:end:pipeline:N-bytecode-family:0:authored:migration-1d0f3399873785cf-0 --></ins>
 
@@ -1494,7 +1494,7 @@ The runtime validates:
 
 ### Sample configuration without output attachments
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-no-output-mask:0:authored:migration-d01cac3d23f5383a-0 -->When `NumRenderTargets == 0` and `DSVFormat == DXGI_FORMAT_UNKNOWN`, the valid multisample counts are reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS19.SupportedSampleCountsWithNoOutputs`, not a format-specific quality query. Bit n represents sample count `2^n`. A value of 1 reports single-sample-only support. Counts greater than one require their reported bit. See [no-output samples](rasterization.md#no-output-samples) for the sample-frequency path and mandatory capability floor.<!-- d3d12-review-inline:end:pipeline:N-no-output-mask:0:authored:migration-d01cac3d23f5383a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-no-output-mask:0:authored:migration-d01cac3d23f5383a-0 -->When `NumRenderTargets == 0` and `DSVFormat == DXGI_FORMAT_UNKNOWN`, the valid multisample counts are reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS19.SupportedSampleCountsWithNoOutputs`, not a format-specific quality query. Bit n represents sample count `2^n`. A value of 1 reports single-sample-only support. Counts greater than one require their reported bit. See [no-output samples](rasterization.md#no-output-samples).<!-- d3d12-review-inline:end:pipeline:N-no-output-mask:0:authored:migration-d01cac3d23f5383a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:C-no-output-samples:0:modified:source-f7be39c5867e94fa-0-0 -->D3D12 allows<!-- d3d12-review-inline:end:pipeline:C-no-output-samples:0:modified:source-f7be39c5867e94fa-0-0 --></ins> `DXGI_SAMPLE_DESC::Count` to be > 1 when no render targets or depth stencil are bound. <ins><!-- d3d12-review-inline:begin:pipeline:C-no-output-samples:0:authored:source-f7be39c5867e94fa-0-1 -->In this case, rasterization behaves as with<!-- d3d12-review-inline:end:pipeline:C-no-output-samples:0:authored:source-f7be39c5867e94fa-0-1 --></ins> setting `ForcedSampleCount` > 1, except that sample-frequency pixel shader execution is allowed and well-defined. `DXGI_SAMPLE_DESC::Quality` must be 0 or `D3D12_STANDARD_MULTISAMPLE_PATTERN`. When programmable sample positions are set on the command list, those sample positions are used by this type of rendering as well.
 
@@ -1508,7 +1508,7 @@ The runtime validates:
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-compatibility:0:authored:migration-79b46b747dfcee09-0 -->The selected program's root signature must satisfy [shader/root signature compatibility](binding.md#pipeline-compatibility), and the selected PSO and command list root signature must match when work is executed. Attachment descriptions require [format/sample support](formats.md#support) and compatible active views.<!-- d3d12-review-inline:end:pipeline:N-compatibility:0:authored:migration-79b46b747dfcee09-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-indirect-canonical-owner:0:authored:migration-7896600335a14011-0 -->See [Indirect work types](indirect-execution.md#work-types) for graphics or compute root argument bind point selection and workload pipeline requirements, and [Command signature compatibility](indirect-execution.md#execute-debug) for root signature matching requirements.<!-- d3d12-review-inline:end:pipeline:N-indirect-canonical-owner:0:authored:migration-7896600335a14011-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:N-indirect-canonical-owner:0:authored:migration-7896600335a14011-0 -->See [Indirect work types](indirect-execution.md#work-types) and [Command signature compatibility](indirect-execution.md#execute-debug).<!-- d3d12-review-inline:end:pipeline:N-indirect-canonical-owner:0:authored:migration-7896600335a14011-0 --></ins>
 
 <a id="cached-data"></a>
 

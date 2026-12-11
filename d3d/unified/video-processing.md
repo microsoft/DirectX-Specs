@@ -42,11 +42,7 @@ for `ProcessFrames`/`ProcessFrames1`. See
 [Queue waits](execution.md#queue-waits) for ordering with decode, graphics,
 compute or another queue.<!-- d3d12-review-inline:end:video-process:N-route:4:authored:migration-108a47f130dea34e-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 -->See [SetPredication](counters-queries-and-predication.md#videoprocess-setpredication)
-and [its operation matrix](counters-queries-and-predication.md#predication-operation-matrix)
-for conditional processing. See [Process queries](counters-queries-and-predication.md#videoprocess-beginquery)
-and [ResolveQueryData](counters-queries-and-predication.md#videoprocess-resolvequerydata)
-for GPU query recording and result resolution.<!-- d3d12-review-inline:end:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 -->See [SetPredication](counters-queries-and-predication.md#videoprocess-setpredication) and [video processing predication policies](counters-queries-and-predication.md#predication-operation-matrix). See [Process queries](counters-queries-and-predication.md#videoprocess-beginquery) and [ResolveQueryData](counters-queries-and-predication.md#videoprocess-resolvequerydata).<!-- d3d12-review-inline:end:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-process:D162-reference-only-dpb-processing-forward:0:authored:migration-6331d25699e9e27f-0 -->Video processing can downscale reference-only encoder DPB pictures for lower-resolution frame analysis when [`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES`](video-decode.md#d3d12-video-scale-support-flags) is supported. See [Reference-only DPB scaling](video-encoding-controls.md#source-s08-032) for capability, processor, picture and rectangle restrictions, including the unresolved destination extent. Readable reconstructed textures use the ordinary processing path.<!-- d3d12-review-inline:end:video-process:D162-reference-only-dpb-processing-forward:0:authored:migration-6331d25699e9e27f-0 --></ins>
 
@@ -201,7 +197,7 @@ HRESULT CreateVideoProcessor1(
 
 Creates a video processor instance with support for protected resources.
 
-<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videodevice2-createvideoprocessor1-contract:0:authored:migration-f2d2319fefeceab9-0 -->See [CreateVideoProcessor](#create-video-processor) for immutable stream descriptions.
+<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videodevice2-createvideoprocessor1-contract:0:authored:migration-f2d2319fefeceab9-0 -->See [CreateVideoProcessor](#create-video-processor).
 `pProtectedResourceSession` associates the processor with a protected session.
 Null creates an unprotected processor. A non-null session requires compatible
 device/node/type and [protected processing support](video.md#protected-video-support).<!-- d3d12-review-inline:end:video-process:AB-id3d12videodevice2-createvideoprocessor1-contract:0:authored:migration-f2d2319fefeceab9-0 --></ins>
@@ -348,16 +344,12 @@ allocator storage or submitting work.
 Both reset predication to disabled (null buffer, zero offset,
 `D3D12_PREDICATION_OP_EQUAL_ZERO`).<!-- d3d12-review-inline:end:video-process:N-recording:0:authored:migration-bdf906ee2320ed00-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-recording:1:authored:migration-84fbe69c38d7f57b-0 -->See [Recording boundaries](command-list-state.md#recording-boundaries),
-[allocator storage](execution.md#command-storage) and
-[threading rules](execution.md#threading) for command recording requirements.
+<ins><!-- d3d12-review-inline:begin:video-process:N-recording:1:authored:migration-84fbe69c38d7f57b-0 -->See [Recording boundaries](command-list-state.md#recording-boundaries), [allocator storage](execution.md#command-storage), and [threading rules](execution.md#threading).
 During [Close](#process-close), the runtime can perform queued
 [query resolution](counters-queries-and-predication.md#videoprocess-resolvequerydata) work before it calls the close DDI.<!-- d3d12-review-inline:end:video-process:N-recording:1:authored:migration-84fbe69c38d7f57b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 -->See [Command list annotations](diagnostics.md#command-list-annotations) for the internal
-BeginEvent, EndEvent and SetMarker support methods on `ID3D12VideoProcessCommandList`.
-See [Annotation state](command-list-state.md#annotations) for their recording
-and allocator data lifetime.<!-- d3d12-review-inline:end:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
+See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 --></ins>
 
 <a id="process-clear-state"></a>
 
@@ -399,7 +391,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory during recording.
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
-See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 #### Remarks
 
@@ -435,7 +427,7 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_OUTOFMEMORY** if the operating system ran out of memory.
 - **E\_INVALIDARG** if the allocator is currently being used with another command list in the "recording" state or if the specified allocator was created with the wrong type.
 
-See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) for other possible return values.
+See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="api-id3d12videoprocesscommandlist2-setprotectedresourcesession"></a>
 
@@ -453,11 +445,7 @@ void SetProtectedResourceSession(
 Specifies whether or not protected resources can be accessed by subsequent commands in the video process command list. By default, no protected resources are enabled. After calling **SetProtectedResourceSession** with a valid session, protected resources of the same type can refer to that session. After calling **SetProtectedResourceSession** with **NULL**, no protected resources can be accessed.
 
 <ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videoprocesscommandlist2-setprotectedresourcesession-contract:0:authored:migration-b486de2c6a7588d8-0 -->This changes the command list's protection context and preserves ordinary
-bindings. See [Protected video](video.md#protected-video-support) for
-session/device/node/type compatibility and operation support,
-[Protection state](command-list-state.md#protection) for selection and open-query restrictions,
-and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix)
-for protected operations.<!-- d3d12-review-inline:end:video-process:AB-id3d12videoprocesscommandlist2-setprotectedresourcesession-contract:0:authored:migration-b486de2c6a7588d8-0 --></ins>
+bindings. See [Protected video](video.md#protected-video-support), [Protection state](command-list-state.md#protection), and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:video-process:AB-id3d12videoprocesscommandlist2-setprotectedresourcesession-contract:0:authored:migration-b486de2c6a7588d8-0 --></ins>
 
 <a id="process-frames"></a>
 
@@ -478,7 +466,7 @@ void ProcessFrames(
 
 Records a video processing operation to the command list, operating on one or more input samples and writing the result to an output surface.
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-process-forward:0:authored:migration-ff7cbe5647d14044-0 -->See [Common processing argument rules](#process-argument-rules) for stream correspondence, field type and validation.<!-- d3d12-review-inline:end:video-process:N-process-forward:0:authored:migration-ff7cbe5647d14044-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-process-forward:0:authored:migration-ff7cbe5647d14044-0 -->See [Common processing argument rules](#process-argument-rules).<!-- d3d12-review-inline:end:video-process:N-process-forward:0:authored:migration-ff7cbe5647d14044-0 --></ins>
 
 #### Parameters
 
@@ -1633,7 +1621,7 @@ typedef enum  D3D12_VIDEO_PROCESS_FILTER_FLAGS
 
 #### Remarks
 
-See [D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC](#d3d12-video-process-input-stream-desc) for information on applying a particular filter.
+See [D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC](#d3d12-video-process-input-stream-desc).
 
 <a id="d3d12-video-process-auto-processing-flags"></a>
 

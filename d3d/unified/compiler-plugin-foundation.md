@@ -303,7 +303,7 @@ factory creation.
 
 <a id="shared-and-target-descriptions"></a>
 
-See [application metadata](state-object-databases-and-identity.md#application-metadata) for the common application and version metadata. The compiler receives the supplied offline application identity. It does not detect its host process as the application.
+See [application metadata](state-object-databases-and-identity.md#application-metadata). The compiler receives the supplied offline application identity. It does not detect its host process as the application.
 
 <a id="d3d12ddi_version_number"></a>
 
@@ -629,9 +629,7 @@ for API target validation.
 
 ### Format and multisample queries
 
-See [Format queries](formats.md#format-query-cases)
-for format support bits and sample quality indices, and
-[Multisampling](rasterization.md#multisampling) for sample coverage and patterns.
+See [Format queries](formats.md#format-query-cases) and [Multisampling](rasterization.md#multisampling).
 
 <a id="ddi-format-support"></a>
 
@@ -806,7 +804,7 @@ typedef struct D3D12DDI_COMPILER_CACHE_CALLBACKS
 
 The declarations below use compiler DDI build 2. Negotiation selects the actual layout. Common root signature, state object and pipeline types come from the selected usermode DDI version.
 
-See [compiler creation](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_create_compiler), [pipeline compilation](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_compile_pipeline_state), [state object compilation](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_compile_create_state_object) and [incremental additions](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_compile_add_to_state_object) for the invoked behavior, output completion and dependency lifetimes of these declarations.
+See [compiler creation](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_create_compiler), [pipeline compilation](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_compile_pipeline_state), [state object compilation](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_compile_create_state_object), and [incremental additions](compiler-invocation-and-cache-output.md#pfnd3d12ddi_compiler_compile_add_to_state_object).
 
 ```cpp
 typedef struct D3D12DDI_COMPILER_SHADER_DESC

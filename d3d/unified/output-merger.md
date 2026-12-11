@@ -72,16 +72,16 @@ If no Depth Buffer is bound, the depth test always passes.
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Behavior |
-> |---|---|---|
-> | `D3D12_COMPARISON_FUNC_NEVER` | 1 | Never pass the comparison. |
-> | `D3D12_COMPARISON_FUNC_LESS` | 2 | If the source data is less than the destination data, the comparison passes. |
-> | `D3D12_COMPARISON_FUNC_EQUAL` | 3 | If the source data is equal to the destination data, the comparison passes. |
-> | `D3D12_COMPARISON_FUNC_LESS_EQUAL` | 4 | If the source data is less than or equal to the destination data, the comparison passes. |
-> | `D3D12_COMPARISON_FUNC_GREATER` | 5 | If the source data is greater than the destination data, the comparison passes. |
-> | `D3D12_COMPARISON_FUNC_NOT_EQUAL` | 6 | If the source data is not equal to the destination data, the comparison passes. |
-> | `D3D12_COMPARISON_FUNC_GREATER_EQUAL` | 7 | If the source data is greater than or equal to the destination data, the comparison passes. |
-> | `D3D12_COMPARISON_FUNC_ALWAYS` | 8 | Always pass the comparison. |
+> | Constant | Behavior |
+> | --- | --- |
+> | `D3D12_COMPARISON_FUNC_NEVER` | Never pass the comparison. |
+> | `D3D12_COMPARISON_FUNC_LESS` | If the source data is less than the destination data, the comparison passes. |
+> | `D3D12_COMPARISON_FUNC_EQUAL` | If the source data is equal to the destination data, the comparison passes. |
+> | `D3D12_COMPARISON_FUNC_LESS_EQUAL` | If the source data is less than or equal to the destination data, the comparison passes. |
+> | `D3D12_COMPARISON_FUNC_GREATER` | If the source data is greater than the destination data, the comparison passes. |
+> | `D3D12_COMPARISON_FUNC_NOT_EQUAL` | If the source data is not equal to the destination data, the comparison passes. |
+> | `D3D12_COMPARISON_FUNC_GREATER_EQUAL` | If the source data is greater than or equal to the destination data, the comparison passes. |
+> | `D3D12_COMPARISON_FUNC_ALWAYS` | Always pass the comparison. |
 
 <!-- d3d12-review-alert:end:output-merger:P-comparison:0:modified:migration-8b26b197986976ef-0 -->
 
@@ -126,16 +126,16 @@ A [D3D12_STENCIL_OP](pipeline-state.md#d3d12-stencil-op)-typed value that identi
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Behavior |
-> |---|---|---|
-> | `D3D12_STENCIL_OP_KEEP` | 1 | Keep the existing stencil data. |
-> | `D3D12_STENCIL_OP_ZERO` | 2 | Set the stencil data to 0. |
-> | `D3D12_STENCIL_OP_REPLACE` | 3 | Set the stencil data to the [selected reference value](#stencil), including any pixel shader replacement. |
-> | `D3D12_STENCIL_OP_INCR_SAT` | 4 | Increment the stencil value by 1, and clamp the result. |
-> | `D3D12_STENCIL_OP_DECR_SAT` | 5 | Decrement the stencil value by 1, and clamp the result. |
-> | `D3D12_STENCIL_OP_INVERT` | 6 | Invert the stencil data. |
-> | `D3D12_STENCIL_OP_INCR` | 7 | Increment the stencil value by 1, and wrap the result if necessary. |
-> | `D3D12_STENCIL_OP_DECR` | 8 | Decrement the stencil value by 1, and wrap the result if necessary. |
+> | Constant | Behavior |
+> | --- | --- |
+> | `D3D12_STENCIL_OP_KEEP` | Keep the existing stencil data. |
+> | `D3D12_STENCIL_OP_ZERO` | Set the stencil data to 0. |
+> | `D3D12_STENCIL_OP_REPLACE` | Set the stencil data to the [selected reference value](#stencil), including any pixel shader replacement. |
+> | `D3D12_STENCIL_OP_INCR_SAT` | Increment the stencil value by 1, and clamp the result. |
+> | `D3D12_STENCIL_OP_DECR_SAT` | Decrement the stencil value by 1, and clamp the result. |
+> | `D3D12_STENCIL_OP_INVERT` | Invert the stencil data. |
+> | `D3D12_STENCIL_OP_INCR` | Increment the stencil value by 1, and wrap the result if necessary. |
+> | `D3D12_STENCIL_OP_DECR` | Decrement the stencil value by 1, and wrap the result if necessary. |
 
 <!-- d3d12-review-alert:end:output-merger:P-stencil-operations:0:modified:migration-936f123f4e3227af-0 -->
 
@@ -152,7 +152,7 @@ NewStencilBufferValue = (StencilBufferValue & ~StencilWriteMask) |
 
 <ins><!-- d3d12-review-inline:begin:output-merger:V-independent-definition:0:modified:migration-80a032971d770d67-0 -->D3D12 supports assigning reference and mask values independently for front-face and back-face stencil operations. `D3D12_DEPTH_STENCIL_DESC2` provides per-face read and write masks, and `ID3D12GraphicsCommandList8::OMSetFrontAndBackStencilRef` sets the two reference values.<!-- d3d12-review-inline:end:output-merger:V-independent-definition:0:modified:migration-80a032971d770d67-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-independent-gate:0:authored:migration-4cd31907470304f5-0 -->Independent references and independent masks require `IndependentFrontAndBackStencilRefMaskSupported`. [OMSetStencilRef](#omsetstencilref) sets a common reference for both faces. The read/write masks are PSO fields. See [Stencil references](command-list-state.md#stencil-references) for initial/reset values and bundle persistence.<!-- d3d12-review-inline:end:output-merger:N-independent-gate:0:authored:migration-4cd31907470304f5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-independent-gate:0:authored:migration-4cd31907470304f5-0 -->Independent references and independent masks require `IndependentFrontAndBackStencilRefMaskSupported`. [OMSetStencilRef](#omsetstencilref) sets a common reference for both faces. The read/write masks are PSO fields. See [Stencil references](command-list-state.md#stencil-references).<!-- d3d12-review-inline:end:output-merger:N-independent-gate:0:authored:migration-4cd31907470304f5-0 --></ins>
 
 <a id="depth-bounds"></a>
 
@@ -196,7 +196,7 @@ When a depth buffer is not bound (e.g. <ins><!-- d3d12-review-inline:begin:outpu
 Bounds Test must always pass. This is consistent with the behavior of
 the Depth Test in this configuration.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-depth-bounds-queries:0:authored:migration-8b7dc5375f3d3e82-0 -->See [depth bounds range](command-list-state.md#depth-bounds) for initialization, reset and bundle inheritance. See the [occlusion](counters-queries-and-predication.md#occlusion) and [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics) query definitions for how depth bounds and early tests affect their counts.<!-- d3d12-review-inline:end:output-merger:N-depth-bounds-queries:0:authored:migration-8b7dc5375f3d3e82-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-depth-bounds-queries:0:authored:migration-8b7dc5375f3d3e82-0 -->See [depth bounds range](command-list-state.md#depth-bounds). See the [occlusion](counters-queries-and-predication.md#occlusion) and [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics) query definitions for how depth bounds and early tests affect their counts.<!-- d3d12-review-inline:end:output-merger:N-depth-bounds-queries:0:authored:migration-8b7dc5375f3d3e82-0 --></ins>
 
 <a id="read-only-depth-stencil"></a>
 
@@ -228,7 +228,7 @@ while enabling the system to efficiently notice there is no read/write hazard to
 
 <ins><!-- d3d12-review-inline:begin:output-merger:A17-13:7 -->(2)    The D3D12_DSV_FLAG_READ_ONLY_STENCIL flag must NOT be set in the currently bound DSV.<!-- d3d12-review-inline:end:output-merger:A17-13:7 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-read-only-resources:0:authored:migration-ebc53ddf27b304c3-0 -->The descriptor flags are `D3D12_DSV_FLAG_READ_ONLY_DEPTH = 0x1` and `D3D12_DSV_FLAG_READ_ONLY_STENCIL = 0x2`. They control the corresponding aspect independently. A zero PSO write mask alone does not replace a read-only view flag for simultaneous shader resource and depth/stencil binding. See [DSV flags](binding.md#dsv-types), [depth/stencil view compatibility](formats.md#depth-stencil-views), [legacy resource states](synchronization.md#legacy-resource-states) and [barrier access](synchronization.md#barrier-access) for the view and state requirements. See [Read Only Depth Stencil](#read-only-depth-stencil-pass) for the pass flags and access conditions of read-only binding in render passes.<!-- d3d12-review-inline:end:output-merger:N-read-only-resources:0:authored:migration-ebc53ddf27b304c3-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-read-only-resources:0:authored:migration-ebc53ddf27b304c3-0 -->The descriptor flags are `D3D12_DSV_FLAG_READ_ONLY_DEPTH = 0x1` and `D3D12_DSV_FLAG_READ_ONLY_STENCIL = 0x2`. They control the corresponding aspect independently. A zero PSO write mask alone does not replace a read-only view flag for simultaneous shader resource and depth/stencil binding. See [DSV flags](binding.md#dsv-types), [depth/stencil view compatibility](formats.md#depth-stencil-views), [legacy resource states](synchronization.md#legacy-resource-states), and [barrier access](synchronization.md#barrier-access). See [read-only depth/stencil render passes](#read-only-depth-stencil-pass).<!-- d3d12-review-inline:end:output-merger:N-read-only-resources:0:authored:migration-ebc53ddf27b304c3-0 --></ins>
 
 <a id="blending"></a>
 
@@ -245,31 +245,31 @@ while enabling the system to efficiently notice there is no read/write hazard to
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Behavior |
-> |---|---|---|
-> | `D3D12_BLEND_ZERO` | 1 | The blend factor is (0, 0, 0, 0). No pre-blend operation. |
-> | `D3D12_BLEND_ONE` | 2 | The blend factor is (1, 1, 1, 1). No pre-blend operation. |
-> | `D3D12_BLEND_SRC_COLOR` | 3 | The blend factor is (Rₛ, Gₛ, Bₛ, Aₛ), that is color data (RGB) from a pixel shader. No pre-blend operation. |
-> | `D3D12_BLEND_INV_SRC_COLOR` | 4 | The blend factor is (1 - Rₛ, 1 - Gₛ, 1 - Bₛ, 1 - Aₛ), that is color data (RGB) from a pixel shader. The pre-blend operation inverts the data, generating 1 - RGB. |
-> | `D3D12_BLEND_SRC_ALPHA` | 5 | The blend factor is (Aₛ, Aₛ, Aₛ, Aₛ), that is alpha data (A) from a pixel shader. No pre-blend operation. |
-> | `D3D12_BLEND_INV_SRC_ALPHA` | 6 | The blend factor is ( 1 - Aₛ, 1 - Aₛ, 1 - Aₛ, 1 - Aₛ), that is alpha data (A) from a pixel shader. The pre-blend operation inverts the data, generating 1 - A. |
-> | `D3D12_BLEND_DEST_ALPHA` | 7 | The blend factor is (Ad Ad Ad Ad), that is alpha data from a render target. No pre-blend operation. |
-> | `D3D12_BLEND_INV_DEST_ALPHA` | 8 | The blend factor is (1 - Ad 1 - Ad 1 - Ad 1 - Ad), that is alpha data from a render target. The pre-blend operation inverts the data, generating 1 - A. |
-> | `D3D12_BLEND_DEST_COLOR` | 9 | The blend factor is (Rd, Gd, Bd, Ad), that is color data from a render target. No pre-blend operation. |
-> | `D3D12_BLEND_INV_DEST_COLOR` | 10 | The blend factor is (1 - Rd, 1 - Gd, 1 - Bd, 1 - Ad), that is color data from a render target. The pre-blend operation inverts the data, generating 1 - RGB. |
-> | `D3D12_BLEND_SRC_ALPHA_SAT` | 11 | The blend factor is (f, f, f, 1); where f = min(Aₛ, 1 - Ad). The pre-blend operation clamps the data to 1 or less. |
-> | `D3D12_BLEND_BLEND_FACTOR` | 14 | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). No pre-blend operation. |
-> | `D3D12_BLEND_INV_BLEND_FACTOR` | 15 | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). The pre-blend operation inverts the blend factor, generating 1 - blend\_factor. |
-> | `D3D12_BLEND_SRC1_COLOR` | 16 | The blend factor is color data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
-> | `D3D12_BLEND_INV_SRC1_COLOR` | 17 | The blend factor is color data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - RGB. This blend factor supports dual-source color blending. |
-> | `D3D12_BLEND_SRC1_ALPHA` | 18 | The blend factor is alpha data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
-> | `D3D12_BLEND_INV_SRC1_ALPHA` | 19 | The blend factor is alpha data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - A. This blend factor supports dual-source color blending. |
-> | `D3D12_BLEND_ALPHA_FACTOR` | 20 | The blend factor is (A, A, A, A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). To successfully use this constant on a target machine, the [D3D12_FEATURE_DATA_D3D12_OPTIONS13](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) returned from [capability querying](devices-and-capabilities.md#feature-discovery) must have its *AlphaBlendFactorSupported* set to `TRUE`. |
-> | `D3D12_BLEND_INV_ALPHA_FACTOR` | 21 | The blend factor is (1 – A, 1 – A, 1 – A, 1 – A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). To successfully use this constant on a target machine, the [D3D12_FEATURE_DATA_D3D12_OPTIONS13](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) returned from [capability querying](devices-and-capabilities.md#feature-discovery) must have its *AlphaBlendFactorSupported* set to `TRUE`. |
+> | Constant | Behavior |
+> | --- | --- |
+> | `D3D12_BLEND_ZERO` | The blend factor is (0, 0, 0, 0). No pre-blend operation. |
+> | `D3D12_BLEND_ONE` | The blend factor is (1, 1, 1, 1). No pre-blend operation. |
+> | `D3D12_BLEND_SRC_COLOR` | The blend factor is (Rₛ, Gₛ, Bₛ, Aₛ), that is color data (RGB) from a pixel shader. No pre-blend operation. |
+> | `D3D12_BLEND_INV_SRC_COLOR` | The blend factor is (1 - Rₛ, 1 - Gₛ, 1 - Bₛ, 1 - Aₛ), that is color data (RGB) from a pixel shader. The pre-blend operation inverts the data, generating 1 - RGB. |
+> | `D3D12_BLEND_SRC_ALPHA` | The blend factor is (Aₛ, Aₛ, Aₛ, Aₛ), that is alpha data (A) from a pixel shader. No pre-blend operation. |
+> | `D3D12_BLEND_INV_SRC_ALPHA` | The blend factor is ( 1 - Aₛ, 1 - Aₛ, 1 - Aₛ, 1 - Aₛ), that is alpha data (A) from a pixel shader. The pre-blend operation inverts the data, generating 1 - A. |
+> | `D3D12_BLEND_DEST_ALPHA` | The blend factor is (Ad Ad Ad Ad), that is alpha data from a render target. No pre-blend operation. |
+> | `D3D12_BLEND_INV_DEST_ALPHA` | The blend factor is (1 - Ad 1 - Ad 1 - Ad 1 - Ad), that is alpha data from a render target. The pre-blend operation inverts the data, generating 1 - A. |
+> | `D3D12_BLEND_DEST_COLOR` | The blend factor is (Rd, Gd, Bd, Ad), that is color data from a render target. No pre-blend operation. |
+> | `D3D12_BLEND_INV_DEST_COLOR` | The blend factor is (1 - Rd, 1 - Gd, 1 - Bd, 1 - Ad), that is color data from a render target. The pre-blend operation inverts the data, generating 1 - RGB. |
+> | `D3D12_BLEND_SRC_ALPHA_SAT` | The blend factor is (f, f, f, 1); where f = min(Aₛ, 1 - Ad). The pre-blend operation clamps the data to 1 or less. |
+> | `D3D12_BLEND_BLEND_FACTOR` | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). No pre-blend operation. |
+> | `D3D12_BLEND_INV_BLEND_FACTOR` | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). The pre-blend operation inverts the blend factor, generating 1 - blend\_factor. |
+> | `D3D12_BLEND_SRC1_COLOR` | The blend factor is color data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
+> | `D3D12_BLEND_INV_SRC1_COLOR` | The blend factor is color data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - RGB. This blend factor supports dual-source color blending. |
+> | `D3D12_BLEND_SRC1_ALPHA` | The blend factor is alpha data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
+> | `D3D12_BLEND_INV_SRC1_ALPHA` | The blend factor is alpha data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - A. This blend factor supports dual-source color blending. |
+> | `D3D12_BLEND_ALPHA_FACTOR` | The blend factor is (A, A, A, A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). To successfully use this constant on a target machine, the [D3D12_FEATURE_DATA_D3D12_OPTIONS13](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) returned from [capability querying](devices-and-capabilities.md#feature-discovery) must have its *AlphaBlendFactorSupported* set to `TRUE`. |
+> | `D3D12_BLEND_INV_ALPHA_FACTOR` | The blend factor is (1 – A, 1 – A, 1 – A, 1 – A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). To successfully use this constant on a target machine, the [D3D12_FEATURE_DATA_D3D12_OPTIONS13](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) returned from [capability querying](devices-and-capabilities.md#feature-discovery) must have its *AlphaBlendFactorSupported* set to `TRUE`. |
 
 <!-- d3d12-review-alert:end:output-merger:P-blend-factors:0:modified:migration-ac4cc33a61425f52-0 -->
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-blend-equations:0:authored:migration-ae8a97747f7cea15-0 -->For each color component, `S` denotes the pixel shader output and `D` the existing render target value. `SrcBlend` and `DestBlend` select the factors for RGB; `SrcBlendAlpha` and `DestBlendAlpha` select the factors for alpha. `ADD` computes `S*SrcFactor + D*DestFactor`, `SUBTRACT` computes `S*SrcFactor - D*DestFactor`, and `REV_SUBTRACT` computes `D*DestFactor - S*SrcFactor`. `MIN` and `MAX` operate directly on `S` and `D`, ignoring the four factor selections. See [Blending precision](#blending-precision) for precision and for NaN and signed-zero propagation, including 0.0 blend weights.<!-- d3d12-review-inline:end:output-merger:N-blend-equations:0:authored:migration-ae8a97747f7cea15-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-blend-equations:0:authored:migration-ae8a97747f7cea15-0 -->For each color component, `S` denotes the pixel shader output and `D` the existing render target value. `SrcBlend` and `DestBlend` select the factors for RGB; `SrcBlendAlpha` and `DestBlendAlpha` select the factors for alpha. `ADD` computes `S*SrcFactor + D*DestFactor`, `SUBTRACT` computes `S*SrcFactor - D*DestFactor`, and `REV_SUBTRACT` computes `D*DestFactor - S*SrcFactor`. `MIN` and `MAX` operate directly on `S` and `D`, ignoring the four factor selections. See [Blending precision](#blending-precision).<!-- d3d12-review-inline:end:output-merger:N-blend-equations:0:authored:migration-ae8a97747f7cea15-0 --></ins>
 
 <a id="alpha-factors"></a>
 
@@ -319,7 +319,7 @@ Fixed-function blend can be enabled and configured independently for each Render
 The blender must be able to write in accordance with sRGB rules for formats which include _SRGB in the name,
 for example: R8G8B8A8_UNORM_SRGB.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-srgb-owner:0:authored:migration-c05facc1d6b013b7-0 -->Color blending uses linear values, with conversion back to the sRGB render target representation on output. Alpha is not sRGB encoded. See [format modifiers](formats.md#modifiers) for sRGB decoding and encoding.<!-- d3d12-review-inline:end:output-merger:N-srgb-owner:0:authored:migration-c05facc1d6b013b7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-srgb-owner:0:authored:migration-c05facc1d6b013b7-0 -->Color blending uses linear values, with conversion back to the sRGB render target representation on output. Alpha is not sRGB encoded. See [format modifiers](formats.md#modifiers).<!-- d3d12-review-inline:end:output-merger:N-srgb-owner:0:authored:migration-c05facc1d6b013b7-0 --></ins>
 
 <a id="blending-precision"></a>
 
@@ -511,8 +511,7 @@ resource as simultaneous multiple rendertargets is supported.
 to the RenderTarget(s) (assuming all other conditions passed, such as depth/stencil, and the pixel
 wasn't discarded).  For a register with declared output components, failure to provide sufficient data to the Output Merger for all of the
 RenderTarget(s)/component(s) enabled with the write masks results in undefined values being
-written out.  See the discussion of [Output Writes](pixel-shaders.md#output-writes) for
-further detail on the interaction between Pixel Shader outputs and the Output Write masks.<!-- d3d12-review-inline:end:output-merger:A17-15:1 --></ins>
+written out.  See [Output Writes](pixel-shaders.md#output-writes).<!-- d3d12-review-inline:end:output-merger:A17-15:1 --></ins>
 
 Note that the Output Write Masks do not affect what data may get read from the RenderTarget(s)
 in the process of performing Blend operations specified in the Output Merger, depending on the operation
@@ -525,13 +524,13 @@ specified.  The masks simply limit writes.
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Behavior |
-> |---|---|---|
-> | `D3D12_COLOR_WRITE_ENABLE_RED` | 1 | Allow data to be stored in the red component. |
-> | `D3D12_COLOR_WRITE_ENABLE_GREEN` | 2 | Allow data to be stored in the green component. |
-> | `D3D12_COLOR_WRITE_ENABLE_BLUE` | 4 | Allow data to be stored in the blue component. |
-> | `D3D12_COLOR_WRITE_ENABLE_ALPHA` | 8 | Allow data to be stored in the alpha component. |
-> | `D3D12_COLOR_WRITE_ENABLE_ALL` | 15 | Allow data to be stored in all components. |
+> | Constant | Behavior |
+> | --- | --- |
+> | `D3D12_COLOR_WRITE_ENABLE_RED` | Allow data to be stored in the red component. |
+> | `D3D12_COLOR_WRITE_ENABLE_GREEN` | Allow data to be stored in the green component. |
+> | `D3D12_COLOR_WRITE_ENABLE_BLUE` | Allow data to be stored in the blue component. |
+> | `D3D12_COLOR_WRITE_ENABLE_ALPHA` | Allow data to be stored in the alpha component. |
+> | `D3D12_COLOR_WRITE_ENABLE_ALL` | Allow data to be stored in all components. |
 
 <!-- d3d12-review-alert:end:output-merger:P-color-write:0:modified:migration-e6f890d6f35bd93d-0 -->
 
@@ -555,7 +554,7 @@ Multisample rendertargets are bound or not.  For n-sample rendering, the
 first n bits of SampleMask from the LSB are used to mask the coverage.  n can be from 1 to 32,
 depending on the multisample mode used (out of the selection of modes offered by the individual hardware implementation).<!-- d3d12-review-inline:end:output-merger:A17-17:0:modified:migration-11d78e4d98f3f948-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-sample-order:0:authored:migration-1eb43271511ac71c-0 -->`SampleMask` is graphics PSO state and has no dynamic command list setter. See [sample patterns](rasterization.md#sample-patterns) and [programmable sample positions](rasterization.md#programmable-samples) for the sample that each mask bit selects, including standard and center patterns. See [output coverage](pixel-shaders.md#output-coverage) and [early and late depth/stencil testing](pixel-shaders.md#execution-control) for how shader coverage and testing combine with the mask. Forced-early depth/stencil updates occur before the pixel shader and are not undone by a later shader discard or coverage output.<!-- d3d12-review-inline:end:output-merger:N-sample-order:0:authored:migration-1eb43271511ac71c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-sample-order:0:authored:migration-1eb43271511ac71c-0 -->`SampleMask` is graphics PSO state and has no dynamic command list setter. See [sample patterns](rasterization.md#sample-patterns) and [programmable sample positions](rasterization.md#programmable-samples). See [output coverage](pixel-shaders.md#output-coverage) and [early and late depth/stencil testing](pixel-shaders.md#execution-control). Forced-early depth/stencil updates occur before the pixel shader and are not undone by a later shader discard or coverage output.<!-- d3d12-review-inline:end:output-merger:N-sample-order:0:authored:migration-1eb43271511ac71c-0 --></ins>
 
 <a id="alpha-to-coverage"></a>
 
@@ -590,13 +589,13 @@ for otherwise opaque sprites.<!-- d3d12-review-inline:end:output-merger:A17-18:4
 
 ### Output ordering
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-ordering:0:authored:migration-e01a1d9aa3832674-0 -->Output merger tests, blending/logic operations and attachment updates preserve the ordering of overlapping primitives established by [primitive retirement](vertex-processing.md#geometry-view-ordering) and [mesh rasterization order](amplification-and-mesh-shaders.md#rasterization-order). This is not a requirement that pixel shaders execute in primitive order. Ordinary UAV side effects do not obtain framebuffer ordering merely because they are issued by a pixel shader. See [rasterizer ordered views](pixel-shaders.md#rov-ordering) for ordered access between overlapping pixel shader invocations.<!-- d3d12-review-inline:end:output-merger:N-ordering:0:authored:migration-e01a1d9aa3832674-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-ordering:0:authored:migration-e01a1d9aa3832674-0 -->Output merger tests, blending/logic operations and attachment updates preserve the ordering of overlapping primitives established by [primitive retirement](vertex-processing.md#geometry-view-ordering) and [mesh rasterization order](amplification-and-mesh-shaders.md#rasterization-order). This is not a requirement that pixel shaders execute in primitive order. Ordinary UAV side effects do not obtain framebuffer ordering merely because they are issued by a pixel shader. See [rasterizer ordered views](pixel-shaders.md#rov-ordering).<!-- d3d12-review-inline:end:output-merger:N-ordering:0:authored:migration-e01a1d9aa3832674-0 --></ins>
 
 <a id="clear-copy-resolve-interactions"></a>
 
 ### Clear, copy and resolve interactions
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-transfer-boundary:0:authored:migration-dd63d44be0af5478-0 -->`ClearRenderTargetView` and `ClearDepthStencilView` are descriptor-addressed clear operations, not draws. They are not controlled by the currently bound PSO color/depth/stencil write masks, blend state or sample mask. Depth/stencil clear aspect selection comes from the clear flags. Scissor state does not replace the clear rectangles. Both clear methods are forbidden inside an active render pass. See [Binding and recording](#render-pass-recording) for the render pass restrictions and [D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR](#d3d12_render_pass_beginning_access_clear) for clearing a surface at the start of a pass.<!-- d3d12-review-inline:end:output-merger:N-transfer-boundary:0:authored:migration-dd63d44be0af5478-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-transfer-boundary:0:authored:migration-dd63d44be0af5478-0 -->`ClearRenderTargetView` and `ClearDepthStencilView` are descriptor-addressed clear operations, not draws. They are not controlled by the currently bound PSO color/depth/stencil write masks, blend state or sample mask. Depth/stencil clear aspect selection comes from the clear flags. Scissor state does not replace the clear rectangles. Both clear methods are forbidden inside an active render pass. See [Binding and recording](#render-pass-recording) and [D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR](#d3d12_render_pass_beginning_access_clear).<!-- d3d12-review-inline:end:output-merger:N-transfer-boundary:0:authored:migration-dd63d44be0af5478-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:output-merger:N-transfer-boundary:1:authored:migration-31d397078aaceb98-0 -->Copies/resolves address their own resources/subresources, not the currently bound RTV/DSV set. A read-only output view is not a resource-wide prohibition on a later write through another valid operation/view.<!-- d3d12-review-inline:end:output-merger:N-transfer-boundary:1:authored:migration-31d397078aaceb98-0 --></ins>
 
@@ -610,9 +609,9 @@ for otherwise opaque sprites.<!-- d3d12-review-inline:end:output-merger:A17-18:4
 
 ## Attachment binding and dynamic output APIs
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:0:authored:migration-e4474c39eea483cf-0 -->`OMSetRenderTargets` is supported on direct command lists, not bundles. The dynamic blend factor, stencil reference and depth bounds setters are supported on direct command lists and bundles. See [recording boundaries](command-list-state.md#recording-boundaries) for their inheritance and reset. Render pass begin/end are direct list recording operations, not bundle setters. See the [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix) for predication of these state setters and of render pass wrapper and work effects.<!-- d3d12-review-inline:end:output-merger:N-api-shared:0:authored:migration-e4474c39eea483cf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:0:authored:migration-e4474c39eea483cf-0 -->`OMSetRenderTargets` is supported on direct command lists, not bundles. The dynamic blend factor, stencil reference and depth bounds setters are supported on direct command lists and bundles. See [recording boundaries](command-list-state.md#recording-boundaries). Render pass begin/end are direct list recording operations, not bundle setters. See [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:output-merger:N-api-shared:0:authored:migration-e4474c39eea483cf-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 -->See [Close](execution.md#close) for how invalid command recording is reported, and [Recording validation](#render-pass-validation) for render pass validation and command list removal on forbidden calls.<!-- d3d12-review-inline:end:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 -->See [command list recording errors](execution.md#close) and [Recording validation](#render-pass-validation).<!-- d3d12-review-inline:end:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 --></ins>
 
 <a id="omsetrendertargets"></a>
 
@@ -681,7 +680,7 @@ If the PSO selects [D3D12_BLEND_BLEND_FACTOR](pipeline-state.md#d3d12-blend)<ins
 
 If you pass NULL, then the runtime uses or stores a blend factor equal to `{ 1, 1, 1, 1 }`.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-factor-alpha:0:authored:migration-c695f307ce305093-0 -->All targets share the constant but perform their own format range clamping as defined in [blending precision](#blending-precision). See [base graphics state](command-list-state.md#base-graphics) for the default value, reset and bundle behavior.<!-- d3d12-review-inline:end:output-merger:N-factor-alpha:0:authored:migration-c695f307ce305093-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-factor-alpha:0:authored:migration-c695f307ce305093-0 -->All targets share the constant but perform their own format range clamping as defined in [blending precision](#blending-precision). See [base graphics state](command-list-state.md#base-graphics).<!-- d3d12-review-inline:end:output-merger:N-factor-alpha:0:authored:migration-c695f307ce305093-0 --></ins>
 
 #### Parameters
 
@@ -709,7 +708,7 @@ void OMSetStencilRef(
 
 Sets the reference value for depth stencil tests.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetStencilRef-contract:0:authored:migration-e07a55eba3e10037-0 -->This sets the reference for both front-facing and back-facing stencil operations. See [Stencil](#stencil) for how the reference, masks and shader override combine in testing and `REPLACE`, and [Stencil references](command-list-state.md#stencil-references) for initialization and bundle persistence.<!-- d3d12-review-inline:end:output-merger:API-OMSetStencilRef-contract:0:authored:migration-e07a55eba3e10037-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetStencilRef-contract:0:authored:migration-e07a55eba3e10037-0 -->This sets the reference for both front-facing and back-facing stencil operations. See [stencil testing](#stencil) and [Stencil references](command-list-state.md#stencil-references).<!-- d3d12-review-inline:end:output-merger:API-OMSetStencilRef-contract:0:authored:migration-e07a55eba3e10037-0 --></ins>
 
 #### Parameters
 
@@ -736,7 +735,7 @@ void OMSetFrontAndBackStencilRef(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetFrontAndBackStencilRef-contract:0:authored:migration-fc10be783c2ec63b-0 -->Sets the front-facing and back-facing stencil references independently. `IndependentFrontAndBackStencilRefMaskSupported` must be supported. Only the stencil bits participate in the [test/update algorithm](#stencil). See [OMSetStencilRef](#omsetstencilref) to set a common reference for both faces, and [Stencil references](command-list-state.md#stencil-references) for initialization and bundle persistence.<!-- d3d12-review-inline:end:output-merger:API-OMSetFrontAndBackStencilRef-contract:0:authored:migration-fc10be783c2ec63b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetFrontAndBackStencilRef-contract:0:authored:migration-fc10be783c2ec63b-0 -->Sets the front-facing and back-facing stencil references independently. `IndependentFrontAndBackStencilRefMaskSupported` must be supported. Only the stencil bits participate in the [test/update algorithm](#stencil). See [setting a common stencil reference](#omsetstencilref) and [Stencil references](command-list-state.md#stencil-references).<!-- d3d12-review-inline:end:output-merger:API-OMSetFrontAndBackStencilRef-contract:0:authored:migration-fc10be783c2ec63b-0 --></ins>
 
 #### Parameters
 
@@ -769,7 +768,7 @@ void OMSetDepthBounds(
 
 <ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetDepthBounds-behavior:0:modified:source-97512d0893d6cc28-0-0 -->Changes<!-- d3d12-review-inline:end:output-merger:API-OMSetDepthBounds-behavior:0:modified:source-97512d0893d6cc28-0-0 --></ins> the depth bounds dynamically.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetDepthBounds-contract:0:authored:migration-c233f70487d41ef9-0 -->Sets the dynamic range used by the [depth bounds test](#depth-bounds) when the PSO enables it. `DepthBoundsTestSupported` must be supported. See [depth bounds range](command-list-state.md#depth-bounds) for initialization, reset and bundle behavior.<!-- d3d12-review-inline:end:output-merger:API-OMSetDepthBounds-contract:0:authored:migration-c233f70487d41ef9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetDepthBounds-contract:0:authored:migration-c233f70487d41ef9-0 -->Sets the dynamic range used by the [depth bounds test](#depth-bounds) when the PSO enables it. `DepthBoundsTestSupported` must be supported. See [depth bounds range](command-list-state.md#depth-bounds).<!-- d3d12-review-inline:end:output-merger:API-OMSetDepthBounds-contract:0:authored:migration-c233f70487d41ef9-0 --></ins>
 
 #### Parameters
 
@@ -795,7 +794,7 @@ present.<!-- d3d12-review-inline:end:output-merger:D-depth-bounds-debug:0:modifi
 
 ## Render passes
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-pass-model:0:authored:migration-6751a9f273f97969-0 -->A render pass fixes its attachment bindings and beginning/ending access declarations for a sequence of graphics commands. Render passes do not replace explicit synchronization. See [Binding and recording](#render-pass-recording) for restrictions on reading data written earlier in the pass.<!-- d3d12-review-inline:end:output-merger:N-pass-model:0:authored:migration-6751a9f273f97969-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-pass-model:0:authored:migration-6751a9f273f97969-0 -->A render pass fixes its attachment bindings and beginning/ending access declarations for a sequence of graphics commands. Render passes do not replace explicit synchronization. See [Binding and recording](#render-pass-recording).<!-- d3d12-review-inline:end:output-merger:N-pass-model:0:authored:migration-6751a9f273f97969-0 --></ins>
 
 <a id="render-pass-support"></a>
 
@@ -867,7 +866,7 @@ The sole exception to the 'no reads on writes that occurred within the
 render pass' are the implicit reads that occur as part of depth-testing
 and render target blending.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:R-recording:9:modified:nonexhaustive-intro -->Thus, the disallowed APIs within a Render Pass include the following (see [Current recording surface](#render-pass-operation-surface) for every forbidden method):<!-- d3d12-review-inline:end:output-merger:R-recording:9:modified:nonexhaustive-intro --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:R-recording:9:modified:nonexhaustive-intro -->Thus, the disallowed APIs within a Render Pass include the following (see [Current recording surface](#render-pass-operation-surface)):<!-- d3d12-review-inline:end:output-merger:R-recording:9:modified:nonexhaustive-intro --></ins>
 
 - AtomicCopyBuffer*
 
@@ -932,7 +931,7 @@ will never be called during a render pass).
 > | Conditional | `ID3D12GraphicsCommandList2::WriteBufferImmediate` | Immediate writes are admitted while the pass is open, subject to `D3D12_FEATURE_DATA_D3D12_OPTIONS3::WriteBufferImmediateSupportFlags`, 4-byte-aligned destination addresses, `COPY_DEST` buffer access and the [mode/ordering contract](resource-operations.md#writebufferimmediate-modes). |
 > | Conditional; dependency scope | `ID3D12GraphicsCommandList::ResourceBarrier`, `ID3D12GraphicsCommandList7::Barrier` | Only the conformant [render pass barrier/dependency cases](synchronization.md#render-pass-barriers) are permitted. Recording admission alone does not authorize an aliasing barrier, UAV barrier or transition that consumes current-pass attachment writes. |
 > | Conditional; common fence requirements | `ID3D12CommandListFenceBarriers::SignalBarrier`, `ID3D12CommandListFenceBarriers::WaitBarrier` | The [signal](fence-barriers.md#signal-barrier) and [wait](fence-barriers.md#wait-barrier) requirements and pass dependency promises apply. |
-> | Conditional | `ID3D12GraphicsCommandList::BeginQuery`, `ID3D12GraphicsCommandList::EndQuery`, `ID3D12GraphicsCommandList::SetPredication` | See the [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix) for query and predication behavior. Query resolves are forbidden. |
+> | Conditional | `ID3D12GraphicsCommandList::BeginQuery`, `ID3D12GraphicsCommandList::EndQuery`, `ID3D12GraphicsCommandList::SetPredication` | See [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix). Query resolves are forbidden. |
 > | Recording-admitted | `ID3D12GraphicsCommandList::SetPipelineState` | — |
 > | Recording-admitted | `ID3D12GraphicsCommandList::SetDescriptorHeaps`, `ID3D12GraphicsCommandList::SetComputeRootSignature`, `ID3D12GraphicsCommandList::SetGraphicsRootSignature`, `ID3D12GraphicsCommandList::SetComputeRootDescriptorTable`, `ID3D12GraphicsCommandList::SetGraphicsRootDescriptorTable`, `ID3D12GraphicsCommandList::SetComputeRoot32BitConstant`, `ID3D12GraphicsCommandList::SetGraphicsRoot32BitConstant`, `ID3D12GraphicsCommandList::SetComputeRoot32BitConstants`, `ID3D12GraphicsCommandList::SetGraphicsRoot32BitConstants`, `ID3D12GraphicsCommandList::SetComputeRootConstantBufferView`, `ID3D12GraphicsCommandList::SetGraphicsRootConstantBufferView`, `ID3D12GraphicsCommandList::SetComputeRootShaderResourceView`, `ID3D12GraphicsCommandList::SetGraphicsRootShaderResourceView`, `ID3D12GraphicsCommandList::SetComputeRootUnorderedAccessView`, `ID3D12GraphicsCommandList::SetGraphicsRootUnorderedAccessView` | — |
 > | Recording-admitted | `ID3D12GraphicsCommandList::IASetPrimitiveTopology`, `ID3D12GraphicsCommandList::IASetIndexBuffer`, `ID3D12GraphicsCommandList::IASetVertexBuffers`, `ID3D12GraphicsCommandList9::IASetIndexBufferStripCutValue`, `ID3D12GraphicsCommandList::RSSetViewports`, `ID3D12GraphicsCommandList::RSSetScissorRects`, `ID3D12GraphicsCommandList9::RSSetDepthBias`, `ID3D12GraphicsCommandList::SOSetTargets` | — |
@@ -1133,7 +1132,7 @@ the depth/stencil plane for a DSV is not accessed.
 
 <ins><!-- d3d12-review-inline:begin:output-merger:R-d3d12_render_pass_beginning_access_no_access:2 -->BeginRenderPass with this state means the surface will not be bound at the rasterizer/depth (whichever applies) for the pass, unless it is on only one of depth or stencil and the other has a state that is renderable, in which case the DSV is bound with only one part being accessible. See [Surfaces that BeginRenderPass binds for raster](#surfaces-that-beginrenderpass-binds-for-raster).<!-- d3d12-review-inline:end:output-merger:R-d3d12_render_pass_beginning_access_no_access:2 --></ins>
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing restrictions on ending a command list with a surface in `NO_ACCESS` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 <a id="d3d12_render_pass_beginning_access_preserve_local_render"></a>
 
@@ -1150,7 +1149,7 @@ AdditionalWidth and AdditionalHeight parameters must be 0 since they don't make 
 
 The end of the previous pass must specify `ENDING_ACCESS_TYPE_PRESERVE_LOCAL_RENDER` and the same AdditionalWidth/AdditionalHeight parameters.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `PRESERVE_LOCAL_*` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 BeginRenderPass with this state means the surface will be bound at the rasterizer/depth (whichever applies) for the pass. See [Surfaces that BeginRenderPass binds for raster](#surfaces-that-beginrenderpass-binds-for-raster).
 
@@ -1166,7 +1165,7 @@ If AdditionalWidth/AdditionalHeight parameters for the pass are nonzero, they de
 The end of the previous pass must specify `ENDING_ACCESS_PRESERVE_LOCAL_SRV` and the same
 AdditionalWidth/AdditionalHeight parameters.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `PRESERVE_LOCAL_*` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 BeginRenderPass with this state means the surface will not be bound at the rasterizer/depth (whichever applies) for the pass.  The exception is read only DSVs. See [Surfaces that BeginRenderPass binds for raster](#surfaces-that-beginrenderpass-binds-for-raster) and [Read only depth stencil](#read-only-depth-stencil-pass).
 
@@ -1182,7 +1181,7 @@ If AdditionalWidth/AdditionalHeight parameters for the pass are nonzero, they de
 The end of the previous pass must specify `ENDING_ACCESS_PRESERVE_LOCAL_UAV` and the same
 AdditionalWidth/AdditionalHeight parameters.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `PRESERVE_LOCAL_*` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 BeginRenderPass with this state means the surface will not be bound at the rasterizer/depth (whichever applies) for the pass.  See [Surfaces that BeginRenderPass binds for raster](#surfaces-that-beginrenderpass-binds-for-raster).
 
@@ -1195,7 +1194,7 @@ dependency on the data written to the resource during this Render Pass
 (may be appropriate for a depth buffer where the depth buffer will never
 be textured from prior to future writes).
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes.
+See [Surface Flow Between Passes](#surface-flow-between-passes).
 
 <a id="d3d12_render_pass_ending_access_preserve"></a>
 
@@ -1205,7 +1204,7 @@ See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion
 dependency on the written contents of this resource in the future (and
 they must be preserved).
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes.
+See [Surface Flow Between Passes](#surface-flow-between-passes).
 
 <a id="d3d12_render_pass_ending_access_preserve_local_render"></a>
 
@@ -1214,7 +1213,7 @@ See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion
 `ENDING_ACCESS_PRESERVE_LOCAL_RENDER` signifies surface contents must be preserved
 for rendering with a local access pattern in the next pass.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `PRESERVE_LOCAL_*` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 <a id="d3d12_render_pass_ending_access_preserve_local_srv"></a>
 
@@ -1223,7 +1222,7 @@ See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion
 `ENDING_ACCESS_PRESERVE_LOCAL_SRV` signifies surface contents must be preserved
 for use as an SRV with a local access pattern in the next pass.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `PRESERVE_LOCAL_*` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 <a id="d3d12_render_pass_ending_access_preserve_local_uav"></a>
 
@@ -1232,7 +1231,7 @@ See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion
 <ins><!-- d3d12-review-inline:begin:output-merger:R-d3d12_render_pass_ending_access_preserve_local_uav:0:modified:source-15c4db52b725863c-0-0 -->`ENDING_ACCESS_PRESERVE_LOCAL_UAV`<!-- d3d12-review-inline:end:output-merger:R-d3d12_render_pass_ending_access_preserve_local_uav:0:modified:source-15c4db52b725863c-0-0 --></ins> signifies surface contents must be preserved
 for use as a UAV with a local access pattern in the next pass.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `PRESERVE_LOCAL_*` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 <a id="d3d12_render_pass_ending_access_resolve"></a>
 
@@ -1249,7 +1248,7 @@ at the time the Render Pass ends.
 The resolve source will be left in its initial resource state at the time the Render Pass
 ends. Resolve operations <ins><!-- d3d12-review-inline:begin:output-merger:R-d3d12_render_pass_ending_access_resolve:2:modified:source-da01909bb2f29fd1-0-0 -->submitted<!-- d3d12-review-inline:end:output-merger:R-d3d12_render_pass_ending_access_resolve:2:modified:source-da01909bb2f29fd1-0-0 --></ins> by a render pass will not implicitly change the state of any resources.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes.
+See [Surface Flow Between Passes](#surface-flow-between-passes).
 
 <a id="d3d12_render_pass_ending_access_no_access"></a>
 
@@ -1259,7 +1258,7 @@ See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion
 or written to during the Render Pass. It is most expected to <ins><!-- d3d12-review-inline:begin:output-merger:R-d3d12_render_pass_ending_access_no_access:0:authored:source-7a67099b86e4e079-0-0 -->be <!-- d3d12-review-inline:end:output-merger:R-d3d12_render_pass_ending_access_no_access:0:authored:source-7a67099b86e4e079-0-0 --></ins>used to
 denote whether the depth/stencil plane for a DSV is not accessed.
 
-See [Surface Flow Between Passes](#surface-flow-between-passes) for a discussion on lining up states across passes, and [State At End Of Command List](#state-at-end-of-command-list) describing that command lists can't finish with a surface in `NO_ACCESS` state.
+See [Surface Flow Between Passes](#surface-flow-between-passes) and [State At End Of Command List](#state-at-end-of-command-list).
 
 <a id="render-pass-resolve"></a>
 
@@ -1354,7 +1353,7 @@ A [D3D12_RESOLVE_MODE](resource-operations.md#d3d12-resolve-mode). The resolve o
 
 A **BOOL**. **TRUE** to preserve the resolve source, otherwise **FALSE**.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-resolve-invariants:0:authored:migration-9c14060b9c62aa26-0 -->The source resource/subresources identify the corresponding RTV/DSV attachment being resolved. See [format capabilities](formats.md#support) for resolve format support and [depth/stencil resolve](rasterization.md#sample-resolve-depthstencil) for sample position requirements.<!-- d3d12-review-inline:end:output-merger:N-resolve-invariants:0:authored:migration-9c14060b9c62aa26-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-resolve-invariants:0:authored:migration-9c14060b9c62aa26-0 -->The source resource/subresources identify the corresponding RTV/DSV attachment being resolved. See [format capabilities](formats.md#support) and [depth/stencil resolve](rasterization.md#sample-resolve-depthstencil).<!-- d3d12-review-inline:end:output-merger:N-resolve-invariants:0:authored:migration-9c14060b9c62aa26-0 --></ins>
 
 <a id="render-pass-resolve-modes"></a>
 
@@ -1372,7 +1371,7 @@ following Direct3D arithmetic precision rules):<!-- d3d12-review-inline:end:outp
 
 <ins><!-- d3d12-review-inline:begin:output-merger:S-pass-resolve-modes:2 -->MIN, MAX and AVERAGE require the destination to have a sample count of 1.<!-- d3d12-review-inline:end:output-merger:S-pass-resolve-modes:2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-resolve-mode-capability:0:authored:migration-f0de998249e8d3f6-0 -->`ResolveSubresourceRegion` is supported at programmable sample position Tier 1 or greater. See [programmable sample positions](rasterization.md#programmable-samples) for the capability and operation requirements of depth access. In runtime translation, full-resource color `AVERAGE` may use the base resolve path; regional, depth/stencil and other resolve mode requirements must not be inferred from `RenderPassesValid` or render pass tier alone. The zero `SrcRect` sentinel selects the entire source subresource.<!-- d3d12-review-inline:end:output-merger:N-resolve-mode-capability:0:authored:migration-f0de998249e8d3f6-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-resolve-mode-capability:0:authored:migration-f0de998249e8d3f6-0 -->`ResolveSubresourceRegion` is supported at programmable sample position Tier 1 or greater. See [programmable sample positions](rasterization.md#programmable-samples). In runtime translation, full-resource color `AVERAGE` may use the base resolve path; regional, depth/stencil and other resolve mode requirements must not be inferred from `RenderPassesValid` or render pass tier alone. The zero `SrcRect` sentinel selects the entire source subresource.<!-- d3d12-review-inline:end:output-merger:N-resolve-mode-capability:0:authored:migration-f0de998249e8d3f6-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:output-merger:N-resolve-mode-capability:1:authored:migration-930390574448dd64-0 -->An [ending `RESOLVE`](#d3d12_render_pass_ending_access_resolve) requires a separate destination resource in `RESOLVE_DEST` state, even where a general regional resolve permits an in-place operation.<!-- d3d12-review-inline:end:output-merger:N-resolve-mode-capability:1:authored:migration-930390574448dd64-0 --></ins>
 
@@ -1407,7 +1406,7 @@ tiling if necessary.
 the end of the Render Pass. Relatedly, UAV barriers are not permitted
 within a Render Pass.<!-- d3d12-review-inline:end:output-merger:R-uav-writes-within-a-render-pass:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:R-uav-writes-within-a-render-pass:2 -->See [render pass state](command-list-state.md#render-pass) for UAV root binding inheritance and pass exit effects.<!-- d3d12-review-inline:end:output-merger:R-uav-writes-within-a-render-pass:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:R-uav-writes-within-a-render-pass:2 -->See [render pass state](command-list-state.md#render-pass).<!-- d3d12-review-inline:end:output-merger:R-uav-writes-within-a-render-pass:2 --></ins>
 
 This flag is not necessary/ignored for passes with `BEGINNING_ACCESS_TYPE`/`ENDING_ACCESS_TYPE` `_PRESERVE_LOCAL_*` flags.  In these passes, if the application wants to do UAV accesses it must ensure that the memory access pattern is such that if an implementation breaks up passes into tiles, the UAV accesses will behave identically as if the implementation didn't do so and executed each GPU command fully before moving to the next. `ALLOW_UAV_WRITES` refers to UAVs other than the pass surface, so is independent of the `_PRESERVE_LOCAL_UAV` flag, which is specifically calling out the pass surface for UAV access with a local access pattern.
 
@@ -1626,7 +1625,7 @@ void EndRenderPass();
 
 Marks the ending of a render pass.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 -->Ends the currently open render pass and applies its declared ending accesses, subject to the [suspend/resume qualification](#suspend-and-resume). Calling it without a corresponding open pass is invalid. See [Surface flow between passes](#surface-flow-between-passes) for command list ending restrictions, and [Recording validation](#render-pass-validation) for error handling. The command list's [attachment bindings are undefined after the pass](command-list-state.md#render-pass-outputs). Earlier bindings are not restored.<!-- d3d12-review-inline:end:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 -->Ends the currently open render pass and applies its declared ending accesses, subject to the [suspend/resume qualification](#suspend-and-resume). Calling it without a corresponding open pass is invalid. See [Surface flow between passes](#surface-flow-between-passes) and [Recording validation](#render-pass-validation). The command list's [attachment bindings are undefined after the pass](command-list-state.md#render-pass-outputs). Earlier bindings are not restored.<!-- d3d12-review-inline:end:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 --></ins>
 
 #### Return values
 
@@ -2102,7 +2101,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_END_RENDER_PASS_0053 ) (
 
 <ins><!-- d3d12-review-inline:begin:output-merger:RP-current-role-contract:1:authored:migration-cdc1db3b4ed08e70-0 -->The runtime may emulate [BeginRenderPass](#beginrenderpass) and [EndRenderPass](#endrenderpass) using ordinary binding/access DDIs instead of the native pair.<!-- d3d12-review-inline:end:output-merger:RP-current-role-contract:1:authored:migration-cdc1db3b4ed08e70-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:RP-current-role-contract:2:authored:migration-c0ed906dd337de11-0 -->A recording failure or abandoned recording does not guarantee a matching EndRenderPass DDI. See [failed recording](execution.md#failed-recording) for cleanup.<!-- d3d12-review-inline:end:output-merger:RP-current-role-contract:2:authored:migration-c0ed906dd337de11-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:RP-current-role-contract:2:authored:migration-c0ed906dd337de11-0 -->A recording failure or abandoned recording does not guarantee a matching EndRenderPass DDI. See [failed recording](execution.md#failed-recording).<!-- d3d12-review-inline:end:output-merger:RP-current-role-contract:2:authored:migration-c0ed906dd337de11-0 --></ins>
 
 ### PFND3D12DDI_BEGIN_RENDER_PASS_0053
 
@@ -2130,15 +2129,15 @@ This version of the user-mode display driver's (UMD) **pfnBeginRenderPass** func
 
 `NumRenderTargets`
 
-[in/optional] The number of rendering targets that **pRenderTargets** points to.
+[in, optional] The number of rendering targets that **pRenderTargets** points to.
 
 `pRenderTargets`
 
-[in/optional] Pointer to a [**D3D12DDIARG\_RENDER\_PASS\_RENDER\_TARGET\_DESC\_0053**](#d3d12ddiarg-render-pass-render-target-desc-0053) structure that describes the render target.
+[in, optional] Pointer to a [**D3D12DDIARG\_RENDER\_PASS\_RENDER\_TARGET\_DESC\_0053**](#d3d12ddiarg-render-pass-render-target-desc-0053) structure that describes the render target.
 
 `pDepthStencil`
 
-[in/optional] Pointer to a [**D3D12DDIARG\_RENDER\_PASS\_DEPTH\_STENCIL\_DESC\_0053**](#d3d12ddiarg-render-pass-depth-stencil-desc-0053) structure that describes the Render Pass depth stencil.
+[in, optional] Pointer to a [**D3D12DDIARG\_RENDER\_PASS\_DEPTH\_STENCIL\_DESC\_0053**](#d3d12ddiarg-render-pass-depth-stencil-desc-0053) structure that describes the Render Pass depth stencil.
 
 `Flags`
 

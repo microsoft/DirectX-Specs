@@ -16,7 +16,7 @@
 
 ### Wave size
 
-See [Requested wave size](compute.md#wave-size) for shader and device selection requirements.
+See [Requested wave size](compute.md#wave-size).
 
 <ins><!-- d3d12-review-inline:begin:compute:N-fixed-wave:3:authored:migration-1ee0f14b4e64a74e-0 -->DXIL before SM6.8 uses `kDxilWaveSizeTag` (11) for a fixed-size request. SM6.8 and later use `kDxilRangedWaveSizeTag` (23), with three integers `(minimum,maximum,preferred)`: absent optional values are zero, and `(size,0,0)` encodes the single-size form. The old tag is invalid for SM6.8 and later. The ranged tag is invalid for earlier shader models.<!-- d3d12-review-inline:end:compute:N-fixed-wave:3:authored:migration-1ee0f14b4e64a74e-0 --></ins>
 
@@ -32,7 +32,7 @@ See [Requested wave size](compute.md#wave-size) for shader and device selection 
 #define D3D_SHADER_FEATURE_WAVE_OPS_INCLUDE_HELPER_LANES  0x20000000
 ```
 
-See [Wave helper participation](pixel-shaders.md#wave-helper-participation) for pixel shader execution requirements.
+See [Wave helper participation](pixel-shaders.md#wave-helper-participation).
 
 <a id="special-float-classifications"></a>
 

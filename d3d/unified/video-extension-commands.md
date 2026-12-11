@@ -87,9 +87,7 @@ queue on a compatible device/node. At most one family flag may be set in
 `CommandListSupportFlags`. That limit does not establish a nonzero-mask
 requirement or GPU recording support for a zero mask. The creation description selects one node; enumeration on another
 node is not a support guarantee.
-See [List/queue types](execution.md#command-list-types),
-[creation](execution.md#creation) and [submission validation](execution.md#validation)
-for command family and device/node compatibility.<!-- d3d12-review-inline:end:video-extension:N-resources:0:authored:migration-93b711bd524b4412-0 --></ins>
+See [List/queue types](execution.md#command-list-types), [creation](execution.md#creation), and [submission validation](execution.md#validation).<!-- d3d12-review-inline:end:video-extension:N-resources:0:authored:migration-93b711bd524b4412-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension:N-resources:1:authored:migration-2cfba9a4dc7789dd-0 -->CPU device execution is a separate route. A GPU family flag does not by
 itself establish CPU execution support. Validity rules for zero-mask and
@@ -125,7 +123,7 @@ write state for the command family:<!-- d3d12-review-inline:end:video-extension:
 
 <!-- d3d12-review-alert:end:video-extension:N-resource-states:1:authored:migration-5496685880f9f8a4-0 -->
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-resource-states:2:authored:migration-0e7f26544c3d5123-0 -->See [Video resources](video.md#video-resource-contract) for allocation and residency. See
+<ins><!-- d3d12-review-inline:begin:video-extension:N-resource-states:2:authored:migration-0e7f26544c3d5123-0 -->See [Video resources](video.md#video-resource-contract). See
 [enhanced decode](synchronization.md#decode-enhanced-barrier),
 [enhanced process](synchronization.md#process-enhanced-barrier),
 [enhanced encode](synchronization.md#encode-enhanced-barrier) barriers,
@@ -345,12 +343,7 @@ re-initialization ordering and any concurrent-use restriction.<!-- d3d12-review-
 <ins><!-- d3d12-review-inline:begin:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 -->All six GPU methods use the [extension-defined predication policy](counters-queries-and-predication.md#predication-operation-matrix).
 Initialization is not specified to ignore predication. No generic dirty state
 mask or automatic ClearState policy is imposed by these methods.
-See [Recording storage](execution.md#command-storage),
-[object/resource lifetime](execution.md#lifetime),
-[completion and lifetime](execution.md#completion-lifetime),
-[submission and ordering](execution.md#submission),
-[CPU threading](execution.md#threading) and
-[submission threading](execution.md#submission-threading) for recording and submission requirements.
+See [Recording storage](execution.md#command-storage), [object/resource lifetime](execution.md#lifetime), [completion and lifetime](execution.md#completion-lifetime), [submission and ordering](execution.md#submission), [CPU threading](execution.md#threading), and [submission threading](execution.md#submission-threading).
 The command and all resources needed by recorded uses that will execute
 must remain alive while recorded but unsubmitted, and through completion of
 those GPU uses. Recording is not an automatic `AddRef` guarantee.<!-- d3d12-review-inline:end:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 --></ins>
@@ -936,15 +929,15 @@ typedef enum D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE {
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Meaning |
-> |---|---|---|
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CREATION` | 0 | The parameter stage is in video extension command creation. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION` | 1 | The parameter stage is in video extension command initialization. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_EXECUTION` | 2 | The parameter stage is in video extension command execution. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT` | 3 | The parameter stage is input parameters passed to capabilities queries. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT` | 4 | The parameter stage is output parameters passed to capabilities queries. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_INPUT` | 5 | The parameter stage is device execution input. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_OUTPUT` | 6 | The parameter stage is device execution output. |
+> | Constant | Meaning |
+> | --- | --- |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CREATION` | The parameter stage is in video extension command creation. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION` | The parameter stage is in video extension command initialization. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_EXECUTION` | The parameter stage is in video extension command execution. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT` | The parameter stage is input parameters passed to capabilities queries. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT` | The parameter stage is output parameters passed to capabilities queries. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_INPUT` | The parameter stage is device execution input. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_OUTPUT` | The parameter stage is device execution output. |
 
 <!-- d3d12-review-alert:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE:4:modified:migration-be154fbb125a1e14-0 -->
 
@@ -983,19 +976,19 @@ typedef enum D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE {
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Meaning |
-> |---|---|---|
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT8` | 0 | Unsigned 8-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT16` | 1 | Unsigned 16-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT32` | 2 | Unsigned 32-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT64` | 3 | Unsigned 64-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT8` | 4 | Signed 8-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT16` | 5 | Signed 16-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT32` | 6 | Signed 32-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT64` | 7 | Signed 64-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_FLOAT` | 8 | IEEE 32-bit floating point number |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_DOUBLE` | 9 | IEEE 64-bit floating point number |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_RESOURCE` | 10 | An `ID3D12Resource*` at the API boundary; see [resource parameters and states](#extension-resources). |
+> | Constant | Meaning |
+> | --- | --- |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT8` | Unsigned 8-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT16` | Unsigned 16-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT32` | Unsigned 32-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT64` | Unsigned 64-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT8` | Signed 8-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT16` | Signed 16-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT32` | Signed 32-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT64` | Signed 64-bit integer. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_FLOAT` | IEEE 32-bit floating point number |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_DOUBLE` | IEEE 64-bit floating point number |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_RESOURCE` | An `ID3D12Resource*` at the API boundary; see [resource parameters and states](#extension-resources). |
 
 <!-- d3d12-review-alert:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE:4:modified:migration-13f4ae63bcc81cd3-0 -->
 
@@ -1026,11 +1019,11 @@ typedef enum D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS {
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Meaning |
-> |---|---|---|
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_NONE` | 0 | None. Set for simple data type parameters. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_READ` | 0x1 | The resource parameter is read. This flag is for **ID3D12Resource** only and is not valid for simple data type parameters. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_WRITE` | 0x2 | The resource parameter is written. This flag is for **ID3D12Resource** only and is not valid for simple data type parameters. |
+> | Constant | Meaning |
+> | --- | --- |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_NONE` | None. Set for simple data type parameters. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_READ` | The resource parameter is read. This flag is for **ID3D12Resource** only and is not valid for simple data type parameters. |
+> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_WRITE` | The resource parameter is written. This flag is for **ID3D12Resource** only and is not valid for simple data type parameters. |
 
 <!-- d3d12-review-alert:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS:4:modified:migration-3cffbb694ebb37dd-0 -->
 
@@ -1514,7 +1507,7 @@ Output data for the capability query allocated by the caller with a size of Outp
 
 <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:12:modified:source-cdc5a61cc29aa1d2-0-0 -->`OutputDataSizeInBytes`<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:12:modified:source-cdc5a61cc29aa1d2-0-0 --></ins>
 
-(input) The byte size of the output data allocation.
+[in] The byte size of the output data allocation.
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_SIZE_DATA_0063
 
@@ -1561,15 +1554,15 @@ Pointer to the <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umd
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Constant | Value | Meaning |
-> |---|---|---|
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CREATION` | 0 | The parameter stage is in video extension command creation. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_INITIALIZATION` | 1 | The parameter stage is in video extension command initialization. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_EXECUTION` | 2 | The parameter stage is in video extension command execution. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_INPUT` | 3 | The parameter stage is input parameters passed to capabilities queries. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_OUTPUT` | 4 | The parameter stage is output parameters passed to capabilities queries. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_INPUT` | 5 | The parameter stage is device execution input. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_OUTPUT` | 6 | The parameter stage is device execution output. |
+> | Constant | Meaning |
+> | --- | --- |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CREATION` | The parameter stage is in video extension command creation. |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_INITIALIZATION` | The parameter stage is in video extension command initialization. |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_EXECUTION` | The parameter stage is in video extension command execution. |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_INPUT` | The parameter stage is input parameters passed to capabilities queries. |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_OUTPUT` | The parameter stage is output parameters passed to capabilities queries. |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_INPUT` | The parameter stage is device execution input. |
+> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_OUTPUT` | The parameter stage is device execution output. |
 
 <!-- d3d12-review-alert:end:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_stage_0063:2 -->
 

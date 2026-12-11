@@ -12,8 +12,8 @@
 | Wave | A set of lanes (threads) executed simultaneously in the processor. No explicit barriers are required to guarantee that they execute in parallel. Similar concepts include "warp" and "wavefront." |
 | Inactive Lane | A lane which is not being executed, for example due to the flow of control, or insufficient work to fill the minimum size of the wave. |
 | Active Lane | A lane for which execution is being performed. In pixel shaders, it may include any helper pixel lanes. |
-| Quad | A set of 4 adjacent lanes corresponding, in pixel shaders, to pixels arranged in a 2x2 square at the applicable shading frequency. They are used to estimate gradients by differencing in either x or y. A wave may be comprised of multiple quads. All pixels in an active quad are executed (and may be "Active Lanes"), but those that do not produce visible results are termed "Helper Lanes". See [pixel quads](pixel-shaders.md#pixel-quads), [compute quads](compute.md#compute-quads), and [amplification/mesh derivatives](amplification-and-mesh-shaders.md#derivatives) for stage-specific formation. |
-| Helper Lane | A lane which is executed to support gradients or other quad operations in pixel shader quads, or a lane that has been demoted with `discard`. The output of such a lane will be discarded, and so not render to the destination surface. See [pixel shader helper invocations](pixel-shaders.md#helper-lanes) for helper generation and wave operation participation. |
+| Quad | A set of 4 adjacent lanes corresponding, in pixel shaders, to pixels arranged in a 2x2 square at the applicable shading frequency. They are used to estimate gradients by differencing in either x or y. A wave may be comprised of multiple quads. All pixels in an active quad are executed (and may be "Active Lanes"), but those that do not produce visible results are termed "Helper Lanes". See [pixel quads](pixel-shaders.md#pixel-quads), [compute quads](compute.md#compute-quads), and [amplification/mesh derivatives](amplification-and-mesh-shaders.md#derivatives). |
+| Helper Lane | A lane which is executed to support gradients or other quad operations in pixel shader quads, or a lane that has been demoted with `discard`. The output of such a lane will be discarded, and so not render to the destination surface. See [pixel shader helper invocations](pixel-shaders.md#helper-lanes). |
 
 ### Thread groups
 
@@ -51,7 +51,7 @@ active lanes exactly corresponds to the programmer’s view of flow control.
 
 Wave-wide votes/reductions operate on the active lanes at that operation. Divergent control flow can change this participating set. Reading a value from an inactive or nonexistent source lane is undefined. A program must not assume a fixed wave width or a stage-specific mapping not supplied by an explicit contract.
 
-See [pixel shader helper participation](pixel-shaders.md#wave-helper-participation) for when helper lanes join wave operations.
+See [pixel shader helper participation](pixel-shaders.md#wave-helper-participation).
 
 <a id="waves"></a>
 
@@ -562,7 +562,7 @@ The absence of these program limits does not guarantee unbounded device executio
 
 Aside from a few exceptions, the operations available to all shader stages are identical. The exceptions are operations that only make sense in a particular shader stage.
 
-See [pixel shader derivatives](pixel-shaders.md#derivatives), [compute quads](compute.md#compute-quads) and [amplification and mesh shader derivatives](amplification-and-mesh-shaders.md#derivatives) for the stages that support implicit-derivative sampling. Explicit LOD and explicit gradient forms do not need implicit derivatives.
+See [pixel shader derivatives](pixel-shaders.md#derivatives), [compute quads](compute.md#compute-quads), and [amplification and mesh shader derivatives](amplification-and-mesh-shaders.md#derivatives). Explicit LOD and explicit gradient forms do not need implicit derivatives.
 
 <a id="dxbc-model"></a>
 
@@ -620,7 +620,7 @@ There is no limit on the total number of times immediate constants can appear in
 
 ### Constant Buffers
 
-A constant buffer is accessed as a read-only operand to shader operations. See [root signatures](binding.md#root-signatures) for how shader constant buffer registers are mapped to constant buffers.
+A constant buffer is accessed as a read-only operand to shader operations. See [root signatures](binding.md#root-signatures).
 
 In Shader code, just as a t# register is a placeholder for a Texture, a cb# register is a placeholder for a ConstantBuffer at logical register #. A ConstantBuffer is accessed in a Shader
 using: cb#[index] as an operand to Shader instructions, where 'index' can be either an r# or statically indexed x# containing a 32-bit unsigned integer,
@@ -663,13 +663,13 @@ There is no limit on the total number of times immediate constant buffer reads (
 The application is given control over the data type interpretation for
 Shader outputs (i.e. writing raw integer values vs. writing normalized float values)
 by simply choosing an appropriate format to interpret the output resource's contents as.
-See the [Formats](formats.md#interpretation) section for detail.
+See [format interpretation](formats.md#interpretation).
 
 <a id="archive-7-7"></a>
 
 ### Shader Input/Output
 
-See the [vertex](vertex-processing.md#vertex-logical-interfaces), [hull](tessellation.md#dxbc-hull-processing), [domain](tessellation.md#domain-logical-interfaces), [geometry](geometry-shaders-and-stream-output.md#gs-dxbc-interface), [pixel](pixel-shaders.md#dxbc-storage) and [compute](compute.md#dxbc-compute) interfaces for stage-specific DXBC registers.
+See the DXBC interfaces for [vertex](vertex-processing.md#vertex-logical-interfaces), [hull](tessellation.md#dxbc-hull-processing), [domain](tessellation.md#domain-logical-interfaces), [geometry](geometry-shaders-and-stream-output.md#gs-dxbc-interface), [pixel](pixel-shaders.md#dxbc-storage), and [compute](compute.md#dxbc-compute) shaders.
 
 One thing in common about input/output registers for all shaders is that if they are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_indexRange)
 to be dynamically indexable from the shader, and the shader indexes them out of the declared range, results are undefined,
@@ -705,7 +705,7 @@ written to the destination are all 32-bit values (unsigned or signed 2's complem
 For the default full-precision DXBC path, shader register storage is made up of 32-bit\*4-component quantities,
 and integer arithmetic on these registers is required to be performed at full 32 bit in all cases.
 
-See the [minimum-precision model](#minimum-precision) for operands declared with a lower minimum precision.
+See [minimum-precision model](#minimum-precision).
 
 <a id="archive-7-8-3"></a>
 
@@ -766,7 +766,7 @@ Integral rounding returns a floating-point value rounded to an integer, using ne
 
 The DXBC intermediate language (IL) and register model are 4-vec oriented. This does not constrain the hardware implementation to a vector machine: implementations may operate on scalars or combinations of layouts.
 
-Register indexing addresses input/output registers as vectors. It does not provide subcomponent scalar array indexing. See the [DXIL value model](#dxil-model) for the DXIL representation.
+Register indexing addresses input/output registers as vectors. It does not provide subcomponent scalar array indexing. See [DXIL value model](#dxil-model).
 
 <a id="archive-7-12"></a>
 <a id="limitations-on-flow-control-and-subroutine-nesting"></a>
@@ -798,7 +798,7 @@ A potentially non-uniform resource or sampler index must carry the `NonUniformRe
 
 Typed accesses use the resource dimension's element coordinates. Raw accesses use byte offsets. Structured accesses use a structure index and byte offset within the structure. See [DXBC alignment](memory-model.md#shared-memory-alignment) and [resource/shared memory access bounds](memory-model.md#shared-memory-bounds) for their distinct invalid and out-of-bounds cases. DXIL raw buffer and native 16-bit access alignment depends on the operation and type rather than a universal four-byte rule. [Typed UAV load support](formats.md#typed-uav-loads) depends on the device and format, separately from ordinary SRV texture loads.
 
-See [multisampled texture UAVs](binding.md#multisampled-texture-uavs) for their shader declarations and sample-index access.
+See [multisampled texture UAVs](binding.md#multisampled-texture-uavs).
 
 <a id="dxil-model"></a>
 
@@ -990,7 +990,7 @@ is undefined, but cannot return data outside of the GPU process context.
 
 ## Sampler and filtering model
 
-See [Static and dynamic samplers](binding.md#samplers) for sampler descriptions and creation. The normalized coordinate algorithms below apply unless a [non-normalized coordinate sampler](#non-normalized-coordinates) is selected.
+See [Static and dynamic samplers](binding.md#samplers). The normalized coordinate algorithms below apply unless a [non-normalized coordinate sampler](#non-normalized-coordinates) is selected.
 
 <a id="archive-7-18-14"></a>
 
@@ -999,7 +999,7 @@ See [Static and dynamic samplers](binding.md#samplers) for sampler descriptions 
 The application is given control over the return type of texture load
 operations (i.e. reading raw integer values vs. reading normalized float values)
 by simply choosing an appropriate format to interpret the resource's contents as.
-See the [Formats](formats.md#interpretation) section for detail.
+See [format interpretation](formats.md#interpretation).
 
 <a id="integer-sampling"></a>
 
@@ -1116,7 +1116,7 @@ may affect the LOD calculation differently.
 ### Overview
 
 This section describes the mechanics of sampling Texture1D/2D/3D/Cube resources using filtering. The
-simplest form of filtered texture access is point sampling. See [Formats](formats.md#support) for which formats support sampling and filtering. [Integer sampling](#integer-sampling) has additional shader model and capability conditions.
+simplest form of filtered texture access is point sampling. See [format support](formats.md#support). [Integer sampling](#integer-sampling) has additional shader model and capability conditions.
 
 These algorithms describe texture sampling operations, including sampling with implicit gradients, shader-supplied gradients or an explicit LOD.
 
@@ -1488,7 +1488,7 @@ This section describes how LOD is computed as part of texture sampling operation
       float3 dX.uvw
       float3 dY.uvw
   ```
-- See [coarse and fine derivatives](pixel-shaders.md#coarse-and-fine-derivatives) for the pixel shader derivative calculations and [stage derivative availability](#archive-7-2) for other stages.
+- See [coarse and fine derivatives](pixel-shaders.md#coarse-and-fine-derivatives) and [stage derivative availability](#archive-7-2).
 - Explicit-gradient sampling supplies derivatives directly. Explicit-LOD sampling supplies the LOD directly and uses an anisotropy ratio of 1 (isotropic). Both forms are available in all shader stages, subject to their operation-specific availability.
 - If the current texture is a TextureCube, transform the partial derivative vectors into the space of the primary TextureCube face as follows:
   - Using TC, determine which component is of the largest magnitude, as when [calculating the texel location](#archive-7-18-7).
@@ -1680,7 +1680,7 @@ Clamping to `MinLOD`/`MaxLOD` does not make an out-of-range shader bias input va
 
 ### LOD selection by operation
 
-`Sample`, `SampleBias`, `SampleCmp` and [`SampleCmpBias`](#expanded-comparison-sampling) use implicit gradients. `SampleBias` and `SampleCmpBias` add their shader bias. `SampleGrad` and [`SampleCmpGrad`](#expanded-comparison-sampling) use supplied spatial gradients. `SampleLevel` and [`SampleCmpLevel`](#sample-cmp-level) use an explicit LOD and no derivative-derived anisotropy. See [DXBC LOD control forms](dxbc.md#lod-control-forms) for their sampler-bias and LOD-clamp rules.
+`Sample`, `SampleBias`, `SampleCmp` and [`SampleCmpBias`](#expanded-comparison-sampling) use implicit gradients. `SampleBias` and `SampleCmpBias` add their shader bias. `SampleGrad` and [`SampleCmpGrad`](#expanded-comparison-sampling) use supplied spatial gradients. `SampleLevel` and [`SampleCmpLevel`](#sample-cmp-level) use an explicit LOD and no derivative-derived anisotropy. See [DXBC LOD control forms](dxbc.md#lod-control-forms).
 
 `CalculateLevelOfDetail` returns the corresponding clamped LOD. `CalculateLevelOfDetailUnclamped` returns the unclamped result. `Gather` operates at the most detailed mip of the view rather than choosing a derivative-derived mip. A sample's optional minimum LOD operand supplies an additional lower clamp.
 
@@ -1947,7 +1947,7 @@ LOD queries provide clamped and unclamped LOD results. The clamped result reflec
 
 ### Mapping status interfaces
 
-See [DXBC mapping status and clamp forms](dxbc.md#mapping-feedback-instructions) for status registers, instruction suffixes and the DXBC fully mapped check.
+See [DXBC mapping status and clamp forms](dxbc.md#mapping-feedback-instructions).
 
 <a id="dxil-mapping-status"></a>
 
@@ -1989,7 +1989,7 @@ Support for this feature depends on [Tier](resources.md#tiled-tiers) 2 support f
 
 Comparison filtering is a building-block operation for percentage-closer filtering. Each selected texel is compared to the reference, and the resulting comparison values are filtered, rather than comparing an already filtered texture value.
 
-The comparison is `reference ComparisonFunc texel.R`. A passing comparison contributes `1.0f`. A failing comparison contributes `0.0f`. The configured filter combines the per-texel values to produce a scalar result. Comparison sampling uses a comparison sampler and a comparison-supported resource format. See [format capabilities](formats.md#support) for typed support.
+The comparison is `reference ComparisonFunc texel.R`. A passing comparison contributes `1.0f`. A failing comparison contributes `0.0f`. The configured filter combines the per-texel values to produce a scalar result. Comparison sampling uses a comparison sampler and a comparison-supported resource format. See [format capabilities](formats.md#support).
 
 <a id="comparison-component-mapping"></a>
 
@@ -2012,7 +2012,7 @@ This intrinsic is available in all shader stages.
 `SampleCmpBias` and `SampleCmpGrad` perform comparison sampling with a shader-computed LOD bias or explicit gradients. Their comparisons are identical to those of the `SampleCmp` and `SampleCmpLevel[Zero]` methods. They use the same [component-mapping contract](#comparison-component-mapping).
 The number of components in the `Location` and `Offset` value depends on the type of the texture being sampled from.
 
-Shader Model 6.8 `SampleCmpBias` and `SampleCmpGrad` require [`D3D12_FEATURE_DATA_D3D12_OPTIONS21::SampleCmpGradientAndBiasSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21). The `SampleCmpGradientOrBias` shader feature flag records this requirement. `SampleCmpGrad` is available in all shader stages, for Texture1D[Array], Texture2D[Array] and TextureCube, but not TextureCubeArray. Cube forms have no texel offset operand. `SampleCmpBias` supports the comparison sampling texture kinds including TextureCubeArray, but requires implicit derivatives in the selected stage. See the [pixel](pixel-shaders.md#derivatives), [compute](compute.md#compute-quads) and [optional amplification/mesh](amplification-and-mesh-shaders.md#derivatives) derivative rules for stage availability.
+Shader Model 6.8 `SampleCmpBias` and `SampleCmpGrad` require [`D3D12_FEATURE_DATA_D3D12_OPTIONS21::SampleCmpGradientAndBiasSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21). The `SampleCmpGradientOrBias` shader feature flag records this requirement. `SampleCmpGrad` is available in all shader stages, for Texture1D[Array], Texture2D[Array] and TextureCube, but not TextureCubeArray. Cube forms have no texel offset operand. `SampleCmpBias` supports the comparison sampling texture kinds including TextureCubeArray, but requires implicit derivatives in the selected stage. See [pixel shader derivatives](pixel-shaders.md#derivatives), [compute derivatives](compute.md#compute-quads), and [optional amplification/mesh derivatives](amplification-and-mesh-shaders.md#derivatives).
 
 <a id="gather"></a>
 
@@ -2143,7 +2143,7 @@ When non-normalized coordinates are used, the following restrictions apply:
 
 The result of sampling outside of the valid range is generally undefined in terms of what value may be returned.
 
-Sampler creation and root signature creation (for static samplers) validate the capability, filter, LOD/bias and address-mode requirements. See [non-normalized coordinate samplers](binding.md#non-normalized-samplers) for the validation failure behavior.
+Sampler creation and root signature creation (for static samplers) validate the capability, filter, LOD/bias and address-mode requirements. See [non-normalized coordinate samplers](binding.md#non-normalized-samplers).
 
 `D3D12_FEATURE_DATA_D3D12_OPTIONS17::NonNormalizedCoordinateSamplersSupported` reports support for non-normalized coordinate sampling.
 
@@ -2459,13 +2459,13 @@ For standard color filtering (not the comparison transform), here are some gener
 
 ### Sampling Unbound Data
 
-Sampling through a null SRV descriptor returns zero in all components. An uninitialized or out-of-range descriptor is not thereby made a null descriptor. See [null descriptors](binding.md#null-descriptors) for their access rules.
+Sampling through a null SRV descriptor returns zero in all components. An uninitialized or out-of-range descriptor is not thereby made a null descriptor. See [null descriptors](binding.md#null-descriptors).
 
 <a id="minimum-precision"></a>
 
 ## Minimum precision and native arithmetic
 
-Minimum-precision declarations permit an implementation to use higher precision. They do not request a particular physical register allocation. D3D12 reports minimum-precision support through [`D3D12_FEATURE_DATA_D3D12_OPTIONS::MinPrecisionSupport`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options). See [Native 16-bit shader execution](numeric-and-data-rules.md#native16) for exact-width types and their support conditions.
+Minimum-precision declarations permit an implementation to use higher precision. They do not request a particular physical register allocation. D3D12 reports minimum-precision support through [`D3D12_FEATURE_DATA_D3D12_OPTIONS::MinPrecisionSupport`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options). See [Native 16-bit shader execution](numeric-and-data-rules.md#native16).
 
 <a id="dxil-minimum-precision"></a>
 

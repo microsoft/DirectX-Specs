@@ -470,17 +470,11 @@ UINT GetPow2DownscaleFactor();
 ## Recording, ordering, resources and lifetime
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:recording:0:authored:migration-f41683ac5859cd4a-0 -->Encoding uses `D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE` lists, allocators and
-queues. See [Queue/list compatibility](execution.md#command-list-types),
-[CPU threading](execution.md#threading), [submission threading](execution.md#submission-threading),
-[submission ordering](execution.md#submission), [recording storage](execution.md#command-storage),
-and [object/resource lifetime](execution.md#lifetime) for recording and submission requirements.
-See [Encode list lifecycle](video-motion-estimation.md#motion-recording)
-for `ClearState`, `Close` and `Reset`.<!-- d3d12-review-inline:end:video-encoding:recording:0:authored:migration-f41683ac5859cd4a-0 --></ins>
+queues. See [Queue/list compatibility](execution.md#command-list-types), [CPU threading](execution.md#threading), [submission threading](execution.md#submission-threading), [submission ordering](execution.md#submission), [recording storage](execution.md#command-storage), and [object/resource lifetime](execution.md#lifetime).
+See [Encode list lifecycle](video-motion-estimation.md#motion-recording).<!-- d3d12-review-inline:end:video-encoding:recording:0:authored:migration-f41683ac5859cd4a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 -->See [Command list annotations](diagnostics.md#command-list-annotations) for the internal
-BeginEvent, EndEvent and SetMarker support methods on `ID3D12VideoEncodeCommandList`.
-See [Annotation state](command-list-state.md#annotations) for their recording
-and allocator data lifetime.<!-- d3d12-review-inline:end:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
+See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-return-values:0:authored:migration-137b8418b5f9e606-0 -->Encoding execution errors are reported in the [encoder output metadata](#encoding-metadata). Recording and command list errors are distinct from these execution errors.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-return-values:0:authored:migration-137b8418b5f9e606-0 --></ins>
 
@@ -507,16 +501,10 @@ metadata are written. Legacy transitions use `VIDEO_ENCODE_READ` and
 metadata and writes portable destinations. Input map resolution reads its
 GPU textures and writes the opaque input buffer, which must be made readable
 for the consuming encode.
-See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier),
-[legacy encode barriers](synchronization.md#encode-resource-barrier),
-[access scopes](synchronization.md#barrier-access),
-[synchronization scopes](synchronization.md#barrier-sync), and
-[barrier model interoperation](synchronization.md#model-interoperation)
-for resource synchronization. These commands do not implicitly supply the
+See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier), [legacy encode barriers](synchronization.md#encode-resource-barrier), [access scopes](synchronization.md#barrier-access), [synchronization scopes](synchronization.md#barrier-sync), and [barrier model interoperation](synchronization.md#model-interoperation). These commands do not implicitly supply the
 application's transitions, residency or cross-queue waits.<!-- d3d12-review-inline:end:video-encoding:recording:4:authored:migration-373a846213aa799c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:5:authored:migration-fd5df02f50925daa-0 -->See [Video resources](video.md#video-resource-contract) for allocation and
-residency. Input pictures must not be `VIDEO_ENCODE_REFERENCE_ONLY`.
+<ins><!-- d3d12-review-inline:begin:video-encoding:recording:5:authored:migration-fd5df02f50925daa-0 -->See [Video resources](video.md#video-resource-contract). Input pictures must not be `VIDEO_ENCODE_REFERENCE_ONLY`.
 Reference-only reconstructed pictures are supported. Optional readable
 reconstruction removes that requirement only for a tuple reporting the
 readable-layout support flag. It must not hide a driver conversion/performance
@@ -529,12 +517,7 @@ submission in encode rather than display order, and non-payload codec headers.
 An IDR/key frame or resolution change does not automatically perform the
 application's DPB flushing, reference reordering or header production.<!-- d3d12-review-inline:end:video-encoding:recording:6:authored:migration-be577232b75046bc-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:7:authored:migration-7608c99c2d785104-0 -->See [Encode predication](counters-queries-and-predication.md#videoencode-setpredication)
-and the [operation matrix](counters-queries-and-predication.md#predication-operation-matrix)
-for conditional execution. See [Encode queries](counters-queries-and-predication.md#videoencode-beginquery),
-[timestamp ending](counters-queries-and-predication.md#videoencode-endquery) and
-[query resolution](counters-queries-and-predication.md#videoencode-resolvequerydata)
-for query eligibility and lifecycle. Encoder statistics are metadata, not
+<ins><!-- d3d12-review-inline:begin:video-encoding:recording:7:authored:migration-7608c99c2d785104-0 -->See [Encode predication](counters-queries-and-predication.md#videoencode-setpredication) and [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix). See [Encode queries](counters-queries-and-predication.md#videoencode-beginquery), [timestamp ending](counters-queries-and-predication.md#videoencode-endquery), and [query resolution](counters-queries-and-predication.md#videoencode-resolvequerydata). Encoder statistics are metadata, not
 timestamp or completion queries.<!-- d3d12-review-inline:end:video-encoding:recording:7:authored:migration-7608c99c2d785104-0 --></ins>
 
 <a id="protected-video-api-contracts"></a>
@@ -556,11 +539,7 @@ void SetProtectedResourceSession(
 
 Specifies whether or not protected resources can be accessed by subsequent commands in the command list. By default, no protected resources are enabled. After calling **SetProtectedResourceSession** with a valid session, protected resources of the same type can refer to that session. After calling **SetProtectedResourceSession** with **NULL**, no protected resources can be accessed.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 -->This changes the command list's protection context. See [Protected video](video.md#protected-video-support) for
-session/device/node/type compatibility and operation support,
-[Protection state](command-list-state.md#protection) for selection and open-query restrictions,
-and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix)
-for protected operations.<!-- d3d12-review-inline:end:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 -->This changes the command list's protection context. See [Protected video](video.md#protected-video-support), [Protection state](command-list-state.md#protection), and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 --></ins>
 
 <a id="id3d12videoencodecommandlist2--encodeframe"></a>
 
@@ -580,8 +559,7 @@ void EncodeFrame(
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-behavior:0:authored:migration-fbc64fe8e949a92d-0 -->Records encoding of a frame's codec payload. The application supplies the
 sequence controls, picture controls and DPB snapshot and codes the remaining
-bitstream headers. See [Recording and lifetime](#encoding-recording) for recording requirements
-and [Capabilities and controls](video-encoding-controls.md) for sequence and picture parameters.
+bitstream headers. See [Recording and lifetime](#encoding-recording) and [Capabilities and controls](video-encoding-controls.md).
 This method uses the full-frame path and the original picture control
 union, including HEVC/HEVC1. It does not request optional metadata or GPU map
 inputs. Full-resolution frame analysis is available when supported.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-behavior:0:authored:migration-fbc64fe8e949a92d-0 --></ins>
@@ -627,8 +605,7 @@ void EncodeFrame1(
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dencodeframe1-behavior:0:authored:migration-5d1e73fbb98b0853-0 -->Records encoding of a frame's codec payload. The application supplies the
 sequence controls, picture controls and DPB snapshot and codes the remaining
-bitstream headers. See [Recording and lifetime](#encoding-recording) for recording requirements
-and [Capabilities and controls](video-encoding-controls.md) for sequence and picture parameters.
+bitstream headers. See [Recording and lifetime](#encoding-recording) and [Capabilities and controls](video-encoding-controls.md).
 This version uses HEVC2 through the version-1 picture control union, optional
 statistics, CPU/GPU map inputs, subregion notification and frame analysis
 parameters.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dencodeframe1-behavior:0:authored:migration-5d1e73fbb98b0853-0 --></ins>
@@ -825,7 +802,7 @@ for the resolved layout. Optional statistics use their separate output textures/
 
 #### Video encoder capability cases
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:S01-099:0 -->See [Published DDI table associations](#encoding-ddi-table-associations) for the video encoding DDI table members.<!-- d3d12-review-inline:end:video-encoding:S01-099:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:S01-099:0 -->See [Published DDI table associations](#encoding-ddi-table-associations).<!-- d3d12-review-inline:end:video-encoding:S01-099:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:ddi-query-associations:0:authored:migration-986d5ffdf66b1ccc-0 -->The capability case values are DDI values, not the
 `D3D12_FEATURE_VIDEO` API ordinals. The fixed `pData` size is `sizeof` the

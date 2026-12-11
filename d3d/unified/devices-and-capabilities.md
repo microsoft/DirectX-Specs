@@ -44,7 +44,7 @@ APIs that report Win32 errors through `HRESULT_FROM_WIN32` do so to convey the u
 | `D3D12_ERROR_DRIVER_VERSION_MISMATCH` | Serialized pipeline data was produced by an incompatible driver or runtime version. |
 | `D3D12_ERROR_INVALID_REDIST` | The SDK/runtime configuration is invalid or incompatible with the requested operation. See [runtime selection and configuration](#runtime-selection). |
 
-See [device removal reporting](diagnostics.md#device-removal) for the distinction between an API failure and the device's removal reason. See [deferred recording errors](execution.md#lifecycle-driver-errors) for how command list recording errors are reported by `Close` and subsequent `Reset` calls.
+See [device removal reporting](diagnostics.md#device-removal). See [deferred recording errors](execution.md#lifecycle-driver-errors).
 
 <a id="identity"></a>
 
@@ -142,8 +142,7 @@ ID3D12Object associates CPU-side private data with GUID keys on that
 object. Keys select either copied bytes or an owned COM
 interface association. The same key is replaced, not appended.
 
-See [diagnostic object names](diagnostics.md#object-names) for the string
-behavior of the diagnostic naming GUIDs.
+See [diagnostic object names](diagnostics.md#object-names).
 
 <a id="id3d12object-getprivatedata"></a>
 
@@ -390,8 +389,7 @@ Gets a pointer to the data.
 
 Returns a pointer.
 
-See [Binary-data blob objects](#binary-data-blobs) for buffer ownership
-and lifetime.
+See [Binary-data blob objects](#binary-data-blobs).
 
 <a id="id3d10blob-getbuffersize"></a>
 
@@ -434,7 +432,7 @@ Creates a device that represents the display adapter.
 
 `pAdapter`
 
-(input, optional) A pointer to the video adapter to use when creating a device. Pass **NULL** to use the default adapter, which is the first adapter that is enumerated by [IDXGIFactory1::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
+[in, optional] A pointer to the video adapter to use when creating a device. Pass **NULL** to use the default adapter, which is the first adapter that is enumerated by [IDXGIFactory1::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
 
 [`MinimumFeatureLevel`](#d3d-feature-level)
 
@@ -442,11 +440,11 @@ The minimum [D3D_FEATURE_LEVEL](#d3d-feature-level) required for successful devi
 
 `riid`
 
-(input) The IID of the requested device interface.
+[in] The IID of the requested device interface.
 
 `ppDevice`
 
-(output, optional) A pointer to a memory block that receives a pointer to the device. Pass **NULL** to test if device creation would succeed, but to not actually create the device. If **NULL** is passed and device creation would succeed, **S\_FALSE** is returned.
+[out, optional] A pointer to a memory block that receives a pointer to the device. Pass **NULL** to test if device creation would succeed, but to not actually create the device. If **NULL** is passed and device creation would succeed, **S\_FALSE** is returned.
 
 #### Return values
 
@@ -815,7 +813,7 @@ Stores the requested experimental feature data to be applied to the next `Create
 
 #### Parameters
 
-See the [experimental feature mechanism](#experimental-features) for the pointer and count conventions.
+See [experimental feature mechanism](#experimental-features).
 
 `NumFeatures`
 
@@ -835,7 +833,7 @@ Feature-specific configuration sizes, in the same order as `pIIDs`.
 
 #### Return values
 
-`S_OK` indicates success. See [D3D12EnableExperimentalFeatures](#d3d12enableexperimentalfeatures) for feature recognition, configuration and compatibility errors.
+`S_OK` indicates success. See [D3D12EnableExperimentalFeatures](#d3d12enableexperimentalfeatures).
 
 <a id="id3d12devicefactory-createdevice"></a>
 
@@ -872,7 +870,7 @@ Receives that interface. A null output is the support-only creation test.
 
 #### Return values
 
-`S_OK` indicates successful creation or permitted reuse; successful support-only creation testing returns `S_FALSE`. `DXGI_ERROR_ALREADY_EXISTS` and `DXGI_ERROR_UNSUPPORTED` distinguish the existing-singleton and disallow-storage branches in the flag table. See [D3D12CreateDevice](#d3d12createdevice) for feature-level and device interface requirements.
+`S_OK` indicates successful creation or permitted reuse; successful support-only creation testing returns `S_FALSE`. `DXGI_ERROR_ALREADY_EXISTS` and `DXGI_ERROR_UNSUPPORTED` distinguish the existing-singleton and disallow-storage branches in the flag table. See [D3D12CreateDevice](#d3d12createdevice).
 
 <a id="sdk-lifetime"></a>
 
@@ -1060,21 +1058,21 @@ HRESULT SerializeVersionedRootSignature(const D3D12_VERSIONED_ROOT_SIGNATURE_DES
 
 #### Behavior
 
-Serializes the versioned root signature description using the SDK runtime owned by this configuration object. A device configuration uses that device's runtime. A factory configuration uses the factory's selected runtime. See [D3D12SerializeVersionedRootSignature](binding.md#d3d12serializeversionedrootsignature) for root signature data, validation, serialization and use with `CreateRootSignature`.
+Serializes the versioned root signature description using the SDK runtime owned by this configuration object. A device configuration uses that device's runtime. A factory configuration uses the factory's selected runtime. See [D3D12SerializeVersionedRootSignature](binding.md#d3d12serializeversionedrootsignature).
 
 #### Parameters
 
 [`pDesc`](binding.md#d3d12-versioned-root-signature-desc)
 
-(input) Specifies a [D3D12_VERSIONED_ROOT_SIGNATURE_DESC](binding.md#d3d12-versioned-root-signature-desc) that contains a description of any version of a root signature.
+[in] Specifies a [D3D12_VERSIONED_ROOT_SIGNATURE_DESC](binding.md#d3d12-versioned-root-signature-desc) that contains a description of any version of a root signature.
 
 `ppResult`
 
-(output) A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access the serialized root signature.
+[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access the serialized root signature.
 
 `ppError`
 
-(output, optional) A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
+[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
 
 #### Return values
 
@@ -1093,25 +1091,25 @@ HRESULT CreateVersionedRootSignatureDeserializer(const void *pBlob, SIZE_T Size,
 
 #### Behavior
 
-Creates a versioned root signature deserializer using the SDK runtime owned by this configuration object, not the process-global SDK selection. A device configuration routes through the device's runtime, and a factory configuration routes through the factory's selected runtime. The input may be a serialized root signature or a compiled shader containing one. See [D3D12CreateVersionedRootSignatureDeserializer](binding.md#d3d12createversionedrootsignaturedeserializer) for deserialization and the returned interface's representation and conversion behavior. The deserializer owns the lifetime of its deserialized description storage.
+Creates a versioned root signature deserializer using the SDK runtime owned by this configuration object, not the process-global SDK selection. A device configuration routes through the device's runtime, and a factory configuration routes through the factory's selected runtime. The input may be a serialized root signature or a compiled shader containing one. See [D3D12CreateVersionedRootSignatureDeserializer](binding.md#d3d12createversionedrootsignaturedeserializer). The deserializer owns the lifetime of its deserialized description storage.
 
 #### Parameters
 
 `pBlob`
 
-(input) A pointer to the source data for the serialized root signature.
+[in] A pointer to the source data for the serialized root signature.
 
 `Size`
 
-(input) The size, in bytes, of the block of memory that *pBlob* points to.
+[in] The size, in bytes, of the block of memory that *pBlob* points to.
 
 `riid`
 
-(input) The globally unique identifier (**GUID**) for the root signature deserializer interface.
+[in] The globally unique identifier (**GUID**) for the root signature deserializer interface.
 
 `ppvDeserializer`
 
-(output) A pointer to a memory block that receives a pointer to the root signature deserializer.
+[out] A pointer to a memory block that receives a pointer to the root signature deserializer.
 
 #### Return values
 
@@ -1145,15 +1143,15 @@ The number of experimental features to enable.
 
 `pIIDs`
 
-(input) A pointer to an array of IDs that specify which of the available experimental features to enable.
+[in] A pointer to an array of IDs that specify which of the available experimental features to enable.
 
 `pConfigurationStructs`
 
-(input) Structures that contain additional configuration details that some experimental features might need to be enabled.
+[in] Structures that contain additional configuration details that some experimental features might need to be enabled.
 
 `pConfigurationStructSizes`
 
-(input) The sizes of any configuration structs passed in pConfigurationStructs parameter.
+[in] The sizes of any configuration structs passed in pConfigurationStructs parameter.
 
 #### Return values
 
@@ -1196,7 +1194,7 @@ A constant from the [D3D12_FEATURE](#d3d12_feature) enumeration describing the f
 
 `pFeatureSupportData`
 
-(input, output) A pointer to a data structure that corresponds to the value of the *Feature* parameter. To determine the corresponding data structure for each constant, see [D3D12_FEATURE](#d3d12_feature).
+[in, out] A pointer to a data structure that corresponds to the value of the *Feature* parameter. To determine the corresponding data structure for each constant, see [D3D12_FEATURE](#d3d12_feature).
 
 `FeatureSupportDataSize`
 
@@ -1210,9 +1208,9 @@ The caller must initialize every input member before the call. Output-only field
 
 An unrecognized selector, a mismatched payload size or invalid query input is an error, distinct from a successful query reporting `FALSE`, no support bits or a not-supported tier.
 
-See [`D3D12_FEATURE`](#d3d12_feature) for the payload, size and input convention for each selected query. See [Formats and MSAA](formats.md#format-query-cases) for format-specific parameters, results and diagnostics.
+See [`D3D12_FEATURE`](#d3d12_feature). See [Formats and MSAA](formats.md#format-query-cases).
 
-See [Video](video.md#video-device-model) for video interface discovery and the separate `ID3D12VideoDevice::CheckFeatureSupport` protocol.
+See [video device discovery](video.md#video-device-model).
 
 <a id="feature-level-requests"></a>
 
@@ -1387,7 +1385,7 @@ Some applications may want to better optimize for discrete adapters, and take on
 
 Some applications may want to better optimize for integrated/ UMA adapters, especially those that are interested in extending battery life on mobile device. Simple D3D12 applications are forced into copying data between heaps with different attributions, when it isn't always necessary on UMA. However, the UMA property, by itself, encompasses a reasonably vague grey area of GPU designs. Do not assume UMA means all GPU-accessible memory can be freely made CPU-accessible, because it doesn't. There's a property that more closely aligns to that type of thinking: **CacheCoherentUMA**.
 
-When **CacheCoherentUMA** is **false**, a single residency budget is available but the UMA design commonly benefits from the three heap attributions. Opportunities do exist to remove resource copying through wise usage of upload and readback resources and heaps, that provide CPU-access to the memory. Such opportunities are not clear-cut, though. So, applications should be cautious; and experimentation across a variety of "UMA" systems is advisable, as resorting to enabling or precluding certain device IDs may be warranted. An understanding of the GPU memory architecture and how heap types translate to cache properties is recommended. The feasibility of success is likely dependent on how often each processor either reads or writes the data, the size and locality of data accesses, etc. For advanced developers: when **UMA** is true and **CacheCoherentUMA** is **false**, the most unique characteristic for these adapters is that upload heaps are still write-combined. However, some UMA adapters benefit from both the no-CPU-access and write-combine properties of default and upload heaps. See [GetCustomHeapProperties](resources.md#get-custom-heap-properties) for more details.
+When **CacheCoherentUMA** is **false**, a single residency budget is available but the UMA design commonly benefits from the three heap attributions. Opportunities do exist to remove resource copying through wise usage of upload and readback resources and heaps, that provide CPU-access to the memory. Such opportunities are not clear-cut, though. So, applications should be cautious; and experimentation across a variety of "UMA" systems is advisable, as resorting to enabling or precluding certain device IDs may be warranted. An understanding of the GPU memory architecture and how heap types translate to cache properties is recommended. The feasibility of success is likely dependent on how often each processor either reads or writes the data, the size and locality of data accesses, etc. For advanced developers: when **UMA** is true and **CacheCoherentUMA** is **false**, the most unique characteristic for these adapters is that upload heaps are still write-combined. However, some UMA adapters benefit from both the no-CPU-access and write-combine properties of default and upload heaps. See [GetCustomHeapProperties](resources.md#get-custom-heap-properties).
 
 When **CacheCoherentUMA** is true, applications can more strongly entertain abandoning the attribution of heaps and using the custom heap equivalent of upload heaps everywhere. Zero-copy UMA optimizations such as those offered by [WriteToSubresource](resources.md#resource-write-to-subresource) are more generally encouraged as more scenarios will just benefit from shared usage. The memory model is very conducive to more scenarios and wider adoption. Some corner cases may still exist where benefits are not easily obtained, but they should be much rarer and less detrimental than other options. For advanced developers: **CacheCoherentUMA** means that a significant amount of the caches in the memory hierarchy are also unified or integrated between the CPU and GPU. The most unique observable characteristic is that upload heaps are actually write-back on **CacheCoherentUMA**. For these architectures, the usage of write-combine on upload heaps is commonly a detriment.
 
@@ -1782,7 +1780,7 @@ Indicates the tier of cross-API sharing support.
 
 [out] Indicates native 16-bit shader operations are supported. These operations require shader model 6\_2. For more information, see the [16-Bit Scalar Types](https://github.com/microsoft/DirectXShaderCompiler/wiki/16-Bit-Scalar-Types) HLSL reference.
 
-See [sharing capability domains](sharing-and-interoperability.md#adapter-domains) for how linked node sharing, unlinked cross-adapter sharing and cross-API resource compatibility differ.
+See [sharing capability domains](sharing-and-interoperability.md#adapter-domains).
 
 <a id="d3d12_feature_data_d3d12_options5"></a>
 
@@ -1817,7 +1815,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS5
 
 ##### Raytracing support tiers
 
-`RaytracingTier` reports the device's overall raytracing tier. See [Acceleration structures](acceleration-structures.md#availability), [Ray traversal](ray-traversal.md#inline-raytracing), [Raytracing shader pipelines](raytracing-pipelines.md#availability-and-driver-responsibilities) and [raytracing state object availability](state-objects.md#availability) for the behavior each tier enables.
+`RaytracingTier` reports the device's overall raytracing tier. See [Acceleration structures](acceleration-structures.md#availability), [Ray traversal](ray-traversal.md#inline-raytracing), [Raytracing shader pipelines](raytracing-pipelines.md#availability-and-driver-responsibilities), and [raytracing state object availability](state-objects.md#availability).
 
 <a id="d3d12_raytracing_tier"></a>
 
@@ -1952,8 +1950,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS9
 [out] A boolean that specifies whether 64-bit integer atomics are supported on `groupshared` variables.
 
 These two atomic capabilities are optional in Shader Model 6.6.
-See [64-bit integer atomic capabilities](../HLSL_SM_6_6_Int64_and_Float_Atomics.md#capability-queries)
-for their operations and resource scope.
+See [64-bit integer atomic capabilities](../HLSL_SM_6_6_Int64_and_Float_Atomics.md#capability-queries).
 
 `DerivativesInMeshAndAmplificationShadersSupported`
 
@@ -2077,10 +2074,10 @@ typedef enum D3D12_HEAP_SERIALIZATION_TIER
 
 ##### Constants
 
-| Constant | Value | Meaning |
-|---|---|---|
-| `D3D12_HEAP_SERIALIZATION_TIER_0` | `(0)` | Indicates that heap serialization is not supported. |
-| `D3D12_HEAP_SERIALIZATION_TIER_10` | `(10)` | Indicates that heap serialization is supported. Your application can serialize resource data in heaps through copying APIs such as [CopyResource](resource-operations.md#copyresource), without necessarily requiring an explicit [state transition](synchronization.md#legacy-promotion-and-decay) of resources on those heaps. |
+| Constant | Meaning |
+|---|---|
+| `D3D12_HEAP_SERIALIZATION_TIER_0` | Indicates that heap serialization is not supported. |
+| `D3D12_HEAP_SERIALIZATION_TIER_10` | Indicates that heap serialization is supported. Your application can serialize resource data in heaps through copying APIs such as [CopyResource](resource-operations.md#copyresource), without necessarily requiring an explicit [state transition](synchronization.md#legacy-promotion-and-decay) of resources on those heaps. |
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_SERIALIZATION
@@ -2123,7 +2120,7 @@ typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT {
 
 `Support`
 
-[out] `Support` is an output mask of [D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS](resources.md#d3d12-protected-resource-session-support-flags): `NONE` reports no support, and `SUPPORTED` reports support on the selected node. See the [protected resource contract](../ProtectedResources.md) for session creation and protected operations.
+[out] `Support` is an output mask of [D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS](resources.md#d3d12-protected-resource-session-support-flags): `NONE` reports no support, and `SUPPORTED` reports support on the selected node. See [protected resource contract](../ProtectedResources.md).
 
 <a id="d3d12_feature_data_shader_cache"></a>
 
@@ -2482,7 +2479,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS18
 
 `RenderPassesValid`
 
-[out] Reports whether the render pass API is valid for use. See [render pass support](output-merger.md#render-pass-support) for more details.
+[out] Reports whether the render pass API is valid for use. See [render pass support](output-merger.md#render-pass-support).
 
 <a id="d3d12_feature_data_d3d12_options19"></a>
 
@@ -2964,7 +2961,7 @@ driver used it; the blob-status query distinguishes that result.
 
 The outputted blob will be a ```D3D12_SERIALIZED_DATA_DRIVER_MATCHING_IDENTIFIER``` header followed by a driver-specific opaque blob of bytes that represents its internal application specific state. Both the header and the opaque blob are generated by the driver.
 
-Please see [serialized data driver matching identifiers](acceleration-structures.md#d3d12_serialized_data_driver_matching_identifier) for more information about driver matching identifiers.
+Please see [serialized data driver matching identifiers](acceleration-structures.md#d3d12_serialized_data_driver_matching_identifier).
 
 The size and layout of the opaque blob is determined by the driver.
 
@@ -3954,7 +3951,7 @@ API-visible node with the other physical nodes hidden. An all-hidden map,
 duplicate/out-of-range visible index or nonidentity multi-visible-node map
 is invalid.
 
-See the [`D3D12DDI_CREATE_DEVICE_FLAG_DISABLE_IMPLICIT_MGPU` creation flag](#disable-implicit-mgpu) for the restriction on hiding nodes.
+See [`D3D12DDI_CREATE_DEVICE_FLAG_DISABLE_IMPLICIT_MGPU` creation flag](#disable-implicit-mgpu).
 
 GetImplicitPhysicalAdapterMask returns a bit mask of physical adapters participating in the driver's implicit multi-adapter operation.
 

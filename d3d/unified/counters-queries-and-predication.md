@@ -21,7 +21,7 @@ The application is responsible for allocating 32 bits of storage for each
 UAV counter. This storage may be placed in the resource containing the UAV
 data or in a different resource.
 
-See [filled size storage and append](geometry-shaders-and-stream-output.md#filled-size) and [counter interactions](resource-operations.md#counter-interactions) for initializing, copying and clearing counter storage.
+See [filled size storage and append](geometry-shaders-and-stream-output.md#filled-size) and [counter interactions](resource-operations.md#counter-interactions).
 
 <a id="query-heaps"></a>
 
@@ -455,7 +455,7 @@ If the stream output resource is large enough, then *PrimitivesStorageNeeded* re
 
 `D3D12_QUERY_TYPE_SO_STATISTICS_STREAM0` through `D3D12_QUERY_TYPE_SO_STATISTICS_STREAM3` select per-stream statistics from a `D3D12_QUERY_HEAP_TYPE_SO_STATISTICS` heap.
 
-These counters measure complete primitives per stream, not filled size bytes. A comparison of the two interval results can detect insufficient storage. See [overflow and statistics](geometry-shaders-and-stream-output.md#overflow-and-statistics) for more details about stream output.
+These counters measure complete primitives per stream, not filled size bytes. A comparison of the two interval results can detect insufficient storage. See [overflow and statistics](geometry-shaders-and-stream-output.md#overflow-and-statistics).
 
 <a id="video-decode-statistics"></a>
 
@@ -1304,7 +1304,7 @@ Predication state changes themselves are not suppressed by the old predicate.
 
 ### Predicate state, access and protected resources
 
-DIRECT, COMPUTE and video command lists support `SetPredication`. COPY and BUNDLE command lists do not. Direct/compute/video recordings begin with predication disabled. Reset/ClearState restore disabled state. Bundles inherit the direct list predicate but cannot set it. Executing the bundle is not itself skipped, and its state changes still occur. See [command list state](command-list-state.md#queries) for graphics initialization, reset and bundle boundaries.
+DIRECT, COMPUTE and video command lists support `SetPredication`. COPY and BUNDLE command lists do not. Direct/compute/video recordings begin with predication disabled. Reset/ClearState restore disabled state. Bundles inherit the direct list predicate but cannot set it. Executing the bundle is not itself skipped, and its state changes still occur. See [query command list state](command-list-state.md#queries).
 
 When `pBuffer` is null, `AlignedBufferOffset` must be zero and `Operation` must be `D3D12_PREDICATION_OP_EQUAL_ZERO`. A non-null predicate source is an unprotected buffer with an eight-byte-aligned, in-bounds eight-byte range. All 64 bits participate. Writing the predicate value and sampling it require [resource access synchronization](synchronization.md#barrier-access). The application must keep the predicate buffer alive and resident through execution. Commands subject to predication must be valid and receive the same recording validation as other commands. Predication is not supported with operations on [protected resources](../ProtectedResources.md#predication-not-supported).
 
@@ -1542,7 +1542,7 @@ A predicated method's work is skipped when the sampled predicate selects SKIP. A
 
 State/recording/annotation methods do not acquire a blanket skip condition from an active predicate. State methods that also schedule maintenance work are classified in the table. Query Begin/End and result resolution are not predicated. Wrappers and their generated work must be distinguished: ExecuteBundle preserves state execution while eligible bundle work uses the inherited predicate. ExecuteIndirect-generated eligible actions honor predication while required state cleanup remains independent.
 
-For render passes translated into ordinary clear/resolve operations, beginning access CLEAR and ending access RESOLVE honor the predicate through those operations. Bindings, barriers and pass boundaries are not themselves skipped. Resuming does not repeat the beginning clear; suspending does not perform ending resolves. See [render pass access declarations](output-merger.md#render-pass-access) for native pass execution. The CLEAR/RESOLVE rule does not assign a blanket conditional behavior to every implicit load, store or discard.
+For render passes translated into ordinary clear/resolve operations, beginning access CLEAR and ending access RESOLVE honor the predicate through those operations. Bindings, barriers and pass boundaries are not themselves skipped. Resuming does not repeat the beginning clear; suspending does not perform ending resolves. See [render pass access declarations](output-merger.md#render-pass-access). The CLEAR/RESOLVE rule does not assign a blanket conditional behavior to every implicit load, store or discard.
 
 <a id="query-driver"></a>
 
