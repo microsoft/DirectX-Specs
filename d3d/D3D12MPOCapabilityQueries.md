@@ -110,6 +110,8 @@ struct D3D12DDI_MPO_COLOR_SPACE_SUPPORT_DATA_0131
 | `pData` | `D3D12DDI_MPO_COLOR_SPACE_SUPPORT_DATA_0131*` |
 | `DataSize` | `sizeof(D3D12DDI_MPO_COLOR_SPACE_SUPPORT_DATA_0131)` |
 
+For this caps type, the D3D12 runtime calls `pfnGetCaps` only after the corresponding UMD device is created.
+
 | Field | Direction | Meaning |
 | --- | --- | --- |
 | `VidPnSourceId` | Input | Output's video present source on the queried adapter |
