@@ -14,9 +14,11 @@ This proposal introduces a new command queue type for efficient decompression op
 
 - A command-list type, `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION`, for creating decompression command queues, command allocators and command lists.
 - A command-list interface, `ID3D12DecompressionCommandList`, that records decompression work as metacommands.
-- A capability query, `D3D12_FEATURE_DECOMPRESSION`. Support is optional.
+- A capability query, `D3D12_FEATURE_DECOMPRESSION`, that reports, per node, what backs decompression queues: dedicated hardware, compute emulation with the driver's own implementation, or a generic compute-shader fallback. Support is optional.
 
 Decompression queues synchronize with the application's other queues through fences, as any queue does.
+
+Here, dedicated means supporting only decompression. Decompression queues are dedicated in that sense, but they don't require dedicated hardware: a driver may emulate them on its compute engine, either with its own decompression implementation or, as a fallback, with generic compute shaders like the Zstd and GDeflate shaders DirectStorage uses. A GPU without dedicated hardware can therefore still support decompression queues. Emulated queues share the GPU's execution resources with rendering, so applications use the capability query to tell dedicated hardware, compute and fallback apart.
 
 This proposal specifies the [API](#api) and the user-mode driver (UMD) [DDI](#ddi) that implements it.
 
@@ -49,10 +51,19 @@ typedef enum D3D12_FEATURE
     D3D12_FEATURE_DECOMPRESSION                         = 92,
 } D3D12_FEATURE;
 
+typedef enum D3D12_DECOMPRESSION_IMPLEMENTATION
+{
+    D3D12_DECOMPRESSION_IMPLEMENTATION_NONE                 = 0,
+    D3D12_DECOMPRESSION_IMPLEMENTATION_FALLBACK             = 1,
+    D3D12_DECOMPRESSION_IMPLEMENTATION_COMPUTE              = 2,
+    D3D12_DECOMPRESSION_IMPLEMENTATION_DEDICATED_HARDWARE   = 3,
+} D3D12_DECOMPRESSION_IMPLEMENTATION;
+
 // D3D12_FEATURE_DECOMPRESSION
 typedef struct D3D12_FEATURE_DATA_DECOMPRESSION
 {
-    [annotation("_Out_")] BOOL Supported;
+    [annotation("_In_")] UINT NodeIndex;
+    [annotation("_Out_")] D3D12_DECOMPRESSION_IMPLEMENTATION Implementation;
 } D3D12_FEATURE_DATA_DECOMPRESSION;
 
 [uuid(95a34189-4a2f-42e9-936a-fa6e6df3a6d4), object, local, pointer_default(unique)]
@@ -116,12 +127,22 @@ interface ID3D12DecompressionCommandList
 
 ```cpp
 D3D12_FEATURE_DATA_DECOMPRESSION DecompressionData = {};
-bool DecompressionSupported =
-    SUCCEEDED(pDevice->CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION, &DecompressionData, sizeof(DecompressionData))) &&
-    DecompressionData.Supported;
+DecompressionData.NodeIndex = 0;
+D3D12_DECOMPRESSION_IMPLEMENTATION Implementation =
+    SUCCEEDED(pDevice->CheckFeatureSupport(D3D12_FEATURE_DECOMPRESSION, &DecompressionData, sizeof(DecompressionData))) ?
+    DecompressionData.Implementation : D3D12_DECOMPRESSION_IMPLEMENTATION_NONE;
 ```
 
-- `Supported` is TRUE if at least one node of the device supports decompression queues.
+`NodeIndex` selects the node to query. The query fails with `E_INVALIDARG` if `NodeIndex` isn't less than the device's node count. `Implementation` reports what backs decompression queues on that node:
+
+| `Implementation` | Decompression queues on the node |
+|---|---|
+| `D3D12_DECOMPRESSION_IMPLEMENTATION_NONE` | Aren't supported. |
+| `D3D12_DECOMPRESSION_IMPLEMENTATION_FALLBACK` | Are emulated by the driver on its compute engine with generic compute shaders: hardware-independent D3D12 decompression shaders, like the Zstd and GDeflate shaders DirectStorage uses, rather than an implementation specific to the hardware. |
+| `D3D12_DECOMPRESSION_IMPLEMENTATION_COMPUTE` | Are emulated by the driver on its compute engine with its own decompression implementation. |
+| `D3D12_DECOMPRESSION_IMPLEMENTATION_DEDICATED_HARDWARE` | Run on dedicated hardware, which supports only decompression. |
+
+- Decompression queues behave the same for every value other than `NONE`: the same methods, validation and metacommand rules apply. Only what runs the work differs. With fallback or compute, decompression shares execution resources with the device's graphics and compute work, so a decompression queue doesn't free that device for rendering; only dedicated hardware does.
 - Runtimes without this feature fail the query with `E_INVALIDARG`. Treat that as unsupported.
 
 ### Creating queues, allocators and command lists
@@ -134,8 +155,8 @@ Pass `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION` to the existing creation methods:
 | Command allocator | `ID3D12Device::CreateCommandAllocator` |
 | Command list | `ID3D12Device::CreateCommandList`, `ID3D12Device4::CreateCommandList1` |
 
-- Each method fails with `E_INVALIDARG` if `Supported` is FALSE.
-- Queue and command-list creation also fail with `E_INVALIDARG` on a node that doesn't support decompression.
+- Queue and command-list creation fail with `E_INVALIDARG` on a node that reports `D3D12_DECOMPRESSION_IMPLEMENTATION_NONE`.
+- Allocators have no node. Allocator creation fails with `E_INVALIDARG` if every node reports `D3D12_DECOMPRESSION_IMPLEMENTATION_NONE`.
 - `CreateCommandList` requires `pInitialState` to be NULL.
 - Decompression command lists implement `ID3D12DecompressionCommandList`, not any `ID3D12GraphicsCommandList` interface.
 - As with other types, decompression command lists use only decompression allocators and execute only on decompression queues.
@@ -150,7 +171,7 @@ Pass `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION` to the existing creation methods:
 
 Decompression command lists have no draw, dispatch, copy, barrier or clear methods.
 
-Metacommands are enumerated and created through `ID3D12Device5`, as for other command lists. Each metacommand's definition says whether it can run on decompression queues and, if so, how a driver reports that it supports this. On a decompression command list, `InitializeMetaCommand` and `ExecuteMetaCommand` reject a metacommand whose definition doesn't allow decompression queues: the runtime reports an error and `Close` returns `E_INVALIDARG`, as for other invalid arguments. The runtime doesn't check whether the driver supports an allowed metacommand on decompression queues, so callers must check the support that the metacommand reports.
+Metacommands are enumerated and created through `ID3D12Device5`, as for other command lists. Each metacommand's definition says whether it can run on decompression queues and, if so, how a driver reports that it supports this. On a decompression command list, `InitializeMetaCommand` and `ExecuteMetaCommand` reject a metacommand whose definition doesn't allow decompression queues: the runtime reports an error and `Close` returns `E_INVALIDARG`, as for other invalid arguments. The runtime doesn't check whether the driver supports an allowed metacommand on decompression queues, so callers must check the support that the metacommand reports. That support says only that the metacommand can run on decompression queues, not what backs them; see [Checking support](#checking-support).
 
 ### Queue behaviour
 
@@ -175,6 +196,7 @@ This section specifies the UMD DDI behind decompression queues. It reuses existi
 | Extended feature | `D3D12DDI_FEATURE_0132_DECOMPRESSION` | 33 |
 | Feature version | `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0` | 1 |
 | Capability | `D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT` (`D3D12DDICAPS_DECOMPRESSION_SUPPORT_DATA_0132`) | 1119 |
+| Implementation enum | `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_0132` | 0–3 |
 | Queue flag | `D3D12DDI_COMMAND_QUEUE_FLAG_0132_DECOMPRESSION` | `0x100` |
 | Command-list table | `D3D12DDI_TABLE_TYPE_0132_COMMAND_LIST_DECOMPRESSION` (`D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0132`) | 51 |
 
@@ -194,18 +216,26 @@ Not added, by design:
 ### Capability
 
 ```c
+typedef enum D3D12DDI_DECOMPRESSION_IMPLEMENTATION_0132
+{
+    D3D12DDI_DECOMPRESSION_IMPLEMENTATION_NONE               = 0,
+    D3D12DDI_DECOMPRESSION_IMPLEMENTATION_FALLBACK           = 1,
+    D3D12DDI_DECOMPRESSION_IMPLEMENTATION_COMPUTE            = 2,
+    D3D12DDI_DECOMPRESSION_IMPLEMENTATION_DEDICATED_HARDWARE = 3,
+} D3D12DDI_DECOMPRESSION_IMPLEMENTATION_0132;
+
 // D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT
 typedef struct D3D12DDICAPS_DECOMPRESSION_SUPPORT_DATA_0132
 {
-    UINT NodeMask;  // in
-    BOOL Supported; // out
+    UINT                                       NodeMask;       // in
+    D3D12DDI_DECOMPRESSION_IMPLEMENTATION_0132 Implementation; // out
 } D3D12DDICAPS_DECOMPRESSION_SUPPORT_DATA_0132;
 ```
 
 - The runtime calls `pfnGetCaps` with `Type = D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT`, `pInfo = NULL` and `pData` pointing to this struct, once per node. `NodeMask` has exactly one bit set, for that node, as in the per-queue-type capabilities of revisions 0123, 0126 and 0128.
-- The driver sets `Supported = TRUE` if that node can create decompression queues and execute decompression command lists.
+- The driver sets `Implementation` to what backs that node's decompression queues, with the meanings in [Checking support](#checking-support), or to `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_NONE` if the node can't create decompression queues and execute decompression command lists. A node without dedicated hardware may still report support by emulating decompression queues on its compute engine (see [Command queue](#command-queue)). The runtime treats any value outside the enum as `NONE`.
 - The runtime queries it once, right after [enabling the feature](#feature-negotiation-and-table-fill), and caches the per-node results. If the driver doesn't report the feature, or enabling it fails, decompression is unsupported on every node.
-- `D3D12_FEATURE_DATA_DECOMPRESSION::Supported` is TRUE if any node reports support. The runtime rejects queue and list creation on nodes that don't, so the driver sees decompression queues and lists only on nodes that report support.
+- `D3D12_FEATURE_DATA_DECOMPRESSION::Implementation` is the value cached for the node that `NodeIndex` selects. The runtime rejects queue and list creation on nodes that report `NONE`, so the driver sees decompression queues and lists only on nodes that report an implementation.
 
 ### Feature negotiation and table fill
 
@@ -254,6 +284,8 @@ Decompression queues use the core queue table, `D3D12DDI_TABLE_TYPE_COMMAND_QUEU
 
 Queue-level `SetMarker`, `BeginEvent` and `EndEvent` behave as on other queues. In `D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL`, the runtime passes them, and `SetName` on the queue, to the `D3D12DDI_TABLE_TYPE_0121_USER_DEFINED_ANNOTATION` entries (`pfnCommandQueueSetMarker`, `pfnCommandQueueBeginEvent`, `pfnCommandQueueEndEvent`, `pfnSetName`) with the decompression queue's handle.
 
+**Emulated queues.** A node that reports `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_COMPUTE` or `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_FALLBACK` emulates its decompression queues on its compute engine: the driver creates their GPU contexts there and runs the metacommands recorded through the decompression command-list table as compute work, with its own decompression implementation (compute) or generic compute shaders (fallback). The DDI is the same as for dedicated hardware, and timestamps and clock calibration come from the compute engine's contexts.
+
 ### Command-list table
 
 ```c
@@ -286,14 +318,14 @@ Every entry reuses an existing PFN type with unchanged semantics, so drivers can
 
 **Excluded:** draw and dispatch, copies, barriers, root signatures and descriptors, clears, resolves, predication, render passes, ray tracing, work graphs, video operations, and `pfnWriteBufferImmediate` (the runtime injects auto-breadcrumbs only on direct and compute lists).
 
-**Metacommands.** The device-level `pfnEnumerateMetaCommands`, `pfnEnumerateMetaCommandParameters` and `pfnCreateMetaCommand` are unchanged. The runtime calls this table's `pfnInitializeMetaCommand` and `pfnExecuteMetaCommand` only for metacommands whose definitions allow decompression queues, and rejects others before they reach the driver (see [Recording](#recording)). A driver reports whether it supports such a metacommand on decompression queues as that metacommand's definition specifies. The runtime doesn't check that support, so callers must.
+**Metacommands.** The device-level `pfnEnumerateMetaCommands`, `pfnEnumerateMetaCommandParameters` and `pfnCreateMetaCommand` are unchanged. The runtime calls this table's `pfnInitializeMetaCommand` and `pfnExecuteMetaCommand` only for metacommands whose definitions allow decompression queues, and rejects others before they reach the driver (see [Recording](#recording)). A driver reports whether it supports such a metacommand on decompression queues as that metacommand's definition specifies. The runtime doesn't check that support, so callers must. That support says only that the metacommand can run on decompression queues, not what backs them; the [capability](#capability) says that.
 
 ### Driver requirements
 
 A driver that supports decompression queues:
 
 1. Reports `D3D12DDI_SUPPORTED_0132` or later, and reports `D3D12DDI_FEATURE_0132_DECOMPRESSION` at `D3D12DDI_FEATURE_VERSION_DECOMPRESSION_0132_0`. Accepts [enabling it](#feature-negotiation-and-table-fill) at any time after device creation.
-2. Answers `D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT` for every node.
+2. Answers `D3D12DDICAPS_TYPE_0132_DECOMPRESSION_SUPPORT` for every node with the implementation that backs that node's decompression queues (see [Capability](#capability)). Reports `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_DEDICATED_HARDWARE` only if dedicated hardware runs them, and `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_FALLBACK` rather than `D3D12DDI_DECOMPRESSION_IMPLEMENTATION_COMPUTE` if they run generic compute shaders (see [Checking support](#checking-support)).
 3. Accepts `D3D12DDI_COMMAND_QUEUE_FLAG_0132_DECOMPRESSION` in recorder creation, and in queue and list creation on nodes that report support. Binds the decompression table to every decompression list.
 4. Fills every entry of `D3D12DDI_COMMAND_LIST_FUNCS_DECOMPRESSION_0132`, with timestamp support in `pfnEndQuery` and `pfnResolveQueryData`.
 5. Supports clock calibration for the GPU contexts that back decompression queues, in the same clock as its decompression timestamps, so that `GetTimestampFrequency` and `GetClockCalibration` succeed.
