@@ -171,7 +171,7 @@ Pass `D3D12_COMMAND_LIST_TYPE_DECOMPRESSION` to the existing creation methods:
 
 Decompression command lists have no draw, dispatch, copy, barrier or clear methods.
 
-Metacommands are enumerated and created through `ID3D12Device5`, as for other command lists. Each metacommand's definition says whether it can run on decompression queues and, if so, how a driver reports that it supports this. On a decompression command list, `InitializeMetaCommand` and `ExecuteMetaCommand` reject a metacommand whose definition doesn't allow decompression queues: the runtime reports an error and `Close` returns `E_INVALIDARG`, as for other invalid arguments. The runtime doesn't check whether the driver supports an allowed metacommand on decompression queues, so callers must check the support that the metacommand reports. That support says only that the metacommand can run on decompression queues, not what backs them; see [Checking support](#checking-support).
+Mmetacommands are enumerated and created through the existing ID3D12Device5 methods: EnumerateMetaCommands, EnumerateMetaCommandParameters and CreateMetaCommand. On a decompression command list, `InitializeMetaCommand` and `ExecuteMetaCommand` reject a metacommand whose definition doesn't allow decompression queues: the runtime reports an error and `Close` returns `E_INVALIDARG`, as for other invalid arguments. The runtime doesn't check whether the driver supports an allowed metacommand on decompression queues, so callers must check the support that the metacommand reports. That support says only that the metacommand can run on decompression queues, not what backs them; see [Checking support](#checking-support).
 
 ### Queue behaviour
 
