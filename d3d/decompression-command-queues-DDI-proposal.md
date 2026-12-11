@@ -18,7 +18,7 @@ This proposal introduces a new command queue type for efficient decompression op
 
 Decompression queues synchronize with the application's other queues through fences, as any queue does.
 
-Here, dedicated means supporting only decompression. Decompression queues are dedicated in that sense, but they don't require dedicated hardware: a driver may emulate them on its compute engine, either with its own decompression implementation or, as a fallback, with generic compute shaders like the Zstd and GDeflate shaders DirectStorage uses. A GPU without dedicated hardware can therefore still support decompression queues. Emulated queues share the GPU's execution resources with rendering, so applications use the capability query to tell dedicated hardware, compute and fallback apart.
+Here, dedicated means supporting only decompression. Decompression queues don't require dedicated hardware. A GPU without dedicated hardware can still support decompression queues. 
 
 This proposal specifies the [API](#api) and the user-mode driver (UMD) [DDI](#ddi) that implements it.
 
