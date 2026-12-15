@@ -132,6 +132,7 @@ typedef enum D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS
 {
     D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_NONE = 0x0,
     D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_CREATE_ONLY = 0x1,
+    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_ISOLATE_SHADERS = 0x2,
 } D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS;
 DEFINE_ENUM_FLAG_OPERATORS(D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS)
 ```
@@ -145,6 +146,10 @@ The created PSO or SO retains a reference to the explicit PSDB session. This all
 *D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_CREATE_ONLY*
 
 The explicit PSDB session is used only while creating the PSO or SO. The runtime releases its reference to the session when creation finishes. Subsequent PSDB lookups associated with that object use registration's implicit default PSDB, if one is available.
+
+*D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_ISOLATE_SHADERS*
+
+The runtime can share the driver shader objects it creates for a PSO with other PSOs that use the same shaders. By default, this sharing ignores the shader caches: a shared shader keeps the caches of the PSO that created it, so later driver cache lookups for that shader, such as profile-guided recompilation, may use a different PSO's caches. With this flag, the explicit PSDB session, the application shader cache, and the `CREATE_ONLY` setting become part of the shader's identity, so a shader is shared only with PSOs that use the same caches and the same `CREATE_ONLY` setting. This can increase memory use. The flag requires a non-null session. See [Driver compiler flags: DDI shader creation](DriverCompilerFlags.md#ddi-shader-creation).
 
 ### Struct: D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
 
