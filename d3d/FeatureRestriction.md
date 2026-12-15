@@ -99,6 +99,17 @@ Applications configure all restrictions they want and then create the device thr
 - The above mutex protects queue assignment and capture. Each restriction setter and factory `CreateDevice` call captures a queue reference and retains it until the call returns.
 - Existing devices and devices created through an unconfigured factory or the legacy creation path remain unchanged.
 
+#### Detecting Restricted Devices
+D3DCore sets `D3D12_DEVICE_FLAG_FEATURE_RESTRICTION_ENABLED` in the device's `D3D12_DEVICE_CONFIGURATION_DESC::Flags` when the device is created with at least one API or external restriction. Applications and tools read the flag through `ID3D12DeviceConfiguration::GetDesc`. Tools that collect capability data can use the flag to identify reports from restricted devices.
+
+```cpp
+typedef enum D3D12_DEVICE_FLAGS
+{
+    ...
+    D3D12_DEVICE_FLAG_FEATURE_RESTRICTION_ENABLED = 0x8000,
+} D3D12_DEVICE_FLAGS;
+```
+
 #### Example Usage
 The following example restricts shader model, root signature version, and GPU virtual address support before creating a device.
 
@@ -518,6 +529,7 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - Repeated field calls replace only the named field and preserve other pending fields
   - A whole structure call followed by a field call changes only the named field and preserves the other pending fields
   - A field call followed by a whole structure call replaces all pending restrictions for that feature
+  - A device created with at least one restriction reports `D3D12_DEVICE_FLAG_FEATURE_RESTRICTION_ENABLED`. A device created without restrictions does not.
 - **Negative and Edge Cases**
   - Invalid or incomplete restrictions do not cause unexpected behavior or crashes
   - Failed restrictions are not applied and existing restrictions remain unchanged
@@ -536,6 +548,7 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
 - **Integration**
   - The feature does not cause system instability
   - External restrictions apply without the application calling `SetFeatureRestriction`.
+  - External restrictions alone set `D3D12_DEVICE_FLAG_FEATURE_RESTRICTION_ENABLED` on the device.
   - Multiple external fields for the same feature are loaded and applied without replacing one another
   - An API restriction takes precedence when the same feature is configured externally.
   - Clearing FeatureRestriction settings preserves unrelated application settings.
