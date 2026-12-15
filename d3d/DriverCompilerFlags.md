@@ -781,6 +781,13 @@ typedef enum D3D12DDI_HANDLETYPE
     D3D12DDI_HT_0132_SHADER = 51,
 } D3D12DDI_HANDLETYPE;
 
+typedef enum D3D12DDI_SHADER_PDB_HASH_FLAGS
+{
+    D3D12DDI_SHADER_PDB_HASH_FLAG_NONE            = 0x0,
+    D3D12DDI_SHADER_PDB_HASH_FLAG_VALID           = 0x1,
+    D3D12DDI_SHADER_PDB_HASH_FLAG_INCLUDES_SOURCE = 0x2,
+} D3D12DDI_SHADER_PDB_HASH_FLAGS;
+
 typedef struct D3D12DDIARG_CREATE_SHADER_0132
 {
     D3D12DDI_HROOTSIGNATURE hRootSignature;
@@ -795,6 +802,8 @@ typedef struct D3D12DDIARG_CREATE_SHADER_0132
     D3D12DDI_LIBRARY_REFERENCE_0010 LibraryReference;
     D3D12DDI_SHADERCACHE_HASH ShaderCodeHash;
     D3D12DDI_DRIVER_COMPILER_FLAGS_DESC_0132 DriverCompilerFlags; // New
+    D3D12DDI_SHADERCACHE_HASH ShaderPdbHash;                      // New
+    D3D12DDI_SHADER_PDB_HASH_FLAGS ShaderPdbHashFlags;            // New
 } D3D12DDIARG_CREATE_SHADER_0132;
 
 typedef struct D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132
@@ -817,9 +826,10 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0
     D3D12DDI_HDEVICE, _In_ CONST D3D12DDIARG_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0132*, D3D12DDI_HSHADER, D3D12DDI_HRTSHADER_0132 );
 ```
 
-`D3D12DDIARG_CREATE_SHADER_0132` is identical to `D3D12DDIARG_CREATE_SHADER_0026` except for the new `DriverCompilerFlags` member at the end. In `D3D12DDI_DEVICE_FUNCS_CORE_0132`, every shader size and creation function uses the `_0132` types: `pfnCalcPrivateShaderSize`, `pfnCalcPrivateTessellationShaderSize`, `pfnCalcPrivateMeshShaderSize`, `pfnCalcPrivateGeometryShaderWithStreamOutput`, `pfnCreateVertexShader`, `pfnCreatePixelShader`, `pfnCreateGeometryShader`, `pfnCreateComputeShader`, `pfnCreateHullShader`, `pfnCreateDomainShader`, `pfnCreateAmplificationShader`, `pfnCreateMeshShader`, and `pfnCreateGeometryShaderWithStreamOutput`.
+`D3D12DDIARG_CREATE_SHADER_0132` is identical to `D3D12DDIARG_CREATE_SHADER_0026` except for the new `DriverCompilerFlags`, `ShaderPdbHash`, and `ShaderPdbHashFlags` members at the end. In `D3D12DDI_DEVICE_FUNCS_CORE_0132`, every shader size and creation function uses the `_0132` types: `pfnCalcPrivateShaderSize`, `pfnCalcPrivateTessellationShaderSize`, `pfnCalcPrivateMeshShaderSize`, `pfnCalcPrivateGeometryShaderWithStreamOutput`, `pfnCreateVertexShader`, `pfnCreatePixelShader`, `pfnCreateGeometryShader`, `pfnCreateComputeShader`, `pfnCreateHullShader`, `pfnCreateDomainShader`, `pfnCreateAmplificationShader`, `pfnCreateMeshShader`, and `pfnCreateGeometryShaderWithStreamOutput`.
 
 - **Same flags as the PSO.** `DriverCompilerFlags` holds the same effective descriptor that the runtime passes to the PSO that uses the shader. The driver must apply the flags the same way in shader creation and in PSO creation.
+- **Shader hashes.** `ShaderCodeHash` identifies the shader container: it is the container's hash, or a hash the runtime computes over the container when the container doesn't have one. Any change to the container changes it, including adding or removing debug information, reflection, or other parts that don't affect the compiled program. `ShaderPdbHash` is the shader hash that DXC stores in the container's `HASH` part, which also identifies the shader's PDB. It is computed from the shader program (or from the source, when compiled with `-Zss`) and doesn't change when such parts are added or removed. When the container has a `HASH` part, the runtime copies its digest to `ShaderPdbHash` and sets `D3D12DDI_SHADER_PDB_HASH_FLAG_VALID`, plus `D3D12DDI_SHADER_PDB_HASH_FLAG_INCLUDES_SOURCE` when the hash includes the source. Otherwise, for example for DXBC compiled by FXC, `ShaderPdbHash` is zero and `ShaderPdbHashFlags` is `D3D12DDI_SHADER_PDB_HASH_FLAG_NONE`; the runtime never computes a substitute. Drivers that derive cache keys or identify shaders across builds (for example, to match PSDB contents or profile data) should prefer `ShaderPdbHash` when it is valid.
 - **Shader object reuse.** The runtime reuses a driver shader object across PSOs when the bytecode, root signature, pipeline state flags, and effective driver compiler flags match. A shader created with one set of flags is never used in a PSO with different flags. By default, the shader cache sessions aren't part of a shader's identity. A shared shader keeps the shader caches of the PSO that created it, and the driver's later shader cache callbacks for that shader (for example, for profile-guided recompilation) use those caches, even when another PSO that uses the shader has different caches. An application that doesn't want shaders shared across caches sets `D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_ISOLATE_SHADERS` on the PSDB subobject. The runtime then reuses a shader only for PSOs with the same precompiled and application shader caches and the same `CREATE_ONLY` setting.
 - **Shader cache callbacks.** While the driver creates the shader, or later on behalf of that shader, it can pass `{ hRTShader, D3D12DDI_HT_0132_SHADER }` as `hRTObject` to `pfnShaderCacheGetValueCb`, `pfnShaderCacheStoreValueCb`, and `pfnShaderCacheUnusedValueCb`. The runtime then uses the precompiled and application shader caches that belong to the shader, which are the same caches the PSO uses. The handle is valid until the driver's `pfnDestroyShader` for the shader returns.
 - **Null object handle.** On drivers that negotiate DDI 0132 or later, a null `hRTObject` in the shader cache callbacks always means the device's default shader caches. The runtime no longer attributes a null-handle call to the PSO or state object being created on the calling thread, as it does for earlier DDI versions. To look up or store values for a specific object, including an object that uses an explicit PSDB, the driver must pass that object's PSO, state object, or shader handle.
@@ -915,14 +925,39 @@ A plugin reports `D3D12DDI_COMPILER_SUPPORTED_0004` from `PFND3D12DDI_COMPILER_G
 #### D3D12DDIARG_COMPILER_COMPILE_PIPELINE_STATE_0004
 
 ```cpp
+typedef struct D3D12DDI_COMPILER_SHADER_DESC_0004
+{
+    CONST UINT *pShaderCode;
+    union
+    {
+        CONST D3D12DDIARG_STAGE_IO_SIGNATURES *Standard;
+        CONST D3D12DDIARG_TESSELLATION_IO_SIGNATURES *Tessellation;
+        CONST D3D12DDIARG_MESH_IO_SIGNATURES *Mesh;
+    } IOSignatures;
+    D3D12DDI_CREATE_SHADER_FLAGS Flags;
+    D3D12DDI_SHADERCACHE_HASH ShaderCodeHash;
+    D3D12DDI_SHADERCACHE_HASH ShaderPdbHash;            // New
+    D3D12DDI_SHADER_PDB_HASH_FLAGS ShaderPdbHashFlags;  // New
+} D3D12DDI_COMPILER_SHADER_DESC_0004;
+
+typedef struct D3D12DDI_COMPILER_GEOMETRY_SHADER_0004
+{
+    D3D12DDI_COMPILER_SHADER_DESC_0004 Shader;          // Revised
+    CONST D3D12DDIARG_STREAM_OUTPUT_DECLARATION_ENTRY *pOutputStreamDecl;
+    UINT NumEntries;
+    CONST UINT *BufferStridesInBytes;
+    UINT NumStrides;
+    UINT RasterizedStream;
+} D3D12DDI_COMPILER_GEOMETRY_SHADER_0004;
+
 typedef struct D3D12DDIARG_COMPILER_COMPILE_PIPELINE_STATE_0004
 {
-    D3D12DDI_COMPILER_SHADER_DESC *pComputeShader;
-    D3D12DDI_COMPILER_SHADER_DESC *pVertexShader;
-    D3D12DDI_COMPILER_SHADER_DESC *pPixelShader;
-    D3D12DDI_COMPILER_SHADER_DESC *pDomainShader;
-    D3D12DDI_COMPILER_SHADER_DESC *pHullShader;
-    D3D12DDI_COMPILER_GEOMETRY_SHADER *pGeometryShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pComputeShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pVertexShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pPixelShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pDomainShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pHullShader;
+    D3D12DDI_COMPILER_GEOMETRY_SHADER_0004 *pGeometryShader;
     D3D12DDI_COMPILER_ROOT_SIGNATURE_DESC *pRootSignature;
     D3D12DDI_COMPILER_BLEND_DESC *pBlendState;
     UINT SampleMask;
@@ -936,8 +971,8 @@ typedef struct D3D12DDIARG_COMPILER_COMPILE_PIPELINE_STATE_0004
     DXGI_FORMAT DSVFormat;
     DXGI_SAMPLE_DESC SampleDesc;
     D3D12DDI_COMPILER_VIEW_INSTANCING_DESC ViewInstancingDesc;
-    D3D12DDI_COMPILER_SHADER_DESC *pMeshShader;
-    D3D12DDI_COMPILER_SHADER_DESC *pAmplificationShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pMeshShader;
+    D3D12DDI_COMPILER_SHADER_DESC_0004 *pAmplificationShader;
     D3D12DDI_DRIVER_COMPILER_FLAGS_DESC_0132 DriverCompilerFlags; // New
 } D3D12DDIARG_COMPILER_COMPILE_PIPELINE_STATE_0004;
 
@@ -950,6 +985,8 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_COMPILER_COMPILE_PIPELINE_STATE_0004)(
 ```
 
 `DriverCompilerFlags` uses the same descriptor type and follows the same [payload rules](#payload-rules) as the runtime DDI. When no compiler flags apply, it holds `D3D12DDI_PREDEFINED_COMPILER_FLAG_NONE` and a `NULL` string.
+
+The shader descriptions use `D3D12DDI_COMPILER_SHADER_DESC_0004`, which adds `ShaderPdbHash` and `ShaderPdbHashFlags` to `D3D12DDI_COMPILER_SHADER_DESC`. The State Object Compiler fills them the same way the runtime fills the matching members of `D3D12DDIARG_CREATE_SHADER_0132` (see [DDI shader creation](#ddi-shader-creation)), so a plugin and the runtime driver see the same hashes for the same shader.
 
 #### D3D12DDI_COMPILER_FUNCS_0004
 
@@ -1111,3 +1148,4 @@ Telemetry does not record the contents of `IHVCompilerFlagString`. The string is
 | **12/3/2026** | Adds DDI shader creation: DDI 0132 shader size and creation functions that carry `DriverCompilerFlags` and a new `D3D12DDI_HRTSHADER_0132` runtime handle, the `D3D12DDI_HT_0132_SHADER` handle type for the shader cache callbacks, and the rule that shader objects are reused only for matching compiler flags and shader caches. |
 | **12/9/2026** | On DDI 0132 or later, a null object handle in the shader cache callbacks always refers to the device's default caches. The runtime no longer attributes it to the PSO or state object being created. Clarifies that drivers report unrecognized flags during PSO and state object creation. |
 | **12/11/2026** | Shader objects are shared across PSOs regardless of their shader caches by default. Adds `D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_ISOLATE_SHADERS`, which makes the shader caches and `CREATE_ONLY` part of a shader's identity. |
+| **12/14/2026** | Adds `ShaderPdbHash` and `ShaderPdbHashFlags` to `D3D12DDIARG_CREATE_SHADER_0132`, and `D3D12DDI_COMPILER_SHADER_DESC_0004` / `D3D12DDI_COMPILER_GEOMETRY_SHADER_0004` for compiler plugin revision 4. The new hash is the DXC shader hash from the container's `HASH` part, which stays the same when debug or other non-program parts are added or removed. |
