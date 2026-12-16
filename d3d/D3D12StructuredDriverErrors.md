@@ -17,44 +17,46 @@ Structured driver errors report runtime-defined failures from the UMD to the D3D
 
 ## Proposed DDI
 
-The following reporting DDIs are introduced in DDI 0129.
+The following reporting DDIs are introduced in DDI 0132. The new callbacks are appended after the unchanged DDI 0130 callback-table prefix; the DDI 0129 and 0130 layouts are unchanged.
 
 ```c++
-typedef enum D3D12DDI_DRIVER_ERROR_DOMAIN_0129
+typedef enum D3D12DDI_DRIVER_ERROR_DOMAIN_0132
 {
-    D3D12DDI_DRIVER_ERROR_DOMAIN_EXECUTE_TILE_MAPPINGS_0129 = 1,
-    D3D12DDI_DRIVER_ERROR_DOMAIN_NATIVE_FENCE_SIGNAL_0129 = 2,
-} D3D12DDI_DRIVER_ERROR_DOMAIN_0129;
+    D3D12DDI_DRIVER_ERROR_DOMAIN_EXECUTE_TILE_MAPPINGS_0132 = 1,
+    D3D12DDI_DRIVER_ERROR_DOMAIN_NATIVE_FENCE_SIGNAL_0132 = 2,
+} D3D12DDI_DRIVER_ERROR_DOMAIN_0132;
 
-typedef struct D3D12DDI_DRIVER_ERROR_0129
+typedef struct D3D12DDI_DRIVER_ERROR_0132
 {
-    D3D12DDI_DRIVER_ERROR_DOMAIN_0129 ErrorDomain;
+    D3D12DDI_DRIVER_ERROR_DOMAIN_0132 ErrorDomain;
     UINT                              ErrorDataVersion;
     UINT                              ErrorDataSize;
     CONST VOID*                       pErrorData;
-} D3D12DDI_DRIVER_ERROR_0129;
+} D3D12DDI_DRIVER_ERROR_0132;
 
 typedef HRESULT (APIENTRY CALLBACK*
-    PFND3D12DDI_REPORT_STRUCTURED_ERROR_CB_0129)(
+    PFND3D12DDI_REPORT_STRUCTURED_ERROR_CB_0132)(
         D3D12DDI_HRTDEVICE hRTDevice,
-        _In_ CONST D3D12DDI_DRIVER_ERROR_0129* pError);
+        _In_ CONST D3D12DDI_DRIVER_ERROR_0132* pError);
 
 typedef HRESULT (APIENTRY CALLBACK*
-    PFND3D12DDI_REPORT_COMMAND_LIST_STRUCTURED_ERROR_CB_0129)(
+    PFND3D12DDI_REPORT_COMMAND_LIST_STRUCTURED_ERROR_CB_0132)(
         D3D12DDI_HRTCOMMANDLIST hRTCommandList,
-        _In_ CONST D3D12DDI_DRIVER_ERROR_0129* pError);
+        _In_ CONST D3D12DDI_DRIVER_ERROR_0132* pError);
 
-typedef struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0129
+typedef struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0132
 {
-    // ... existing fields ...
-    PFND3D12DDI_REPORT_STRUCTURED_ERROR_CB_0129              pfnReportStructuredErrorCb;
-    PFND3D12DDI_REPORT_COMMAND_LIST_STRUCTURED_ERROR_CB_0129 pfnReportCommandListStructuredErrorCb;
-} D3D12DDI_CORELAYER_DEVICECALLBACKS_0129;
+    // ... all D3D12DDI_CORELAYER_DEVICECALLBACKS_0130 fields, unchanged ...
+    PFND3D12DDI_REPORT_STRUCTURED_ERROR_CB_0132              pfnReportStructuredErrorCb;
+    PFND3D12DDI_REPORT_COMMAND_LIST_STRUCTURED_ERROR_CB_0132 pfnReportCommandListStructuredErrorCb;
+} D3D12DDI_CORELAYER_DEVICECALLBACKS_0132;
 ```
 
-The runtime validates the error domain, data version, and exact data size before interpreting and copying the data. Device-level errors use `pfnReportStructuredErrorCb` before `pfnSetErrorCb`. Command-list recording errors use `pfnReportCommandListStructuredErrorCb` before `pfnSetCommandListErrorCb`.
+The runtime validates the error domain, data version, exact data size, and domain-specific values before accepting and copying the data. The reporting callbacks only validate and copy metadata; failure processing occurs in the corresponding existing error callback.
 
-The reporting callbacks return `S_OK` after accepting and copying the error data. An invalid pointer, domain, version, or data size is rejected with `E_INVALIDARG`; any failure means the error data was not retained. The return value is diagnostic only, and the UMD must call the corresponding error callback regardless of the result.
+Device-level errors use `pfnReportStructuredErrorCb` followed by `pfnSetErrorCb` on the same CPU thread and for the same device. The UMD must invoke that error callback before issuing another device-level structured report on that thread. Command-list recording errors use `pfnReportCommandListStructuredErrorCb` followed by `pfnSetCommandListErrorCb`, serialized with recording on that command list.
+
+Non-null envelope and payload pointers must refer to readable memory of the declared sizes for the duration of the reporting callback. The reporting callbacks return `S_OK` after accepting and copying the error data. A null pointer, unknown domain, unsupported version, incorrect data size, or invalid domain-specific value is rejected with `E_INVALIDARG`; any failure means that report was not retained. The return value is diagnostic only, and the UMD must call the corresponding error callback regardless of the result.
 
 ## Adding error domains and data versions
 
@@ -72,27 +74,27 @@ ExecuteTileMappings defines a domain-specific error-code enum and includes that 
 
 ```c++
 #define D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_VERSION_NONE 0u
-#define D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_VERSION_0129 1u
+#define D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_VERSION_0132 1u
 
-typedef enum D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0129
+typedef enum D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0132
 {
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_OUT_OF_RESOURCE_BOUNDS_0129   = 1,
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_OUT_OF_TILEPOOL_BOUNDS_0129   = 2,
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_UNEXPECTED_END_OF_BUFFER_0129 = 3,
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INVALID_TOKEN_0129            = 4,
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INVALID_TILEPOOL_0129         = 5,
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INVALID_RESOURCE_0129         = 6,
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INCOMPATIBLE_BOX_MAPPING_0129 = 7,
-} D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0129;
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_OUT_OF_RESOURCE_BOUNDS_0132   = 1,
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_OUT_OF_TILEPOOL_BOUNDS_0132   = 2,
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_UNEXPECTED_END_OF_BUFFER_0132 = 3,
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INVALID_TOKEN_0132            = 4,
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INVALID_TILEPOOL_0132         = 5,
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INVALID_RESOURCE_0132         = 6,
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_INCOMPATIBLE_BOX_MAPPING_0132 = 7,
+} D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0132;
 
-typedef struct D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_0129
+typedef struct D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_0132
 {
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0129 ErrorCode;
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0132 ErrorCode;
     UINT64                                         TokenByteOffset;
-} D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_0129;
+} D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_0132;
 ```
 
-The driver reports `D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_VERSION_0129` and `sizeof(D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_0129)`. `ErrorCode` is not a `D3D12_MESSAGE_ID`. The runtime maps ETM's domain-local codes 1–7 to the existing `DXGK_GENERAL_ERROR_CODE` values 128–134 so kernel-backed and UMD-only implementations produce the same D3D12 error. `TokenByteOffset` is relative to `ArgumentBufferOffset` and is not a GPU virtual address.
+The driver reports `D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_VERSION_0132` and `sizeof(D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_0132)`. `ErrorCode` is not a `D3D12_MESSAGE_ID`. The runtime maps ETM's domain-local codes 1–7 to the existing `DXGK_GENERAL_ERROR_CODE` values 128–134 so kernel-backed and UMD-only implementations produce the same D3D12 error. `TokenByteOffset` is relative to `ArgumentBufferOffset` and is not a GPU virtual address.
 
 If ETM later adds error data, it preserves the original structure and defines a new version:
 
@@ -101,7 +103,7 @@ If ETM later adds error data, it preserves the original structure and defines a 
 
 typedef struct D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_01XX
 {
-    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0129 ErrorCode;
+    D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_CODE_0132 ErrorCode;
     UINT64                                         TokenByteOffset;
     UINT64                                         AdditionalInformation;
 } D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_01XX;
@@ -112,39 +114,39 @@ typedef struct D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_01XX
 This domain covers errors detected while recording or submitting GPU signals to native fences.
 The reporting requirement applies only to connected,
 two-participant peer-to-peer native fences. A UMD that reports
-`PeerToPeerNativeFencesSupported` must use this domain when it detects that a GPU signal targets
+`PeerToPeerNativeFencesSupported` and negotiates DDI 0132 or later must use this domain when it detects that a GPU signal targets
 a fence whose underlying synchronization object has entered the terminal `AlwaysSignaled` state.
 The requirement is part of the peer-to-peer native fence contract, not a separately optional
-capability. No reporting requirement is defined for other native fence types.
+capability. Earlier DDI versions retain their existing error-callback behavior. No reporting requirement is defined for other native fence types.
 
 The DDI that introduces this domain defines:
 
 ```c++
 #define D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_VERSION_NONE          0u
-#define D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_VERSION_0129          1u
+#define D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_VERSION_0132          1u
 
-typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129
+typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0132
 {
-    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_NONE_0129 = 0,
-    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_FENCE_TERMINATED_0129 = 1,
-} D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129;
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_NONE_0132 = 0,
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_FENCE_TERMINATED_0132 = 1,
+} D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0132;
 
-typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129
+typedef enum D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0132
 {
-    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_SIGNAL_BARRIER_RECORD_0129 = 1,
-    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_SIGNAL_BARRIER_SUBMISSION_0129 = 2,
-    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_COMMAND_QUEUE_SIGNAL_0129 = 3,
-} D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129;
+    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_SIGNAL_BARRIER_RECORD_0132 = 1,
+    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_SIGNAL_BARRIER_SUBMISSION_0132 = 2,
+    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_COMMAND_QUEUE_SIGNAL_0132 = 3,
+} D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0132;
 
-typedef struct D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0129
+typedef struct D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0132
 {
-    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0129 ErrorCode;
-    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0129 SignalOperation;
+    D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_CODE_0132 ErrorCode;
+    D3D12DDI_NATIVE_FENCE_SIGNAL_OPERATION_0132 SignalOperation;
     D3D12DDI_HRTFENCE hRTFence;
-} D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0129;
+} D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_DATA_0132;
 ```
 
-`D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_FENCE_TERMINATED_0129`
+`D3D12DDI_NATIVE_FENCE_SIGNAL_ERROR_FENCE_TERMINATED_0132`
 means that the UMD attempted to record or submit a GPU signal after the fence became permanently
 unusable. For P2P fences subject to this requirement, DXGK represents this state as
 `AlwaysSignaled`: the fence reads `UINT64_MAX`, its current value is mapped read-only, and its
@@ -158,8 +160,10 @@ doorbells are disconnected with `D3DDDI_DOORBELLSTATUS_DISCONNECTED_ABORT`.
 | `SIGNAL_BARRIER_SUBMISSION` | `pfnExecuteCommandLists` while checking a recorded signal before submission | `pfnReportStructuredErrorCb` |
 | `COMMAND_QUEUE_SIGNAL` | `pfnSignalFence` for `ID3D12CommandQueue::Signal` | `pfnReportStructuredErrorCb` |
 
-`hRTFence` identifies the native fence involved. The runtime validates and resolves the handle
-during the callback and copies the resulting object identity with the rest of the report. This
+`hRTFence` must identify a live runtime fence for the duration of the reporting callback.
+The runtime checks its owning device and required native/P2P properties and copies the resulting
+object identity with the rest of the report. Later processing uses that copy and does not require
+the fence to remain alive after the reporting callback. This
 lets DRED, telemetry and debug output correlate the failure with the fence's creation,
 sharing and teardown history, including P2P connection and peer-device history where applicable,
 and report the related command queue or command list when that context is available.
@@ -177,6 +181,7 @@ reconnection result and is not reported.
 
 | Version | Date | Details | Author |
 |-|-|-|-|
+| v0.5 | 16 December 2026 | Move reporting to DDI 0132; clarify callback pairing, valid-memory requirements and copied fence identity | Zichuan Gong |
 | v0.4 | 7 December 2026 | Scoped the native-fence error domain and payload to signal errors | Zichuan Gong |
 | v0.3 | 4 December 2026 | Assigned the shared reporting DDIs and ExecuteTileMappings error definitions to DDI 0129 | Zichuan Gong |
 | v0.2 | 23 November 2026 | Added the native-fence error domain with mandatory peer-to-peer signal-on-terminated-fence reporting | Zichuan Gong |
