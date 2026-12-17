@@ -13,11 +13,13 @@
 
 ## Summary
 
-Structured driver errors report runtime-defined failures from the UMD to the D3D12 runtime. They are not driver-authored debug messages and are not gated by debug-layer enablement. The runtime may use them for error handling, DRED, telemetry, or a D3D12 debug message.
+Structured driver errors, introduced in **DDI 0132**, report runtime-defined failures from the UMD to the D3D12 runtime. They are not driver-authored debug messages and are not gated by debug-layer enablement. The runtime may use them for error handling, DRED, telemetry, or a D3D12 debug message.
 
 ## Proposed DDI
 
 The following reporting DDIs are introduced in DDI 0132. The new callbacks are appended after the unchanged DDI 0130 callback-table prefix; the DDI 0129 and 0130 layouts are unchanged.
+
+The UMD uses these reporting callbacks only when it negotiates DDI 0132 or later. Earlier DDI versions use their existing error callbacks without this structured metadata. Both reporting fields are part of the fixed DDI 0132 callback-table layout, and newer tables preserve that prefix; feature availability does not omit fields or change their offsets.
 
 ```c++
 typedef enum D3D12DDI_DRIVER_ERROR_DOMAIN_0132
@@ -52,11 +54,15 @@ typedef struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0132
 } D3D12DDI_CORELAYER_DEVICECALLBACKS_0132;
 ```
 
-The runtime validates the error domain, data version, exact data size, and domain-specific values before accepting and copying the data. The reporting callbacks only validate and copy metadata; failure processing occurs in the corresponding existing error callback.
+The runtime validates the error domain, data version, exact data size, and domain-specific values before accepting and copying the data. The reporting callbacks only validate and copy metadata; accepting a report does not itself remove the device or invalidate the command list. Failure processing occurs in the corresponding existing error callback.
 
 Device-level errors use `pfnReportStructuredErrorCb` followed by `pfnSetErrorCb` on the same CPU thread and for the same device. The UMD must invoke that error callback before issuing another device-level structured report on that thread. Command-list recording errors use `pfnReportCommandListStructuredErrorCb` followed by `pfnSetCommandListErrorCb`, serialized with recording on that command list.
 
+For the ETM and native-fence domains defined here, device-level reports are followed by `pfnSetErrorCb` reporting device removal (`D3DDDIERR_DEVICEREMOVED`). Structured metadata is diagnostic: rejecting it does not change the requirement to invoke the existing error callback or the operation's failure behavior.
+
 Non-null envelope and payload pointers must refer to readable memory of the declared sizes for the duration of the reporting callback. The reporting callbacks return `S_OK` after accepting and copying the error data. A null pointer, unknown domain, unsupported version, incorrect data size, or invalid domain-specific value is rejected with `E_INVALIDARG`; any failure means that report was not retained. The return value is diagnostic only, and the UMD must call the corresponding error callback regardless of the result.
+
+Acceptance does not guarantee a separate debug message for every report.
 
 ## Adding error domains and data versions
 
@@ -66,7 +72,7 @@ To add a domain, add an `ErrorDomain` value in the next DDI revision and define 
 
 Error-code values are scoped by `ErrorDomain` and do not need to be globally unique. A new domain may define its own numbering, typically beginning at 1 with 0 reserved for no or unknown error.
 
-To change an existing domain's error data, keep the old structure valid and define a new DDI-suffixed structure and version value. The UMD uses only error codes and data versions available in the current runtime DDI version. Adding an error code that uses an existing data layout does not require a new `ErrorDataVersion`.
+To change an existing domain's error data, keep the old structure valid and define a new DDI-suffixed structure and version value. The UMD uses only domains, error codes, operations and data versions available in the negotiated runtime DDI version. Runtimes supporting these callbacks reject unknown or unsupported values with `E_INVALIDARG`. Adding an error code that uses an existing data layout does not require a new `ErrorDataVersion`.
 
 ## ExecuteTileMappings example
 
@@ -111,13 +117,13 @@ typedef struct D3D12DDI_EXECUTE_TILE_MAPPINGS_ERROR_DATA_01XX
 
 ## Native fence signal errors
 
-This domain covers errors detected while recording or submitting GPU signals to native fences.
-The reporting requirement applies only to connected,
-two-participant peer-to-peer native fences. A UMD that reports
+The initial version of this domain covers errors detected while recording or submitting GPU signals to two-participant peer-to-peer native fences whose peer-doorbell connection has succeeded at least once. A UMD that reports
 `PeerToPeerNativeFencesSupported` and negotiates DDI 0132 or later must use this domain when it detects that a GPU signal targets
 a fence whose underlying synchronization object has entered the terminal `AlwaysSignaled` state.
 The requirement is part of the peer-to-peer native fence contract, not a separately optional
 capability. Earlier DDI versions retain their existing error-callback behavior. No reporting requirement is defined for other native fence types.
+
+Reports for other fence types, external-signaler P2P fences, fences whose P2P connection has never succeeded, or fences owned by another device are rejected with `E_INVALIDARG`. Termination may disconnect an established doorbell; that does not make the fence ineligible for reporting.
 
 The DDI that introduces this domain defines:
 
@@ -152,6 +158,8 @@ unusable. For P2P fences subject to this requirement, DXGK represents this state
 `AlwaysSignaled`: the fence reads `UINT64_MAX`, its current value is mapped read-only, and its
 doorbells are disconnected with `D3DDDI_DOORBELLSTATUS_DISCONNECTED_ABORT`.
 
+For this initial data version, only `FENCE_TERMINATED` and the listed signal operations are valid. `NONE`, unknown error codes, and unknown operations are rejected with `E_INVALIDARG`.
+
 `SignalOperation` identifies where the UMD detected the invalid signal:
 
 | Value | Detection point | Structured callback |
@@ -160,13 +168,17 @@ doorbells are disconnected with `D3DDDI_DOORBELLSTATUS_DISCONNECTED_ABORT`.
 | `SIGNAL_BARRIER_SUBMISSION` | `pfnExecuteCommandLists` while checking a recorded signal before submission | `pfnReportStructuredErrorCb` |
 | `COMMAND_QUEUE_SIGNAL` | `pfnSignalFence` for `ID3D12CommandQueue::Signal` | `pfnReportStructuredErrorCb` |
 
+`SIGNAL_BARRIER_RECORD` is valid only with the command-list reporting callback. The other two operations are valid only with the device reporting callback. A mismatched operation/callback pair is rejected with `E_INVALIDARG`.
+
 `hRTFence` must identify a live runtime fence for the duration of the reporting callback.
 The runtime checks its owning device and required native/P2P properties and copies the resulting
 object identity with the rest of the report. Later processing uses that copy and does not require
-the fence to remain alive after the reporting callback. This
-lets DRED, telemetry and debug output correlate the failure with the fence's creation,
-sharing and teardown history, including P2P connection and peer-device history where applicable,
-and report the related command queue or command list when that context is available.
+the fence to remain alive after the reporting callback. The copied identity lets later diagnostics
+correlate the failure with the fence's creation, sharing and teardown history.
+
+The command-list callback identifies its command list through `hRTCommandList`; the device callback
+identifies its reporting device through `hRTDevice`. The native-fence payload does not carry a
+command-queue handle.
 
 After the structured callback, the UMD always invokes the existing corresponding error callback:
 `pfnSetCommandListErrorCb` for `SIGNAL_BARRIER_RECORD`, and `pfnSetErrorCb` for
@@ -181,8 +193,9 @@ reconnection result and is not reported.
 
 | Version | Date | Details | Author |
 |-|-|-|-|
+| v0.6 | 17 December 2026 | Clarify negotiated-DDI availability, fixed callback layout, rejection/failure semantics and available report context | Zichuan Gong |
 | v0.5 | 16 December 2026 | Move reporting to DDI 0132; clarify callback pairing, valid-memory requirements and copied fence identity | Zichuan Gong |
 | v0.4 | 7 December 2026 | Scoped the native-fence error domain and payload to signal errors | Zichuan Gong |
-| v0.3 | 4 December 2026 | Assigned the shared reporting DDIs and ExecuteTileMappings error definitions to DDI 0129 | Zichuan Gong |
+| v0.3 | 4 December 2026 | Initially assigned reporting to DDI 0129; superseded by DDI 0132 in v0.5 | Zichuan Gong |
 | v0.2 | 23 November 2026 | Added the native-fence error domain with mandatory peer-to-peer signal-on-terminated-fence reporting | Zichuan Gong |
 | v0.1 | 15 October 2026 | Initial structured driver-error reporting proposal with ExecuteTileMappings as the first domain | Zichuan Gong |
