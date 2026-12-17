@@ -13,19 +13,27 @@ params:
 
 ## Introduction
 
-An application should be able to ask whether a single buffer SRV or UAV can
-span a given number of elements **before** it creates the descriptor. Add a
-driver capability that `CheckFeatureSupport` exposes and the runtime uses
-to validate view creation. A limit applies to one view, not to the allocation.
-Larger buffers remain usable through multiple smaller views.
+The existing buffer texel requirement guarantees 2^27 (134,217,728) elements
+for an otherwise valid typed buffer view, subject to resource and format
+requirements. That is a floor, not a universal ceiling. This proposal lets
+applications discover how far beyond that guarantee a device can go without
+raising the minimum. The limits apply to one SRV or UAV, not to the allocation.
 
 ## Motivation
 
-Consider a 384 MiB buffer. An `R8_UINT` UAV covering the buffer has
-402,653,184 elements. A raw UAV covering the same bytes has 100,663,296
-32-bit elements. Both fit in `NumElements`, but a hypothetical device with a
-268,435,456 typed-element limit cannot represent the first view. Neither allocation
-success nor available video memory answers this question.
+Consider an application that successfully allocates a 384 MiB buffer and
+wants one `R8_UINT` UAV covering it. Each texel occupies one byte.
+
+- **Specification guarantee:** 2^27 texels cover 128 MiB for this format.
+  The SDK defines [`D3D12_REQ_BUFFER_RESOURCE_TEXEL_COUNT_2_TO_EXP`][exponent]
+  as 27.
+- **Hypothetical device:** it supports twice that count, 2^28 texels
+  (256 MiB), and its byte limit is at least 384 MiB.
+- **Application request:** 402,653,184 texels (384 MiB). This fits in
+  `NumElements` but exceeds both the guarantee and this device's limit.
+
+The device meets the requirement. The application needs two views, but
+neither allocation success nor available video memory tells it where to split.
 
 Today, `TryCreateUnorderedAccessView` can report a runtime validation error.
 It cannot obtain a recoverable rejection from the driver's `void` descriptor
@@ -39,10 +47,10 @@ unsupported size from an incorrect implementation of a supported size.
 
 ## Proposed solution
 
-Let an application query the maximum count for the view it intends to
-create. The runtime would derive the answer from cached driver capabilities
-and use the same calculation to reject oversized views before calling the
-driver. No change to the descriptor creation callback is needed.
+Report device-wide limits once for typed, structured and raw buffer views.
+Applications can plan their views without querying each format, stride or
+access type. The runtime uses the same limits to reject oversized views
+before calling the driver. No change to the creation callback is needed.
 
 ## Detailed design
 
@@ -54,58 +62,67 @@ structure. The names and layout below are illustrative, not assigned ABI.
 ```cpp
 struct D3D12_FEATURE_DATA_BUFFER_VIEW_LIMITS
 {
-    // Inputs: the same interpretation as the corresponding buffer descriptor.
-    D3D12_DESCRIPTOR_RANGE_TYPE ViewType; // SRV or UAV only
-    DXGI_FORMAT Format;
-    UINT StructureByteStride;
-    BOOL Raw;
-
-    // Output: inclusive maximum for a single otherwise valid view.
-    UINT64 MaxElementCount;
+    UINT64 MaxTypedBufferElements;
+    UINT64 MaxTypedBufferBytes;
+    UINT64 MaxStructuredBufferStructures;
+    UINT64 MaxStructuredBufferBytes;
+    UINT64 MaxRawBufferBytes;
 };
 ```
 
-Use the descriptor's typed format with zero stride, `UNKNOWN` with a nonzero
-structure stride, or `R32_TYPELESS` with zero stride and `Raw = TRUE`.
-Counts are respectively format elements, structures, or 32-bit words.
-The query does not enable unsupported formats, UAV operations, or byte-offset
-views. Invalid combinations return `E_INVALIDARG`. A successful query for a
-supported combination returns a nonzero limit, stable for the device lifetime.
-The limit is independent of current residency and of the view's starting
-offset. Resource bounds, alignment and other validity rules still apply.
+All five fields are outputs. Each is an inclusive, nonzero limit shared by
+SRVs and UAVs, stable for the device lifetime and independent of residency
+and starting offset. Resource bounds, format support, alignment and existing
+shader addressing rules still apply.
 
 ```cpp
 D3D12_FEATURE_DATA_BUFFER_VIEW_LIMITS limits = {};
-limits.ViewType = D3D12_DESCRIPTOR_RANGE_TYPE_UAV;
-limits.Format = DXGI_FORMAT_R8_UINT;
 HRESULT hr = device->CheckFeatureSupport(
     D3D12_FEATURE_BUFFER_VIEW_LIMITS, &limits, sizeof(limits));
 ```
 
-If the query succeeds with `MaxElementCount = 268435456`, the application
-can cover the example with two `R8_UINT` views: `(FirstElement, NumElements)`
+For the hypothetical device, the application can use two `R8_UINT` views
+with `(FirstElement, NumElements)`
 of `(0, 268435456)` and `(268435456, 134217728)`. The second view is legal even
 though its first element is at the limit. The shader indexes each view from
 zero and can receive a separate base index for global coordinates.
 
+### Deriving a usable range
+
+For a typed view, divide `MaxTypedBufferBytes` by the format width in bytes,
+round down and take the smaller of that result and `MaxTypedBufferElements`.
+For a structured view, use `MaxStructuredBufferBytes`, the structure stride
+and `MaxStructuredBufferStructures` instead. For raw views, divide
+`MaxRawBufferBytes` by four to obtain the maximum number of 32-bit words.
+Call the resulting count `N`.
+
+An element descriptor can encode at most `min(N, UINT_MAX)` elements.
+For example, 4 GiB of `R8_UINT` data requires 2^32 elements, one more than
+`NumElements` can encode. Never narrow that count to `UINT`. Split the view
+or, if `CreateByteOffsetViewsSupported` is true and the range is otherwise
+legal, use a byte-offset descriptor. A larger size field alone does not
+extend shader addressing.
+
+Both ceilings matter even when width is the only format dependency.
+Suppose typed views support 2^31 elements and 4 GiB. `R8_UINT` hits the
+element ceiling at 2 GiB, while `R32_UINT` hits the byte ceiling at 2^30
+elements. One pair describes both cases without per-format queries.
+
+Shader indexing and internal address arithmetic also differ. A 32-bit structure
+index of `0x10000000` with a 16-byte stride starts at byte offset 2^32.
+An implementation may therefore need wider internal arithmetic even though
+the shader index fits in 32 bits. Raw instructions instead take byte offsets.
+This proposal does not change the interpretation of the high bit or add
+64-bit shader offsets; see [HLSL issue 307][hlsl].
+
 ### DDI changes
 
-Introduce a versioned driver caps query through `GetCaps`, not a new
-descriptor-creation callback. A candidate encoding is one pair of inclusive
-limits per access type (SRV, UAV) and interpretation (typed, structured,
-raw): maximum element count and maximum byte span. Cache these six pairs at
-device initialization. For element width `w`, the effective count is the
-lesser of the element ceiling and the byte ceiling divided by `w`, rounded
-down. A driver with only a count restriction can report `UINT64_MAX` for
-the byte ceiling. Neither ceiling may weaken existing API guarantees.
-
-For example, a 2 GiB span ceiling permits at most 134,217,728 structures of
-16 bytes but only 67,108,864 structures of 32 bytes. A single device-wide
-element count cannot describe both. The API exposes the effective answer,
-not the encoding. Confirm that these pairs are expressive enough
-before fixing the DDI; prefer a format-specific table if equal-width formats
-have different limits. Underreporting previously working cases could break
-applications once validation enforces the result.
+Add a versioned `GetCaps` result with the same five fields. The runtime
+caches it at device creation. Drivers report `UINT64_MAX` for a constraint
+that imposes no additional limit. Neither count nor byte limits may weaken
+existing guarantees. A driver must support every otherwise valid range
+within both applicable limits. Do not advertise this capability if the
+shared limits cannot describe the device without breaking existing guarantees.
 
 ### Runtime validation
 
@@ -114,15 +131,16 @@ No driver round trip is needed during descriptor creation. For a non-null
 buffer, validate the **selected range** as follows:
 
 - Element descriptors: compare `NumElements`, not `FirstElement + NumElements`,
-  with the effective limit. Validate resource bounds separately.
+  with `min(N, UINT_MAX)`. Validate resource bounds separately.
 - Byte-offset descriptors: resolve `Size == 0` to the remaining bytes after
-  checking `Offset`. Apply the existing range and alignment rules. Compare
-  typed and structured counts using exact division by element width. For raw
-  views, compare the byte span against the raw byte ceiling and count any
-  partial final word toward the word ceiling. Do not round a request down
-  to make it fit. Use overflow-safe 64-bit arithmetic.
+  checking `Offset`. Apply the existing range and alignment rules. Require
+  exact divisibility by format width, structure stride or four bytes for
+  raw `R32_TYPELESS`, respectively. Reject partial elements, including a
+  partial final raw word. Compare the quotient with `N` using overflow-safe
+  64-bit arithmetic.
 - At or below the limit, do not reject on count grounds. Above it, reject
-  before calling the driver. `ID3D12Device15::TryCreateShaderResourceView`
+  before calling the driver. As declared on [ID3D12Device15][device15] in
+  the public SDK (not the earlier design's Device16), `TryCreateShaderResourceView`
   and `TryCreateUnorderedAccessView` return `E_INVALIDARG`, leave the
   destination unchanged and do not remove the device for this error.
   The ordinary `void` methods follow their existing invalid-view path.
@@ -152,22 +170,32 @@ behavior. Neither case supplies a limit. Applications should use established
 portable ranges or smaller views, not assume unlimited support. Do not use a
 historical minimum as an enforced maximum on older drivers.
 
-On reporting drivers, enforce the same rule irrespective of whether the app
-queried the feature. Before rollout, check previously accepted descriptors
-against proposed caps, particularly for the `void` APIs where new validation
-failures can remove the device. Decide whether SDK-version gating is needed.
+Gate enforcement on the application's effective D3D12 SDK version, not
+the installed driver version. Applications targeting SDKs before the one
+introducing this feature retain existing validation for both `void` and
+`TryCreate*` methods, even after a driver starts reporting limits. A driver
+update alone must not turn a working `void` call into device removal.
+
+For applications targeting the introducing SDK or later on a reporting
+driver, enforce the limits whether or not the application issued the query.
+The query is informational, not an opt-in switch. Assign the SDK threshold
+when the feature version is allocated.
 
 ## Testing
 
-- Use a test driver with independently varied SRV/UAV, count and byte limits.
+- Use a test driver with independently varied count and byte limits. Verify
+  identical limits for SRVs and UAVs of the same kind.
   Compare query results and creation at limit minus one, at the limit and
   one above. Use a resource large enough that bounds checks cannot explain
   the rejection. Verify no creation DDI call, no destination change and a
   usable device after `TryCreate*` rejection. Test the `void` path separately.
 - Exercise nonzero starts, explicit byte sizes, size-to-end, large offsets,
-  overflow, raw alignment, multiple structure strides, and unsupported
-  queries. Check legacy-driver behavior and equivalence of descriptor forms.
-  Do not form an unrepresentable limit-plus-one descriptor.
+  overflow, partial raw words, multiple structure strides, and unsupported
+  queries. Test `UINT_MAX` and 2^32 without narrowing the latter. Check
+  equivalent descriptor forms where both can represent the range.
+- Repeat with legacy and reporting drivers on both sides of the SDK gate,
+  with and without a prior query. Verify that updating only the driver
+  preserves previously working calls for older applications.
 - On WARP and hardware, use one descriptor per tested range. Validate SRV
   reads from known data and UAV writes by independent, chunked readback.
   Check every element, including the last. Cross 2^27 elements only where
@@ -176,6 +204,9 @@ failures can remove the device. Decide whether SDK-version gating is needed.
 
 ## Alternatives considered
 
+- **Query each format, stride and access type.** This adds permutations to
+  both application setup and validation. Revisit only if shared limits
+  cannot represent meaningful hardware differences.
 - **Require all views to span every allocation.** Allocation and descriptor
   limits are different. This would impose a new hardware requirement.
 - **Return an HRESULT from the creation DDI.** This still requires trial
@@ -188,10 +219,9 @@ failures can remove the device. Decide whether SDK-version gating is needed.
 Provisional stakeholders: D3D12 runtime and debug layer, driver developers,
 WARP, HLK, PIX capture/replay, and application and translation-layer authors.
 
-1. What minima are already guaranteed for each interpretation? Confirm raw
-   addressability separately from descriptor length. The SDK exponent `27`
-   alone does not establish a universal maximum.
-2. Can drivers express their actual limits using the proposed pairs? Are
+1. How should existing raw byte-addressing guarantees be documented
+   separately from descriptor length?
+2. Can drivers express their actual limits using the five fields? Are
    counter-backed UAVs, node-specific limits or byte-offset forms distinct?
 3. Should legacy drivers expose a guaranteed lower bound with an explicit
    validity flag instead of an unsupported query? Confirm rollout behavior
@@ -208,6 +238,9 @@ WARP, HLK, PIX capture/replay, and application and translation-layer authors.
 - [Resource Binding][roots] explains why root descriptors have no view
   length. Its shader declaration range limit is not a buffer element limit.
 
+[exponent]: https://github.com/microsoft/DirectX-Headers/blob/656fef2c2310bf41060741887713670718917655/include/directx/d3d12.h#L1417
+[device15]: https://github.com/microsoft/DirectX-Headers/blob/656fef2c2310bf41060741887713670718917655/include/directx/d3d12.h#L30280-L30300
+[hlsl]: https://github.com/microsoft/hlsl-specs/issues/307
 [views]: https://github.com/microsoft/DirectX-Specs/blob/master/d3d/D3D12RevisedCreateViews.md
 [unified]: https://github.com/microsoft/DirectX-Specs/pull/272
 [binding]: https://github.com/microsoft/DirectX-Specs/blob/0c2384cdf4b67fd09187ceff062d33bedd878079/d3d/unified/binding.md#buffer-view-kinds
