@@ -25,8 +25,9 @@ The Mesh shader runs in threadgroups launched by [DispatchMesh](#dispatchmesh), 
 
 Mesh shader threadgroups have access to groupshared memory like compute shaders.
 Shader writers are free to declare groupshared arrays up to the maximum
-allowed size. The groupshared limit for mesh shaders is reduced to 28k, slightly smaller
-than the 32k limit which applies to compute shaders.
+allowed size. The default groupshared limit for mesh shaders is 28 KiB, slightly smaller
+than the default 32-KiB limit for compute shaders. SM6.10 and later can use
+an [explicit groupshared limit](dxil.md#groupshared-limit).
 
 Mesh shader **outputs** comprise vertices and primitives. Different
 from, say, a vertex shader, there is no implicit association of a
@@ -274,7 +275,7 @@ typedef struct D3D12_DISPATCH_MESH_ARGUMENTS
 | mesh [`payload`](#mesh-payload)                       | Optional payload from Amplification shader, `payload size <= 16k` |
 | [`SV_ViewID`](#sv_viewid)                             | Optional input view ID for the group |
 | [`SV_CullPrimitive`](#sv_cullprimitive)               | Optional per-primitive cull flag |
-| `groupshared` memory                                  | Optional, total size <= 28k |
+| `groupshared` memory                                  | Optional, total size <= 28k by default. SM6.10 and later permit an [explicit limit](dxil.md#groupshared-limit). |
 
 <a id="amplification-interface"></a>
 
@@ -284,7 +285,7 @@ typedef struct D3D12_DISPATCH_MESH_ARGUMENTS
 |---|---|
 | [`[numthreads(X, Y, Z)]`](#numthreads)                | Mandatory, `X*Y*Z <= 128` |
 | [DispatchMesh(ThreadGroupCountX, ThreadGroupCountY, ThreadGroupCountZ, MeshPayload)](#dispatchmesh-intrinsic)  | Mandatory, `sizeof(MeshPayload) <= 16k` |
-| `groupshared` memory                                  | Optional, total size <= 32k |
+| `groupshared` memory                                  | Optional, total size <= 32k by default. SM6.10 and later permit an [explicit limit](dxil.md#groupshared-limit). |
 
 <a id="numthreads"></a>
 
@@ -818,7 +819,7 @@ type. The size of this type must match the size of the type used in the Mesh
 shader for the [mesh payload input](#mesh-payload). The maximum size
 allowed for this structure is 16k bytes.
 
-For the amplification shader, the payload structure counts against its 32-KiB groupshared allowance. A 16-KiB payload leaves 16 KiB for other AS groupshared storage. The incoming MS payload is accounted separately from the MS 28-KiB groupshared allowance, it is not subtracted from that allowance.
+For the amplification shader, the payload structure counts against its default 32-KiB groupshared allowance. With that limit, a 16-KiB payload leaves 16 KiB for other AS groupshared storage. The incoming MS payload is accounted separately from the MS groupshared allowance (28 KiB by default). It is not subtracted from that allowance.
 
 The structure is not flattened into a packed signature layout, but instead
 passed with the data layout specified by the native structure.  Data layout

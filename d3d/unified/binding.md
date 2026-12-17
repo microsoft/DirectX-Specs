@@ -330,6 +330,18 @@ Vertex Buffer Views, Index Buffer Views and Stream Output Views are supplied dir
 
 Setting the view size to zero in an individual VBV, IBV, SOV or descriptor-heap CBV has the same access behavior as its null form. The buffer address is ignored and can be NULL. Stream output capacity and statistics follow the [overflow rules](geometry-shaders-and-stream-output.md#overflow-and-statistics).
 
+<a id="all-resources-bound"></a>
+
+### All resources bound
+
+
+The application makes the all-resources-bound promise when compiling a shader. DXC's `/all_resources_bound` option sets [DXIL shader flag bit 8](dxil.md#shader-flags). DXBC encodes the same promise as [`D3D12_SB_GLOBAL_FLAG_ALL_RESOURCES_BOUND`](dxbc.md#encoding-global-flags-declaration).
+
+The promise applies to bindings accessed during shader execution. It permits the driver to hoist resource accesses out of control flow.
+
+For example, if the `if (a)` and `else if (b)` branches perform the same resource read, the driver may move that read before the conditional, even when the final `else` branch performs a different operation.
+
+
 <a id="root-signatures"></a>
 
 ## Root arguments and signatures

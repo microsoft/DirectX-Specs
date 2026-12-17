@@ -758,7 +758,7 @@ Floating-point operations must follow the D3D12 [Floating Point Rules](numeric-a
 
 #### Integral rounding
 
-Integral rounding returns a floating-point value rounded to an integer, using nearest-even, toward-negative-infinity, toward-positive-infinity or toward-zero rounding.
+[Integral rounding](numeric-and-data-rules.md#fp32-rounding) returns a floating-point value rounded to an integer, using nearest-even, toward-negative-infinity, toward-positive-infinity or toward-zero rounding.
 
 <a id="archive-7-10"></a>
 
@@ -806,11 +806,9 @@ See [multisampled texture UAVs](binding.md#multisampled-texture-uavs).
 
 A DXIL module identifies its shader model and entry functions in metadata. Signature metadata describes pipeline inputs and outputs. Resource metadata describes SRV, UAV, CBV and sampler ranges.
 
-### Primitive types
+<a id="primitive-types"></a>
 
-* `void`, `metadata`
-* `i1`, `i8`, `i16`, `i32`, `i64`
-* `half`, `float`, `double`
+### Scalar type support
 
 SM6.0 assumes native hardware support for i32 and float types.
 

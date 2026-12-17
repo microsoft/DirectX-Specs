@@ -23,6 +23,18 @@ precise result, this would allow an implementation that always truncated its res
 number representation. On the other hand, it would be much more desirable to require 0.5 ULP tolerance on arithmetic results, since that requires the result be the closest possible
 representation to the infinitely precise result, using round to nearest-even.
 
+<a id="floating-point-comparisons"></a>
+
+### Floating-point comparisons
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:comparisons -->A comparison is unordered if either operand is NaN. Otherwise it is ordered. The ordered predicates `==`, `<`, `<=`, `>` and `>=` are false for unordered operands. The unordered not-equal predicate `!=` is true for unordered operands. Positive and negative zero compare equal.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:comparisons --></ins>
+
+<a id="floating-point-remainder"></a>
+
+### Floating-point remainder
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:remainder -->Floating-point remainder has the sign of the dividend. For example, the remainder of `-5.0` divided by `2.0` is `-1.0`.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:remainder --></ins>
+
 <a id="numeric-3-1-3"></a>
 
 ### 32-bit Floating Point
@@ -100,7 +112,7 @@ of deviations or additions to IEEE-754 (some of which are significant). Refer to
   that matches that of executing any one of the possible combinations of multiple non-fused operations
   that constitute the fused operation.
 - <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.3.2:0:occurrence:e4828759c81d-14 -->sqrt and rcp have 1 ULP tolerance. The shader reciprocal and reciprocal square-root instructions,<!-- d3d12-review-inline:end:numeric-rules:L-3.1.3.2:0:occurrence:e4828759c81d-14 --></ins>
-  [rcp](../archive/D3D11_3_FunctionalSpec.htm#inst_RCP) and [rsq](../archive/D3D11_3_FunctionalSpec.htm#inst_RSQ), have their own separate relaxed precision requirement.
+  [rcp and rsq](#fp32-roots-reciprocals), have their own separate relaxed precision requirement.
 - <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.3.2:0:occurrence:0ee7178b4946-15 -->Divide operations may be implemented as x\*(1.0f/y), although implementing<!-- d3d12-review-inline:end:numeric-rules:L-3.1.3.2:0:occurrence:0ee7178b4946-15 --></ins>
   divide directly as x/y, is permitted. If the two-step method, x\*(1.0f/y), is chosen by
   the implementation, the multiply and the divide must each independently operate at
@@ -128,6 +140,173 @@ Note that fp16/fp64 need to preserve denorms regardless of this option.
 
 <ins><!-- d3d12-review-inline:begin:numeric-rules:N-denorm-default:0:authored:migration-56fc4b8344d05f7b-0 -->The compiler's `-denorm` option defaults to `any`. The option does not change the minimum-precision model.<!-- d3d12-review-inline:end:numeric-rules:N-denorm-default:0:authored:migration-56fc4b8344d05f7b-0 --></ins>
 
+<a id="fp32-results"></a>
+
+#### FP32 arithmetic results
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:input-classes -->FP32 addition, subtraction, multiplication and division flush denormal inputs and results to zero of the same sign unless the [shader denormal mode](#shader-denorm-mode) specifies otherwise. With `preserve`, use the denormal value. For example, for a positive denormal `d`, `d + d` gives `+0` with `ftz` and `2 * d` with `preserve`.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:input-classes --></ins>
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:add-sub -->For subtraction, negate the second operand and apply the addition rules. Adding opposite infinities produces NaN. Adding zeros of opposite signs produces `+0` in either operand order. Adding two negative zeros produces `-0`.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:add-sub --></ins>
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:mul-div -->For multiplication and division, the sign bit of a non-NaN result is the exclusive OR of the operand sign bits, including for zero and infinity. Zero times infinity, zero divided by zero and infinity divided by infinity produce NaN. A finite value divided by infinity gives signed zero. A nonzero finite value divided by zero gives signed infinity.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:mul-div --></ins>
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:tables -->The tables below show the flush-to-zero cases, assuming no overflow or underflow. Rows select `src0` and columns select `src1`. `F` denotes a finite normal number. Where a table lists `1.0` separately, use its specific row or column.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:tables --></ins>
+
+<a id="fp32-addition"></a>
+
+##### Addition
+
+| **src0     src1->** | **-inf** | **-F** | **-denorm** | **-0** | **+0** | **+denorm** | **+F** | **+inf** | **NaN** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **-inf** | -inf | -inf | -inf | -inf | -inf | -inf | -inf | NaN | NaN |
+| **-F** | -inf | -F | src0 | src0 | src0 | src0 | +-F or +-0 | +inf | NaN |
+| **-denorm** | -inf | src1 | -0 | -0 | +0 | +0 | src1 | +inf | NaN |
+| **-0** | -inf | src1 | -0 | -0 | +0 | +0 | src1 | +inf | NaN |
+| **+0** | -inf | src1 | +0 | +0 | +0 | +0 | src1 | +inf | NaN |
+| **+denorm** | -inf | src1 | +0 | +0 | +0 | +0 | src1 | +inf | NaN |
+| **+F** | -inf | +-F or +-0 | src0 | src0 | src0 | src0 | +F | +inf | NaN |
+| **+inf** | NaN | +inf | +inf | +inf | +inf | +inf | +inf | +inf | NaN |
+| **NaN** | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+<a id="fp32-multiplication"></a>
+
+##### Multiplication
+
+| **src0   src1->** | **-inf** | **-F** | **-1.0** | **-denorm** | **-0** | **+0** | **+denorm** | **+1.0** | **+F** | **+inf** | **NaN** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **-inf** | +inf | +inf | +inf | NaN | NaN | NaN | NaN | -inf | -inf | -inf | NaN |
+| **-F** | +inf | +F | -src0 | +0 | +0 | -0 | -0 | src0 | -F | -inf | NaN |
+| **-1.0** | +inf | -src1 | +1.0 | +0 | +0 | -0 | -0 | -1.0 | -src1 | -inf | NaN |
+| **-denorm** | NaN | +0 | +0 | +0 | +0 | -0 | -0 | -0 | -0 | NaN | NaN |
+| **-0** | NaN | +0 | +0 | +0 | +0 | -0 | -0 | -0 | -0 | NaN | NaN |
+| **+0** | NaN | -0 | -0 | -0 | -0 | +0 | +0 | +0 | +0 | NaN | NaN |
+| **+denorm** | NaN | -0 | -0 | -0 | -0 | +0 | +0 | +0 | +0 | NaN | NaN |
+| **+1.0** | -inf | src1 | -1.0 | -0 | -0 | +0 | +0 | +1.0 | src1 | +inf | NaN |
+| **+F** | -inf | -F | -src0 | -0 | -0 | +0 | +0 | src0 | +F | +inf | NaN |
+| **+inf** | -inf | -inf | -inf | NaN | NaN | NaN | NaN | +inf | +inf | +inf | NaN |
+| **NaN** | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+<a id="fp32-division"></a>
+
+##### Division
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:reciprocal -->Division may use `a / b` or `a * (1 / b)` subject to the [division accuracy requirements](#numeric-3-1-3-2). For a large finite divisor (magnitude greater than approximately `8.5070592e+37`), the reciprocal can be denormal. Flushing that reciprocal to signed zero can change the result shown below. For example, dividing infinity by such a divisor can produce NaN instead of signed infinity.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:reciprocal --></ins>
+
+| **src0    src1->** | **-inf** | **-F** | **-1.0** | **-denorm** | **-0** | **+0** | **+denorm** | **+1.0** | **+F** | **+inf** | **NaN** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **-inf** | NaN | +inf | +inf | +inf | +inf | -inf | -inf | -inf | -inf | NaN | NaN |
+| **-F** | +0 | +F | -src0 | +inf | +inf | -inf | -inf | src0 | -F | -0 | NaN |
+| **-denorm** | +0 | +0 | +0 | NaN | NaN | NaN | NaN | -0 | -0 | -0 | NaN |
+| **-0** | +0 | +0 | +0 | NaN | NaN | NaN | NaN | -0 | -0 | -0 | NaN |
+| **+0** | -0 | -0 | -0 | NaN | NaN | NaN | NaN | +0 | +0 | +0 | NaN |
+| **+denorm** | -0 | -0 | -0 | NaN | NaN | NaN | NaN | +0 | +0 | +0 | NaN |
+| **+F** | -0 | -F | -src0 | -inf | -inf | +inf | +inf | src0 | +F | +0 | NaN |
+| **+inf** | NaN | -inf | -inf | -inf | -inf | +inf | +inf | +inf | +inf | NaN | NaN |
+| **NaN** | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+<a id="fp32-functions"></a>
+
+#### FP32 shader functions
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:notation -->The tables give FP32 results by input class, assuming no overflow or underflow. `F` denotes a finite value. Where zero and denormal inputs have separate columns, use those columns in preference to the finite range.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:notation --></ins>
+
+<a id="fp32-trigonometric"></a>
+
+##### Sine, cosine and tangent
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:angles -->Angles are in radians. Sine, cosine and tangent accept any IEEE 32-bit floating-point value. For sine and cosine, the maximum absolute error is 0.0008 in the interval from `-100*Pi` to `+100*Pi`.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:angles --></ins>
+
+| Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sine | NaN | [-1 to +1] | -0 | -0 | +0 | +0 | [-1 to +1] | NaN | NaN |
+| Cosine | NaN | [-1 to +1] | +1 | +1 | +1 | +1 | [-1 to +1] | NaN | NaN |
+| Tangent | NaN | [-inf to +inf] | -0 | -0 | +0 | +0 | [-inf to +inf] | NaN | NaN |
+
+<a id="fp32-inverse-trigonometric"></a>
+
+##### Inverse trigonometric functions
+
+The input to arccosine and arcsine should be in the range `[-1, 1]`.
+
+| Operation | -inf | [-1,1] | -denorm | -0 | +0 | +denorm | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arccosine | NaN | [0,PI] | PI/2 | PI/2 | PI/2 | PI/2 | NaN | NaN |
+| Arcsine | NaN | [-PI/2,+PI/2] | 0 | 0 | 0 | 0 | NaN | NaN |
+
+| Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arctangent | -PI/2 | (-PI/2,+PI/2) | 0 | 0 | 0 | 0 | (-PI/2,+PI/2) | PI/2 | NaN |
+
+<a id="fp32-hyperbolic"></a>
+
+##### Hyperbolic functions
+
+| Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hyperbolic cosine | +inf | (1, +inf) | +1 | +1 | +1 | +1 | (1, +inf) | +inf | NaN |
+| Hyperbolic sine | -inf | -F | 0 | 0 | 0 | 0 | +F | +inf | NaN |
+| Hyperbolic tangent | -1 | -F | 0 | 0 | 0 | 0 | +F | +1 | NaN |
+
+<a id="fp32-exponential-logarithm"></a>
+
+##### Base-2 exponential and logarithm
+
+The maximum relative error for the base-2 exponential is 2<sup>-21</sup>.
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:log-error -->For the base-2 logarithm, the maximum absolute error is 2<sup>-21</sup> for inputs in `[0.5, 2]`. For positive inputs outside that interval, the maximum relative error is 2<sup>-21</sup>.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:log-error --></ins>
+
+| Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Base-2 exponential | 0 | +F | 1 | 1 | 1 | 1 | +F | +inf | NaN |
+| Base-2 logarithm | NaN | NaN | -inf | -inf | -inf | -inf | F | +inf | NaN |
+
+<a id="fp32-roots-reciprocals"></a>
+
+##### Square root, reciprocal square root and reciprocal
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:roots -->The square root has a tolerance of 1 ULP. The shader reciprocal and reciprocal square root each have a maximum relative error of 2<sup>-21</sup>.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:roots --></ins>
+
+| Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Square root | NaN | NaN | -0 | -0 | +0 | +0 | +F | +inf | NaN |
+| Reciprocal square root | NaN | NaN | -inf | -inf | +inf | +inf | +F | +0 | NaN |
+| Reciprocal | -0 | -F | -inf | -inf | +inf | +inf | +F | +0 | NaN |
+
+<a id="fp32-rounding"></a>
+
+##### Integral rounding and fractional part
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:rounding -->Integral rounding returns a floating-point value. Rounding to nearest resolves a tie by choosing the even integer. Rounding toward negative infinity gives the floor. Rounding toward positive infinity gives the ceiling. Rounding toward zero discards the fractional part.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:rounding --></ins>
+
+The fractional part of `x` is `x - floor(x)`.
+
+| Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Integral rounding (all four modes) | -inf | -F | -0 | -0 | +0 | +0 | +F | +inf | NaN |
+| Fractional part | NaN | [+0,1) | +0 | +0 | +0 | +0 | [+0,1) | NaN | NaN |
+
+<a id="fp32-minimum-maximum"></a>
+
+##### Minimum and maximum
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:minmax -->For non-NaN operands, the minimum selects `a` if `a < b` and `b` otherwise. The maximum selects `a` if `a >= b` and `b` otherwise. The two comparisons select different operands on a tie, subject to the [signed-zero rules](#numeric-3-1-3-2).<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:minmax --></ins>
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:selection -->If one operand is NaN, the result is the other operand. If both are NaN, the result is any NaN. The comparison flushes denormals to zero of the same sign. If the selected operand is denormal, the result may preserve it or flush it to signed zero.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:selection --></ins>
+
+| Minimum (`a` by row, `b` by column) | -inf | F | +inf | NaN |
+| --- | --- | --- | --- | --- |
+| -inf | -inf | -inf | -inf | -inf |
+| F | -inf | a or b | a | a |
+| +inf | -inf | b | +inf | +inf |
+| NaN | -inf | b | +inf | NaN |
+
+| Maximum (`a` by row, `b` by column) | -inf | F | +inf | NaN |
+| --- | --- | --- | --- | --- |
+| -inf | -inf | b | +inf | -inf |
+| F | a | a or b | +inf | a |
+| +inf | +inf | +inf | +inf | +inf |
+| NaN | -inf | b | +inf | NaN |
+
 <a id="numeric-3-1-4"></a>
 
 ### 64-bit (Double Precision) Floating Point
@@ -152,6 +331,44 @@ When supported, double-precision instructions match IEEE 754R behavior requireme
 is permitted 1.0 ULP tolerance and the exact result if representable).
 
 Support for generation of denormalized values is required for double-precision data (no flush-to-zero behavior). Likewise, instructions do not read denormalized data as a signed zero - they honor the denorm value.
+
+<a id="fp64-results"></a>
+
+#### FP64 arithmetic results
+
+<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:double-division -->Double-precision division must be accurate to 0.5 ULP.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:double-division --></ins>
+
+The following tables show the results for addition and multiplication, assuming neither overflow nor underflow occurs. `F` means a finite real number.
+
+<a id="fp64-addition"></a>
+
+##### Addition
+
+| **src0     src1->** | **-inf** | **-F** | **-0** | **+0** | **+F** | **+inf** | **NaN** |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **-inf** | -inf | -inf | -inf | -inf | -inf | NaN | NaN |
+| **-F** | -inf | -F | src0 | src0 | +-F or +-0 | +inf | NaN |
+| **-0** | -inf | src1 | -0 | +0 | src1 | +inf | NaN |
+| **+0** | -inf | src1 | +0 | +0 | src1 | +inf | NaN |
+| **+F** | -inf | +-F or +-0 | src0 | src0 | +F | +inf | NaN |
+| **+inf** | NaN | +inf | +inf | +inf | +inf | +inf | NaN |
+| **NaN** | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+<a id="fp64-multiplication"></a>
+
+##### Multiplication
+
+| **src0   src1->** | **-inf** | **-F** | **-1.0** | **-0** | **+0** | **+1.0** | **+F** | **+inf** | **NaN** |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **-inf** | +inf | +inf | +inf | NaN | NaN | -inf | -inf | -inf | NaN |
+| **-F** | +inf | +F | -src0 | +0 | -0 | src0 | -F | -inf | NaN |
+| **-1.0** | +inf | -src1 | +1.0 | +0 | -0 | -1.0 | -src1 | -inf | NaN |
+| **-0** | NaN | +0 | +0 | +0 | -0 | -0 | -0 | NaN | NaN |
+| **+0** | NaN | -0 | -0 | -0 | +0 | +0 | +0 | NaN | NaN |
+| **+1.0** | -inf | src1 | -1.0 | -0 | +0 | +1.0 | src1 | +inf | NaN |
+| **+F** | -inf | -F | -src0 | -0 | +0 | src0 | +F | +inf | NaN |
+| **+inf** | -inf | -inf | -inf | NaN | NaN | +inf | +inf | +inf | NaN |
+| **NaN** | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
 
 <a id="numeric-3-1-5"></a>
 

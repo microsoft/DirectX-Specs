@@ -4,6 +4,8 @@
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:N-scope:1:authored:migration-e8ff37a81899f4f0-0 -->Work graphs require `D3D12_WORK_GRAPHS_TIER_1_0`. Device support is reported by `WorkGraphsTier` in [`D3D12_FEATURE_DATA_D3D12_OPTIONS21`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21).<!-- d3d12-review-inline:end:work-graphs:N-scope:1:authored:migration-e8ff37a81899f4f0-0 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:work-graphs:dxil-sm610:0:authored:node-shader-models -->Node shaders use SM6.8 or SM6.9. SM6.10 does not support node shaders.<!-- d3d12-review-inline:end:work-graphs:dxil-sm610:0:authored:node-shader-models --></ins>
+
 <a id="nodes-and-invocation"></a>
 
 ## Nodes and invocation

@@ -96,7 +96,9 @@ TGSM is represented by typed global variables in address space 3 and accessed th
 
 ## Thread group shared memory
 
-Each compute group has at most 32 KiB (32,768 bytes) of TGSM. Any thread in the group can read or write any declared shared location. Another group has separate shared storage even when it executes the same program. HLSL declares this storage with `groupshared`. The aggregate allocation, including type layout/alignment, must fit the per-group limit.
+The default TGSM limit per compute group is 32 KiB (32,768 bytes). Any thread in the group can read or write any declared shared location. Another group has separate shared storage even when it executes the same program. HLSL declares this storage with `groupshared`. The aggregate allocation, including type layout/alignment, must fit the per-group limit.
+
+SM6.10 and later can use an [explicit groupshared limit](dxil.md#groupshared-limit).
 
 DXBC exposes up to 8,192 32-bit scalar locations across all `g#` declarations. `dcl_tgsm_raw` declares a byte count multiple of four. `dcl_tgsm_structured` declares `structByteStride * structCount` bytes, with a four-byte-multiple stride. DXIL's typed shared globals are allocated according to their types, not by counting each typed element as one DWORD.
 

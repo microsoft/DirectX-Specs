@@ -96,6 +96,22 @@ Given attributes `a0`, `a1` and `a2` for the 3 vertices of a triangle,
 for `a2`. For example, the app can interpolate by doing: `a = a0 +
 barycentrics.x * (a1-a0) + barycentrics.y * (a2-a0)`.
 
+<a id="triangle-object-space-positions"></a>
+
+### Object-space triangle positions
+
+<!-- d3d12-review-context:begin:ray-traversal:triangle-positions:0:authored:vertices -->
+In SM6.10 and later, a shader can retrieve the three object-space vertex positions of a triangle hit. The vertices follow the build input order, which is also the [barycentric order](#triangle-intersection-attributes). See [DXIL triangle position results](dxil.md#triangle-position-results) for the operations available for each hit state.
+
+The returned coordinates exactly match the build input converted to 32-bit floating point. If the build specifies a nonidentity [per-geometry transform](acceleration-structures.md#d3d12_raytracing_geometry_triangles_desc), the driver applies it before storing the positions. The resulting coordinates may differ from those computed by applying the same transform in application code.
+<!-- d3d12-review-context:end:ray-traversal:triangle-positions:0:authored:vertices -->
+
+<!-- d3d12-review-context:begin:ray-traversal:triangle-positions:0:authored:access -->
+Retrieving positions is undefined unless the build enabled geometry data access for the hit triangle. For a conventional BLAS this requires `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS`.
+
+Cluster construction is still in preview and is not covered in detail here. See [Clustered geometry](../Raytracing2.md#clustered-geometry) and [cluster data access flags](../Raytracing2.md#d3d12_rtas_operation_flags) in the DXR Part 2 specification.
+<!-- d3d12-review-context:end:ray-traversal:triangle-positions:0:authored:access -->
+
 <a id="fixed-function-ray-triangle-intersection-specification"></a>
 
 ## Fixed function ray-triangle intersection specification

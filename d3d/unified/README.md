@@ -109,5 +109,5 @@ the DXIL appendix supplies the complete behavior reference for every intrinsic.
 
 | Appendix | Current coverage |
 |---|---|
-| [DXBC reference](dxbc.md) | Rounding instruction mappings, sampling operand layouts, LOD control forms, mapping status and clamp encodings, gather selectors and programmable gather offsets |
-| [DXIL reference](dxil.md) | Fixed/ranged wave size properties and helper participation feature flag; floating-point classification overload availability; sampler feedback intrinsics and metadata; native vector buffer intrinsics, generic intrinsic forms, supported overloads, vector reductions and dot products |
+| [DXBC reference](dxbc.md) | SM4.0–5.1 tokenized program/container and signature representation, declarations, register/operand encoding, instruction references, model differences and applicable feature encodings |
+| [DXIL reference](dxil.md) | Program/container representation, versioning, types, signatures, resources, metadata, intrinsic references, validation and applicable feature encodings |

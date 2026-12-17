@@ -37,14 +37,14 @@ not a command list execution queue.
 
 `Priority` selects one of the three named `D3D12_COMMAND_QUEUE_PRIORITY`
 values. NORMAL and HIGH describe process-relative priority; GLOBAL_REALTIME
-requests global realtime priority. See [Creation priority for grouped queues](execution.md#queue-creation-priority) and [Dynamic queue priority](execution.md#dynamic-queue-priority). The INT field does not admit
+requests global realtime priority. See [Creation priority for grouped queues](#queue-creation-priority) and [Dynamic queue priority](#dynamic-queue-priority). The INT field does not admit
 arbitrary unnamed priority values.
 
 `D3D12_COMMAND_QUEUE_FLAG_NONE` indicates a default command queue.
 `D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT` indicates that the GPU
 timeout should be disabled for this command queue.
 `D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY` permits the priority
-setters and selects the [opt-in grouping/priority contract](execution.md#dynamic-queue-priority).
+setters and selects the [opt-in grouping/priority contract](#dynamic-queue-priority).
 Unrecognized flag bits are invalid.
 
 `NodeMask` selects one API-visible node. Zero selects node zero and is
@@ -73,7 +73,7 @@ At queue creation, the runtime looks for a non-full scheduling group from the fi
 
 Deleting a command queue in a scheduling group with surviving queues will open up a spot in an otherwise possibly full scheduling group, and the next queue created will be able to take up this spot and prevent creation of a new scheduling group if no other spots were available.
 
-See [grouping query](execution.md#hardware-scheduling-queue-groupings) and [dynamic queue priority](execution.md#dynamic-queue-priority).
+See [grouping query](#hardware-scheduling-queue-groupings) and [dynamic queue priority](#dynamic-queue-priority).
 
 <a id="queue-creation-results"></a>
 
@@ -203,6 +203,49 @@ the mutable cached values returned by
 [`GetProcessPriority`](#id3d12commandqueue1-getprocesspriority) and
 [`GetGlobalPriority`](#id3d12commandqueue1-getglobalpriority).
 
+<a id="hardware-scheduling-queue-groupings"></a>
+<a id="queue-creation-priority"></a>
+
+## Creation priority for grouped queues
+
+[Hardware-accelerated GPU scheduling](https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/) may associate DIRECT and COMPUTE queues with a scheduling
+group. For grouped queues created without
+`D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`,
+`D3D12_COMMAND_QUEUE_DESC.Priority` does not
+cause the runtime to set the corresponding kernel context scheduling priority.
+Queue creation validates the requested priority, global realtime privileges
+and the applicable support requirements as it does for other queues.
+
+`ID3D12CommandQueue::GetDesc` reports the queue's stored creation priority,
+not its current kernel scheduling priority. For a grouped queue created
+without `D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`, successful
+creation or that returned priority value does not establish that the requested
+priority was applied to the kernel scheduling context.
+
+<a id="hardware-scheduling-grouping-query"></a>
+
+### D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
+
+`ID3D12Device::CheckFeatureSupport` accepts
+`D3D12_FEATURE_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`
+with a `D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS` payload and
+its exact `sizeof` as the data size. The payload has no input fields.
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
+{
+    UINT ComputeQueuesPer3DQueue;
+} D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS;
+```
+
+#### Members
+
+`ComputeQueuesPer3DQueue`
+
+[out] When reported as greater than zero, indicates the maximum number of `COMPUTE` command queues (with the same `CreatorID`) that can be grouped together with a `DIRECT` queue in the same scheduling group.
+
+When reported as zero, means that scheduling groups do not group more than one queue.
+
 <a id="dynamic-priority-values"></a>
 
 ## Dynamic priority values and common behavior
@@ -245,23 +288,44 @@ process-relative non-yielding boost. Only the declared values are accepted;
 the numeric gaps in the global enum are not additional supported priorities,
 and D3D12 values must not be cast to OS scheduling priority encodings.
 
+<a id="dynamic-queue-priority"></a>
+
+### Dynamic queue priority
+
+`D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY` opts a queue into dynamic
+priority setting. An adjustment through an opt-in queue applies to the
+scheduling group that contains it, including the other queues in that group.
+Opt-in queues are not grouped with queues that lack this flag.
+
+Creating an opt-in queue that joins an existing group overrides that group's
+process and global priority settings with the values that correspond to the
+new queue's creation priority:
+
+<a id="queue-priority-mapping"></a>
+
+| `D3D12_COMMAND_QUEUE_PRIORITY` | `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY` | `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY` |
+| -------- | -------- | -------- |
+| `D3D12_COMMAND_QUEUE_PRIORITY_GLOBAL_REALTIME` | `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY_HIGH` | `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY_HARD_REALTIME` |
+| `D3D12_COMMAND_QUEUE_PRIORITY_HIGH` | `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY_HIGH` | `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY_DEFAULT` |
+| `D3D12_COMMAND_QUEUE_PRIORITY_NORMAL` | `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY_NORMAL` | `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY_DEFAULT` |
+
+An ignored request to `ID3D12CommandQueue1::SetProcessPriority` or
+`SetGlobalPriority` returns `S_FALSE`, not `S_OK`. It does not replace the
+prior cached setting returned by the corresponding getter. The getters
+report runtime-maintained priority state, not an independent readback of
+the current OS scheduling state. `GetDesc` reports the stored creation
+description, not these mutable settings.
+
 The setters require `D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`.
 They affect the queue's context owner: all queues in its scheduling group,
-or the standalone queue when not grouped. The
-[creation mapping, group override and ignored-request policy](execution.md#dynamic-queue-priority)
-define the shared state. An ignored setter returns `S_FALSE` and leaves
-the prior cached setting intact.
+or the standalone queue when not grouped.
 
-The getters return runtime-maintained cached state for that same owner.
-They require a valid output pointer but do not require the opt-in flag.
-The cached initial state and accepted updates are distinct from `GetDesc`'s
-creation request and are not an OS state query. In particular, when queues
-are grouped, the creation priority may be ignored. See [queue creation priority](execution.md#queue-creation-priority).
+The getters require a valid output pointer but do not require the opt-in flag.
 
 The cached baseline is `D3D12_COMMAND_QUEUE_PROCESS_PRIORITY_NORMAL` and
 `D3D12_COMMAND_QUEUE_GLOBAL_PRIORITY_DEFAULT`. Successful creation time
 priority application updates the cache using the
-[creation mapping](execution.md#dynamic-queue-priority). Accepted setters
+[creation mapping](#queue-priority-mapping). Accepted setters
 update the corresponding setting. On the compatibility grouped path that
 omits creation priority application, the baseline values are the initial
 getter settings, not the queue's ignored creation priority request.
@@ -446,8 +510,16 @@ when creating a context.
 
 `QueueCreationFlags` carries creation requests separately from the workload
 flags. The global realtime bit is subject to the negotiated field/support
-conditions and the [kernel-versus-UMD priority contract](execution.md#queue-creation-priority).
+conditions and the [kernel-versus-UMD priority contract](#queue-creation-priority).
 It is not proof that a kernel scheduling priority was applied.
+
+Where the negotiated queue creation DDI carries `QueueCreationFlags` and
+UMD-based global realtime priority is supported for the queue's workload,
+the runtime must set
+`D3D12DDI_COMMAND_QUEUE_CREATION_FLAG_GLOBAL_REALTIME_PRIORITY` for a
+`D3D12_COMMAND_QUEUE_PRIORITY_GLOBAL_REALTIME` request, including for a grouped
+queue.
+
 `SchedulingGroup` is a UMD scheduling group handle, or null for a queue
 without an associated group. It is not the runtime callback handle.
 
