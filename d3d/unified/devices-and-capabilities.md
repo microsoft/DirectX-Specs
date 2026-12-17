@@ -100,6 +100,14 @@ The number of physical adapters (nodes) that this device has.
 
 ## Common object interfaces
 
+Most D3D12 APIs follow COM reference counting conventions. For the lifetime of objects passed to command list methods, see [recorded commands and allocator storage](execution.md#command-storage).
+
+<a id="threading-model"></a>
+
+### Threading model
+
+The D3D12 threading behavior is not configurable. All methods on the device interface are free-threaded. See [CPU threading for command lists, allocators and queues](execution.md#threading).
+
 <a id="id3d12devicechild-getdevice"></a>
 
 ### ID3D12DeviceChild::GetDevice
@@ -358,6 +366,112 @@ Successful removal prevents that registration's later destruction
 notification. Zero, an unknown ID or an already removed
 ID returns `DXGI_ERROR_NOT_FOUND`. An ID is valid only with the
 notifier of the object on which the callback was registered.
+
+<a id="recording-state-lifetime-apis"></a>
+
+### Tracked object lifetime APIs
+
+```cpp
+typedef
+enum D3D12_LIFETIME_STATE
+    {
+        D3D12_LIFETIME_STATE_IN_USE	= 0,
+        D3D12_LIFETIME_STATE_NOT_IN_USE	= ( D3D12_LIFETIME_STATE_IN_USE + 1 )
+    } 	D3D12_LIFETIME_STATE;
+```
+
+<a id="api-id3d12device5-createlifetimetracker"></a>
+
+#### ID3D12Device5::CreateLifetimeTracker
+
+##### Declaration
+
+```cpp
+HRESULT CreateLifetimeTracker(
+    ID3D12LifetimeOwner* pOwner,
+    REFIID riid,
+    void** ppvTracker);
+```
+
+##### Behavior
+
+A tracker monitors objects associated with it when they are created, including [compatibility resources](sharing-and-interoperability.md#compatibility-creation). The runtime notifies the owner through [`LifetimeStateUpdated`](#api-id3d12lifetimeowner-lifetimestateupdated).
+
+##### Parameters
+
+`pOwner`
+
+Supplies the lifetime callback object retained by the tracker.
+
+`riid`
+
+Selects the tracker interface.
+
+`ppvTracker`
+
+Receives its COM reference.
+
+##### Return values
+
+The method returns `S_OK` on success. It can fail if allocation fails or the tracker does not support the requested interface.
+
+<a id="api-id3d12lifetimeowner-lifetimestateupdated"></a>
+
+#### ID3D12LifetimeOwner::LifetimeStateUpdated
+
+##### Declaration
+
+```cpp
+void LifetimeStateUpdated(
+    D3D12_LIFETIME_STATE NewState);
+```
+
+##### Behavior
+
+
+The runtime calls the owner when the total number of observed references and uses across the tracker's objects changes from zero to nonzero or back to zero. Notifications are per tracker, not per object or command.
+
+The runtime does not guarantee an initial notification or a dedicated callback thread. The owner and its context must remain valid while the tracker can issue notifications.
+
+
+##### Parameters
+
+
+`NewState`
+
+* `D3D12_LIFETIME_STATE_IN_USE`: At least one observed reference or use exists.
+* `D3D12_LIFETIME_STATE_NOT_IN_USE`: No observed references or uses remain at this transition.
+
+
+<a id="api-id3d12lifetimetracker-destroyownedobject"></a>
+
+#### ID3D12LifetimeTracker::DestroyOwnedObject
+
+##### Declaration
+
+```cpp
+HRESULT DestroyOwnedObject(
+    ID3D12DeviceChild* pObject);
+```
+
+##### Behavior
+
+
+Requests destruction of an object owned by this tracker and removes that
+ownership association. Outstanding runtime and GPU uses still govern physical cleanup. The method does not wait for GPU work. The application must not reuse the destroyed object even if it still has a COM pointer. Destroying the tracker releases its remaining owned objects.
+
+
+##### Parameters
+
+
+`pObject`
+
+The device child owned by this tracker.
+
+
+##### Return values
+
+The method returns `S_OK` for a successful destruction request or `E_INVALIDARG` if the tracker does not own `pObject`. See [D3D12 return codes](#api-result-codes).
 
 <a id="binary-data-blobs"></a>
 
@@ -1534,7 +1648,7 @@ Selector names omit the `D3D12_FEATURE_` prefix. `FeatureSupportDataSize` is `si
 | `D3D12_TIGHT_ALIGNMENT` | 54 | — | [`D3D12_FEATURE_DATA_TIGHT_ALIGNMENT`](resources.md#tight-alignment) |
 | `APPLICATION_SPECIFIC_DRIVER_STATE` | 56 | — | [`D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE`](#d3d12_feature_data_application_specific_driver_state) |
 | `BYTECODE_BYPASS_HASH_SUPPORTED` | 57 | — | [`D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED`](#d3d12_feature_data_bytecode_bypass_hash_supported) |
-| `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](fence-barriers.md#d3d12-feature-data-fence-barriers) |
+| `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](#d3d12-feature-data-fence-barriers) |
 | `HARDWARE_SCHEDULING_QUEUE_GROUPINGS` | 60 | — | [`D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`](command-queues.md#hardware-scheduling-queue-groupings) |
 | `SHADER_CACHE_ABI_SUPPORT` | 61 | — | [`D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT`](#d3d12_feature_data_shadercache_abi_support) |
 | `BARRIER_LAYOUT` | 64 | `CommandListType`, `Layout` input; `Supported` output | [`D3D12_FEATURE_DATA_BARRIER_LAYOUT`](#d3d12_feature_data_barrier_layout) |
@@ -2851,6 +2965,48 @@ typedef struct D3D12_FEATURE_DATA_BARRIER_LAYOUT
 
 [out] Whether the command list type and layout combination is supported.
 
+<a id="fence-barrier-availability"></a>
+
+#### D3D12_FENCE_BARRIERS_TIER
+
+```cpp
+typedef enum D3D12_FENCE_BARRIERS_TIER
+{
+    D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED = 0,
+    D3D12_FENCE_BARRIERS_TIER_1 = 1,
+} D3D12_FENCE_BARRIERS_TIER;
+```
+
+##### Constants
+
+| Constant | Description |
+| --- | --- |
+| `D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED` | No support for fence barriers. |
+| `D3D12_FENCE_BARRIERS_TIER_1` | The selected node and command list type support [`SignalBarrier`](synchronization.md#signal-barrier) and [`WaitBarrier`](synchronization.md#wait-barrier). Tier 1 requires driver support for fence barriers and device support for 64-bit atomic operations. The device must be able to write 64-bit fence values atomically to avoid torn values. |
+
+<a id="d3d12-feature-data-fence-barriers"></a>
+
+#### D3D12_FEATURE_DATA_FENCE_BARRIERS
+
+Query: `D3D12_FEATURE_FENCE_BARRIERS` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
+{
+    UINT NodeIndex;
+    D3D12_COMMAND_LIST_TYPE CommandListType;
+    D3D12_FENCE_BARRIERS_TIER FenceBarriersTier;
+} D3D12_FEATURE_DATA_FENCE_BARRIERS;
+```
+
+##### Members
+
+| Member | Description |
+| --- | --- |
+| `NodeIndex` | [in] The index of the device node to query. |
+| [`CommandListType`](execution.md#command-list-types) | [in] Initialize to the command list type to query. |
+| [`FenceBarriersTier`](#fence-barrier-availability) | [out] The fence-barrier support tier for the selected node and command list type. |
+
 <a id="application-specific-driver-state"></a>
 
 ## Application-specific driver state
@@ -3869,6 +4025,34 @@ Size of the runtime callback table, in bytes.
 | Extended feature table supplied by `SetExtendedFeatureCallbacks` | Through device destruction |
 
 The runtime owns callback table storage. The driver may retain its read-only pointer for the stated lifetime and must not free or modify it.
+
+<a id="pfnd3d12ddi_seterror_cb"></a>
+
+#### PFND3D12DDI_SETERROR_CB
+
+```cpp
+typedef VOID (APIENTRY CALLBACK *PFND3D12DDI_SETERROR_CB)( D3D10DDI_HRTDEVICE hRTDevice, HRESULT Error );
+```
+
+##### Behavior
+
+
+The driver calls `pfnSetErrorCb` to report an error on the device identified by `hRTDevice`. The runtime supplies this callback in the core layer callback table at [device creation](#pfnd3d12ddi_createdevice_0003-and-pfnd3d12ddi_createdevice_0109). For command list recording errors, the driver calls [`SetCommandListErrorCb`](execution.md#lifecycle-driver-errors) instead.
+
+
+
+The DDI determines which errors the driver may report and whether the runtime can return a recoverable failure to the application. For example, the driver can report a recoverable `E_OUTOFMEMORY` on the calling thread during [pipeline component creation](pipeline-state.md#driver-creation-errors). If the driver cannot complete [command list submission](execution.md#execute-command-lists-ddi) or arrange a [native fence signal or wait](execution.md#queue-fence-failures), it must report device failure.
+
+
+##### Parameters
+
+`hRTDevice`
+
+Runtime device callback context.
+
+`Error`
+
+Failure code reported to the runtime.
 
 <a id="driver-responsibilities"></a>
 

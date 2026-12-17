@@ -93,7 +93,7 @@ the required global realtime support returns `DXGI_ERROR_UNSUPPORTED`.
 Interface, allocation and OS priority operation failures are returned as
 the corresponding creation `HRESULT`.
 
-Both queue creation methods are [free-threaded](execution.md#threading).
+Both queue creation methods are [free-threaded](devices-and-capabilities.md#threading-model).
 
 <a id="id3d12device-createcommandqueue"></a>
 

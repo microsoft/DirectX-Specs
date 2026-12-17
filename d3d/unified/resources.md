@@ -142,6 +142,9 @@ A reserved resource describes a region of VA — for example, a texture mip chai
 
 ### Ownership, destruction and reuse
 
+<ins><!-- d3d12-review-inline:begin:execution:P26:0 -->Before freeing any resource, such as a texture, applications must
+make sure the GPU has [completed referencing it](execution.md#lifetime).<!-- d3d12-review-inline:end:execution:P26:0 --></ins>
+
 As an example, if a game were to create a heap (PA) and then create a placed resource (VA) within that heap, simply destroying the placed resource will not lower a game's overall memory footprint; the heap itself must be destroyed to return memory back to the system.
 
 A heap backing a resource (or sub-resource) that is no longer needed doesn't necessarily need to be destroyed; it could, for example, be reused for a higher-priority allocation instead, to remove the cost of recreating the heap later on.
@@ -2854,7 +2857,11 @@ The offset, in bytes, denoting the beginning of a memory range.
 
 The offset, in bytes, denoting the end of a memory range. **End** is one-past-the-end.
 
+<a id="mapping-synchronization"></a>
+
 ### Mapping, ranges and synchronization
+
+<ins><!-- d3d12-review-inline:begin:execution:P27:0 -->Applications must synchronize CPU and GPU memory accesses. A CPU thread can [wait for a fence event](execution.md#id3d12fenceseteventoncompletion) or [poll the fence](execution.md#id3d12fencegetcompletedvalue). Polling can waste CPU time.<!-- d3d12-review-inline:end:execution:P27:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-mapping-not-sync:0:authored:migration-a91275a75fc89ef9-0 -->Read/write ranges describe CPU access for cache management and tooling. They are not permissions or synchronization barriers. Mapping or unmapping does not permit races with GPU accesses. See [state and barrier requirements](synchronization.md) and [completion dependencies](execution.md#completion).<!-- d3d12-review-inline:end:resources:RH-mapping-not-sync:0:authored:migration-a91275a75fc89ef9-0 --></ins>
 
@@ -2903,10 +2910,11 @@ This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#
 
 Pointers returned by **Map** are not guaranteed to have all the capabilities of normal pointers, but most applications won't notice a difference in normal usage. For example, pointers with WRITE\_COMBINE behavior have weaker CPU memory ordering guarantees than WRITE\_BACK behavior. Memory accessible by both CPU and GPU are not guaranteed to share the same atomic memory guarantees that the CPU has, due to PCIe limitations. Use fences for synchronization.
 
+<a id="persistent-mapping"></a>
+
 #### Persistent mapping
 
 Resources on CPU-accessible heaps can be persistently mapped, meaning **Map** can be called once, immediately after resource creation. [Unmap](#resource-unmap) never needs to be called, but the address returned from **Map** must no longer be used after the last reference to the resource is released. When using persistent map, the application must ensure the CPU finishes writing data into memory <ins><!-- d3d12-review-inline:begin:resources:RH-persistent-map:0:modified:migration-66733ebcd9daa0a6-0 -->before the GPU reads or writes that memory<!-- d3d12-review-inline:end:resources:RH-persistent-map:0:modified:migration-66733ebcd9daa0a6-0 --></ins>. In common scenarios, the application merely must write to memory before calling [ExecuteCommandLists](execution.md#execute-command-lists); but using a fence to delay command list execution works as well.
-All CPU-accessible memory types support persistent mapping usage, where the resource is mapped but then never unmapped, provided the application does not access the pointer after the resource has been disposed.
 
 #### Opaque texture layouts
 
@@ -5627,7 +5635,7 @@ D3D12 allows metadata on all textures, not just those with `RENDER_TARGET` or `D
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.5.4:0 -->The mapping update and mapping copy driver DDIs use the following error reporting:<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.5.4:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.5.4:1 -->Errors are reported via the call back `pfnSetErrorCb`.  Valid errors are out of memory and device removed.  On out of memory
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.5.4:1 -->Errors are reported via the callback [`pfnSetErrorCb`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb).  Valid errors are out of memory and device removed.  On out of memory
 (possible if memory allocation for page table storage fails), tile mappings are left in their original state before the call.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.5.4:1 --></ins>
 
 

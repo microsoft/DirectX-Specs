@@ -5087,7 +5087,7 @@ For a null CBV API description, the runtime supplies zero `BufferLocation` and `
 
 CreateSampler uses the extended driver representation with no additional flags. CreateSampler2 also supplies typed border color and flags.
 
-Descriptor generation failures use `PFND3D12DDI_SETERROR_CB`, not the command list recording error channel.
+Descriptor generation failures use [`PFND3D12DDI_SETERROR_CB`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb), not the command list recording error channel.
 
 #### PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW
 

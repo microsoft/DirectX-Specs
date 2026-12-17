@@ -1460,8 +1460,8 @@ A predicated method's work is skipped when the sampled predicate selects SKIP. A
 
 | Declaring method | Predicate effect | Qualification |
 |---|---|---|
-| [`ID3D12CommandListFenceBarriers::SignalBarrier`](fence-barriers.md#signal-barrier) | unpredicated | On the independently supported list types. |
-| [`ID3D12CommandListFenceBarriers::WaitBarrier`](fence-barriers.md#wait-barrier) | unpredicated | On the independently supported list types. |
+| [`ID3D12CommandListFenceBarriers::SignalBarrier`](synchronization.md#signal-barrier) | unpredicated | On the independently supported list types. |
+| [`ID3D12CommandListFenceBarriers::WaitBarrier`](synchronization.md#wait-barrier) | unpredicated | On the independently supported list types. |
 | [`ID3D12GraphicsCommandList10::DispatchGraph`](work-graphs.md#dispatchgraph) | predicated | DIRECT/COMPUTE; not BUNDLE. |
 | [`ID3D12GraphicsCommandList10::SetProgram`](state-objects.md#setprogram) | unpredicated | Program selection and optional work graph backing memory initialization. |
 | [`ID3D12GraphicsCommandList1::AtomicCopyBufferUINT`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint) | predicated | Predication applies on DIRECT/COMPUTE. COPY does not support predicate selection. |

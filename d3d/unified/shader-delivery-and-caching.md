@@ -269,8 +269,7 @@ not create independent storage. A different `Identifier` selects independent
 storage. The `DXGI_ERROR_ALREADY_EXISTS` rule covers a `Version` mismatch,
 not every descriptor difference.<!-- d3d12-review-inline:end:shader-cache:session-identity:1:authored:migration-a4ba106d5584bc20-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:session-identity:2:authored:migration-96642cf79f6d7c9d-0 -->See [Threading](execution.md#threading).
-Individual operations on shared cache storage can synchronize internally, but
+<ins><!-- d3d12-review-inline:begin:shader-cache:session-identity:2:authored:migration-96642cf79f6d7c9d-0 -->Individual operations on shared cache storage can synchronize internally, but
 a size query followed by a data retrieval is not one atomic operation.<!-- d3d12-review-inline:end:shader-cache:session-identity:2:authored:migration-96642cf79f6d7c9d-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:session-identity:3:authored:migration-e36f64d7860d742b-0 -->In `MEMORY` mode, eviction follows the in-memory cache's byte size policy.

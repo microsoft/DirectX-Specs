@@ -33,15 +33,14 @@ the DXIL appendix supplies the complete behavior reference for every intrinsic.
 
 | Chapter | Current coverage |
 |---|---|
-| [Devices, feature levels and capabilities](devices-and-capabilities.md) | Common API result codes; adapter/device/node identity; ordinary and independent creation/configuration; runtime selection and SDK lifetime; feature queries, capability catalog and driver reporting; integrated [runtime and driver initialization](devices-and-capabilities.md#runtime-driver-initialization) |
+| [Devices, feature levels and capabilities](devices-and-capabilities.md) | Common API result codes; object interfaces and [lifetime tracking](devices-and-capabilities.md#recording-state-lifetime-apis); adapter/device/node identity; ordinary and independent creation/configuration; runtime selection and SDK lifetime; feature queries, capability catalog and driver reporting; integrated [runtime and driver initialization](devices-and-capabilities.md#runtime-driver-initialization) |
 | [Resources and memory](resources.md) | Resource/heap ownership, creation/allocation and residency; reserved/tiled resource shapes, packed mips, tier access, tiling queries and queue mappings; CPU mapping and current driver sizing/create/open/destroy contracts |
 | [Formats](formats.md) | Format interpretation/casting and BC1-BC7 layout/decoding; opaque sampler feedback formats; logical planes and staging representations; format support queries and selected driver reporting contracts |
 | [Resource binding and root signatures](binding.md) | Descriptor heaps/tables/handles, view descriptions and creation, root arguments and signature versions, static/data promises, direct indexing, sampler extensions, APIs and selected driver contracts |
 | [Command queues](command-queues.md) | <ins><!-- d3d12-review-inline:begin:index:command-queue-route:0:authored:coverage -->Queue creation, grouping and dynamic priorities; runtime and driver queue lifetimes<!-- d3d12-review-inline:end:index:command-queue-route:0:authored:coverage --></ins> |
 | [Command recording and execution](execution.md) | Application and driver recording/storage lifecycle, submission transport and fence contracts, completion/lifetime and barrier interactions; [command queues](command-queues.md) and [meta commands](meta-commands.md) retain their conceptual references |
 | [Command list state initialization](command-list-state.md) | Canonical creation/Reset state, bundle entry/exit, and explicit feature/operation contributions for the pinned graphics interfaces |
-| [Synchronization and barriers](synchronization.md) | Common foundations; enhanced barriers first; legacy states/barriers and promotion/decay; model interoperation and driver translation |
-| [Fence barriers](fence-barriers.md) | Barrier signals, scoped waits, capability and cache-coherency requirements, with common fence kinds defined in execution |
+| [Synchronization and barriers](synchronization.md) | Common foundations; enhanced barriers, including [fence barriers](synchronization.md#fence-barriers); legacy states/barriers and promotion/decay; model interoperation and driver translation |
 
 ### Common shader rules and compute
 

@@ -22,7 +22,7 @@ The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-thre
 
 ### Submission and queue scope
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 -->For successive submissions on the same queue, `ExecuteCommandLists` completion includes a full finish and flush of all GPU work. See [submission boundaries](execution.md#submission-barriers). Ordinary barrier scopes within a command stream do not create an execution dependency on another queue. See [queue fences](execution.md#fence-operations) and [external fence barrier dependencies](fence-barriers.md#external-dependencies).<!-- d3d12-review-inline:end:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 -->For successive submissions on the same queue, `ExecuteCommandLists` completion includes a full finish and flush of all GPU work. See [submission boundaries](execution.md#submission-barriers). Ordinary barrier scopes within a command stream do not create an execution dependency on another queue. See [queue fences](execution.md#fence-operations) and [external fence barrier dependencies](#external-dependencies).<!-- d3d12-review-inline:end:synchronization:S-queue-scope:0:authored:migration-61bfab6d81021769-0 --></ins>
 
 <a id="enhanced-barriers"></a>
 
@@ -55,6 +55,14 @@ Buffer Barriers control cache flush and synchronization for buffer resources.  B
 Global barriers control cache flush and synchronization for all indicated resource access types in a single command queue.  Global Barriers have no effect on texture layout.
 
 Since global barriers do not transition texture layout, global barriers may not be used in transitions that otherwise would require a layout change. For example, a global barrier cannot be used to transition a non-simultaneous-access texture from `D3D12_BARRIER_ACCESS_RENDER_TARGET` to `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`, since that would also require a change from `D3D12_BARRIER_LAYOUT_RENDER_TARGET` to `D3D12_BARRIER_LAYOUT_SHADER_RESOURCE`.
+
+<a id="fence-barriers"></a>
+
+### Fence barriers
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:operation-order -->Fence barriers synchronize barrier work with a [fence](execution.md#fence-operations) within a submission. [`SignalBarrier`](#signal-barrier) executes its barriers before signaling the fence. [`WaitBarrier`](#wait-barrier) waits for all specified fence values before executing its barriers.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:operation-order --></ins>
+
+See [local split dependencies](#split-dependencies), [external dependencies](#external-dependencies) and [fence barrier commands](#fence-barrier-commands).
 
 <a id="barrier-sync"></a>
 
@@ -94,7 +102,7 @@ The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-sync
 
 For <ins><!-- d3d12-review-inline:begin:synchronization:S-none:0:authored:source-2c4181ea391b79db-0-0 -->ordinary <!-- d3d12-review-inline:end:synchronization:S-none:0:authored:source-2c4181ea391b79db-0-0 --></ins>non-fence barriers, `SyncBefore` value of `D3D12_BARRIER_SYNC_NONE` indicates NO PRECEDING work must complete before executing the barrier.  This MUST be paired with an `AccessBefore` value of `D3D12_BARRIER_ACCESS_NO_ACCESS`.  Additionally, no preceding barriers or accesses to the related subresource are permitted in the same `ExecuteCommandLists` scope. Likewise, a `SyncAfter` value of `D3D12_BARRIER_SYNC_NONE` indicates NO SUBSEQUENT work must wait for the barrier to complete, and MUST be paired with an `AccessAfter` value of `D3D12_BARRIER_ACCESS_NO_ACCESS`.  Additionally, no subsequent barriers or accesses to the related subresource are permitted in the same `ExecuteCommandLists` scope.
 
-A [`SignalBarrier`](fence-barriers.md#signal-barrier) may use `SyncAfter = D3D12_BARRIER_SYNC_NONE` with any `AccessAfter` value to initiate a split barrier. A dependent [`WaitBarrier`](fence-barriers.md#wait-barrier) provides the necessary synchronization to allow subsequent access.
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:split-none -->For a [local split dependency](#split-dependencies), the initiating [`SignalBarrier`](#signal-barrier) can use `SyncAfter = D3D12_BARRIER_SYNC_NONE` with any `AccessAfter` value. The dependent [`WaitBarrier`](#wait-barrier) can use `SyncBefore = D3D12_BARRIER_SYNC_NONE` with the `AccessBefore` value required to match the initiating `SignalBarrier`.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:split-none --></ins>
 
 #### Aggregate scopes
 
@@ -377,9 +385,29 @@ Barriers used for aliased resource transitions can set `AccessBefore` or `Access
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-no-access:3:modified:source-e4f6955643c284b8-0-0 -->This value is useful<!-- d3d12-review-inline:end:synchronization:S-no-access:3:modified:source-e4f6955643c284b8-0-0 --></ins> in aliasing barriers when subresource is not needed for a sufficiently long time that it makes sense to purge the subresource from any read cache.
 
+<a id="no-access-exception"></a>
+
+`D3D12_BARRIER_ACCESS_NO_ACCESS` may be used when synchronizing between CPU and GPU access if there are no writes to flush or caches do not need invalidating. This is typically the case with write-after-read barriers.
+
+<a id="global-access-legality"></a>
+
 #### GLOBAL access
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-global-reference:0:authored:section-pass-20261117-global -->`D3D12_BARRIER_ACCESS_GLOBAL` is not valid in an ordinary `Barrier` call. See [fence barrier external dependencies](fence-barriers.md#external-dependencies) and [GLOBAL access legality](fence-barriers.md#global-access-legality).<!-- d3d12-review-inline:end:synchronization:S-global-reference:0:authored:section-pass-20261117-global --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-global-reference:0:authored:section-pass-20261117-global -->`D3D12_BARRIER_ACCESS_GLOBAL` is valid only in `AccessAfter` for [`SignalBarrier`](#signal-barrier) and `AccessBefore` for [`WaitBarrier`](#wait-barrier). It may be combined with other access bits except [`D3D12_BARRIER_ACCESS_NO_ACCESS`](#no_access).<!-- d3d12-review-inline:end:synchronization:S-global-reference:0:authored:section-pass-20261117-global --></ins>
+
+<a id="external-dependencies"></a>
+
+##### External dependencies
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-wait-direction -->At Tier 1, the CPU can [initialize a scoped fence](execution.md#command-list-scoped-fences) before GPU execution for a `WaitBarrier`. In the opposite direction, the CPU or another queue waits for a `SignalBarrier` through the [queue and CPU synchronization mechanisms](#fence-barrier-commands).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-wait-direction --></ins>
+
+Resource caches on the GPU are required to be coherent at the start of `ExecuteCommandLists` workloads, and completion of `ExecuteCommandLists` guarantees that all caches are flushed to main memory. However, with fence barriers it is possible to represent dependencies that do not benefit from this coherency guarantee.
+
+It is expected that all caches are coherent across all COMPUTE and DIRECT queues on the same device. However, CPU/GPU dependencies or cross-queue dependencies involving other queue types such as COPY and VIDEO queues may require full cache flush or invalidation.
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:global-directions -->For these external dependencies, the application must set `D3D12_BARRIER_ACCESS_GLOBAL` in `AccessAfter` for a `SignalBarrier` or in `AccessBefore` for a `WaitBarrier` to guarantee data coherency. See the [CPU/GPU exception for `NO_ACCESS`](#no-access-exception).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:global-directions --></ins>
+
+Unnecessary cache flushes and cache invalidation can be costly. Cross-queue dependencies specifically between COMPUTE and DIRECT queues on the same device should avoid using the `D3D12_BARRIER_ACCESS_GLOBAL` bit to avoid unneeded overhead.
 
 #### Access meanings
 
@@ -620,6 +648,16 @@ Layout transitions are only needed for textures, therefore they are expressed on
 Both `LayoutBefore` and `LayoutAfter` must be compatible with the type of queue performing the Barrier.  For example, a compute queue cannot transition a subresource into or out of `D3D12_BARRIER_LAYOUT_RENDER_TARGET`.
 
 To provide well-defined barrier ordering, the layout of a subresource after completing a sequence of barriers is the final `LayoutAfter` in the sequence.
+
+<a id="fence-barrier-layouts"></a>
+
+#### Texture transitions with fence barriers
+
+`SignalBarrier` is still a normal barrier operation, and the transitioning subresource can still be accessed in the `ExecuteCommandLists` scope based on the `AccessAfter` bits used in the barrier. This includes write operations so long as the resource is simultaneous-access and no external dependent accesses write to the resource. However, consecutive layout transitioning `SignalBarrier` operations with no intervening `WaitBarrier` on a given texture subresource in a single `ExecuteCommandLists` scope are invalid since they risk racing with external dependent accesses.
+
+Consecutive layout transitioning `WaitBarrier` operations with no intervening `SignalBarrier` on a given texture subresource in a single `ExecuteCommandLists` scope are invalid. Such a scenario would imply concurrent write operations to the same subresource, which is not supported.
+
+If a wait barrier on a texture subresource corresponds to a preceding signal barrier, `LayoutBefore` on the wait barrier must match the `LayoutAfter` from the signal barrier or be set to `D3D12_BARRIER_LAYOUT_UNDEFINED`<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:wait-layout -->. For a memory-access-only wait, set both layouts to [`D3D12_BARRIER_LAYOUT_UNDEFINED`](#d3d12_barrier_layout_undefined).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:wait-layout --></ins>
 
 <a id="barrier-free-access"></a>
 
@@ -870,9 +908,17 @@ Queued Barriers with matching `SyncAfter` scopes that potentially write to the s
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-renderpass-forward:0:authored:migration-c8407af4f754e1e2-0 -->Enhanced and legacy barriers recorded inside a render pass must obey the [render pass dependency restrictions](#render-pass-barriers).<!-- d3d12-review-inline:end:synchronization:S-renderpass-forward:0:authored:migration-c8407af4f754e1e2-0 --></ins>
 
+<a id="access-and-producer-order"></a>
+
+#### Ordering signals on a fence
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:ordered-signals -->`SignalBarrier` operations on the same fence require an ordered dependency chain: barrier synchronization must ensure the preceding signal completes before the next signal is reached. The application must resolve the preceding signal's outstanding synchronization scopes with the next signal barrier or an intervening barrier.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:ordered-signals --></ins>
+
 <a id="enhanced-split-barriers"></a>
 
 ### Enhanced split barriers
+
+#### Resource split barriers using `D3D12_BARRIER_SYNC_SPLIT`
 
 A split barrier <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 -->separates the beginning and completion of a resource transition<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 --></ins> between two points in <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-1 -->the<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-1 --></ins> command stream, even across `ExecuteCommandLists` boundaries.  Drivers may complete the required layout transitions and cache flushes any time between the start and end of a split barrier.
 
@@ -901,6 +947,18 @@ splitBarrierEnd.LayoutAfter = D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_SHADER_RESOURCE;
 Split barriers across `ExecuteCommandLists` boundaries are allowed.  In this case all `AccessBefore` and `AccessAfter` values are effectively ignored since the `ExecuteCommandLists` boundaries take care of any cache flushing.  Essentially, cross-`ExecuteCommandLists` split barriers are layout-only barriers.  Therefore, splitting a buffer barrier or a simultaneous-access texture barrier across `ExecuteCommandLists` boundaries serves no purpose.  An unmatched BEGIN or END split barrier on a buffer or simultaneous-access texture in a given `ExecuteCommandLists` scope is effectively unused and the Debug Layer produces a warning.
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 -->The two halves identify the same resource and subresources. No intervening GPU access or unrelated barrier may use a subresource with a pending split transition.<!-- d3d12-review-inline:end:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 --></ins>
+
+<a id="split-dependencies"></a>
+
+#### Local split dependencies using a fence
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:local-overlap -->Within a single [`ExecuteCommandLists`](execution.md#execute-command-lists) scope, a `SignalBarrier` and a dependent `WaitBarrier` on a [command list scoped fence](execution.md#command-list-scoped-fences) allow barrier processing to overlap independent work.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:local-overlap --></ins> <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:split-termination -->An outstanding local split barrier dependency must be completed by a `WaitBarrier` with matching fence/value pairs before its dependent operations.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:split-termination --></ins>
+
+To initiate a split barrier using a command list scoped fence, a `SignalBarrier` operation specifies any layout transition and access after bits, setting `SyncAfter` to `D3D12_BARRIER_SYNC_NONE` since the barrier is not expected to block subsequent command processing other than a dependent `WaitBarrier`. The values of `AccessBefore` and `AccessAfter` reflect the before and after accesses upon completion of the dependent `WaitBarrier`.
+
+The split barrier is terminated by a dependent `WaitBarrier`, satisfied when the initiating `SignalBarrier` completes texture layout transition and cache flush. The terminating `WaitBarrier` typically sets `SyncBefore` to `D3D12_BARRIER_SYNC_NONE` since it only needs to sync with the fence condition. For texture barriers, `LayoutBefore` and `LayoutAfter` are set to `D3D12_BARRIER_LAYOUT_UNDEFINED` since all the layout transitions are completed by the time the fence is signaled. The values of `AccessBefore` and `AccessAfter` must match those of the initiating `SignalBarrier` to properly invalidate any relevant caches.
+
+Fence barriers using a command list scoped fence are the only way to split global barriers. [Classic split barriers](#enhanced-split-barriers) require drivers to set aside storage in resource memory to track completion state. Thus, global barriers cannot be split using `D3D12_BARRIER_SYNC_SPLIT` since no resource is provided.
 
 <a id="enhanced-aliasing"></a>
 
@@ -1346,7 +1404,7 @@ The following tables describe the Access types compatible with a given layout:
 
 ### Access/synchronization compatibility
 
-Some Access types require matching Sync.  For the following access bits, at least one of the listed sync bits must also be provided in a barrier.
+Some Access types require matching Sync.  For the following access bits, at least one of the listed sync bits must also be provided in a barrier. <ins><!-- d3d12-review-inline:begin:synchronization:integration-20261217:0:authored:split-scope-compatibility -->The two [`D3D12_BARRIER_SYNC_NONE` pairings](#barrier-sync) for [local split dependencies](#split-dependencies) are exceptions to this requirement.<!-- d3d12-review-inline:end:synchronization:integration-20261217:0:authored:split-scope-compatibility --></ins>
 
 <!-- d3d12-review-alert:begin:synchronization:S-access-sync-table:1:modified:migration-604bf30d3aa9e3f1-0 -->
 
@@ -1531,7 +1589,7 @@ Some Access types require matching Sync.  For the following access bits, at leas
 
 <!-- d3d12-review-alert:end:synchronization:S-access-sync-table:2 -->
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 -->Compatibility tables include aggregate scopes that contain a listed scope. An aggregate does not grant access types unsupported by the queue or resource. `D3D12_BARRIER_SYNC_SPLIT` is a standalone marker for one half of a resource split barrier pair, not an ordinary execution scope. Global barriers cannot be split with it. See [local split dependencies](fence-barriers.md#split-dependencies).<!-- d3d12-review-inline:end:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 -->Compatibility tables include aggregate scopes that contain a listed scope. An aggregate does not grant access types unsupported by the queue or resource. `D3D12_BARRIER_SYNC_SPLIT` is a standalone marker for one half of a resource split barrier pair, not an ordinary execution scope. Global barriers cannot be split with it. See [local split dependencies](#split-dependencies).<!-- d3d12-review-inline:end:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 --></ins>
 
 <a id="enhanced-commands"></a>
 
@@ -1656,6 +1714,85 @@ Pointer to an array of `D3D12_BARRIER_GROUP` objects
 ##### Requirements and results
 
 <ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 --></ins>
+
+<a id="fence-barrier-commands"></a>
+
+#### Fence barrier commands
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-support -->A direct, compute, copy or video command list can record fence barriers only if the [feature query](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) reports `D3D12_FENCE_BARRIERS_TIER_1` for its node and command list type. Bundles cannot record fence barriers. The application obtains `ID3D12CommandListFenceBarriers` from the owning command list object.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-support --></ins>
+
+See [fence creation and eligibility](execution.md#fence-flags) and [barrier structures and groups](#barrier-groups).
+
+| Fence signaled by `SignalBarrier` | Tier 1 consumer |
+| --- | --- |
+| [Command list scoped](execution.md#command-list-scoped-fences) (without `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`) | <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:scoped-consumer -->[`WaitBarrier`](#wait-barrier) in the same `ExecuteCommandLists` scope, including a [local split dependency](#split-dependencies).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:scoped-consumer --></ins> |
+| With [`D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`](execution.md#allow-queue-and-cpu-sync) | <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-consumers -->A [queue wait](execution.md#queue-waits) or CPU notification for [one](execution.md#id3d12fenceseteventoncompletion) or [multiple fences](execution.md#multiple-fence-completion). Tier 1 `WaitBarrier` cannot wait on this fence. See [external dependencies](#external-dependencies).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-consumers --></ins> |
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-context -->Both commands are [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). In an open direct command list render pass, both must satisfy the [pass dependency restrictions](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-context --></ins>
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:FB-SignalBarrier-results:0:authored:migration-587a8a2088b22d71-0 -->Recording failures are reported through `Close` on the owning graphics or video command list interface, following [deferred recording error rules](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:fence-barriers:FB-SignalBarrier-results:0:authored:migration-587a8a2088b22d71-0 --></ins>
+
+<a id="signal-barrier"></a>
+
+##### ID3D12CommandListFenceBarriers::SignalBarrier
+
+###### Declaration
+
+```cpp
+void SignalBarrier(
+    UINT NumBarrierGroups,
+    const D3D12_BARRIER_GROUP *pBarrierGroups,
+    ID3D12Fence *pFence,
+    UINT64 FenceValue
+);
+```
+
+###### Behavior
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:signal-completion -->`SignalBarrier` executes the provided barriers, signalling a fence after all barrier transactions have fully completed.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:signal-completion --></ins>
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:writable-target -->The [target fence](execution.md#fence-flags) must be writable and enabled for command list barriers. [Read-only status fences](execution.md#status-fences) cannot be signaled.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:writable-target --></ins>
+
+###### Parameters
+
+| Parameter | Description |
+| --- | --- |
+| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups`. |
+| [`pBarrierGroups`](#d3d12_barrier_group) | Pointer to an array of `D3D12_BARRIER_GROUP` objects. |
+| `pFence` | Fence to signal upon completion of barriers. |
+| `FenceValue` | Fence value to signal. |
+
+<a id="wait-barrier"></a>
+
+##### ID3D12CommandListFenceBarriers::WaitBarrier
+
+###### Declaration
+
+```cpp
+void WaitBarrier(
+    UINT NumBarrierGroups,
+    const D3D12_BARRIER_GROUP *pBarrierGroups,
+    UINT NumFences,
+    ID3D12Fence * const *ppFences,
+    const UINT64 *pFenceValues
+);
+```
+
+###### Behavior
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:wait-all -->`WaitBarrier` waits for the full set of fence/value pairs to be satisfied, then executes the provided barrier operations.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:wait-all --></ins>
+
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:wait-thresholds -->At Tier 1, each `ppFences[i]` must be a command list scoped fence. A [`SignalBarrier`](#signal-barrier) in an earlier command list of the same `ExecuteCommandLists` submission can satisfy the wait. See [scoped fence signal requirements](execution.md#command-list-scoped-fences) for producer ordering and CPU initialization.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:wait-thresholds --></ins>
+
+###### Parameters
+
+| Parameter | Description |
+| --- | --- |
+| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups`. |
+| [`pBarrierGroups`](#d3d12_barrier_group) | Pointer to an array of `D3D12_BARRIER_GROUP` objects. |
+| `NumFences` | Number of fence/value pairs. |
+| `ppFences` | Pointer to an array of `ID3D12Fence` pointers of size `NumFences`. |
+| `pFenceValues` | Array of `NumFences` values. Each `ppFences[i]` must reach or exceed `pFenceValues[i]`. |
 
 <a id="barrier-validation"></a>
 

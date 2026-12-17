@@ -1703,7 +1703,7 @@ Runtime API pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:dd
 
 ### Creation results and device error reporting
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:0:authored:migration-56dd7d65f49029cf-0 -->Void component creators report failures through `PFND3D12DDI_SETERROR_CB`. Ordinary PSO creation reports its result through `HRESULT`.<!-- d3d12-review-inline:end:pipeline:PC-errors:0:authored:migration-56dd7d65f49029cf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:0:authored:migration-56dd7d65f49029cf-0 -->Void component creators report failures through [`PFND3D12DDI_SETERROR_CB`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb). Ordinary PSO creation reports its result through `HRESULT`.<!-- d3d12-review-inline:end:pipeline:PC-errors:0:authored:migration-56dd7d65f49029cf-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:1:authored:migration-cdff26d2d6aeab3c-0 -->For the selected component creation calls, `PFND3D12DDI_SETERROR_CB`
 reports failure within the active calling thread's creation context.
@@ -1719,7 +1719,7 @@ device failure paths. Unexpected failures become
 `DXGI_ERROR_DRIVER_INTERNAL_ERROR` and invalidate the device. Existing
 removal can supersede an otherwise returned creation result.<!-- d3d12-review-inline:end:pipeline:PC-errors:1:authored:migration-cdff26d2d6aeab3c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:2:authored:migration-c77aaac64650d6ba-0 -->Sizing and destruction have no recoverable allocation error channel. These device creation rules are distinct from [recording errors](execution.md#lifecycle-driver-errors) and [native queue failures](execution.md#native-queue-errors).<!-- d3d12-review-inline:end:pipeline:PC-errors:2:authored:migration-c77aaac64650d6ba-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:2:authored:migration-c77aaac64650d6ba-0 -->Sizing and destruction have no recoverable allocation error channel.<!-- d3d12-review-inline:end:pipeline:PC-errors:2:authored:migration-c77aaac64650d6ba-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:3:authored:migration-e8cbcb63bc5fc570-0 -->The driver unwinds failed partial initialization. The runtime does not call the matching destroy DDI for an object that was not successfully created.<!-- d3d12-review-inline:end:pipeline:PC-errors:3:authored:migration-e8cbcb63bc5fc570-0 --></ins>
 
