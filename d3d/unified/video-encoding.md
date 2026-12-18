@@ -716,6 +716,8 @@ header and the zero-length array. See
 per-interval flush and signaling obligations, the whole-frame completion
 fallback, and count and alignment rules.<!-- d3d12-review-inline:end:video-encoding:metadata:3:authored:migration-4bb8e01a7acab55b-0 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:video-encoding:retailvideo621:98:authored:cpu-call -->The application can also [resolve metadata on the CPU](#resolve-encoder-output-metadata-cpu) from opaque metadata in a CPU-readable buffer.<!-- d3d12-review-inline:end:video-encoding:retailvideo621:98:authored:cpu-call --></ins>
+
 <a id="id3d12videoencodecommandlist2--resolveencoderoutputmetadata"></a>
 
 ### ID3D12VideoEncodeCommandList2::ResolveEncoderOutputMetadata
@@ -789,6 +791,36 @@ including application-owned resolved destinations and offsets. These destination
 are GPU outputs. See
 [Metadata, optional statistics and early notifications](#encoding-metadata)
 for the resolved layout. Optional statistics use their separate output textures/buffers.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveencoderoutputmetadata1-parameters:0:authored:migration-781127f91af9d71f-0 --></ins>
+
+<a id="resolve-encoder-output-metadata-cpu"></a>
+
+### ID3D12VideoEncoder1::ResolveEncoderOutputMetadataCPU
+
+#### Declaration
+
+```cpp
+HRESULT ResolveEncoderOutputMetadataCPU(
+    const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_INPUT_ARGUMENTS* pInputArguments,
+    const D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS* pOutputArguments);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:retailvideo621:99:authored:cpu-call -->Resolves opaque metadata from an encoded picture into application-provided CPU memory. The application must ensure that GPU writes to the source have completed before calling this method. The encoder and effective picture resolution must support [CPU resolution](video-encoding-types.md#d3d12-feature-data-video-encoder-cpu-resolve).<!-- d3d12-review-inline:end:video-encoding:retailvideo621:99:authored:cpu-call --></ins>
+
+#### Parameters
+
+[`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-cpu-input-arguments)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:retailvideo621:100:authored:cpu-call -->[in] Describes the encoded picture and the opaque metadata to read.<!-- d3d12-review-inline:end:video-encoding:retailvideo621:100:authored:cpu-call --></ins>
+
+[`pOutputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-cpu-output-arguments)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:retailvideo621:101:authored:cpu-call -->[in] Specifies the CPU destinations and their capacities.<!-- d3d12-review-inline:end:video-encoding:retailvideo621:101:authored:cpu-call --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:retailvideo621:102:authored:cpu-call -->The method returns `S_OK` on success or `DXGI_ERROR_DEVICE_REMOVED` if the device has been removed. It returns `E_INVALIDARG` for a null argument, an invalid source buffer or offset, an invalid optional codec configuration, a non-null destination with zero capacity, an undersized frame PSNR destination, or a failed or unsupported CPU resolution capability query.<!-- d3d12-review-inline:end:video-encoding:retailvideo621:102:authored:cpu-call --></ins>
 
 ## Driver interfaces and responsibilities
 

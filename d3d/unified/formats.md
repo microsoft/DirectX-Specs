@@ -313,6 +313,8 @@ Formats in the same family share a typeless parent. For example, `R8G8B8A8_UNORM
 
 Without the fully typed casting capability, ordinary views of a fully typed resource use the resource's own format. [Video format views](#video-views) are an exception. They use the compatible formats specified for each packed surface or logical plane.
 
+[D32S8 UAVs](#d32s8-uavs) use the view formats selected by `D32S8Interleaved` instead of ordinary format family casting.
+
 ### Fully typed format casting
 
 When [`D3D12_FEATURE_DATA_D3D12_OPTIONS3.CastingFullyTypedFormatSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) is true, the runtime supports creating resources
@@ -1402,6 +1404,19 @@ For these two format families, the SRV format selects either the depth plane or 
 | `DXGI_FORMAT_R32G8X24_TYPELESS` | 0 | `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` |
 | `DXGI_FORMAT_R32G8X24_TYPELESS` | 1 | `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` |
 
+<a id="d32s8-uavs"></a>
+
+#### D32S8 UAVs
+
+For 1D and 2D [depth/stencil textures](resources.md#depth-uav-resources) and arrays with format `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` or `DXGI_FORMAT_R32G8X24_TYPELESS`, [`D32S8Interleaved`](#depth-uav-support) determines the UAV format.
+
+| `D32S8Interleaved` | UAV format | Shader access |
+| --- | --- | --- |
+| `FALSE` | [SRV format for the selected plane](#depth-stencil-views) | Depth is a float in R. Stencil is an unsigned byte in G. Stencil writes ignore R. |
+| `TRUE` | `DXGI_FORMAT_R32G32_UINT` | One `uint2` covers both planes. R holds the depth bit pattern. The low byte of G holds stencil. Writing nonzero values to the upper 24 bits of G results in undefined behavior. |
+
+Transitions into or out of interleaved UAV access must cover both planes of each affected mip level and array slice.
+
 <a id="plane-buffer-layouts"></a>
 
 #### Buffer staging representations
@@ -1731,7 +1746,7 @@ typedef struct D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
 
 `D32S8Interleaved`
 
-[out] For devices that support depth/stencil UAVs, `TRUE` indicates that `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` uses interleaved depth and stencil for UAV access. `FALSE` indicates separate planes for UAV access.
+[out] For devices that support depth/stencil UAVs, `TRUE` indicates that [`DXGI_FORMAT_D32_FLOAT_S8X24_UINT`](#d32s8-uavs) uses interleaved depth and stencil for UAV access. `FALSE` indicates separate planes for UAV access.
 
 <a id="d3d12-feature-data-format-info"></a>
 
@@ -1831,6 +1846,7 @@ For each individually optional format, query [`D3D12_FEATURE_FORMAT_SUPPORT`](#d
 
 - `R16G16B16A16_UNORM`, `R16G16B16A16_SNORM`
 - `R32G32_FLOAT`, `R32G32_UINT`, `R32G32_SINT`
+- `R32_FLOAT_X8X24_TYPELESS`, `X32_TYPELESS_G8X24_UINT`
 - `R10G10B10A2_UNORM`, `R10G10B10A2_UINT`
 - [`R11G11B10_FLOAT`](numeric-and-data-rules.md#numeric-19-3-3)
 - `R8G8B8A8_SNORM`

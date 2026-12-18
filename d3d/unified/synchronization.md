@@ -94,6 +94,7 @@ typedef enum D3D12_BARRIER_SYNC
     D3D12_BARRIER_SYNC_VIDEO_ENCODE                                             = 0x400000,
     D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE                  = 0x800000,
     D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE                   = 0x1000000,
+    D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX                            = 0x20000000,
     D3D12_BARRIER_SYNC_SPLIT                                                    = 0x80000000,
 } D3D12_BARRIER_SYNC;
 ```
@@ -140,6 +141,7 @@ The following tables list superseded synchronization scope bits for each aggrega
 > | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
 > | `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE` |
 > | `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
+> | `D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX` |
 >
 > | `D3D12_BARRIER_SYNC_DRAW`           |
 > |-------------------------------------|
@@ -285,6 +287,12 @@ The `SetComputeRoot*` synchronization is required to support <ins><!-- d3d12-rev
 ##### D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-postbuild-scope:0:authored:migration-76d8cf7577c8d405-0 -->This scope synchronizes raytracing acceleration structure postbuild info emission.<!-- d3d12-review-inline:end:synchronization:S-postbuild-scope:0:authored:migration-76d8cf7577c8d405-0 --></ins>
+
+<a id="matrix-conversion-sync"></a>
+
+##### D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX
+
+<ins><!-- d3d12-review-inline:begin:synchronization:matrix621:0:authored:scope -->This scope synchronizes [matrix conversion](resource-operations.md#convertlinearalgebramatrix) reads and writes. It is valid with `D3D12_BARRIER_ACCESS_SHADER_RESOURCE` for the source buffer and `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS` for the destination buffer.<!-- d3d12-review-inline:end:synchronization:matrix621:0:authored:scope --></ins>
 
 #### Operation-specific contracts
 
@@ -437,7 +445,7 @@ Indicates a resource is accessible as a render target.
 
 ##### D3D12_BARRIER_ACCESS_UNORDERED_ACCESS
 
-Indicates a resource is accessible as an unordered access resource.
+Indicates a resource is accessible as an unordered access resource. <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:50:authored:destination-access -->[Matrix conversion](#matrix-conversion-sync) uses this access for the destination buffer.<!-- d3d12-review-inline:end:synchronization:matrix621:50:authored:destination-access --></ins>
 
 ##### D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE
 
@@ -449,7 +457,7 @@ Indicates a resource is accessible as a read-only depth/stencil resource.
 
 ##### D3D12_BARRIER_ACCESS_SHADER_RESOURCE
 
-Indicates a resource is accessible as a shader resource.
+Indicates a resource is accessible as a shader resource. <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:50:authored:source-access -->[Matrix conversion](#matrix-conversion-sync) uses this access for the source buffer.<!-- d3d12-review-inline:end:synchronization:matrix621:50:authored:source-access --></ins>
 
 ##### D3D12_BARRIER_ACCESS_STREAM_OUTPUT
 
@@ -765,6 +773,8 @@ typedef struct D3D12_BARRIER_SUBRESOURCE_RANGE
 | `NumPlanes`            | Number of plane slices in the range.  Ignored if `NumMipLevels` is zero.                                                                                              |
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-range-resource-preconditions:0:authored:migration-92d837a5927abaee-0 -->A selected texture subresource index must exist, unless ALL_SUBRESOURCES is used. In range form, the selected mip, array and plane intervals must lie within the resource's corresponding dimensions.<!-- d3d12-review-inline:end:synchronization:S-range-resource-preconditions:0:authored:migration-92d837a5927abaee-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:d32s8:0:authored:range -->In range form, the application sets `FirstPlane` to 0 and `NumPlanes` to 2 to cover [both planes of an interleaved D32S8 UAV](formats.md#d32s8-uavs).<!-- d3d12-review-inline:end:synchronization:d32s8:0:authored:range --></ins>
 
 <a id="d3d12_global_barrier"></a>
 
@@ -1196,6 +1206,7 @@ Readback Heap resources support the following accesses:
 - `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`
 - `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO`
 - `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`
+- <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:2:authored:DIRECT -->`D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:matrix621:2:authored:DIRECT --></ins>
 - `D3D12_BARRIER_SYNC_SPLIT`
 
 `D3D12_COMMAND_LIST_TYPE_COMPUTE`
@@ -1211,6 +1222,7 @@ Readback Heap resources support the following accesses:
 - `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`
 - `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO`
 - `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`
+- <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:3:authored:COMPUTE -->`D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:matrix621:3:authored:COMPUTE --></ins>
 - `D3D12_BARRIER_SYNC_SPLIT`
 
 `D3D12_COMMAND_LIST_TYPE_COPY`
@@ -1471,6 +1483,7 @@ Some Access types require matching Sync.  For the following access bits, at leas
 > | `D3D12_BARRIER_SYNC_RAYTRACING`                                            |
 > | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
 > | `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE` |
+> | `D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX` |
 
 <!-- d3d12-review-alert:end:synchronization:S-access-sync-table:1:modified:oi7-uav-duplicate -->
 
@@ -1501,6 +1514,7 @@ Some Access types require matching Sync.  For the following access bits, at leas
 > | `D3D12_BARRIER_SYNC_ALL_SHADING`                             |
 > | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
 > | `D3D12_BARRIER_SYNC_RAYTRACING`                              |
+> | `D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX` |
 >
 > | `D3D12_BARRIER_ACCESS_STREAM_OUTPUT` |
 > |--------------------------------------|
@@ -1727,7 +1741,21 @@ Pointer to an array of `D3D12_BARRIER_GROUP` objects
 
 #### Fence barrier commands
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-support -->A direct, compute, copy or video command list can record fence barriers only if the [feature query](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) reports `D3D12_FENCE_BARRIERS_TIER_1` for its node and command list type. Bundles cannot record fence barriers. The application obtains `ID3D12CommandListFenceBarriers` from the owning command list object.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-support --></ins>
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-support -->A command list can record `SignalBarrier` and `WaitBarrier` only if the [feature query](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) reports a tier other than `D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED` for its node and command list type. See [graphics command lists](execution.md#list-types-queries) and [video command lists](execution.md#video-list-types) for the list types that can record them.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-support --></ins>
+
+<!-- d3d12-review-alert:begin:fence-barriers:retail-owners-20261218:0:authored:owner-map -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Signal method | Wait method |
+> | --- | --- |
+> | <a id="id3d12graphicscommandlist11-signalbarrier"></a>[`ID3D12GraphicsCommandList11::SignalBarrier`](#signal-barrier) | <a id="id3d12graphicscommandlist11-waitbarrier"></a>[`ID3D12GraphicsCommandList11::WaitBarrier`](#wait-barrier) |
+> | <a id="id3d12videodecodecommandlist4-signalbarrier"></a>[`ID3D12VideoDecodeCommandList4::SignalBarrier`](#signal-barrier) | <a id="id3d12videodecodecommandlist4-waitbarrier"></a>[`ID3D12VideoDecodeCommandList4::WaitBarrier`](#wait-barrier) |
+> | <a id="id3d12videoprocesscommandlist4-signalbarrier"></a>[`ID3D12VideoProcessCommandList4::SignalBarrier`](#signal-barrier) | <a id="id3d12videoprocesscommandlist4-waitbarrier"></a>[`ID3D12VideoProcessCommandList4::WaitBarrier`](#wait-barrier) |
+> | <a id="id3d12videoencodecommandlist5-signalbarrier"></a>[`ID3D12VideoEncodeCommandList5::SignalBarrier`](#signal-barrier) | <a id="id3d12videoencodecommandlist5-waitbarrier"></a>[`ID3D12VideoEncodeCommandList5::WaitBarrier`](#wait-barrier) |
+
+<!-- d3d12-review-alert:end:fence-barriers:retail-owners-20261218:0:authored:owner-map -->
 
 See [fence creation and eligibility](execution.md#fence-flags) and [barrier structures and groups](#barrier-groups).
 
@@ -1742,7 +1770,7 @@ See [fence creation and eligibility](execution.md#fence-flags) and [barrier stru
 
 <a id="signal-barrier"></a>
 
-##### ID3D12CommandListFenceBarriers::SignalBarrier
+##### SignalBarrier
 
 ###### Declaration
 
@@ -1781,7 +1809,7 @@ Fence value to signal.
 
 <a id="wait-barrier"></a>
 
-##### ID3D12CommandListFenceBarriers::WaitBarrier
+##### WaitBarrier
 
 ###### Declaration
 
@@ -1990,7 +2018,7 @@ The COMMON state can be used for all usages on a Copy queue using the implicit s
 
 #### D3D12_RESOURCE_STATE_UNORDERED_ACCESS
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_UNORDERED_ACCESS:0:modified:migration-d37faf696c88d6e2-0 -->The resource is used for unordered access. A subresource must be in this state when it is accessed by the GPU via an unordered access view. A subresource must also be in this state when it is cleared with [ID3D12GraphicsCommandList::ClearUnorderedAccessViewUint](resource-operations.md#clearunorderedaccessviewuint) or [ID3D12GraphicsCommandList::ClearUnorderedAccessViewFloat](resource-operations.md#clearunorderedaccessviewfloat). This is a read/write state.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_UNORDERED_ACCESS:0:modified:migration-d37faf696c88d6e2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_UNORDERED_ACCESS:0:modified:migration-d37faf696c88d6e2-0 -->The resource is used for unordered access. A subresource must be in this state when it is accessed by the GPU via an unordered access view. A subresource must also be in this state when it is cleared with [ID3D12GraphicsCommandList::ClearUnorderedAccessViewUint](resource-operations.md#clearunorderedaccessviewuint) or [ID3D12GraphicsCommandList::ClearUnorderedAccessViewFloat](resource-operations.md#clearunorderedaccessviewfloat). The [matrix conversion](resource-operations.md#recording-and-access) destination buffer must be in this state. This is a read/write state.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_UNORDERED_ACCESS:0:modified:migration-d37faf696c88d6e2-0 --></ins>
 
 #### D3D12_RESOURCE_STATE_DEPTH_WRITE
 
@@ -2002,7 +2030,7 @@ The COMMON state can be used for all usages on a Copy queue using the implicit s
 
 #### D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE:0:modified:migration-936432b80786acd7-0 -->The resource is used with a shader other than the pixel shader. A subresource must be in this state before being read by any stage (except for the pixel shader stage) via a shader resource view. You can still use the resource in a pixel shader with this flag as long as it also has the flag `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE` set. This is a read-only state.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE:0:modified:migration-936432b80786acd7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE:0:modified:migration-936432b80786acd7-0 -->The resource is used with a shader other than the pixel shader or as the source buffer for [matrix conversion](resource-operations.md#recording-and-access). A subresource must be in this state before being read by any stage (except for the pixel shader stage) via a shader resource view. You can still use the resource in a pixel shader with this flag as long as it also has the flag `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE` set. This is a read-only state.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE:0:modified:migration-936432b80786acd7-0 --></ins>
 
 #### D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
 
@@ -2167,6 +2195,9 @@ There are three types of resource barriers:
     The debug layer checks that subresource transitions in a command list are consistent with previous transitions in the same command list. The debug layer further tracks subresource state to find other errors however this validation is conservative and not exhaustive.
 
     Note that you can use the `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` flag to specify that all subresources within a resource are being transitioned.
+
+    <ins><!-- d3d12-review-inline:begin:synchronization:d32s8:0:authored:legacy -->For transitions by subresource index, see the [plane coverage required for interleaved D32S8 UAV access](formats.md#d32s8-uavs).<!-- d3d12-review-inline:end:synchronization:d32s8:0:authored:legacy --></ins>
+
 - <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:f6ab9424b1af-1 -->**Aliasing barrier**. An aliasing barrier indicates a transition between usages of two different resources which have overlapping mappings into the same heap. This applies to both reserved and placed resources. A [`D3D12_RESOURCE_ALIASING_BARRIER`](#legacy-barrier-types) structure is used to specify both the *before* resource and the *after* resource.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:f6ab9424b1af-1 --></ins>
 
     Note that one or both resources can be NULL, which indicates that any overlapping resource could cause aliasing. For more information about using tiled resources, see [Tiled resources](resources.md#tiled-resources) and [Volume Tiled Resources](resources.md#tiled-resources).
@@ -2490,23 +2521,31 @@ Swap Chain textures are initially created in `D3D12_BARRIER_LAYOUT_COMMON`. This
 
 <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:occurrence:378b79ad35ab-0 -->For ordinary shader UAV use, UAV barriers are synchronization barriers<!-- d3d12-review-inline:end:synchronization:I-uav:0:occurrence:378b79ad35ab-0 --></ins> between preceding and subsequent shader execution scopes, with possible UAV cache flush.  A UAV barrier can be achieved using enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:modified:migration-3c9eb05a91cd554c-1 -->APIs<!-- d3d12-review-inline:end:synchronization:I-uav:0:modified:migration-3c9eb05a91cd554c-1 --></ins> by setting `SyncBefore` to the scope where the preceding UAV access occurred, and a `SyncAfter` to the scope where the subsequent UAV access is to be made.  `AccessBefore` and `AccessAfter` must both be `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`.  <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:occurrence:7128efa111d5-1 -->For a texture, the before and after layouts remain unchanged and must support the UAV access; this includes compatible queue-specific UAV layouts or immutable COMMON for simultaneous access textures.<!-- d3d12-review-inline:end:synchronization:I-uav:0:occurrence:7128efa111d5-1 --></ins>
 
-UAV Barriers are used for both shader UAV accesses and raytracing acceleration structure accesses.  <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:1:modified:source-8c760d5e786a5cad-0-0 -->For a named buffer or NULL/global legacy UAV barrier in a graphics command list, the equivalent scopes and accesses are<!-- d3d12-review-inline:end:synchronization:I-uav:1:modified:source-8c760d5e786a5cad-0-0 --></ins>:
+<ins><!-- d3d12-review-inline:begin:synchronization:matrix621:50:authored:ordering -->UAV barriers synchronize shader UAV accesses, matrix conversion destination writes and raytracing acceleration structure accesses.<!-- d3d12-review-inline:end:synchronization:matrix621:50:authored:ordering --></ins>  <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:1:modified:source-8c760d5e786a5cad-0-0 -->For a named buffer or NULL/global legacy UAV barrier in a graphics command list, the equivalent scopes and accesses are<!-- d3d12-review-inline:end:synchronization:I-uav:1:modified:source-8c760d5e786a5cad-0-0 --></ins>:
 
-```c++
-UAVBarrier.SyncBefore =
-UAVBarrier.SyncAfter =
-    D3D12_BARRIER_SYNC_ALL_SHADING |
-    D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW |
-    D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE |
-    D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE |
-    D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO;
+<!-- d3d12-review-alert:begin:synchronization:matrix621:51:authored:legacy-mask -->
 
-UAVBarrier.AccessBefore =
-UAVBarrier.AccessAfter =
-    D3D12_BARRIER_ACCESS_UNORDERED_ACCESS |
-    D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE |
-    D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ;
-```
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> ```c++
+> UAVBarrier.SyncBefore =
+> UAVBarrier.SyncAfter =
+>     D3D12_BARRIER_SYNC_ALL_SHADING |
+>     D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW |
+>     D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE |
+>     D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE |
+>     D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO |
+>     D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX;
+>
+> UAVBarrier.AccessBefore =
+> UAVBarrier.AccessAfter =
+>     D3D12_BARRIER_ACCESS_UNORDERED_ACCESS |
+>     D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE |
+>     D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ;
+> ```
+
+<!-- d3d12-review-alert:end:synchronization:matrix621:51:authored:legacy-mask -->
 
 Applications using Enhanced Barriers natively can leave out the acceleration structure bits if they are not needed.
 
@@ -2604,11 +2643,11 @@ Non-simultaneous-access textures using a common layout can be accessed as `D3D12
 > | `INDEX_BUFFER` | Buffer | `INDEX_INPUT` |
 > | `RENDER_TARGET` | Texture | `RENDER_TARGET` |
 > | `UNORDERED_ACCESS` | Texture | `ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW` |
-> | `UNORDERED_ACCESS` | Buffer | `ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + COPY_RAYTRACING_ACCELERATION_STRUCTURE + EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
+> | `UNORDERED_ACCESS` | Buffer | `ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + COPY_RAYTRACING_ACCELERATION_STRUCTURE + EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO + CONVERT_LINEAR_ALGEBRA_MATRIX` |
 > | `DEPTH_WRITE` | Texture | `DEPTH_STENCIL` |
 > | `DEPTH_READ` | Texture | `DEPTH_STENCIL` |
 > | `NON_PIXEL_SHADER_RESOURCE` | Texture | `VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING` |
-> | `NON_PIXEL_SHADER_RESOURCE` | Buffer | `VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING + BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
+> | `NON_PIXEL_SHADER_RESOURCE` | Buffer | `VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + CONVERT_LINEAR_ALGEBRA_MATRIX` |
 > | `PIXEL_SHADER_RESOURCE` | Compatible resource | `PIXEL_SHADING` |
 > | `STREAM_OUT` | Buffer | `VERTEX_SHADING` |
 > | `INDIRECT_ARGUMENT` | Buffer | `EXECUTE_INDIRECT` |

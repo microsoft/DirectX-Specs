@@ -1670,6 +1670,30 @@ They are created with the flag `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS`.
 
 <ins><!-- d3d12-review-inline:begin:resources:P-feedback-link:0:authored:migration-d1c77d27f7f16797-0 -->See [feedback map interpretation and updating](common-shader-internals.md#feedback-map-interpretation), [feedback UAV creation](binding.md#create-sampler-feedback-uav), and [copy, clear and transcoding](resource-operations.md#feedback-transcoding).<!-- d3d12-review-inline:end:resources:P-feedback-link:0:authored:migration-d1c77d27f7f16797-0 --></ins>
 
+<a id="resource-desc2"></a>
+
+## D3D12_RESOURCE_DESC2
+
+```cpp
+typedef struct D3D12_RESOURCE_DESC2
+{
+    D3D12_RESOURCE_DIMENSION Dimension;
+    UINT64 Alignment;
+    UINT64 Width;
+    UINT Height;
+    UINT16 DepthOrArraySize;
+    UINT16 MipLevels;
+    DXGI_FORMAT Format;
+    DXGI_SAMPLE_DESC SampleDesc;
+    D3D12_TEXTURE_LAYOUT Layout;
+    D3D12_RESOURCE_FLAGS Flags;
+    D3D12_MIP_REGION SamplerFeedbackMipRegion;
+    GUID LayoutGuid;
+} D3D12_RESOURCE_DESC2;
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:0:authored:desc -->The members through `SamplerFeedbackMipRegion` follow [`D3D12_RESOURCE_DESC1`](#extended-description). When `Layout` is [`D3D12_TEXTURE_LAYOUT_GUID`](#texture-layout-guid), `LayoutGuid` identifies the storage layout. For other layouts, `LayoutGuid` should be `D3D12_GUID_TEXTURE_LAYOUT_NULL` (all zeros).<!-- d3d12-review-inline:end:resources:layout621:0:authored:desc --></ins>
+
 <a id="resource-flags"></a>
 
 ## Resource usage flags
@@ -1689,6 +1713,8 @@ typedef enum D3D12_RESOURCE_FLAGS
     D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY = 0x40,
     D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY = 0x80,
     D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE = 0x100,
+    D3D12_RESOURCE_FLAG_VIDEO_PROCESS_3DLUT_ONLY = 0x200,
+    D3D12_RESOURCE_FLAG_VIDEO_PROCESS_1DLUT_ONLY = 0x800,
     D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT = 0x400,
 
 } D3D12_RESOURCE_FLAGS;
@@ -1738,6 +1764,8 @@ typedef enum D3D12_RESOURCE_FLAGS
 <ins><!-- d3d12-review-inline:begin:resources:depth-uav621:0:authored:resource -->The application may combine `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` and `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS` only if [`UAVOfDepthStencilSupported`](formats.md#depth-uav-support) is `TRUE` and `SampleDesc.Count` is 1. The combination is invalid for `DXGI_FORMAT_D24_UNORM_S8_UINT` and its typeless parent `DXGI_FORMAT_R24G8_TYPELESS`.<!-- d3d12-review-inline:end:resources:depth-uav621:0:authored:resource --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:depth-uav621:0:authored:depth-only -->For example, subject to the [format casting rules](formats.md#casting), a 1D or 2D texture can have a `DXGI_FORMAT_D16_UNORM` DSV and a `DXGI_FORMAT_R16_UNORM` [UAV](binding.md#texture-uav), or a `DXGI_FORMAT_D32_FLOAT` DSV and a `DXGI_FORMAT_R32_FLOAT` UAV.<!-- d3d12-review-inline:end:resources:depth-uav621:0:authored:depth-only --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:d32s8:0:authored:route -->For `DXGI_FORMAT_D32_FLOAT_S8X24_UINT`, [`D32S8Interleaved`](formats.md#d32s8-uavs) determines whether one UAV covers both planes or each plane has a separate UAV.<!-- d3d12-review-inline:end:resources:d32s8:0:authored:route --></ins>
 
 ### D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
 
@@ -1822,6 +1850,22 @@ However, your application should avoid setting this flag when multiple readers a
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE:0 -->Requires the DirectX Agility SDK 1.608.0 or later. Indicates that a buffer is to be used as a raytracing acceleration structure. When using D3D12 Enhanced Barriers, this flag serves as a replacement for `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE`, since buffers have no layout in the enhanced barrier model. Requires `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS` to be set.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE:0 --></ins>
 
+<a id="video-process-3dlut-only"></a>
+
+### D3D12_RESOURCE_FLAG_VIDEO_PROCESS_3DLUT_ONLY
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:0:authored:cube -->The application must set this flag for the [3D lookup table](video-processing.md#d3d12-video-process-transform-lut) used by `ProcessFrames2`. The resource must be a Texture3D with equal `Width`, `Height` and `DepthOrArraySize`. Each edge must be 17, 33, 45 or 65 texels. Resource creation returns `E_INVALIDARG` for any other dimension or size.<!-- d3d12-review-inline:end:resources:video-lut621:0:authored:cube --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:1:authored:cube-cost -->A transition after writing the cube can incur a conversion cost. When possible, generate or load the cube ahead of use. See [lookup table allocation and layout](#video-lut-driver).<!-- d3d12-review-inline:end:resources:video-lut621:1:authored:cube-cost --></ins>
+
+<a id="video-process-1dlut-only"></a>
+
+### D3D12_RESOURCE_FLAG_VIDEO_PROCESS_1DLUT_ONLY
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:2:authored:table -->The application must set this flag for the [1D lookup table](video-processing.md#d3d12-video-process-transform-lut) supplied in `p1DLUTtransform`. Resource creation returns `E_INVALIDARG` unless the resource is a Texture1D. The [LUT support query](video-processing.md#d3d12-video-process-lut-support) reports the required table width.<!-- d3d12-review-inline:end:resources:video-lut621:2:authored:table --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:3:authored:table-cost -->When possible, generate or load the table ahead of use because a transition after a write can incur a [layout conversion cost](#video-lut-driver).<!-- d3d12-review-inline:end:resources:video-lut621:3:authored:table-cost --></ins>
+
 ### D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT
 
 <ins><!-- d3d12-review-inline:begin:resources:P-tight-flag:0:authored:migration-50dfd321f3cbafa6-0 -->`D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT` selects the [tight alignment allocation contract](resources.md#tight-alignment). The device must report support before the flag can be used.<!-- d3d12-review-inline:end:resources:P-tight-flag:0:authored:migration-50dfd321f3cbafa6-0 --></ins>
@@ -1845,6 +1889,7 @@ typedef enum D3D12_TEXTURE_LAYOUT
     D3D12_TEXTURE_LAYOUT_ROW_MAJOR = 1, // Must be used with buffers.  Can be used with cross-adapter shared textures.
     D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE = 2,
     D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE = 3,
+    D3D12_TEXTURE_LAYOUT_GUID = 4,
 } D3D12_TEXTURE_LAYOUT;
 ```
 
@@ -1964,6 +2009,187 @@ This layout can typically only be used with adapters that support standard swizz
 > - Formats within the [`DXGI_FORMAT_R32G32B32_TYPELESS`](formats.md#dxgi-format) group
 
 <!-- d3d12-review-alert:end:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:6:modified:migration-bdfd36cb4a21ce6f-0 -->
+
+<a id="texture-layout-guid"></a>
+
+### D3D12_TEXTURE_LAYOUT_GUID
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:1:authored:selection -->To select a layout, [enumerate the GUIDs](#get-texture-layout-count) that meet the texture’s requirements or [check support](#guid-texture-support) for a known GUID. Set `LayoutGuid` in [`D3D12_RESOURCE_DESC2`](#resource-desc2) to the chosen GUID before querying allocation requirements or creating the texture.<!-- d3d12-review-inline:end:resources:layout621:1:authored:selection --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:2:authored:sharing -->D3D12 defines public layout GUIDs. Vendors define private GUIDs, which must differ from the public GUIDs. A private GUID can have different meanings across vendors. See [sharing GUID layouts across adapters](sharing-and-interoperability.md#cross-adapter-guid-layouts).<!-- d3d12-review-inline:end:resources:layout621:2:authored:sharing --></ins>
+
+```cpp
+DEFINE_GUID(D3D12_GUID_TEXTURE_LAYOUT_NULL, 0x00000000, 0x0000, 0x0000, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);
+DEFINE_GUID(D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_WITH_RENDER_AND_VPBLT_CAPABILITY, 0x451b3cc7, 0x91ce, 0x49fa, 0xba, 0x67, 0x0d, 0xca, 0x71, 0x9c, 0xcb, 0xb8);
+```
+
+#### D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_WITH_RENDER_AND_VPBLT_CAPABILITY
+
+```cpp
+const UINT D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_HEIGHT_ALIGNMENT = 4;
+const UINT D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_PITCH_ALIGNMENT = 256;
+const UINT D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_PLANE_ALIGNMENT = 4096;
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:3:authored:public -->This row-major layout requires a 2D texture with `MipLevels` and `DepthOrArraySize` both set to 1, a sample count of 1 and sample quality 0. `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` is prohibited. Without [tight alignment](#tight-alignment), specify 0 or 64 KiB for `Alignment`.<!-- d3d12-review-inline:end:resources:layout621:3:authored:public --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:4:authored:planes -->Unlike `D3D12_TEXTURE_LAYOUT_ROW_MAJOR`, this layout can support packed and planar YUV formats. Each plane’s height after subsampling must be a multiple of `D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_HEIGHT_ALIGNMENT` (4 rows). The implementation rounds each row pitch up to a multiple of `D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_PITCH_ALIGNMENT` (256 bytes). For planar formats, it rounds each plane’s size up to a multiple of `D3D12_GUID_TEXTURE_LAYOUT_ROW_MAJOR_PLANE_ALIGNMENT` (4096 bytes). The planes occupy one allocation, with the chroma plane immediately after the padded luma plane.<!-- d3d12-review-inline:end:resources:layout621:4:authored:planes --></ins>
+
+## GUID layout discovery
+
+<a id="guid-texture-support"></a>
+
+### D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:5:authored:query -->Use `D3D12_FEATURE_GUID_TEXTURE_LAYOUT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:resources:layout621:5:authored:query --></ins>
+
+```cpp
+typedef enum D3D12_GUID_TEXTURE_LAYOUT_TIER
+{
+    D3D12_GUID_TEXTURE_LAYOUT_TIER_NOT_SUPPORTED = 0,
+    D3D12_GUID_TEXTURE_LAYOUT_TIER_1 = 1,
+} D3D12_GUID_TEXTURE_LAYOUT_TIER;
+```
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT
+{
+    const D3D12_RESOURCE_DESC2* pDesc;
+    D3D12_FORMAT_SUPPORT1 Support1;
+    D3D12_FORMAT_SUPPORT2 Support2;
+    D3D12_GUID_TEXTURE_LAYOUT_TIER GuidTextureLayoutTier;
+    BOOL GuidSupported;
+} D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT;
+```
+
+#### Members
+
+`pDesc`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:6:authored:pDesc -->Input. Points to the texture description and layout GUID to test. Pass null to query only the device tier.<!-- d3d12-review-inline:end:resources:layout621:6:authored:pDesc --></ins>
+
+`Support1`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:7:authored:Support1 -->Output. [Format support flags](formats.md#d3d12-format-support1) for the description. Valid only when `GuidSupported` is true.<!-- d3d12-review-inline:end:resources:layout621:7:authored:Support1 --></ins>
+
+`Support2`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:8:authored:Support2 -->Output. [Additional format support flags](formats.md#d3d12-format-support2) for the description. Valid only when `GuidSupported` is true.<!-- d3d12-review-inline:end:resources:layout621:8:authored:Support2 --></ins>
+
+`GuidTextureLayoutTier`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:9:authored:GuidTextureLayoutTier -->Output. `D3D12_GUID_TEXTURE_LAYOUT_TIER_NOT_SUPPORTED` indicates no support. `D3D12_GUID_TEXTURE_LAYOUT_TIER_1` supports GUID selection. Support for each public or private GUID is reported separately.<!-- d3d12-review-inline:end:resources:layout621:9:authored:GuidTextureLayoutTier --></ins>
+
+`GuidSupported`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:10:authored:GuidSupported -->Output. True if the device supports the GUID for the specified texture. False if the tier is unsupported, `pDesc` is null or `LayoutGuid` is `D3D12_GUID_TEXTURE_LAYOUT_NULL`.<!-- d3d12-review-inline:end:resources:layout621:10:authored:GuidSupported --></ins>
+
+<a id="texture-layout-filter"></a>
+
+### D3D12_TEXTURE_LAYOUT_FILTER
+
+```cpp
+typedef enum D3D12_TEXTURE_LAYOUT_FILTER_FLAGS
+{
+    D3D12_TEXTURE_LAYOUT_FILTER_FLAG_NONE = 0x0,
+} D3D12_TEXTURE_LAYOUT_FILTER_FLAGS;
+```
+
+```cpp
+typedef struct D3D12_TEXTURE_LAYOUT_FILTER
+{
+    D3D12_RESOURCE_DESC2 Desc;
+    D3D12_FORMAT_SUPPORT1 Support1;
+    D3D12_FORMAT_SUPPORT2 Support2;
+    D3D12_TEXTURE_LAYOUT_FILTER_FLAGS Flags;
+} D3D12_TEXTURE_LAYOUT_FILTER;
+```
+
+#### Members
+
+`Desc`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:11:authored:Desc -->Describe the texture with `Layout` set to `D3D12_TEXTURE_LAYOUT_GUID`. `LayoutGuid` can be `D3D12_GUID_TEXTURE_LAYOUT_NULL` during enumeration.<!-- d3d12-review-inline:end:resources:layout621:11:authored:Desc --></ins>
+
+`Support1`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:12:authored:Support1 -->Required [format capabilities](formats.md#d3d12-format-support1). A matching layout must provide all capabilities requested in both masks.<!-- d3d12-review-inline:end:resources:layout621:12:authored:Support1 --></ins>
+
+`Support2`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:13:authored:Support2 -->Required [additional capabilities](formats.md#d3d12-format-support2).<!-- d3d12-review-inline:end:resources:layout621:13:authored:Support2 --></ins>
+
+`Flags`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:14:authored:Flags -->Set to `D3D12_TEXTURE_LAYOUT_FILTER_FLAG_NONE`.<!-- d3d12-review-inline:end:resources:layout621:14:authored:Flags --></ins>
+
+<a id="get-texture-layout-count"></a>
+
+### ID3D12Device16::GetTextureLayoutCount
+
+#### Declaration
+
+```cpp
+HRESULT GetTextureLayoutCount(
+    const D3D12_TEXTURE_LAYOUT_FILTER* pFilter,
+    UINT* pNumGuids);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:15:authored:count -->Counts the supported texture layouts that match the requested texture and capabilities.<!-- d3d12-review-inline:end:resources:layout621:15:authored:count --></ins>
+
+#### Parameters
+
+`pFilter`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:16:authored:pFilter -->Required input. The [filter](#texture-layout-filter) to apply.<!-- d3d12-review-inline:end:resources:layout621:16:authored:pFilter --></ins>
+
+`pNumGuids`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:17:authored:pNumGuids -->Required output. Receives the number of matching GUIDs.<!-- d3d12-review-inline:end:resources:layout621:17:authored:pNumGuids --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:18:authored:count-results -->The method returns `S_OK` on success. It returns `E_INVALIDARG` if `pFilter` or `pNumGuids` is null, the device lacks GUID layout support, or the filter describes a buffer or specifies a layout other than `D3D12_TEXTURE_LAYOUT_GUID`. The method propagates errors from validating `pFilter->Desc`.<!-- d3d12-review-inline:end:resources:layout621:18:authored:count-results --></ins>
+
+<a id="get-texture-layouts"></a>
+
+### ID3D12Device16::GetTextureLayouts
+
+#### Declaration
+
+```cpp
+HRESULT GetTextureLayouts(
+    const D3D12_TEXTURE_LAYOUT_FILTER* pFilter,
+    UINT NumGuids,
+    GUID* pGuids
+);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:19:authored:list -->The driver must return matching GUIDs in descending order of performance preference. For the same filter and count on the same device, the driver must return the same list.<!-- d3d12-review-inline:end:resources:layout621:19:authored:list --></ins>
+
+#### Parameters
+
+`pFilter`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:20:authored:pFilter -->Required input. The [filter](#texture-layout-filter) to apply.<!-- d3d12-review-inline:end:resources:layout621:20:authored:pFilter --></ins>
+
+`NumGuids`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:21:authored:NumGuids -->Input. Number of GUIDs to retrieve. Must not exceed the count returned by [GetTextureLayoutCount](#get-texture-layout-count) for the same filter.<!-- d3d12-review-inline:end:resources:layout621:21:authored:NumGuids --></ins>
+
+`pGuids`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:22:authored:pGuids -->Required output. Receives `NumGuids` matching GUIDs.<!-- d3d12-review-inline:end:resources:layout621:22:authored:pGuids --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:23:authored:list-success -->The method returns `S_OK` on success.<!-- d3d12-review-inline:end:resources:layout621:23:authored:list-success --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:24:authored:list-errors -->The method returns `E_INVALIDARG` if `pFilter` or `pGuids` is null. With both pointers supplied, a zero count returns `S_OK` without writing any GUIDs. For a nonzero count, the method propagates errors from `GetTextureLayoutCount` and returns `E_INVALIDARG` if `NumGuids` exceeds the matching count.<!-- d3d12-review-inline:end:resources:layout621:24:authored:list-errors --></ins>
 
 <a id="optimized-clear-value"></a>
 
@@ -2834,6 +3060,8 @@ Pointers returned by **Map** are not guaranteed to have all the capabilities of 
 
 Resources on CPU-accessible heaps can be persistently mapped, meaning **Map** can be called once, immediately after resource creation. [Unmap](#resource-unmap) never needs to be called, but the address returned from **Map** must no longer be used after the last reference to the resource is released. When using persistent map, the application must ensure the CPU finishes writing data into memory <ins><!-- d3d12-review-inline:begin:resources:RH-persistent-map:0:modified:migration-66733ebcd9daa0a6-0 -->before the GPU reads or writes that memory<!-- d3d12-review-inline:end:resources:RH-persistent-map:0:modified:migration-66733ebcd9daa0a6-0 --></ins>. In common scenarios, the application merely must write to memory before calling [ExecuteCommandLists](execution.md#execute-command-lists); but using a fence to delay command list execution works as well.
 
+<a id="mapping-opaque-textures"></a>
+
 #### Opaque texture layouts
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2796:modified:prose -->For an opaque layout, `Map` can succeed only if `ppData` is null. This lets the runtime cache information across [CPU subresource copies](#cpu-subresource-transfers). These copies have the following restrictions on opaque resources:<!-- d3d12-review-inline:end:resources:editor-20261218:2796:modified:prose --></ins>
@@ -3104,6 +3332,56 @@ See `pResourceAllocationInfo1` in [GetResourceAllocationInfo2](#get-resource-all
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N015:0:authored:migration-3838746e8785c224-0 -->Returns the aggregate allocation information and optional per-resource results.
 See [extended allocation information](#allocation-info-variants).<!-- d3d12-review-inline:end:resources:RQ-N015:0:authored:migration-3838746e8785c224-0 --></ins>
 
+<a id="get-resource-allocation-info4"></a>
+
+### ID3D12Device16::GetResourceAllocationInfo4
+
+#### Declaration
+
+```cpp
+D3D12_RESOURCE_ALLOCATION_INFO GetResourceAllocationInfo4(
+    UINT visibleMask,
+    UINT numResourceDescs,
+    const D3D12_RESOURCE_DESC2* pResourceDescs,
+    const UINT32* pNumCastableFormats,
+    const DXGI_FORMAT* const* ppCastableFormats,
+    D3D12_RESOURCE_ALLOCATION_INFO1* pResourceAllocationInfo1);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:25:authored:allocation -->Computes [allocation requirements](#allocation-info-variants) for resources described by `D3D12_RESOURCE_DESC2`, including textures with GUID layouts.<!-- d3d12-review-inline:end:resources:layout621:25:authored:allocation --></ins>
+
+#### Parameters
+
+`visibleMask`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:26:authored:visibleMask -->Node visibility mask as in [GetResourceAllocationInfo3](#get-resource-allocation-info3).<!-- d3d12-review-inline:end:resources:layout621:26:authored:visibleMask --></ins>
+
+`numResourceDescs`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:27:authored:numResourceDescs -->Number of resource descriptions.<!-- d3d12-review-inline:end:resources:layout621:27:authored:numResourceDescs --></ins>
+
+`pResourceDescs`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:28:authored:pResourceDescs -->Input array of `numResourceDescs` [resource descriptions](#resource-desc2). For a GUID layout, supply the same `LayoutGuid` that will be used for placement.<!-- d3d12-review-inline:end:resources:layout621:28:authored:pResourceDescs --></ins>
+
+`pNumCastableFormats`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:29:authored:pNumCastableFormats -->Optional input array of format counts, one per description.<!-- d3d12-review-inline:end:resources:layout621:29:authored:pNumCastableFormats --></ins>
+
+`ppCastableFormats`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:30:authored:ppCastableFormats -->Optional input array of pointers to [castable format lists](formats.md#cast-lists), one per description. The count and list rules of [GetResourceAllocationInfo3](#get-resource-allocation-info3) apply.<!-- d3d12-review-inline:end:resources:layout621:30:authored:ppCastableFormats --></ins>
+
+`pResourceAllocationInfo1`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:31:authored:pResourceAllocationInfo1 -->Optional output array of `numResourceDescs` per-resource allocation results.<!-- d3d12-review-inline:end:resources:layout621:31:authored:pResourceAllocationInfo1 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:32:authored:allocation-results -->Returns the aggregate allocation information. The [GetResourceAllocationInfo3](#get-resource-allocation-info3) result rules apply.<!-- d3d12-review-inline:end:resources:layout621:32:authored:allocation-results --></ins>
+
 <a id="resource-query-helpers"></a>
 
 ## Resource query and CPU transfer helpers
@@ -3272,6 +3550,134 @@ See `pTotalBytes` in [GetCopyableFootprints](#get-copyable-footprints).<!-- d3d1
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N028:0:authored:migration-3fec240fad8b0749-0 -->This method returns no value. The same optional `pTotalBytes` error sentinel
 applies.<!-- d3d12-review-inline:end:resources:RQ-N028:0:authored:migration-3fec240fad8b0749-0 --></ins>
 
+<a id="get-copyable-footprints2"></a>
+
+### ID3D12Device16::GetCopyableFootprints2
+
+#### Declaration
+
+```cpp
+void GetCopyableFootprints2(
+    const D3D12_RESOURCE_DESC2*,
+    UINT FirstSubresource,
+    UINT NumSubresources,
+    UINT64 BaseOffset,
+    D3D12_PLACED_SUBRESOURCE_FOOTPRINT*,
+    UINT* pNumRows,
+    UINT64* pRowSizeInBytes,
+    UINT64* pTotalBytes);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:33:authored:footprints -->The [GetCopyableFootprints1](#get-copyable-footprints1) rules apply. The results describe the copy buffer. To obtain the texture’s own row pitches and plane offsets for a row-major GUID, use [GetRowMajorTextureLayoutInfo](#get-row-major-texture-layout-info).<!-- d3d12-review-inline:end:resources:layout621:33:authored:footprints --></ins>
+
+#### Parameters
+
+First parameter
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:34:authored:first-input -->Required input. Points to a [`D3D12_RESOURCE_DESC2`](#resource-desc2).<!-- d3d12-review-inline:end:resources:layout621:34:authored:first-input --></ins>
+
+`FirstSubresource`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:35:authored:FirstSubresource -->Index of the first [subresource](#subresources) to copy.<!-- d3d12-review-inline:end:resources:layout621:35:authored:FirstSubresource --></ins>
+
+`NumSubresources`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:36:authored:NumSubresources -->Number of consecutive subresources. A nonempty range must fit within the resource.<!-- d3d12-review-inline:end:resources:layout621:36:authored:NumSubresources --></ins>
+
+`BaseOffset`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:37:authored:BaseOffset -->Byte offset added to each placed footprint’s offset.<!-- d3d12-review-inline:end:resources:layout621:37:authored:BaseOffset --></ins>
+
+Fifth parameter
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:38:authored:fifth-output -->Optional output array of `NumSubresources` [placed footprints](#copyable-footprints).<!-- d3d12-review-inline:end:resources:layout621:38:authored:fifth-output --></ins>
+
+`pNumRows`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:39:authored:pNumRows -->Optional output array of `NumSubresources` row counts.<!-- d3d12-review-inline:end:resources:layout621:39:authored:pNumRows --></ins>
+
+`pRowSizeInBytes`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:40:authored:pRowSizeInBytes -->Optional output array of `NumSubresources` unpadded row sizes in bytes.<!-- d3d12-review-inline:end:resources:layout621:40:authored:pRowSizeInBytes --></ins>
+
+`pTotalBytes`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:41:authored:pTotalBytes -->Optional output. Receives the [transfer span](#copyable-footprints), excluding `BaseOffset`.<!-- d3d12-review-inline:end:resources:layout621:41:authored:pTotalBytes --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:42:authored:footprint-results -->The method returns no value. For an invalid or unsupported description or an invalid nonempty subresource range, the method writes `UINT64_MAX` to `*pTotalBytes` if supplied.<!-- d3d12-review-inline:end:resources:layout621:42:authored:footprint-results --></ins>
+
+<a id="row-major-texture-layout-info"></a>
+
+### D3D12_ROW_MAJOR_TEXTURE_LAYOUT_INFO
+
+```cpp
+typedef struct D3D12_ROW_MAJOR_TEXTURE_LAYOUT_INFO
+{
+    UINT64 Offset;
+    UINT RowPitch;
+    UINT HeightInRows;
+    UINT64 SizeInBytes;
+} D3D12_ROW_MAJOR_TEXTURE_LAYOUT_INFO;
+```
+
+#### Members
+
+`Offset`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:43:authored:Offset -->Byte offset of the subresource from the start of the texture.<!-- d3d12-review-inline:end:resources:layout621:43:authored:Offset --></ins>
+
+`RowPitch`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:44:authored:RowPitch -->Distance in bytes between successive rows, including padding.<!-- d3d12-review-inline:end:resources:layout621:44:authored:RowPitch --></ins>
+
+`HeightInRows`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:45:authored:HeightInRows -->Physical height of this plane in rows.<!-- d3d12-review-inline:end:resources:layout621:45:authored:HeightInRows --></ins>
+
+`SizeInBytes`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:46:authored:SizeInBytes -->Storage occupied by the subresource in bytes, including padding.<!-- d3d12-review-inline:end:resources:layout621:46:authored:SizeInBytes --></ins>
+
+<a id="get-row-major-texture-layout-info"></a>
+
+### ID3D12Device16::GetRowMajorTextureLayoutInfo
+
+#### Declaration
+
+```cpp
+HRESULT GetRowMajorTextureLayoutInfo(
+    const D3D12_RESOURCE_DESC2* pResourceDesc,
+    UINT FirstSubresource,
+    UINT NumSubresources,
+    D3D12_ROW_MAJOR_TEXTURE_LAYOUT_INFO* pLayoutInfo);
+```
+
+#### Parameters
+
+`pResourceDesc`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:47:authored:pResourceDesc -->Required input. Describes a texture with `Layout` set to `D3D12_TEXTURE_LAYOUT_GUID` and a supported row-major `LayoutGuid`.<!-- d3d12-review-inline:end:resources:layout621:47:authored:pResourceDesc --></ins>
+
+`FirstSubresource`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:48:authored:FirstSubresource -->Must be zero.<!-- d3d12-review-inline:end:resources:layout621:48:authored:FirstSubresource --></ins>
+
+`NumSubresources`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:49:authored:NumSubresources -->Must be 1, or 2 for a two-plane format.<!-- d3d12-review-inline:end:resources:layout621:49:authored:NumSubresources --></ins>
+
+`pLayoutInfo`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:50:authored:pLayoutInfo -->Output. Supply storage for `NumSubresources` [layout records](#row-major-texture-layout-info) in subresource order.<!-- d3d12-review-inline:end:resources:layout621:50:authored:pLayoutInfo --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:51:authored:row-results -->For the public row-major GUID, the method returns `S_OK` on success. The method returns `E_INVALIDARG` for a null pointer, a buffer, a different `Layout`, a null layout GUID, a nonzero `FirstSubresource` or a count outside the range 1 through 2. It propagates texture description validation errors. For other GUIDs, the method returns `E_INVALIDARG` if the driver lacks the row-major layout query and otherwise returns the driver’s result.<!-- d3d12-review-inline:end:resources:layout621:51:authored:row-results --></ins>
+
 <a id="get-custom-heap-properties"></a>
 
 ### ID3D12Device::GetCustomHeapProperties
@@ -3397,6 +3803,126 @@ normalization and compatibility rules.<!-- d3d12-review-inline:end:resources:RQ-
 <ins><!-- d3d12-review-inline:begin:resources:RQ-R02:0:authored:migration-467a9ef1fa3bbe9e-0 -->Like `GetDesc`, this method omits
 `D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE` from the returned
 `Flags` for resources created through the legacy initial state path.<!-- d3d12-review-inline:end:resources:RQ-R02:0:authored:migration-467a9ef1fa3bbe9e-0 --></ins>
+
+<a id="resource-get-desc2"></a>
+
+### ID3D12Resource3::GetDesc2
+
+#### Declaration
+
+```cpp
+D3D12_RESOURCE_DESC2 GetDesc2();
+```
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:52:authored:reflection -->Returns the [resource description](#resource-desc2) with the same normalization and flag handling as [GetDesc1](#resource-get-desc1). `LayoutGuid` identifies the texture layout or is `D3D12_GUID_TEXTURE_LAYOUT_NULL` if the resource does not use a GUID layout.<!-- d3d12-review-inline:end:resources:layout621:52:authored:reflection --></ins>
+
+<a id="get-castable-formats-count"></a>
+
+### ID3D12Resource3::GetCastableFormatsCount
+
+#### Declaration
+
+```cpp
+UINT32 GetCastableFormatsCount();
+```
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:53:authored:cast-count -->Returns the number of entries in the resource’s explicit [castable format list](formats.md#cast-lists), or zero if the resource has no list.<!-- d3d12-review-inline:end:resources:layout621:53:authored:cast-count --></ins>
+
+<a id="get-castable-formats"></a>
+
+### ID3D12Resource3::GetCastableFormats
+
+#### Declaration
+
+```cpp
+HRESULT GetCastableFormats(DXGI_FORMAT* pCastableFormats);
+```
+
+#### Parameters
+
+`pCastableFormats`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:54:authored:pCastableFormats -->Input/output. Supply a non-null array with room for the number of entries returned by [GetCastableFormatsCount](#get-castable-formats-count). The method copies the formats into the array in list order.<!-- d3d12-review-inline:end:resources:layout621:54:authored:pCastableFormats --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:55:authored:cast-results -->The method returns `S_OK` on success or `E_POINTER` if `pCastableFormats` is null.<!-- d3d12-review-inline:end:resources:layout621:55:authored:cast-results --></ins>
+
+<a id="opaque-texture-row-major-layout-info"></a>
+
+### D3D12_OPAQUE_TEXTURE_ROW_MAJOR_LAYOUT_INFO
+
+```cpp
+typedef struct D3D12_OPAQUE_TEXTURE_ROW_MAJOR_LAYOUT_INFO
+{
+    BOOL IsRowMajor;
+    UINT64 Offset;
+    UINT64 RowPitch;
+    UINT Width;
+    UINT Height;
+} D3D12_OPAQUE_TEXTURE_ROW_MAJOR_LAYOUT_INFO;
+```
+
+#### Members
+
+`IsRowMajor`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:56:authored:IsRowMajor -->If true, the subresource uses row-major storage. If false, ignore the remaining fields.<!-- d3d12-review-inline:end:resources:layout621:56:authored:IsRowMajor --></ins>
+
+`Offset`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:57:authored:Offset -->Byte offset of the subresource from the start of the underlying allocation.<!-- d3d12-review-inline:end:resources:layout621:57:authored:Offset --></ins>
+
+`RowPitch`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:58:authored:RowPitch -->Distance in bytes between consecutive rows.<!-- d3d12-review-inline:end:resources:layout621:58:authored:RowPitch --></ins>
+
+`Width`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:59:authored:Width -->Width in texels after plane subsampling and mip reduction.<!-- d3d12-review-inline:end:resources:layout621:59:authored:Width --></ins>
+
+`Height`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:60:authored:Height -->Height in rows after plane subsampling and mip reduction.<!-- d3d12-review-inline:end:resources:layout621:60:authored:Height --></ins>
+
+<a id="get-opaque-texture-row-major-layout-info"></a>
+
+### ID3D12ResourceOpaqueTextureLayout::GetOpaqueTextureRowMajorLayoutInfo
+
+#### Declaration
+
+```cpp
+HRESULT GetOpaqueTextureRowMajorLayoutInfo(
+    UINT FirstSubresource,
+    UINT NumSubresources,
+    D3D12_OPAQUE_TEXTURE_ROW_MAJOR_LAYOUT_INFO* pLayoutInfo);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:61:authored:opaque -->Query the resource for `ID3D12ResourceOpaqueTextureLayout` using `QueryInterface`. For a texture created with `D3D12_TEXTURE_LAYOUT_UNKNOWN`, the method reports whether the implementation can identify row-major storage for each requested subresource. See [mapping opaque textures](#mapping-opaque-textures).<!-- d3d12-review-inline:end:resources:layout621:61:authored:opaque --></ins>
+
+#### Parameters
+
+`FirstSubresource`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:62:authored:FirstSubresource -->Index of the first [subresource](#subresources) to inspect.<!-- d3d12-review-inline:end:resources:layout621:62:authored:FirstSubresource --></ins>
+
+`NumSubresources`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:63:authored:NumSubresources -->Number of consecutive subresources. The range must be nonempty and within the texture.<!-- d3d12-review-inline:end:resources:layout621:63:authored:NumSubresources --></ins>
+
+`pLayoutInfo`
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:64:authored:pLayoutInfo -->Output. Supply storage for `NumSubresources` [layout records](#opaque-texture-row-major-layout-info). Entry `i` describes subresource `FirstSubresource + i`.<!-- d3d12-review-inline:end:resources:layout621:64:authored:pLayoutInfo --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:65:authored:opaque-results -->The method returns `S_OK` on success, including when `IsRowMajor` is false. It returns `E_INVALIDARG` for a null output pointer, a buffer, a texture with another `Layout`, a zero count or a range extending beyond `D3D12_REQ_SUBRESOURCES`.<!-- d3d12-review-inline:end:resources:layout621:65:authored:opaque-results --></ins>
 
 <a id="resource-get-heap-properties"></a>
 
@@ -4069,6 +4595,71 @@ HRESULT CreatePlacedResource2(
 ##### Return values
 
 <ins><!-- d3d12-review-inline:begin:resources:creation-results-20261218:8:authored:CreatePlacedResource2 -->With a non-null `ppvResource`, the method returns `S_OK` and writes the requested interface pointer to `*ppvResource` on success. The `E_NOINTERFACE` and `E_OUTOFMEMORY` results of [CreatePlacedResource](#create-placed-resource) apply. See also [mip region errors](#creation-mip-region-errors) and [initial layout and format list errors](#creation-layout-format-errors).<!-- d3d12-review-inline:end:resources:creation-results-20261218:8:authored:CreatePlacedResource2 --></ins>
+
+<a id="create-committed-resource4"></a>
+
+#### ID3D12Device16::CreateCommittedResource4
+
+##### Declaration
+
+```cpp
+HRESULT CreateCommittedResource4(
+    const D3D12_HEAP_PROPERTIES* pHeapProperties,
+    D3D12_HEAP_FLAGS HeapFlags,
+    const D3D12_RESOURCE_DESC2* pResourceDesc,
+    D3D12_BARRIER_LAYOUT InitialLayout,
+    const D3D12_CLEAR_VALUE* pOptimizedClearValue,
+    ID3D12ProtectedResourceSession* pProtectedSession,
+    UINT32 NumCastableFormats,
+    const DXGI_FORMAT* pCastableFormats,
+    REFIID riidResource,
+    void** ppvResource);
+```
+
+##### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:66:authored:CreateCommittedResource4 -->The parameters of [CreateCommittedResource3](#create-committed-resource3) apply, except that `pResourceDesc` replaces `pDesc` and points to a [`D3D12_RESOURCE_DESC2`](#resource-desc2).<!-- d3d12-review-inline:end:resources:layout621:66:authored:CreateCommittedResource4 --></ins>
+
+##### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:67:authored:CreateCommittedResource4-results -->The success and failure results of [CreateCommittedResource3](#create-committed-resource3) apply. For `D3D12_TEXTURE_LAYOUT_GUID`, see [GUID layout requirements](#guid-layout-creation).<!-- d3d12-review-inline:end:resources:layout621:67:authored:CreateCommittedResource4-results --></ins>
+
+<a id="create-placed-resource3"></a>
+
+#### ID3D12Device16::CreatePlacedResource3
+
+##### Declaration
+
+```cpp
+HRESULT CreatePlacedResource3(
+    ID3D12Heap* pHeap,
+    UINT64 HeapOffset,
+    const D3D12_RESOURCE_DESC2* pResourceDesc,
+    D3D12_BARRIER_LAYOUT InitialLayout,
+    const D3D12_CLEAR_VALUE* pOptimizedClearValue,
+    UINT32 NumCastableFormats,
+    const DXGI_FORMAT* pCastableFormats,
+    REFIID riid,
+    void** ppvResource);
+```
+
+##### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:68:authored:CreatePlacedResource3 -->The parameters of [CreatePlacedResource2](#create-placed-resource2) apply, except that `pResourceDesc` replaces `pDesc` and points to a [`D3D12_RESOURCE_DESC2`](#resource-desc2).<!-- d3d12-review-inline:end:resources:layout621:68:authored:CreatePlacedResource3 --></ins>
+
+##### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:69:authored:CreatePlacedResource3-results -->The success and failure results of [CreatePlacedResource2](#create-placed-resource2) apply. For `D3D12_TEXTURE_LAYOUT_GUID`, see [GUID layout requirements](#guid-layout-creation).<!-- d3d12-review-inline:end:resources:layout621:69:authored:CreatePlacedResource3-results --></ins>
+
+<a id="guid-layout-creation"></a>
+
+#### GUID layout requirements
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:70:authored:usage -->When `Layout` is `D3D12_TEXTURE_LAYOUT_GUID`, `CreateCommittedResource4` and `CreatePlacedResource3` return `E_INVALIDARG` if the GUID is null or unsupported for the description, or if the description violates the [layout requirements](#texture-layout-guid). The [layout’s `Support1` mask](#guid-texture-support) must include `D3D12_FORMAT_SUPPORT1_TEXTURE1D`, `D3D12_FORMAT_SUPPORT1_TEXTURE2D` or `D3D12_FORMAT_SUPPORT1_TEXTURE3D` for the corresponding texture dimension. Multiple mip levels require `D3D12_FORMAT_SUPPORT1_MIP`. Multisampling requires `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET`.<!-- d3d12-review-inline:end:resources:layout621:70:authored:usage --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:71:authored:flags -->The render target and depth-stencil flags require `D3D12_FORMAT_SUPPORT1_RENDER_TARGET` and `D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL`, respectively. Unordered access requires `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD` or `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE`. If the layout supports neither `D3D12_FORMAT_SUPPORT1_SHADER_LOAD` nor `D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE`, set `D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE`. Both methods return `E_INVALIDARG` for violations.<!-- d3d12-review-inline:end:resources:layout621:71:authored:flags --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:layout621:72:authored:cross -->For `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`, see [sharing GUID layouts across adapters](sharing-and-interoperability.md#cross-adapter-guid-layouts).<!-- d3d12-review-inline:end:resources:layout621:72:authored:cross --></ins>
 
 <a id="creation-mip-region-errors"></a>
 
@@ -5104,6 +5695,16 @@ typedef struct D3D12DDIARG_CREATERESOURCE_0111
 <ins><!-- d3d12-review-inline:begin:resources:RL-payload-roles:3:authored:migration-efcbebbeb619b306-0 -->ROW_MAJOR storage can supply explicit row/slice pitches through `pRowMajorLayout`. GUID storage uses `LayoutGuid`. Neither selects `InitialBarrierLayout`. Without a [capture/replay address request](devices-and-capabilities.md#api-id3d12devicetools-setnextallocationaddress), ordinary creation leaves `CreateAtVirtualAddress` zero; [fixed-address creation](#recreate-at-resource-creation) defines its nonzero meaning.<!-- d3d12-review-inline:end:resources:RL-payload-roles:3:authored:migration-efcbebbeb619b306-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-payload-roles:4:authored:migration-15db2995e4bf9e9e-0 -->The [allocation query](#resource-query-ddis) resolves the storage description before creation. Private CPU object size queries do not replace it.<!-- d3d12-review-inline:end:resources:RL-payload-roles:4:authored:migration-15db2995e4bf9e9e-0 --></ins>
+
+<a id="video-lut-driver"></a>
+
+##### Video processing lookup table flags
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:4:authored:translation -->The runtime maps the [3D table flag](#video-process-3dlut-only) to `D3D12DDI_RESOURCE_FLAG_0106_VIDEO_PROCESS_3DLUT_ONLY` and the [1D table flag](#video-process-1dlut-only) to `D3D12DDI_RESOURCE_FLAG_0106_VIDEO_PROCESS_1DLUT_ONLY`.<!-- d3d12-review-inline:end:resources:video-lut621:4:authored:translation --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:5:authored:allocation -->If the hardware requires additional stride or allocation alignment along any axis of a 3D lookup table, the driver must allocate the extra storage. The driver must account for the strides and layout or swizzle so that all accesses within the declared dimensions use the same logical texel coordinates.<!-- d3d12-review-inline:end:resources:video-lut621:5:authored:allocation --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:video-lut621:6:authored:transition -->When a [transition](synchronization.md#legacy-resource-barrier) to `D3D12_RESOURCE_STATE_COMMON` follows a write to either table, the driver can convert its layout or compression to a hardware-specific form during that transition.<!-- d3d12-review-inline:end:resources:video-lut621:6:authored:transition --></ins>
 
 <a id="heap-resource-va-reuse"></a>
 

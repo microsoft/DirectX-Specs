@@ -155,6 +155,7 @@ See [render pass restrictions](output-merger.md#render-pass-operation-surface) f
 | [`CopyTiles`](resource-operations.md#copytiles), [`CopyTilesAsync`](resource-operations.md#copytilesasync) | ✅ | ✅ | ✅ | — |
 | [`WriteBufferImmediate`](resource-operations.md#id3d12graphicscommandlist2-writebufferimmediate) | ✅ | ✅ | ✅ | ✅ |
 | [`FillBuffers`](resource-operations.md#fillbuffers) | ✅ | ✅ | — | — |
+| [`ConvertLinearAlgebraMatrix`](resource-operations.md#convertlinearalgebramatrix) | ✅ | ✅ | — | — |
 | [`ClearRenderTargetView`](resource-operations.md#clearrendertargetview), [`ClearDepthStencilView`](resource-operations.md#cleardepthstencilview) | ✅ | — | — | — |
 | [`ClearBoundRenderTargetViews`](resource-operations.md#clearboundrendertargetviews), [`ClearBoundDepthStencilView`](resource-operations.md#clearbounddepthstencilview) | ✅ | — | — | [No fallback](resource-operations.md#async-runtime-fallback) |
 | [`ClearUnorderedAccessViewFloat`](resource-operations.md#clearunorderedaccessviewfloat), [`ClearUnorderedAccessViewUint`](resource-operations.md#clearunorderedaccessviewuint) | ✅ | ✅ | — | — |
@@ -201,6 +202,7 @@ The columns correspond to `VIDEO_DECODE`, `VIDEO_PROCESS` and `VIDEO_ENCODE`. Li
 | `DecodeFrame1` | [✅](video-decode.md#decode-frame1) | — | — |
 | `ProcessFrames` | — | [✅](video-processing.md#process-frames) | — |
 | `ProcessFrames1` | — | [✅](video-processing.md#process-frames1) | — |
+| `ProcessFrames2` | — | [✅](video-processing.md#process-frames2) | — |
 | `EstimateMotion` | — | — | [✅](video-motion-estimation.md#motion-estimate) |
 | `ResolveMotionVectorHeap` | — | — | [✅](video-motion-estimation.md#motion-resolve) |
 | `EncodeFrame` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist2--encodeframe) |
@@ -323,10 +325,41 @@ HRESULT CreateCommandList(
 This API creates a command list or a bundle. The command list starts out
 in the "recording" state.
 
-This API also takes a command allocator as input. A given allocator can
-be associated no more than 1 recording command list at a time. The
-allocator type must match the type of command
-list which is being created.
+#### Parameters
+
+`nodeMask`
+
+[in] For single-GPU operation, set this to zero. For multiple [nodes](devices-and-capabilities.md#identity), set one bit to select the node on which to create the command list. The runtime interprets zero as node 0.
+
+`type`
+
+[in] Selects a [command list type](#create-command-allocator) supported by the device. For a video command list, the selected node must support the corresponding video operation.
+
+`pCommandAllocator`
+
+[in] The [command allocator](#command-storage) for the recording. The allocator type must match the command list type. The allocator must not be associated with another recording command list.
+
+`pInitialState`
+
+[in, optional] The [initial pipeline state](command-list-state.md#pipeline-selection) for a direct, compute or bundle command list. For video command lists, the application must pass `NULL`.
+
+`riid`
+
+[in] Identifies the requested interface on the command list, such as `ID3D12CommandList`.
+
+`ppCommandList`
+
+[out] Required. On success, the method stores the requested interface pointer in `*ppCommandList`.
+
+#### Return values
+
+<a id="command-list-creation-results"></a>
+
+The method returns `S_OK` on success. It returns `E_INVALIDARG` for an invalid node mask or an invalid or unsupported command list type. It returns `E_OUTOFMEMORY` if there is insufficient memory to create the list. Interface selection and device removal failures can also propagate.
+
+`CreateCommandList` also returns `E_INVALIDARG` if `pCommandAllocator` is `NULL`, has the wrong type or is already in use by another recording command list, or if `pInitialState` is non-null for a video command list.
+
+See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 ### ID3D12Device4::CreateCommandList1
 
@@ -344,7 +377,33 @@ HRESULT CreateCommandList1(
 
 #### Behavior
 
-`CreateCommandList1` creates a command list in the closed state. Also see [ID3D12Device::CreateCommandList](#creation).
+`CreateCommandList1` creates a command list in the closed state. To begin recording, call `Reset` with a command allocator of the correct type.
+
+#### Parameters
+
+`nodeMask`
+
+[in] Selects the node as in [`CreateCommandList`](#creation).
+
+`type`
+
+[in] The [command list type](#command-list-types) to create.
+
+`flags`
+
+[in] The application must specify `D3D12_COMMAND_LIST_FLAG_NONE` (0).
+
+`riid`
+
+[in] The identifier of the requested command list interface.
+
+`ppCommandList`
+
+[out] Required. Receives the requested interface pointer on success.
+
+#### Return values
+
+`CreateCommandList1` has the same [success and common failure results](#command-list-creation-results) as `CreateCommandList`.
 
 <a id="lifecycle"></a>
 
@@ -776,7 +835,7 @@ See [shared fences](sharing-and-interoperability.md#sharing-synchronization).
 
 Non-monitored fences are used for GPU-side synchronization. They do not provide the CPU progress observation operations of monitored fences. `ID3D12Fence::Signal` and `ID3D12Fence::SetEventOnCompletion` reject a non-monitored fence with `E_INVALIDARG`. `GetCompletedValue` is invalid for a non-monitored fence and returns `UINT64_MAX`. That value is not a completed-work measurement. Multi-fence CPU notification/wait also requires CPU-wait-capable fences, not non-monitored fences. Non-monitored instances do not report `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` and are not eligible for command list fence barriers.
 
-To use a shared fence with fence barriers, explicitly request both `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` and `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`. Creation can fail if the device or platform cannot supply a GPU-accessible fence. A fence is eligible for fence barriers only if [`GetCreationFlags`](#fence-creation-flags) reports `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS`.
+Creating a shared fence for fence barriers requires [`D3D12_FENCE_BARRIERS_SUPPORT_FLAG_SHARED_FENCES`](devices-and-capabilities.md#d3d12-fence-barriers-support-flags). The application must request both `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` and `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`. Creation can fail if the device or platform cannot supply a GPU-accessible fence. A fence is eligible for fence barriers only if [`GetCreationFlags`](#fence-creation-flags) reports `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS`.
 
 <a id="command-list-scoped-fences"></a>
 

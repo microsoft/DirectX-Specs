@@ -6,9 +6,9 @@
 
 ## Recording, access and availability
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:0:authored:opus-chapter-intro -->Resource operations are recorded GPU commands that copy, clear, resolve, discard or directly write resource contents. See [command list type compatibility](execution.md#list-types-resources) for the supported recording types.<!-- d3d12-review-inline:end:resource-operations:queue-matrix:0:authored:opus-chapter-intro --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:0:authored:opus-chapter-intro -->Resource operations are recorded GPU commands that copy, clear, resolve, discard, convert or directly write resource contents. See [command list type compatibility](execution.md#list-types-resources) for the supported recording types.<!-- d3d12-review-inline:end:resource-operations:queue-matrix:0:authored:opus-chapter-intro --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 -->Ordinary copy, clear, resolve and discard methods must not be called inside an open render pass. Render pass beginning/ending clear, resolve and discard accesses are different operations, governed by the [pass access types](output-merger.md#render-pass-access).<!-- d3d12-review-inline:end:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 -->Ordinary copy, clear, resolve, discard and matrix conversion methods must not be called inside an open render pass. Render pass beginning/ending clear, resolve and discard accesses are different operations, governed by the [pass access types](output-merger.md#render-pass-access).<!-- d3d12-review-inline:end:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:3:authored:migration-308223624edccf3f-0 -->Recording failure and `Close` results follow [command list errors](execution.md#close).<!-- d3d12-review-inline:end:resource-operations:queue-matrix:3:authored:migration-308223624edccf3f-0 --></ins>
 
@@ -30,6 +30,7 @@
 > | DSV clear, selected aspect | `DEPTH_STENCIL_WRITE` | `DEPTH_STENCIL_WRITE` | `DEPTH_WRITE` |
 > | UAV clear | `UNORDERED_ACCESS` | UAV-compatible layout | `UNORDERED_ACCESS` |
 > | Resolve source / destination | `RESOLVE_SOURCE` / `RESOLVE_DEST` | Resolve-compatible source/destination layout | `RESOLVE_SOURCE` / `RESOLVE_DEST` |
+> | [Matrix conversion](#convertlinearalgebramatrix) source / destination | `SHADER_RESOURCE` / `UNORDERED_ACCESS` | Not applicable (buffers) | `NON_PIXEL_SHADER_RESOURCE` / `UNORDERED_ACCESS` |
 
 <!-- d3d12-review-alert:end:resource-operations:access-table:1:authored:migration-c51fb10121d06b48-0 -->
 
@@ -37,7 +38,7 @@
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:53:modified:offline -->See [DiscardResource](#discardresource) for access requirements by command list type and resource flags. In-place [decompression](#regional-resolve-support) uses resolve-source access for both the source and destination.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:53:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:sync-links:0:authored:migration-28409a11efd95aca-0 -->The operation scopes are [`D3D12_BARRIER_SYNC_COPY`, `D3D12_BARRIER_SYNC_RESOLVE`, `D3D12_BARRIER_SYNC_RENDER_TARGET`, `D3D12_BARRIER_SYNC_DEPTH_STENCIL`, and `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`](synchronization.md#barrier-sync). The UAV-clear scope is not the compute shading scope. [Barrier-free access](synchronization.md#barrier-free-access) and [model interoperation](synchronization.md#model-interoperation) determine which dependencies require barriers; ordinary UAV clears do not obtain an implicit dispatch ordering guarantee.<!-- d3d12-review-inline:end:resource-operations:sync-links:0:authored:migration-28409a11efd95aca-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:sync-links:0:authored:migration-28409a11efd95aca-0 -->The copy, resolve and clear scopes are [`D3D12_BARRIER_SYNC_COPY`, `D3D12_BARRIER_SYNC_RESOLVE`, `D3D12_BARRIER_SYNC_RENDER_TARGET`, `D3D12_BARRIER_SYNC_DEPTH_STENCIL`, and `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`](synchronization.md#barrier-sync). The UAV-clear scope is not the compute shading scope. See [matrix conversion synchronization](synchronization.md#matrix-conversion-sync) for conversion reads and writes. [Barrier-free access](synchronization.md#barrier-free-access) and [model interoperation](synchronization.md#model-interoperation) determine which dependencies require barriers; ordinary UAV clears do not obtain an implicit dispatch ordering guarantee.<!-- d3d12-review-inline:end:resource-operations:sync-links:0:authored:migration-28409a11efd95aca-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:protected-interactions:0:authored:migration-5aa36772b37136bf-0 -->For protected resource operations, the [output protection rule](resources.md#protected-resource-sessions) requires the output to be protected whenever an operation reads protected input. This includes ordinary copies and resolves. Copying protected contents to an unprotected destination is not permitted. See [command list protection](command-list-state.md#protection) and [protected resource creation](resources.md#protected-creation).<!-- d3d12-review-inline:end:resource-operations:protected-interactions:0:authored:migration-5aa36772b37136bf-0 --></ins>
 
@@ -2146,6 +2147,8 @@ This enum is used by [ID3D12GraphicsCommandList::ClearDepthStencilView](#clearde
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1762:modified:offline -->`ClearUnorderedAccessViewUint` copies the low bits of each `Values[i]` to the corresponding channel without format conversion. The number of bits copied is the channel width. For example, each channel of `R8G8B8A8_UNORM` receives eight bits. A raw buffer view uses only `Values[0]`, repeated in 32-bit elements.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1762:modified:offline --></ins>
 
+<ins><!-- d3d12-review-inline:begin:resource-operations:d32s8:0:authored:padding -->For an [interleaved D32S8 UAV](formats.md#d32s8-uavs), the application must set the upper 24 bits of `Values[1]` to zero when calling `ClearUnorderedAccessViewUint`.<!-- d3d12-review-inline:end:resource-operations:d32s8:0:authored:padding --></ins>
+
 <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1767:modified:offline -->`ClearUnorderedAccessViewFloat` accepts only FLOAT, UNORM and SNORM UAVs. It converts floating-point values to the normalized format where applicable.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1767:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1770:modified:offline -->Neither UAV clear method accepts structured buffer UAVs. For an `R8_UNORM` UAV, `ClearUnorderedAccessViewUint` with `Values[0] == 0xff` writes the bit pattern `0xff`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1770:modified:offline --></ins>
@@ -2665,6 +2668,215 @@ void FillBuffers(
 #### Return values
 
 None
+
+<a id="matrix-layout-conversion"></a>
+
+## Matrix layout conversion
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:0:authored:intro -->[ConvertLinearAlgebraMatrix](#convertlinearalgebramatrix) converts the layout of matrices in GPU buffers. [GetLinearAlgebraMatrixConversionDestinationInfo](#getlinearalgebramatrixconversiondestinationinfo) determines the destination storage requirement.<!-- d3d12-review-inline:end:resource-operations:matrix621:0:authored:intro --></ins>
+
+<a id="matrix-layout"></a>
+
+### D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT
+
+```cpp
+typedef enum D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT
+{
+    D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_ROW_MAJOR,
+    D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_COLUMN_MAJOR,
+    D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_MUL_OPTIMAL,
+    D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_OUTER_PRODUCT_OPTIMAL
+} D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT;
+```
+
+#### Constants
+
+`D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_ROW_MAJOR`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:1:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_ROW_MAJOR -->Elements of each row are consecutive.<!-- d3d12-review-inline:end:resource-operations:matrix621:1:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_ROW_MAJOR --></ins>
+
+`D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_COLUMN_MAJOR`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:2:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_COLUMN_MAJOR -->Elements of each column are consecutive.<!-- d3d12-review-inline:end:resource-operations:matrix621:2:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_COLUMN_MAJOR --></ins>
+
+`D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_MUL_OPTIMAL`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:3:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_MUL_OPTIMAL -->An implementation-dependent layout for multiplication.<!-- d3d12-review-inline:end:resource-operations:matrix621:3:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_MUL_OPTIMAL --></ins>
+
+`D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_OUTER_PRODUCT_OPTIMAL`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:4:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_OUTER_PRODUCT_OPTIMAL -->An implementation-dependent layout for outer products.<!-- d3d12-review-inline:end:resource-operations:matrix621:4:authored:D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT_OUTER_PRODUCT_OPTIMAL --></ins>
+
+<a id="matrix-dest-info"></a>
+
+### D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DEST_INFO
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DEST_INFO
+{
+    UINT DestSize;
+    D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT DestLayout;
+    UINT DestStride;
+    UINT NumRows;
+    UINT NumColumns;
+    D3D12_LINEAR_ALGEBRA_DATATYPE DestDataType;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DEST_INFO;
+```
+
+#### Members
+
+`DestSize`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:5:authored:DestSize -->Input/output. The size query writes the required number of bytes. For conversion, this field specifies the destination size in bytes.<!-- d3d12-review-inline:end:resource-operations:matrix621:5:authored:DestSize --></ins>
+
+[`DestLayout`](#matrix-layout)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:6:authored:DestLayout -->Input. Layout of the destination matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:6:authored:DestLayout --></ins>
+
+`DestStride`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:7:authored:DestStride -->Input. Stride in bytes between successive rows for row-major layout or columns for column-major layout.<!-- d3d12-review-inline:end:resource-operations:matrix621:7:authored:DestStride --></ins>
+
+`NumRows`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:8:authored:NumRows -->Input. Number of rows in the matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:8:authored:NumRows --></ins>
+
+`NumColumns`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:9:authored:NumColumns -->Input. Number of columns in the matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:9:authored:NumColumns --></ins>
+
+[`DestDataType`](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_matrix_operation_support)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:10:authored:DestDataType -->Input. Element type of the destination matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:10:authored:DestDataType --></ins>
+
+<a id="getlinearalgebramatrixconversiondestinationinfo"></a>
+
+### ID3D12Device17::GetLinearAlgebraMatrixConversionDestinationInfo
+
+#### Declaration
+
+```cpp
+void GetLinearAlgebraMatrixConversionDestinationInfo(
+    D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DEST_INFO* pDesc);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:11:authored:size -->The method writes the required destination size in bytes to `DestSize`. If the [linear algebra tier](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support) is below `D3D12_LINEAR_ALGEBRA_TIER_1_0`, the method writes zero to `DestSize`.<!-- d3d12-review-inline:end:resource-operations:matrix621:11:authored:size --></ins>
+
+#### Parameters
+
+[`pDesc`](#matrix-dest-info)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:12:authored:query-param -->Input/output. Pointer to the destination description.<!-- d3d12-review-inline:end:resource-operations:matrix621:12:authored:query-param --></ins>
+
+<a id="matrix-src-info"></a>
+
+### D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_SRC_INFO
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_SRC_INFO
+{
+    UINT SrcSize;
+    D3D12_LINEAR_ALGEBRA_DATATYPE SrcDataType;
+    D3D12_LINEAR_ALGEBRA_MATRIX_LAYOUT SrcLayout;
+    UINT SrcStride;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_SRC_INFO;
+```
+
+#### Members
+
+`SrcSize`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:13:authored:SrcSize -->Input. Length of the source data in bytes.<!-- d3d12-review-inline:end:resource-operations:matrix621:13:authored:SrcSize --></ins>
+
+[`SrcDataType`](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_matrix_operation_support)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:14:authored:SrcDataType -->Input. Element type of the source matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:14:authored:SrcDataType --></ins>
+
+[`SrcLayout`](#matrix-layout)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:15:authored:SrcLayout -->Input. Layout of the source matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:15:authored:SrcLayout --></ins>
+
+`SrcStride`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:16:authored:SrcStride -->Input. Stride in bytes between successive rows for row-major layout or columns for column-major layout.<!-- d3d12-review-inline:end:resource-operations:matrix621:16:authored:SrcStride --></ins>
+
+<a id="matrix-conversion-data"></a>
+
+### D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DATA
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DATA
+{
+    D3D12_GPU_VIRTUAL_ADDRESS DestVA;
+    D3D12_GPU_VIRTUAL_ADDRESS SrcVA;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DATA;
+```
+
+#### Members
+
+`DestVA`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:17:authored:DestVA -->Input/output. GPU virtual address of the destination matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:17:authored:DestVA --></ins>
+
+`SrcVA`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:18:authored:SrcVA -->Input. GPU virtual address of the source matrix.<!-- d3d12-review-inline:end:resource-operations:matrix621:18:authored:SrcVA --></ins>
+
+<a id="matrix-conversion-info"></a>
+
+### D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_INFO
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_INFO {
+    D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DEST_INFO      DestInfo;
+    D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_SRC_INFO       SrcInfo;
+    D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_DATA           DataDesc;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_INFO;
+```
+
+#### Members
+
+[`DestInfo`](#matrix-dest-info)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:19:authored:DestInfo -->Destination description and dimensions of both matrices.<!-- d3d12-review-inline:end:resource-operations:matrix621:19:authored:DestInfo --></ins>
+
+[`SrcInfo`](#matrix-src-info)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:20:authored:SrcInfo -->Source description for those dimensions.<!-- d3d12-review-inline:end:resource-operations:matrix621:20:authored:SrcInfo --></ins>
+
+[`DataDesc`](#matrix-conversion-data)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:21:authored:DataDesc -->Buffer addresses. The application must keep the referenced storage valid [until GPU use completes](execution.md#lifetime).<!-- d3d12-review-inline:end:resource-operations:matrix621:21:authored:DataDesc --></ins>
+
+<a id="convertlinearalgebramatrix"></a>
+
+### ID3D12GraphicsCommandList13::ConvertLinearAlgebraMatrix
+
+#### Declaration
+
+```cpp
+void ConvertLinearAlgebraMatrix(
+    const D3D12_LINEAR_ALGEBRA_MATRIX_CONVERSION_INFO* pDesc,
+    UINT DescCount);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:22:authored:command -->The method records a batch of matrix layout conversions. Each conversion reads a source buffer and writes a destination buffer. See [buffer access and states](#recording-and-access).<!-- d3d12-review-inline:end:resource-operations:matrix621:22:authored:command --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:23:authored:errors -->The runtime records `E_FAIL` if the [command list type](execution.md#list-types-resources) is incompatible, a [render pass](output-merger.md#render-pass-operation-surface) is open or a pass is suspended. Otherwise, the runtime records `E_INVALIDARG` if the device does not support [linear algebra tier 1.0](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support) or higher. [Close](execution.md#close) reports the recording error.<!-- d3d12-review-inline:end:resource-operations:matrix621:23:authored:errors --></ins>
+
+#### Parameters
+
+[`pDesc`](#matrix-conversion-info)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:24:authored:array -->Input. Pointer to an array of `DescCount` conversion descriptions.<!-- d3d12-review-inline:end:resource-operations:matrix621:24:authored:array --></ins>
+
+`DescCount`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:matrix621:25:authored:count -->Input. Number of descriptions in the array.<!-- d3d12-review-inline:end:resource-operations:matrix621:25:authored:count --></ins>
 
 <a id="resolve-commands"></a>
 

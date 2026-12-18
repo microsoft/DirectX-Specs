@@ -664,7 +664,7 @@ The interfaces and feature checks of the requested SDK version are then availabl
 #### Declaration
 
 ```cpp
-HRESULT D3D12GetInterface(REFCLSID rclsid, REFIID riid, void **ppvDebug);
+HRESULT WINAPI D3D12GetInterface(REFCLSID rclsid, REFIID riid, void **ppvDebug);
 ```
 
 #### Behavior
@@ -691,6 +691,8 @@ The CLSID of the object class from which to retrieve the interface. The followin
 | `CLSID_D3D12RuntimeValidationControl` | `e5b53e74-3fca-47b4-88b9-a8b41ef8fb73` | [`ID3D12RuntimeValidationControl`](diagnostics.md#api-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime) |
 | `CLSID_D3D12ApplicationIdentity` | `08d8e1e8-75a6-42a7-bf3a-d05fe529c47c` | [`ID3D12ApplicationIdentity`](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) |
 | `CLSID_D3D12AsyncCommandsFallback` | `ef4992f0-0fae-424e-b484-7bcd8e569e3e` | [`ID3D12AsyncCommandsFallback`](#async-fallback) |
+| `CLSID_D3D12InfoQueue` | `4a87fbe2-9e5b-4c5d-a821-8e06f833719a` | [`ID3D12InfoQueue`](diagnostics.md#debug-messages) |
+| `CLSID_D3D12StateObjectDatabaseCapture` | `2b6c3e2f-eb8e-4db9-8cf4-1e047e671b7f` | [`ID3D12StateObjectDatabaseCapture`](state-object-databases-and-identity.md#id3d12stateobjectdatabasecapture-enablecapture) |
 | `CLSID_D3DShaderCacheInstallerFactory` | `16195a0b-607c-41f1-bf03-c7694d60a8d4` | [`ID3DShaderCacheInstallerFactory`](shader-cache-registration.md#factory-bootstrap) |
 
 
@@ -754,7 +756,7 @@ You can retrieve the version of a particular `D3D12Core.dll` from the exported s
 
 ## Independent devices and configuration snapshots
 
-`ID3D12DeviceFactory` can be retrieved from `ID3D12SDKConfiguration1::CreateDeviceFactory` (where `ID3D12SDKConfiguration1` is created from `D3D12GetInterface` with `CLSID_D3D12SDKConfiguration`). The returned object can retrieve further configuration settings using `ID3D12DeviceFactory::GetConfigurationInterface` with the same CLSIDs as `D3D12GetInterface`.
+`ID3D12DeviceFactory` can be retrieved from `ID3D12SDKConfiguration1::CreateDeviceFactory` (where `ID3D12SDKConfiguration1` is created from `D3D12GetInterface` with `CLSID_D3D12SDKConfiguration`). The returned factory can retrieve configuration interfaces using [`ID3D12DeviceFactory::GetConfigurationInterface`](#id3d12devicefactory-getconfigurationinterface).
 
 Any settings applied using any of these interfaces, when that interface was queried from a D3D12 device factory object, will apply only to that factory object and not globally, unless/until `ApplyToGlobalState` is called. If the `InitializeFromGlobalState` API is not called, the device factory object will begin in a well-defined state, which matches the state if no API is invoked on any of the listed configuration interfaces, nor the `D3D12EnableExperimentalFeatures` export. The `InitializeFromGlobalState` API may not always be available. It requires that the globally-configured `D3D12Core.dll` be updated to support device factories, or else some of the global state is not queryable.
 
@@ -890,13 +892,13 @@ HRESULT GetConfigurationInterface(REFCLSID clsid, REFIID iid, void **ppv);
 
 #### Behavior
 
-Retrieves an interface with further configuration properties - equivalent to the `D3D12GetInterface` export, but the returned interface only applies configurations to this factory.
+The method accepts the [class identifiers listed for `D3D12GetInterface`](#d3d12getinterface) except `CLSID_D3D12SDKConfiguration` and `CLSID_D3D12DeviceFactory`. Configuration interfaces it returns apply settings only to this factory. Other classes, including `CLSID_D3D12InfoQueue`, behave as with `D3D12GetInterface`.
 
 #### Parameters
 
 `clsid`
 
-Identifies the configuration class.
+Identifies the [object class](#d3d12getinterface).
 
 `iid`
 
@@ -904,7 +906,7 @@ Identifies the requested interface.
 
 `ppv`
 
-Receives that interface. The retrieved interface controls this factory's configuration.
+Receives the requested interface.
 
 #### Return values
 
@@ -1377,6 +1379,48 @@ See [`D3D12_FEATURE`](#d3d12_feature). See [Formats and MSAA](formats.md#format-
 
 See [video device discovery](video.md#video-device-model).
 
+<a id="id3d12device16-checkfeaturesupport1"></a>
+
+### ID3D12Device16::CheckFeatureSupport1
+
+#### Declaration
+
+```cpp
+HRESULT CheckFeatureSupport1(D3D12_FEATURE Feature, void *pFeatureSupportData,
+                             UINT FeatureSupportDataSize, UINT SDKVersion);
+```
+
+#### Behavior
+
+The method queries feature support using `SDKVersion` to limit the reported values of
+versioned feature tiers. [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport)
+uses `D3D12_LAST_SDK_VERSION_BEFORE_CLAMPING` (619) for this purpose.
+Both methods report the same values for every tier in this specification.
+
+#### Parameters
+
+[`Feature`](#d3d12_feature)
+
+Selects the feature and its [query structure](#selector-catalog).
+
+`pFeatureSupportData`
+
+[in, out] A pointer to the structure for `Feature`. The [input and output rules for `CheckFeatureSupport`](#id3d12device-checkfeaturesupport) apply.
+
+`FeatureSupportDataSize`
+
+The size in bytes of the selected structure.
+
+`SDKVersion`
+
+The Agility SDK version the application was built against, given by `D3D12_SDK_VERSION`.
+
+#### Return values
+
+If `SDKVersion` specifies a retail SDK newer than the runtime supports,
+the method returns `E_INVALIDARG` before querying the device.
+Otherwise, the [return values of `CheckFeatureSupport`](#id3d12device-checkfeaturesupport) apply.
+
 <a id="feature-level-requests"></a>
 
 ### D3D12_FEATURE_DATA_FEATURE_LEVELS
@@ -1697,9 +1741,10 @@ Selector names omit the `D3D12_FEATURE_` prefix. `FeatureSupportDataSize` is `si
 | `HARDWARE_COPY` | 52 | — | [`D3D12_FEATURE_DATA_HARDWARE_COPY`](#d3d12_feature_data_hardware_copy) |
 | `D3D12_OPTIONS21` | 53 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS21`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21) |
 | `D3D12_TIGHT_ALIGNMENT` | 54 | — | [`D3D12_FEATURE_DATA_TIGHT_ALIGNMENT`](resources.md#tight-alignment) |
+| `GUID_TEXTURE_LAYOUT` | 55 | `pDesc` optional input; `Support1`, `Support2`, `GuidTextureLayoutTier`, `GuidSupported` output | [`D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT`](resources.md#guid-texture-support) |
 | `APPLICATION_SPECIFIC_DRIVER_STATE` | 56 | — | [`D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE`](#d3d12_feature_data_application_specific_driver_state) |
 | `BYTECODE_BYPASS_HASH_SUPPORTED` | 57 | — | [`D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED`](#d3d12_feature_data_bytecode_bypass_hash_supported) |
-| `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](#d3d12-feature-data-fence-barriers) |
+| `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier`, `SupportFlags` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](#d3d12-feature-data-fence-barriers) |
 | `HARDWARE_SCHEDULING_QUEUE_GROUPINGS` | 60 | — | [`D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`](command-queues.md#hardware-scheduling-queue-groupings) |
 | `SHADER_CACHE_ABI_SUPPORT` | 61 | — | [`D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT`](#d3d12_feature_data_shadercache_abi_support) |
 | `ASYNC_COMMANDS` | 63 | — | [`D3D12_FEATURE_DATA_ASYNC_COMMANDS`](resource-operations.md#d3d12_feature_data_async_commands) |
@@ -3070,15 +3115,38 @@ typedef enum D3D12_FENCE_BARRIERS_TIER
 {
     D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED = 0,
     D3D12_FENCE_BARRIERS_TIER_1 = 1,
+    D3D12_FENCE_BARRIERS_TIER_2 = 2,
 } D3D12_FENCE_BARRIERS_TIER;
 ```
+
+Both tiers require driver support for fence barriers and device support for [enhanced barriers](#d3d12_feature_data_d3d12_options12) and 64-bit atomic operations. The device must be able to write 64-bit fence values atomically to avoid torn values.
 
 ##### Constants
 
 | Constant | Description |
 | --- | --- |
 | `D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED` | No support for fence barriers. |
-| `D3D12_FENCE_BARRIERS_TIER_1` | The selected node and command list type support [`SignalBarrier`](synchronization.md#signal-barrier) and [`WaitBarrier`](synchronization.md#wait-barrier). Tier 1 requires driver support for fence barriers and device support for 64-bit atomic operations. The device must be able to write 64-bit fence values atomically to avoid torn values. |
+| `D3D12_FENCE_BARRIERS_TIER_1` | The selected node and command list type support [`SignalBarrier`](synchronization.md#signal-barrier) and [`WaitBarrier`](synchronization.md#wait-barrier). |
+| `D3D12_FENCE_BARRIERS_TIER_2` | Tier 2 includes Tier 1 support. It requires [native GPU fences](execution.md#native-fence-callbacks) and hardware scheduling extended log support for the selected node and command list type. If the driver reports Tier 2 without that log support, the runtime reports Tier 1 instead. |
+
+<a id="d3d12-fence-barriers-support-flags"></a>
+
+#### D3D12_FENCE_BARRIERS_SUPPORT_FLAGS
+
+```cpp
+typedef enum D3D12_FENCE_BARRIERS_SUPPORT_FLAGS
+{
+    D3D12_FENCE_BARRIERS_SUPPORT_FLAG_NONE = 0x0,
+    D3D12_FENCE_BARRIERS_SUPPORT_FLAG_SHARED_FENCES = 0x1,
+} D3D12_FENCE_BARRIERS_SUPPORT_FLAGS;
+```
+
+##### Constants
+
+| Constant | Description |
+| --- | --- |
+| `D3D12_FENCE_BARRIERS_SUPPORT_FLAG_NONE` | The device does not support creating shared fences for fence barriers. |
+| `D3D12_FENCE_BARRIERS_SUPPORT_FLAG_SHARED_FENCES` | The device supports creating [shared fences for fence barriers](execution.md#fence-observation-requirements). This requires [native GPU fences](execution.md#native-fence-callbacks) and fence barrier support on at least one node and command list type. |
 
 <a id="d3d12-feature-data-fence-barriers"></a>
 
@@ -3092,6 +3160,7 @@ typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
     UINT NodeIndex;
     D3D12_COMMAND_LIST_TYPE CommandListType;
     D3D12_FENCE_BARRIERS_TIER FenceBarriersTier;
+    D3D12_FENCE_BARRIERS_SUPPORT_FLAGS SupportFlags;
 } D3D12_FEATURE_DATA_FENCE_BARRIERS;
 ```
 
@@ -3099,9 +3168,10 @@ typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
 
 | Member | Description |
 | --- | --- |
-| `NodeIndex` | [in] The index of the device node to query. |
-| [`CommandListType`](execution.md#command-list-types) | [in] Initialize to the command list type to query. |
-| [`FenceBarriersTier`](#fence-barrier-availability) | [out] The fence-barrier support tier for the selected node and command list type. |
+| `NodeIndex` | [in] The index of the device node to query. `NodeIndex` must be less than [`GetNodeCount()`](#id3d12device-getnodecount). Otherwise, `CheckFeatureSupport` returns `E_INVALIDARG`. |
+| [`CommandListType`](execution.md#command-list-types) | [in, out] Initialize to the command list type to query. `CheckFeatureSupport` returns `E_INVALIDARG` for `D3D12_COMMAND_LIST_TYPE_NONE` or a value outside the range from `D3D12_COMMAND_LIST_TYPE_DIRECT` through `D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE`. |
+| [`FenceBarriersTier`](#fence-barrier-availability) | [out] The fence barrier support tier for the selected node and command list type. |
+| [`SupportFlags`](#d3d12-fence-barriers-support-flags) | [out] The device’s fence barrier support flags. The runtime reports the same flags for every valid node and command list type, even when `FenceBarriersTier` is `D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED` for the selected pair. |
 
 <a id="d3d12_feature_data_linear_algebra_support"></a>
 
@@ -3126,7 +3196,7 @@ typedef struct D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT
 
 | Member | Description |
 | --- | --- |
-| `LinearAlgebraTier` | [out] `D3D12_LINEAR_ALGEBRA_TIER_NOT_SUPPORTED` indicates no linear algebra support. `D3D12_LINEAR_ALGEBRA_TIER_1_0` indicates tier 1.0. Use the [operation query](#d3d12_feature_data_linear_algebra_matrix_operation_support) to check a configuration or [enumerate configurations](#d3d12_feature_data_linear_algebra_operation_enumeration) to discover supported types and shapes. |
+| `LinearAlgebraTier` | [out] `D3D12_LINEAR_ALGEBRA_TIER_NOT_SUPPORTED` indicates no linear algebra support. `D3D12_LINEAR_ALGEBRA_TIER_1_0` indicates tier 1.0. Use the [operation query](#d3d12_feature_data_linear_algebra_matrix_operation_support) to check a configuration or [enumerate configurations](#d3d12_feature_data_linear_algebra_operation_enumeration) to discover supported types and shapes. See [matrix layout conversion](resource-operations.md#matrix-layout-conversion) for how the tier affects destination sizing and conversion. |
 
 <a id="d3d12_feature_data_linear_algebra_matrix_operation_support"></a>
 

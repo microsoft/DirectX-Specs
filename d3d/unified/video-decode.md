@@ -158,11 +158,34 @@ HRESULT CreateVideoDecoder1(
 
 Creates a video decoder instance that contains the resolution-independent driver resources and state, with support for protected resources.
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodevice2-createvideodecoder1-contract:0:authored:migration-55e23fc6139022c7-0 -->See [CreateVideoDecoder](#create-video-decoder).
-`pProtectedResourceSession` associates the decoder with a protected session.
+#### Parameters
+
+`pDesc`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:0:modified:pDesc -->[in] The [decoder description](#d3d12-video-decoder-desc).<!-- d3d12-review-inline:end:video-decode:five621:0:modified:pDesc --></ins>
+
+`pProtectedResourceSession`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:1:authored:pProtectedResourceSession -->[in, optional]<!-- d3d12-review-inline:end:video-decode:five621:1:authored:pProtectedResourceSession --></ins> Associates the decoder with a protected session.
 Null selects an unprotected object. Non-null requires the
 [supported protected decode configuration](video.md#protected-video-support)
-and compatible device/node/type.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodevice2-createvideodecoder1-contract:0:authored:migration-55e23fc6139022c7-0 --></ins>
+and compatible device/node/type.
+
+`riid`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:2:authored:riid -->[in] The identifier of the requested interface. To obtain [`ID3D12VideoDecoder1`](#api-id3d12videodecoder1-getprotectedresourcesession), specify its IID.<!-- d3d12-review-inline:end:video-decode:five621:2:authored:riid --></ins>
+
+`ppVideoDecoder`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:3:authored:ppVideoDecoder -->[out] On success, receives the requested interface pointer.<!-- d3d12-review-inline:end:video-decode:five621:3:authored:ppVideoDecoder --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:4:authored:CreateVideoDecoder-results -->`CreateVideoDecoder1` returns `S_OK` on success. The [failure results of `CreateVideoDecoder`](#create-video-decoder) also apply.<!-- d3d12-review-inline:end:video-decode:five621:4:authored:CreateVideoDecoder-results --></ins>
+
+<a id="protected-decode-creation-results"></a>
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:5:authored:CreateVideoDecoder-protected -->For a non-null session, the runtime checks [protected decode support](video.md#d3d12-feature-data-video-decode-protected-resources). If the query fails, the method returns its failure code. If the query succeeds without `D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAG_SUPPORTED`, the method returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:video-decode:five621:5:authored:CreateVideoDecoder-protected --></ins>
 
 <a id="create-video-decoder-heap"></a>
 
@@ -221,11 +244,32 @@ HRESULT CreateVideoDecoderHeap1(
 
 Allocates a video decoder heap that contains the resolution-dependent driver resources and state, with support for protected resources.
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodevice2-createvideodecoderheap1-contract:0:authored:migration-1e63c2d572b52951-0 -->See [CreateVideoDecoderHeap](#create-video-decoder-heap).
-`pProtectedResourceSession` associates the heap with a protected session.
+#### Parameters
+
+`pVideoDecoderHeapDesc`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:6:modified:pVideoDecoderHeapDesc -->[in] The [decoder heap description](#d3d12-video-decoder-heap-desc).<!-- d3d12-review-inline:end:video-decode:five621:6:modified:pVideoDecoderHeapDesc --></ins>
+
+`pProtectedResourceSession`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:7:authored:pProtectedResourceSession -->[in, optional]<!-- d3d12-review-inline:end:video-decode:five621:7:authored:pProtectedResourceSession --></ins> Associates the heap with a protected session.
 Null selects an unprotected object. Non-null requires the
 [supported protected decode configuration](video.md#protected-video-support)
-and compatible device/node/type.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodevice2-createvideodecoderheap1-contract:0:authored:migration-1e63c2d572b52951-0 --></ins>
+and compatible device/node/type.
+
+`riid`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:8:authored:riid -->[in] The identifier of the requested interface. To obtain [`ID3D12VideoDecoderHeap1`](#api-id3d12videodecoderheap1-getprotectedresourcesession), specify its IID.<!-- d3d12-review-inline:end:video-decode:five621:8:authored:riid --></ins>
+
+`ppVideoDecoderHeap`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:9:authored:ppVideoDecoderHeap -->[out] On success, receives the requested interface pointer.<!-- d3d12-review-inline:end:video-decode:five621:9:authored:ppVideoDecoderHeap --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:10:authored:CreateVideoDecoderHeap-results -->`CreateVideoDecoderHeap1` returns `S_OK` on success. The [failure results of `CreateVideoDecoderHeap`](#create-video-decoder-heap) also apply.<!-- d3d12-review-inline:end:video-decode:five621:10:authored:CreateVideoDecoderHeap-results --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-decode:five621:11:authored:CreateVideoDecoderHeap-protected -->For a non-null session, the [protected decode query results](#protected-decode-creation-results) also apply.<!-- d3d12-review-inline:end:video-decode:five621:11:authored:CreateVideoDecoderHeap-protected --></ins>
 
 <a id="video-decoder-get-desc"></a>
 

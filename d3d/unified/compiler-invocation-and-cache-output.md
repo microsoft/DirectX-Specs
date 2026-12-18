@@ -12,10 +12,11 @@ compilation. Objects created by the compiler cache session are not interchangeab
 
 ## Output storage and object subdivision
 
-Each compiler exposes APIs to compile a PSO or SO that take arguments that are similar to the object creation counterparts in the D3D12 runtime.  The compiler runtime validates descriptions and translates them into DDI representations for calling the IHV plugin.  The implementation for performing this validation and translation is also used by the D3D12 runtime.  The compiler runtime calls the plugin with DDI arguments to compile.  The plugin is expected to decompose this object, compile, and store each compiled object as a value via callbacks to the runtime.  The plugin finally sets the list of values associated with the input object via a callback to the runtime.  The runtime stores this list of values as a value group in the cache session using the group key supplied by the caller during the compile operation.
+Each compiler exposes APIs to compile a PSO or SO that take arguments that are similar to the object creation counterparts in the D3D12 runtime.  The compiler runtime validates descriptions and translates them into DDI representations for calling the IHV plugin.  The implementation for performing this validation and translation is also used by the D3D12 runtime.  The compiler runtime calls the plugin with DDI arguments to compile.  The plugin is expected to decompose this object, compile, and store each compiled object as a value via callbacks to the runtime.  The plugin finally sets the list of values associated with the input object via a callback to the runtime.  The runtime stores this list of values as a value group in the cache session using each [group key](#compiler-group-keys) supplied by the caller.
 
 Only a collection compiled with
-[`CompileStateObject`](#id3d12compiler-compilestateobject) that produces no
+[`CompileStateObject`](#id3d12compiler-compilestateobject) or
+[`CompileStateObject1`](#id3d12compiler1-compilestateobject1) that produces no
 compiled output may omit the output key callback and have no output group.
 
 The Precompiled Shader Database(PSDB) is implemented as Sqlite3 databases for storage.  The compiler runtime API wraps the database as an ID3D12CompilerCacheSession.
@@ -24,7 +25,7 @@ The PSDB Stores:
 
 - Metadata about the target application and adapter family.
 - Compiled objects produced by the IHV compiler plugin, stored as values.  A single PSO or SO compilation may produce multiple values.
-- A value group.  Each PSO compilation and each SO compilation that produces output has a single value group that maps its associated values.  Values may appear in more than one group (For example, if the same shader was part of another PSO or SO).
+- Value groups. Each group registered for a compilation maps to the same list of value keys.  Values may appear in more than one group (For example, if the same shader was part of another PSO or SO).
 
 The compiler plugin may sub-divide DDI objects (PSOs, SOs, and Partial SOs) in an IHV dependent way to support deduplication and multiple values may be stored per compile operation.  The IHV plugin is responsible for generating value keys from the inputs that contribute to the compiled output and other internal data. The compiler may also check for previously compiled duplicates.
 
@@ -643,6 +644,10 @@ plugin compiler creation fails, the method returns the corresponding failure
 
 ## Compilation inputs and ownership
 
+`ID3D12Compiler1` derives from `ID3D12Compiler`. To obtain it, request
+`IID_ID3D12Compiler1` from [`CreateCompiler`](#id3d12compilerfactory-createcompiler)
+or call `QueryInterface` on the compiler.
+
 `ID3D12Compiler` and `ID3D12CompilerCacheSession` derive from
 `ID3D12CompilerFactoryChild`. `ID3D12CompilerStateObject`
 derives from `IUnknown` and exposes
@@ -702,6 +707,20 @@ Releasing the last parent reference destroys the parent's plugin handle;
 the plugin must retain whatever dependency state it needs for the child.
 See [state object driver lifetime](state-objects.md#driver-lifetime).
 
+<a id="compiler-group-keys"></a>
+
+### Group keys and versions
+
+`CompilePipelineState`, `CompileStateObject` and `CompileAddToStateObject`
+each take one group key and version. The corresponding `ID3D12Compiler1`
+methods compile one description for one or more groups. For each index `i`,
+`pVersions[i]` specifies the [group version](#output-storage) for
+`pGroupKeys[i]`. The [cache session](#id3d12compilercachesession-storegroupvaluekeys)
+can store only one version of a group key.
+
+All three `ID3D12Compiler1` methods return `E_INVALIDARG` if `pGroupKeys`
+or `pVersions` is null or `NumGroupKeys` is zero.
+
 <a id="id3d12compiler-compilepipelinestate"></a>
 
 ## ID3D12Compiler::CompilePipelineState
@@ -735,7 +754,7 @@ A null `pGroupKey` returns `E_INVALIDARG`. See
 
 `pGroupKey`
 
-[in] A unique key that identifies the group. This key is used to store a group with the values produced by this compiled operation.  This group must not already be present in the cache session.
+[in] A unique key that identifies the group. This key is used to store a group with the values produced by this compiled operation.  See [Group keys and versions](#compiler-group-keys).
 
 `GroupVersion`
 
@@ -804,7 +823,7 @@ A null `pGroupKey`, `pDesc` or `ppCompilerStateObject` returns `E_INVALIDARG`. S
 
 `pGroupKey`
 
-[in] A unique key that identifies the group. This key is used to store a group with the values produced by this compiled operation.  This group must not already be present in the cache session.
+[in] A unique key that identifies the group. This key is used to store a group with the values produced by this compiled operation.  See [Group keys and versions](#compiler-group-keys).
 
 `GroupVersion`
 
@@ -831,7 +850,7 @@ validation failures return `E_INVALIDARG`. Unsupported target capabilities can r
 An unsupported requested interface returns `E_NOINTERFACE`. The output pointer
 is required. That interface failure can occur after compilation and storage.
 
-See [compiler error protocol](#compile-error-protocol).
+See the [compiler error protocol](#compile-error-protocol).
 
 <a id="id3d12compiler-compileaddtostateobject"></a>
 
@@ -876,7 +895,7 @@ and the new description must satisfy the
 
 `pGroupKey`
 
-[in] A unique key that identifies the group. This key is used to store a group with the values produced by this compiled operation.  This group must not already be present in the cache session.
+[in] A unique key that identifies the group. This key is used to store a group with the values produced by this compiled operation.  See [Group keys and versions](#compiler-group-keys).
 
 `GroupVersion`
 
@@ -907,7 +926,7 @@ validation failures return `E_INVALIDARG`. Unsupported target capabilities can r
 An unsupported requested interface returns `E_NOINTERFACE`. The output pointer
 is required. That interface failure can occur after compilation and storage.
 
-See [compiler error protocol](#compile-error-protocol).
+See the [compiler error protocol](#compile-error-protocol).
 
 <a id="id3d12compiler-getcachesession"></a>
 
@@ -940,6 +959,169 @@ Returns the cache session used to create this compiler.
 
 On success, the method returns `S_OK` and stores the requested session interface
 pointer in `*ppCompilerCacheSession`. The caller owns that interface reference.
+
+<a id="id3d12compiler1-compilepipelinestate1"></a>
+
+## ID3D12Compiler1::CompilePipelineState1
+
+### Declaration
+
+```cpp
+HRESULT CompilePipelineState1(
+    const D3D12_COMPILER_CACHE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_PIPELINE_STATE_STREAM_DESC* pDesc
+);
+```
+
+### Behavior
+
+The method compiles one pipeline state as in
+[`CompilePipelineState`](#id3d12compiler-compilepipelinestate), using
+[parallel arrays of group keys and versions](#compiler-group-keys)
+instead of `pGroupKey` and `GroupVersion`.
+
+### Parameters
+
+[`pGroupKeys`](#d3d12_compiler_cache_group_key)
+
+[in] An array of `NumGroupKeys` keys for the compiled output.
+
+`pVersions`
+
+[in] An array of `NumGroupKeys` group versions in key order.
+
+`NumGroupKeys`
+
+The number of entries in each array. It must be at least one.
+
+[`pDesc`](pipeline-state.md#streams)
+
+[in] The required pipeline state stream description.
+
+### Return values
+
+The method returns `S_OK` on success. Failures are the same as for
+[`CompilePipelineState`](#id3d12compiler-compilepipelinestate), with the
+[array checks](#compiler-group-keys) in place of the `pGroupKey` check.
+
+<a id="id3d12compiler1-compilestateobject1"></a>
+
+## ID3D12Compiler1::CompileStateObject1
+
+### Declaration
+
+```cpp
+HRESULT CompileStateObject1(
+    const D3D12_COMPILER_CACHE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_STATE_OBJECT_DESC* pDesc,
+    REFIID riid,
+    void** ppCompilerStateObject
+);
+```
+
+### Behavior
+
+The method compiles one state object as in
+[`CompileStateObject`](#id3d12compiler-compilestateobject), using
+[parallel arrays of group keys and versions](#compiler-group-keys)
+instead of `pGroupKey` and `GroupVersion`.
+
+### Parameters
+
+[`pGroupKeys`](#d3d12_compiler_cache_group_key)
+
+[in] An array of `NumGroupKeys` keys for the compiled output.
+
+`pVersions`
+
+[in] An array of `NumGroupKeys` group versions in key order.
+
+`NumGroupKeys`
+
+The number of entries in each array. It must be at least one.
+
+[`pDesc`](state-objects.md#d3d12_state_object_desc)
+
+[in] The description of the state object to compile.
+
+`riid`
+
+[in] The identifier of the requested compiler state object interface.
+
+[`ppCompilerStateObject`](#compiler-state-object-results)
+
+[out] On success, receives an owned reference to the requested interface on the new compiler state object.
+
+### Return values
+
+The method returns `S_OK` on success. Failures are the same as for
+[`CompileStateObject`](#id3d12compiler-compilestateobject), with the
+[array checks](#compiler-group-keys) in place of the `pGroupKey` check.
+
+<a id="id3d12compiler1-compileaddtostateobject1"></a>
+
+## ID3D12Compiler1::CompileAddToStateObject1
+
+### Declaration
+
+```cpp
+HRESULT CompileAddToStateObject1(
+    const D3D12_COMPILER_CACHE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_STATE_OBJECT_DESC* pAddition,
+    ID3D12CompilerStateObject* pCompilerStateObjectToGrowFrom,
+    REFIID riid,
+    void** ppNewCompilerStateObject
+);
+```
+
+### Behavior
+
+The method compiles one addition to the parent state object as in
+[`CompileAddToStateObject`](#id3d12compiler-compileaddtostateobject), using
+[parallel arrays of group keys and versions](#compiler-group-keys)
+instead of `pGroupKey` and `GroupVersion`.
+
+### Parameters
+
+[`pGroupKeys`](#d3d12_compiler_cache_group_key)
+
+[in] An array of `NumGroupKeys` keys for the compiled output.
+
+`pVersions`
+
+[in] An array of `NumGroupKeys` group versions in key order.
+
+`NumGroupKeys`
+
+The number of entries in each array. It must be at least one.
+
+[`pAddition`](state-objects.md#d3d12_state_object_desc)
+
+[in] The description of the addition.
+
+[`pCompilerStateObjectToGrowFrom`](#compiler-state-object-results)
+
+[in] The parent state object created by this compiler.
+
+`riid`
+
+[in] The identifier of the requested compiler state object interface.
+
+[`ppNewCompilerStateObject`](#compiler-state-object-results)
+
+[out] On success, receives an owned reference to the requested interface on the new compiler state object.
+
+### Return values
+
+The method returns `S_OK` on success. Failures are the same as for
+[`CompileAddToStateObject`](#id3d12compiler-compileaddtostateobject), with the
+[array checks](#compiler-group-keys) in place of the `pGroupKey` check.
 
 <a id="id3d12compilerstateobject-getcompiler"></a>
 
@@ -1769,9 +1951,9 @@ Handle for plugin compiler object.
 
 | Compiler DDI | API operation |
 | --- | --- |
-| `PFND3D12DDI_COMPILER_COMPILE_PIPELINE_STATE` | [CompilePipelineState](#id3d12compiler-compilepipelinestate) |
-| `PFND3D12DDI_COMPILER_COMPILE_CREATE_STATE_OBJECT` | [CompileStateObject](#id3d12compiler-compilestateobject) |
-| `PFND3D12DDI_COMPILER_COMPILE_ADD_TO_STATE_OBJECT` | [CompileAddToStateObject](#id3d12compiler-compileaddtostateobject) |
+| `PFND3D12DDI_COMPILER_COMPILE_PIPELINE_STATE` | [CompilePipelineState](#id3d12compiler-compilepipelinestate), [CompilePipelineState1](#id3d12compiler1-compilepipelinestate1) |
+| `PFND3D12DDI_COMPILER_COMPILE_CREATE_STATE_OBJECT` | [CompileStateObject](#id3d12compiler-compilestateobject), [CompileStateObject1](#id3d12compiler1-compilestateobject1) |
+| `PFND3D12DDI_COMPILER_COMPILE_ADD_TO_STATE_OBJECT` | [CompileAddToStateObject](#id3d12compiler-compileaddtostateobject), [CompileAddToStateObject1](#id3d12compiler1-compileaddtostateobject1) |
 
 See [Output storage](#output-storage), [completion](#compile-completion), and [the compiler error protocol](#compile-error-protocol). The plugin uses [store](#pfnd3d12ddi_compiler_cache_store_value_cb)
 and [find](#pfnd3d12ddi_compiler_cache_find_value_cb) callbacks for compiled values.
@@ -1859,7 +2041,7 @@ A handle pointing to the pre-allocated space for the compiler object.  Compiler 
 
 The lifetime of pCreateStateObject is guaranteed until hStateObject is destroyed; therefore, compiler only needs to store a pointer to this structure to support future AddToStateObject calls.  Compiler must store other state needed for future compilation with hStateObject, such as keys to lookup stored values.
 
-The driver must call [PFND3D12DDI_COMPILER_CACHE_SET_OBJECT_VALUE_KEYS_CB](#pfnd3d12ddi_compiler_cache_set_object_value_keys_cb) once before returning success to set the values associated with this state object definition. A collection CompileStateObject that produces no compiled output may omit this callback and have no group.
+The driver must call [PFND3D12DDI_COMPILER_CACHE_SET_OBJECT_VALUE_KEYS_CB](#pfnd3d12ddi_compiler_cache_set_object_value_keys_cb) once before returning success to set the values associated with this state object definition. The [exception for collections with no compiled output](#output-storage) applies.
 
 <a id="pfnd3d12ddi_compiler_calc_private_add_to_state_object_size"></a>
 
@@ -2032,8 +2214,8 @@ The number of keys specified by pValueKeys.
 
 #### Remarks
 
-This stored list specifies the values that the driver receives during title cooperative scenarios.  It may also be used for other database management operations to map values back to state object definitions.  The compiler plugin must call this function once before returning success from a compile operation. A collection CompileStateObject that produces no compiled output may omit this callback and have no group.
+This stored list specifies the values that the driver receives during title cooperative scenarios.  It may also be used for other database management operations to map values back to state object definitions.  The compiler plugin must call this function once before returning success from a compile operation. The [exception for collections with no compiled output](#output-storage) applies.
 
-The callback associates vendor-generated `pValueKeys` with the API application key and GroupVersion. Registration does not verify that all requested value kinds exist.
+The runtime calls [`StoreGroupValueKeys`](#id3d12compilercachesession-storegroupvaluekeys) with the same `pValueKeys` for each [group key and version](#compiler-group-keys), in array order. Registration does not verify that all requested value kinds exist.
 
-The host accepts an already-existing-group result from this callback and returns other group store failures to the plugin.
+The runtime continues to the next group if a store returns `DXGI_ERROR_ALREADY_EXISTS`. On any other store failure, it stops and returns the failure to the plugin. Otherwise the callback returns `S_OK`.

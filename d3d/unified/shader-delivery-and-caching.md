@@ -74,7 +74,7 @@ typedef enum D3D12_SHADER_CACHE_SUPPORT_FLAGS
 > | `TRIM_WHEN_FULL` | Supports eviction when a disk-backed cache fills. |
 > | `RESERVE_MAXIMUM_SIZE` | Supports reserving the maximum file size. |
 > | `STORE_OVERWRITE` | Supports `OVERWRITE` in `StoreValue1`. |
-> | `DELETE_BY_DESC` | Supports `DeleteShaderCache` by description. |
+> | `DELETE_BY_DESC` | Supports [`DeleteShaderCache`](#id3d12device16-deleteshadercache) by description. |
 > | `STORE_DO_NOT_EVICT` | Supports `DO_NOT_EVICT` in `StoreValue1`. |
 > | `SESSION_INFO` | Supports `GetSessionInfo`. |
 > | `TRIM_TO` | Supports `TrimTo`. |
@@ -131,15 +131,16 @@ typedef enum D3D12_SHADER_CACHE_MODE
 > | `D3D12_SHADER_CACHE_MODE_DISK` | The session is backed by files on disk, that will persist from run to run, unless cleared. |
 > | `D3D12_SHADER_CACHE_MODE_FILE` | The application names a database file. |
 > | `D3D12_SHADER_CACHE_MODE_REGISTERED` | The runtime opens a registered component's database read-only for the current adapter family. |
->
-> Disk caches can be cleared in one of these ways:
-> 1. Explicitly, by calling `SetDeleteOnDestroy()` on a writable session, and then releasing all corresponding sessions.
-> 2. Explicitly, by calling `ShaderCacheControl()` with `D3D12_SHADER_CACHE_KIND_FLAG_APPLICATION_MANAGED` and `CLEAR`. Outside developer mode, clear-only control requires `D3D12_SHADER_CACHE_SUPPORT_SHADER_CONTROL_CLEAR`; any combined `ENABLE` or `DISABLE` operation still requires developer mode.
-> 3. Implicitly, by opening a cache with a different `Version` when no corresponding sessions remain open. With active corresponding sessions, creation instead returns `DXGI_ERROR_ALREADY_EXISTS`.
-> 4. Externally, by the disk cleanup utility enumerating it and clearing it. This will not happen for caches created with the `D3D12_SHADER_CACHE_FLAG_USE_WORKING_DIR` flag.
-> 5. Manually, by deleting the working-directory cache files stored on disk for `D3D12_SHADER_CACHE_FLAG_USE_WORKING_DIR` caches. The application should not attempt to do this for caches stored outside of the working directory.
 
 <!-- d3d12-review-alert:end:shader-cache:semantics-D3D12_SHADER_CACHE_MODE:0:modified:migration-2eb22a19ae76fb73-0 -->
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:0:modified:existing-removal -->Disk caches can be cleared in one of these ways:<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:0:modified:existing-removal --></ins>
+1. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:1:modified:existing-removal -->Explicitly, by calling `SetDeleteOnDestroy()` on a writable session, and then releasing all corresponding sessions.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:1:modified:existing-removal --></ins>
+2. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:2:modified:existing-removal -->Explicitly, by calling `ShaderCacheControl()` with `D3D12_SHADER_CACHE_KIND_FLAG_APPLICATION_MANAGED` and `CLEAR`. Outside developer mode, clear-only control requires `D3D12_SHADER_CACHE_SUPPORT_SHADER_CONTROL_CLEAR`; any combined `ENABLE` or `DISABLE` operation still requires developer mode.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:2:modified:existing-removal --></ins>
+3. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:3:modified:existing-removal -->Implicitly, by opening a cache with a different `Version` when no corresponding sessions remain open. With active corresponding sessions, creation instead returns `DXGI_ERROR_ALREADY_EXISTS`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:3:modified:existing-removal --></ins>
+4. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:4:modified:existing-removal -->Externally, by the disk cleanup utility enumerating it and clearing it. This will not happen for caches created with the `D3D12_SHADER_CACHE_FLAG_USE_WORKING_DIR` flag.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:4:modified:existing-removal --></ins>
+5. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:5:modified:existing-removal -->Manually, by deleting the working-directory cache files stored on disk for `D3D12_SHADER_CACHE_FLAG_USE_WORKING_DIR` caches. The application should not attempt to do this for caches stored outside of the working directory.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:5:modified:existing-removal --></ins>
+6. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:12:authored:removal -->Explicitly, by calling [`DeleteShaderCache`](#id3d12device16-deleteshadercache) with the cache description.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:12:authored:removal --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:semantics-D3D12_SHADER_CACHE_MODE:1 -->Before manually deleting a working-directory cache's backing files, the
 application must release all corresponding sessions that can access those
@@ -557,6 +558,47 @@ PSDB use return `E_INVALIDARG`. A disabled cache kind returns
 `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`. An unresolved registration or missing
 required file can return `DXGI_ERROR_NOT_FOUND`. Cache open and interface
 errors propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:26:authored:edit-21 --></ins>
+
+<a id="id3d12device16-deleteshadercache"></a>
+
+### ID3D12Device16::DeleteShaderCache
+
+#### Declaration
+
+```cpp
+HRESULT DeleteShaderCache(const D3D12_SHADER_CACHE_SESSION_DESC1* pDesc);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:0:authored:delete -->The method deletes a cache file without opening a session. The runtime locates the file
+as it would for [`CreateShaderCacheSession1`](#create-session1).
+To request deletion when the last session is destroyed, use
+[`SetDeleteOnDestroy`](#id3d12shadercachesession-setdeleteondestroy).<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:0:authored:delete --></ins>
+
+#### Parameters
+
+[`pDesc`](#session-desc1)
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:1:authored:description -->[in] A non-null description of a `DISK` or `FILE` cache. The application
+must not set `D3D12_SHADER_CACHE_FLAG_READ_ONLY` in `Disk.Flags` or
+`D3D12_SHADER_CACHE_SESSION_FILE_FLAG_READ_ONLY` in `File.Flags`.
+For `FILE`, the [file description](#psdb-files) requirements apply.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:1:authored:description --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:2:authored:validation -->The method returns `E_INVALIDARG` if `pDesc` is null or `Mode` is neither
+`D3D12_SHADER_CACHE_MODE_DISK` nor `D3D12_SHADER_CACHE_MODE_FILE`.
+It then checks for [`DELETE_BY_DESC` support](#cache-support) and returns
+`DXGI_ERROR_UNSUPPORTED` if it is absent. On a supporting device, the
+method returns `E_INVALIDARG` for a read-only description or, in `FILE`
+mode, if `NumDescs` is not 1 or `pDescs` or `pPath` is null.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:2:authored:validation --></ins>
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:3:authored:results -->The method returns `S_OK` on deletion or `DXGI_ERROR_NOT_FOUND` if the
+file or its path is missing. It returns `DXGI_ERROR_ACCESS_DENIED` if
+a matching session is open in this process or if file access or sharing
+restrictions prevent deletion. Other errors locating or deleting the file
+propagate as `HRESULT` values.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:3:authored:results --></ins>
 
 <a id="psdb-subobject"></a>
 

@@ -3053,6 +3053,8 @@ The number of slices in the array.
 
 The index (plane slice number) of the plane to use in an array of textures.
 
+For a [D32S8 UAV](formats.md#d32s8-uavs) of a 2D texture or 2D texture array, `PlaneSlice` must be 0 for depth or interleaved access and 1 for separate stencil access.
+
 #### Volume depth slice fields
 
 `MipSlice`
@@ -4033,6 +4035,53 @@ Generates an interface that can return the deserialized data structure, via [Get
 #### Return values
 
 Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
+
+<a id="d3d12createversionedrootsignaturedeserializerfromsubobjectinlibrary"></a>
+
+### D3D12CreateVersionedRootSignatureDeserializerFromSubobjectInLibrary
+
+#### Declaration
+
+```cpp
+HRESULT WINAPI D3D12CreateVersionedRootSignatureDeserializerFromSubobjectInLibrary(
+    LPCVOID pSrcData,
+    SIZE_T SrcDataSizeInBytes,
+    LPCWSTR RootSignatureSubobjectName,
+    REFIID pRootSignatureDeserializerInterface,
+    void** ppRootSignatureDeserializer);
+```
+
+#### Behavior
+
+This function is available only when the `D3D12.dll` loader exports it. It uses the [globally selected runtime](devices-and-capabilities.md#runtime-selection). To use the runtime selected by a device or factory configuration, call the [ID3D12DeviceConfiguration1 method](#id3d12deviceconfiguration1-createversionedrootsignaturedeserializerfromsubobjectinlibrary).
+
+Given a non-null `RootSignatureSubobjectName`, the function creates a versioned root signature deserializer for the named global or local root signature subobject in a compiled DXIL library. The deserializer owns the [deserialized description](#id3d12versionedrootsignaturedeserializer-getunconvertedrootsignaturedesc).
+
+#### Parameters
+
+`pSrcData`
+
+[in] A pointer to the compiled DXIL library.
+
+`SrcDataSizeInBytes`
+
+[in] The size of the library in bytes.
+
+`RootSignatureSubobjectName`
+
+[in, optional] The name of the root signature subobject in the library. The comparison is case-sensitive.
+
+`pRootSignatureDeserializerInterface`
+
+[in] The identifier of the requested deserializer interface.
+
+`ppRootSignatureDeserializer`
+
+[out] On success, receives a pointer to the requested interface on the versioned root signature deserializer.
+
+#### Return values
+
+The function returns `S_OK` on success. It returns `E_INVALIDARG` if `ppRootSignatureDeserializer` is null, the container is not a DXIL library, or no root signature subobject matches the supplied name. It returns `E_NOINTERFACE` if the deserializer does not support the requested interface. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12deviceconfiguration1-createversionedrootsignaturedeserializerfromsubobjectinlibrary"></a>
 

@@ -125,9 +125,7 @@ The returned coordinates exactly match the build input converted to 32-bit float
 <!-- d3d12-review-context:end:ray-traversal:triangle-positions:0:authored:vertices -->
 
 <!-- d3d12-review-context:begin:ray-traversal:triangle-positions:0:authored:access -->
-Retrieving positions is undefined unless the build enabled geometry data access for the hit triangle. For a conventional BLAS this requires `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS`.
-
-Cluster construction is still in preview and is not covered in detail here. See [Clustered geometry](../Raytracing2.md#clustered-geometry) and [cluster data access flags](../Raytracing2.md#d3d12_rtas_operation_flags) in the DXR Part 2 specification.
+Retrieving positions without a triangle hit or without geometry data access enabled for the hit triangle results in undefined behavior. A conventional BLAS enables geometry data access with [`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS`](acceleration-structures.md#blas-triangle-data-access).
 <!-- d3d12-review-context:end:ray-traversal:triangle-positions:0:authored:access -->
 
 <a id="fixed-function-ray-triangle-intersection-specification"></a>

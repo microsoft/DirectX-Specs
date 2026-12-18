@@ -1522,6 +1522,7 @@ Predication does not suppress state changes, annotations or recording operations
 | Buffer copies | [`CopyBufferRegion`](resource-operations.md#copybufferregion), [`CopyBufferRegions`](resource-operations.md#copybufferregions), [`AtomicCopyBufferUINT`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint), [`AtomicCopyBufferUINT64`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint64) | ✅ |
 | Texture copies | [`CopyTextureRegion`](resource-operations.md#copytextureregion), [`CopyTextureRegions`](resource-operations.md#copytextureregions) | ✅ |
 | Resource and tile copies | [`CopyResource`](resource-operations.md#copyresource), [`CopyResources`](resource-operations.md#copyresources), [`CopyTiles`](resource-operations.md#copytiles), [`CopyTilesAsync`](resource-operations.md#copytilesasync) | ✅ |
+| Matrix conversion | [`ConvertLinearAlgebraMatrix`](resource-operations.md#convertlinearalgebramatrix) | ✅ |
 | Buffer writes | [`WriteBufferImmediate`](resource-operations.md#id3d12graphicscommandlist2-writebufferimmediate), [`FillBuffers`](resource-operations.md#fillbuffers) | ✅ |
 | Render target clears | [`ClearRenderTargetView`](resource-operations.md#clearrendertargetview), [`ClearBoundRenderTargetViews`](resource-operations.md#clearboundrendertargetviews) | ✅ |
 | Depth/stencil clears | [`ClearDepthStencilView`](resource-operations.md#cleardepthstencilview), [`ClearBoundDepthStencilView`](resource-operations.md#clearbounddepthstencilview) | ✅ |
@@ -1530,6 +1531,7 @@ Predication does not suppress state changes, annotations or recording operations
 | Resource resolves | [`ResolveSubresource`](resource-operations.md#resolvesubresource), [`ResolveSubresourceRegion`](resource-operations.md#resolvesubresourceregion), [`ResolveSubresourceRegionAsync`](resource-operations.md#resolvesubresourceregionasync) | ✅ |
 | Video decoding | [`DecodeFrame`](video-decode.md#decode-frame), [`DecodeFrame1`](video-decode.md#decode-frame1) | ✅ |
 | Video processing | [`ProcessFrames`](video-processing.md#process-frames), [`ProcessFrames1`](video-processing.md#process-frames1) | ✅ |
+| Video processing with LUT updates | [`ProcessFrames2`](video-processing.md#process-frames2) | <ins><!-- d3d12-review-inline:begin:counters-queries-and-predication:video-predicate621:1:authored:conditional-route -->[Frame processing only (unconfirmed)](#process-frames2-predication)<!-- d3d12-review-inline:end:counters-queries-and-predication:video-predicate621:1:authored:conditional-route --></ins> |
 | Motion estimation | [`EstimateMotion`](video-motion-estimation.md#motion-estimate), [`ResolveMotionVectorHeap`](video-motion-estimation.md#motion-resolve) | ✅ |
 | Video encoding | [`EncodeFrame`](video-encoding.md#id3d12videoencodecommandlist2--encodeframe), [`EncodeFrame1`](video-encoding.md#id3d12videoencodecommandlist4--encodeframe1) | ✅ |
 | Encoder metadata and layout | [`ResolveEncoderOutputMetadata`](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata), [`ResolveEncoderOutputMetadata1`](video-encoding.md#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1), [`ResolveInputParamLayout`](video-encoding.md#id3d12videoencodecommandlist4--resolveinputparamlayout) | ✅ |
@@ -1547,6 +1549,12 @@ Predication does not suppress state changes, annotations or recording operations
 [`ExecuteIndirect`](indirect-execution.md#executeindirect) applies predication to the generated draws and dispatches. The required [state cleanup](indirect-execution.md#state-effects-predication-and-statistics) still occurs.
 
 When the runtime translates [`BeginRenderPass`](output-merger.md#beginrenderpass) or [`EndRenderPass`](output-merger.md#endrenderpass) into ordinary clear or resolve commands, the predicate applies to the beginning clear or ending resolve. It does not suppress bindings, barriers or pass boundaries. [Resuming a pass](output-merger.md#render-pass-access) does not repeat the beginning clear. Suspending a pass does not perform ending resolves.
+
+<a id="process-frames2-predication"></a>
+
+#### Video processing with LUT updates
+
+**Unconfirmed — factual follow-up required.** When the predicate selects `SKIP`, [`ProcessFrames2`](video-processing.md#process-frames2) does not process frames. The processor still applies the [LUT updates](video-processing.md#d3d12-video-process-transform-lut) selected by each stream’s `UpdateFlags`. These updates count as applied when determining which data must remain unchanged on later calls. Each stream retains its last applied CSC matrix, 1D table, spacing curve and 3D table until updated.
 
 #### Algorithm and extension rules
 

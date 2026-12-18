@@ -34,15 +34,15 @@ CPU argument structures and arrays are recording inputs. See the
 [nested CPU pointer qualification](#process-argument-rules) for their
 unresolved retention and null-array behavior.<!-- d3d12-review-inline:end:video-process:N-route:3:authored:migration-83b9de45b66c0c81-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-route:4:authored:migration-108a47f130dea34e-0 -->Processing reads current and reference pictures and writes output pictures.
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:23:modified:frames -->Processing reads current and reference pictures and writes output pictures.
 The corresponding legacy states are `D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ`
 and `D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE`. See
 [Enhanced process barriers](synchronization.md#process-enhanced-barrier) for access and layouts
 and [Legacy process barriers](synchronization.md#process-resource-barrier) for transitions.
 The application supplies resource transitions and cross-queue synchronization
-for `ProcessFrames`/`ProcessFrames1`. See
+for `ProcessFrames`, `ProcessFrames1` and [ProcessFrames2](#process-frames2). See
 [Queue waits](execution.md#queue-waits) for ordering with decode, graphics,
-compute or another queue.<!-- d3d12-review-inline:end:video-process:N-route:4:authored:migration-108a47f130dea34e-0 --></ins>
+compute or another queue.<!-- d3d12-review-inline:end:video-processing:retailvideo621:23:modified:frames --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 -->See [SetPredication](counters-queries-and-predication.md#videoprocess-setpredication) and [video processing predication policies](counters-queries-and-predication.md#predication-operation-matrix). See [Process queries](counters-queries-and-predication.md#videoprocess-beginquery) and [ResolveQueryData](counters-queries-and-predication.md#videoprocess-resolvequerydata).<!-- d3d12-review-inline:end:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 --></ins>
 
@@ -61,14 +61,14 @@ input fields before the call. Inspect output fields only on success.
 creation take a `NodeMask`. A successful query does not itself mean that the
 requested processing operation is supported.<!-- d3d12-review-inline:end:video-process:N-query-protocol:0:authored:migration-4192c9f0f19ff45b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-query-protocol:1:authored:migration-e172608621f040c0-0 -->These cases use fixed-size payloads.
-`FilterRangeSupport` is an embedded 32-element array in PROCESS_SUPPORT.
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:26:modified:queries -->These cases use fixed-size payloads.
+`FilterRangeSupport` is an embedded 32-element array in PROCESS_SUPPORT and PROCESS_SUPPORT1.
 PROCESS_REFERENCE_INFO returns scalar counts, and
-PROCESS_MAX_INPUT_STREAMS returns a scalar limit. PROCESSOR_SIZE takes an
-input array of exactly `NumInputStreamDescs` descriptions and reports
-allocation sizes.<!-- d3d12-review-inline:end:video-process:N-query-protocol:1:authored:migration-e172608621f040c0-0 --></ins>
+PROCESS_MAX_INPUT_STREAMS returns a scalar limit. PROCESSOR_SIZE and PROCESSOR_SIZE2 take an
+input array of exactly `NumInputStreamDescs` descriptions and report
+allocation sizes.<!-- d3d12-review-inline:end:video-processing:retailvideo621:26:modified:queries --></ins>
 
-<!-- d3d12-review-alert:begin:video-process:N-query-table:0:authored:migration-4f285398b46bb8ad-0 -->
+<!-- d3d12-review-alert:begin:video-processing:retailvideo621:27:modified:queries -->
 
 > [!WARNING]
 > **Authored synthesis - human review pending.**
@@ -79,8 +79,10 @@ allocation sizes.<!-- d3d12-review-inline:end:video-process:N-query-protocol:1:a
 > | `D3D12_FEATURE_VIDEO_PROCESS_MAX_INPUT_STREAMS` | 6 | [`D3D12_FEATURE_DATA_VIDEO_PROCESS_MAX_INPUT_STREAMS`](#d3d12-feature-data-video-process-max-input-streams) | `NodeIndex` | `MaxInputStreams` |
 > | `D3D12_FEATURE_VIDEO_PROCESS_REFERENCE_INFO` | 7 | [`D3D12_FEATURE_DATA_VIDEO_PROCESS_REFERENCE_INFO`](#d3d12-feature-data-video-process-reference-info) | `NodeIndex`, `DeinterlaceMode`, `Filters`, `FeatureSupport`, `InputFrameRate`, `OutputFrameRate`, `EnableAutoProcessing` | `PastFrames`, `FutureFrames` |
 > | `D3D12_FEATURE_VIDEO_PROCESSOR_SIZE` | 9 | [`D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE`](#d3d12-feature-data-video-processor-size) | `NodeMask`, `pOutputStreamDesc`, `NumInputStreamDescs`, `pInputStreamDescs` | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
+> | `D3D12_FEATURE_VIDEO_PROCESS_SUPPORT1` | 53 | [`D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT1`](#d3d12-feature-data-video-process-support1) | As for `PROCESS_SUPPORT`, plus `SupportLUT.Format1DLUT`, `SupportLUT.Format3DLUT`, `SupportLUT.ColorSpace3DLUTOutput` | As for `PROCESS_SUPPORT`, plus `SupportLUT.Flags`, `SupportLUT.Native1DLUTSize`, `SupportLUT.Interpolation3DLUTFlags`, `SupportLUT.Dimension3DLUTFlags` |
+> | `D3D12_FEATURE_VIDEO_PROCESSOR_SIZE2` | 54 | [`D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE2`](#d3d12-feature-data-video-processor-size2) | `NodeMask`, `pOutputStreamDesc`, `NumInputStreamDescs`, `pInputStreamDescs`, `Protected` | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
 
-<!-- d3d12-review-alert:end:video-process:N-query-table:0:authored:migration-4f285398b46bb8ad-0 -->
+<!-- d3d12-review-alert:end:video-processing:retailvideo621:27:modified:queries -->
 
 <ins><!-- d3d12-review-inline:begin:video-process:N-query-tuple:0:authored:migration-e0afe79f6d4d8cdd-0 -->The
 `SUPPORTED` bit establishes support for the queried conversion tuple. The remaining
@@ -186,10 +188,100 @@ HRESULT CreateVideoProcessor1(
 
 Creates a video processor instance with support for protected resources.
 
-<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videodevice2-createvideoprocessor1-contract:0:authored:migration-f2d2319fefeceab9-0 -->See [CreateVideoProcessor](#create-video-processor).
-`pProtectedResourceSession` associates the processor with a protected session.
+#### Parameters
+
+`NodeMask`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:0:modified:NodeMask -->Selects the node as in [`CreateVideoProcessor`](#create-video-processor).<!-- d3d12-review-inline:end:video-processing:five621:0:modified:NodeMask --></ins>
+
+`pOutputStreamDesc`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:1:authored:pOutputStreamDesc -->[in] The [output stream description](#d3d12-video-process-output-stream-desc).<!-- d3d12-review-inline:end:video-processing:five621:1:authored:pOutputStreamDesc --></ins>
+
+`NumInputStreamDescs`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:2:authored:NumInputStreamDescs -->The number of input streams.<!-- d3d12-review-inline:end:video-processing:five621:2:authored:NumInputStreamDescs --></ins>
+
+`pInputStreamDescs`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:3:authored:pInputStreamDescs -->[in] An array of `NumInputStreamDescs` [input stream descriptions](#d3d12-video-process-input-stream-desc).<!-- d3d12-review-inline:end:video-processing:five621:3:authored:pInputStreamDescs --></ins>
+
+`pProtectedResourceSession`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:4:authored:pProtectedResourceSession -->[in, optional]<!-- d3d12-review-inline:end:video-processing:five621:4:authored:pProtectedResourceSession --></ins> Associates the processor with a protected session.
 Null creates an unprotected processor. A non-null session requires compatible
-device/node/type and [protected processing support](video.md#protected-video-support).<!-- d3d12-review-inline:end:video-process:AB-id3d12videodevice2-createvideoprocessor1-contract:0:authored:migration-f2d2319fefeceab9-0 --></ins>
+device/node/type and [protected processing support](video.md#protected-video-support).
+
+`riid`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:5:authored:riid -->[in] The identifier of the requested interface. To obtain [`ID3D12VideoProcessor1`](#api-id3d12videoprocessor1-getprotectedresourcesession), specify its IID.<!-- d3d12-review-inline:end:video-processing:five621:5:authored:riid --></ins>
+
+`ppVideoProcessor`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:6:authored:ppVideoProcessor -->[out] On success, receives the requested interface pointer.<!-- d3d12-review-inline:end:video-processing:five621:6:authored:ppVideoProcessor --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:7:authored:CreateVideoProcessor-results -->`CreateVideoProcessor1` returns `S_OK` on success. The [failure results of `CreateVideoProcessor`](#create-video-processor) also apply.<!-- d3d12-review-inline:end:video-processing:five621:7:authored:CreateVideoProcessor-results --></ins>
+
+<a id="protected-process-creation-results"></a>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:five621:8:authored:CreateVideoProcessor-protected -->For a non-null session, the runtime checks [protected processing support](video.md#d3d12-feature-data-video-process-protected-resources). If the query fails, the method returns its failure code. If the query succeeds without `D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAG_SUPPORTED`, the method returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:video-processing:five621:8:authored:CreateVideoProcessor-protected --></ins>
+
+<a id="create-video-processor2"></a>
+
+### ID3D12VideoDevice5::CreateVideoProcessor2
+
+#### Declaration
+
+```cpp
+HRESULT CreateVideoProcessor2(
+    UINT NodeMask,
+    const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC* pOutputStreamDesc,
+    UINT NumInputStreamDescs,
+    const D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1* pInputStreamDescs,
+    ID3D12ProtectedResourceSession* pProtectedResourceSession,
+    REFIID riid,
+    void** ppVideoProcessor);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:0:authored:creation -->Creates a video processor with a lookup table (LUT) configuration for each input stream. The [processor creation rules](#create-video-processor) and [protected session rules](#api-id3d12videodevice2-createvideoprocessor1) apply.<!-- d3d12-review-inline:end:video-processing:retailvideo621:0:authored:creation --></ins>
+
+#### Parameters
+
+`NodeMask`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:1:authored:creation -->Selects the processing node.<!-- d3d12-review-inline:end:video-processing:retailvideo621:1:authored:creation --></ins>
+
+[`pOutputStreamDesc`](#d3d12-video-process-output-stream-desc)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:2:authored:creation -->[in] Output stream description.<!-- d3d12-review-inline:end:video-processing:retailvideo621:2:authored:creation --></ins>
+
+`NumInputStreamDescs`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:3:authored:creation -->Number of input stream descriptions.<!-- d3d12-review-inline:end:video-processing:retailvideo621:3:authored:creation --></ins>
+
+[`pInputStreamDescs`](#d3d12-video-process-input-stream-desc1)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:4:authored:creation -->[in] Array of `NumInputStreamDescs` descriptions. Each enabled LUT configuration must be supported for the [queried conversion](#d3d12-feature-data-video-process-support1).<!-- d3d12-review-inline:end:video-processing:retailvideo621:4:authored:creation --></ins>
+
+[`pProtectedResourceSession`](resources.md#protected-resource-sessions)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:5:authored:creation -->[in, optional] Session for protected processing, or `NULL` for unprotected processing.<!-- d3d12-review-inline:end:video-processing:retailvideo621:5:authored:creation --></ins>
+
+`riid`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:6:authored:creation -->[in] Requested interface identifier. Use `IID_ID3D12VideoProcessor2` for the extended processor interface.<!-- d3d12-review-inline:end:video-processing:retailvideo621:6:authored:creation --></ins>
+
+`ppVideoProcessor`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:7:authored:creation -->[out] Receives the requested interface pointer on success.<!-- d3d12-review-inline:end:video-processing:retailvideo621:7:authored:creation --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:8:authored:creation -->The method returns `S_OK` on success. In addition to the [common creation failures](#create-video-processor) and [protected session failures](#protected-process-creation-results), it returns `E_INVALIDARG` for an unsupported LUT configuration, including an unsupported cube dimension or interpolation mode.<!-- d3d12-review-inline:end:video-processing:retailvideo621:8:authored:creation --></ins>
 
 <a id="video-processor-get-node-mask"></a>
 
@@ -266,6 +358,36 @@ descriptions. On the inspected reflection path, the runtime returns
 `E_INVALIDARG` for a mismatched count or null output pointer. Otherwise it
 writes copies of the creation descriptions and returns `S_OK`.<!-- d3d12-review-inline:end:video-process:N-reflection-count:0:authored:migration-541cbf83912d3050-0 --></ins>
 
+<a id="video-processor-get-input-stream-descs1"></a>
+
+### ID3D12VideoProcessor2::GetInputStreamDescs1
+
+#### Declaration
+
+```cpp
+HRESULT GetInputStreamDescs1(
+    UINT NumInputStreamDescs,
+    D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1* pInputStreamDescs);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:9:authored:reflection -->Copies the processor’s input stream descriptions, including `ConfigurationLUT`, in creation order.<!-- d3d12-review-inline:end:video-processing:retailvideo621:9:authored:reflection --></ins>
+
+#### Parameters
+
+`NumInputStreamDescs`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:10:authored:reflection -->Must equal the count returned by [GetNumInputStreamDescs](#video-processor-get-num-input-stream-descs).<!-- d3d12-review-inline:end:video-processing:retailvideo621:10:authored:reflection --></ins>
+
+[`pInputStreamDescs`](#d3d12-video-process-input-stream-desc1)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:11:authored:reflection -->[out] Writable array of `NumInputStreamDescs` descriptions.<!-- d3d12-review-inline:end:video-processing:retailvideo621:11:authored:reflection --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:12:authored:reflection -->As for [GetInputStreamDescs](#video-processor-get-input-stream-descs), the method returns `E_INVALIDARG` for a mismatched count or a null output pointer. Otherwise it returns `S_OK`.<!-- d3d12-review-inline:end:video-processing:retailvideo621:12:authored:reflection --></ins>
+
 <a id="video-processor-get-output-stream-desc"></a>
 
 ### ID3D12VideoProcessor::GetOutputStreamDesc
@@ -326,12 +448,13 @@ returns `E_NOINTERFACE`.<!-- d3d12-review-inline:end:video-process:AB-id3d12vide
 
 ## Recording lifecycle and processing calls
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-recording:0:authored:migration-bdf906ee2320ed00-0 -->`ID3D12VideoProcessCommandList` records video process work. Its version-1
-interface adds `ProcessFrames1`. `Reset` selects a compatible process allocator
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:13:modified:frames -->`ID3D12VideoProcessCommandList` records video process work. Its version-1
+interface adds `ProcessFrames1`, and `ID3D12VideoProcessCommandList5` adds
+[ProcessFrames2](#process-frames2). `Reset` selects a compatible process allocator
 and opens a new recording. `ClearState` changes state within the recording, without reclaiming
 allocator storage or submitting work.
 Both reset predication to disabled (null buffer, zero offset,
-`D3D12_PREDICATION_OP_EQUAL_ZERO`).<!-- d3d12-review-inline:end:video-process:N-recording:0:authored:migration-bdf906ee2320ed00-0 --></ins>
+`D3D12_PREDICATION_OP_EQUAL_ZERO`).<!-- d3d12-review-inline:end:video-processing:retailvideo621:13:modified:frames --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-process:N-recording:1:authored:migration-84fbe69c38d7f57b-0 -->See [Recording boundaries](command-list-state.md#recording-boundaries), [allocator storage](execution.md#command-storage), and [threading rules](execution.md#threading).
 During [Close](#process-close), the runtime can perform queued
@@ -520,6 +643,56 @@ A pointer to an array of [D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1](#d3d12-vi
 
 None
 
+<a id="process-frames2"></a>
+
+### ID3D12VideoProcessCommandList5::ProcessFrames2
+
+#### Declaration
+
+```cpp
+void ProcessFrames2(
+    ID3D12VideoProcessor2* pVideoProcessor,
+    const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS* pOutputArguments,
+    UINT NumInputStreams,
+    const D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS2* pInputArguments);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:15:authored:frames -->Records a [video processing operation](#process-frames1) with per-stream LUT arguments. The [common processing argument rules](#process-argument-rules) apply.<!-- d3d12-review-inline:end:video-processing:retailvideo621:15:authored:frames --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:video-predicate621:0:authored:unconfirmed-lut -->See [Video processing with LUT updates](counters-queries-and-predication.md#process-frames2-predication).<!-- d3d12-review-inline:end:video-processing:video-predicate621:0:authored:unconfirmed-lut --></ins>
+
+#### Parameters
+
+`pVideoProcessor`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:16:authored:frames -->[in] Processor that defines the stream configurations.<!-- d3d12-review-inline:end:video-processing:retailvideo621:16:authored:frames --></ins>
+
+[`pOutputArguments`](#d3d12-video-process-output-stream-arguments)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:17:authored:frames -->[in] Output views and target rectangle.<!-- d3d12-review-inline:end:video-processing:retailvideo621:17:authored:frames --></ins>
+
+`NumInputStreams`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:18:authored:frames -->Number of input streams configured on the processor.<!-- d3d12-review-inline:end:video-processing:retailvideo621:18:authored:frames --></ins>
+
+[`pInputArguments`](#d3d12-video-process-input-stream-arguments2)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:19:authored:frames -->[in] Array of `NumInputStreams` entries in processor input order.<!-- d3d12-review-inline:end:video-processing:retailvideo621:19:authored:frames --></ins>
+
+#### Return values
+
+None
+
+#### LUT processing
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:20:authored:frames -->On an enabled stream, color space conversion (CSC), a 1D LUT and a 3D LUT replace the ordinary degamma and color conversion stages. Other processing operations, such as rotation, scaling and blending, keep their order relative to the replaced stages.<!-- d3d12-review-inline:end:video-processing:retailvideo621:20:authored:frames --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:21:authored:frames -->The processor upsamples subsampled chroma to 4:4:4 before CSC. It clamps the CSC output and the 1D LUT output to `[0, 1]` before the next lookup. For input values outside `[0, 1]`, the application must use the CSC matrix to scale them into that range to avoid clipping.<!-- d3d12-review-inline:end:video-processing:retailvideo621:21:authored:frames --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:22:authored:frames -->The 3D LUT produces values in `ColorSpace3DLUTOutput`. The processor blends streams in linear light, converting to linear light first if necessary. With or without blending, it converts the result to the output stream’s color space and format.<!-- d3d12-review-inline:end:video-processing:retailvideo621:22:authored:frames --></ins>
+
 <a id="process-argument-rules"></a>
 
 ### Common processing argument rules
@@ -533,12 +706,13 @@ None
 The current inputs and temporal references are Texture2D subresources.
 Their formats must match the corresponding processor descriptions.<!-- d3d12-review-inline:end:video-process:N-call-contract:0:authored:migration-18b1e28eed2fbec5-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-call-contract:1:authored:migration-4183ebb01566d73b-0 -->`ProcessFrames` uses each creation description's `FieldType`.
-`ProcessFrames1` uses the `FieldType` in each
-`D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1` for that call. This permits mixed
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:14:modified:frames -->`ProcessFrames` uses each creation description's `FieldType`.
+`ProcessFrames1` and `ProcessFrames2` use the `FieldType` in each
+[`D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1`](#d3d12-video-process-input-stream-arguments1) or
+[`D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS2`](#d3d12-video-process-input-stream-arguments2) entry for that call, respectively. This permits mixed
 progressive/interlaced content without recreating the processor merely to
 change field type. It does not remove capability requirements for the actual
-field type and processing tuple.<!-- d3d12-review-inline:end:video-process:N-call-contract:1:authored:migration-4183ebb01566d73b-0 --></ins>
+field type and processing tuple.<!-- d3d12-review-inline:end:video-processing:retailvideo621:14:modified:frames --></ins>
 
 <!-- d3d12-review-context:begin:video-processing:requirements-20261218:0:modified:picture-requirements -->
 Input, reference and output pictures must be non-reserved 2D textures with one mip level. Subresource indices must be in range and select plane 0 for planar pictures. The runtime checks the stream count, picture dimensions and formats, subresources, video architecture and heap restrictions.
@@ -649,6 +823,127 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT
 `FilterRangeSupport`
 
 [out] An array of [D3D12_VIDEO_PROCESS_FILTER_RANGE](#d3d12-video-process-filter-range) structures representing the filter range values. This value is populated by the call to <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:87bfe6dec30f-0 -->**ID3D12VideoDevice::CheckFeatureSupport**<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:87bfe6dec30f-0 --></ins>.<ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:60c2706a67fd-1 --> The filter range list is embedded in this structure.<!-- d3d12-review-inline:end:video-process:P-d3d12_feature_data_video_process_support-members:29:occurrence:60c2706a67fd-1 --></ins>
+
+<a id="d3d12-feature-data-video-process-support1"></a>
+
+### D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT1
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:28:authored:queries -->Query: `D3D12_FEATURE_VIDEO_PROCESS_SUPPORT1` (53) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support). All members except `SupportLUT` have the meanings and directions defined by [D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT](#d3d12-feature-data-video-process-support).<!-- d3d12-review-inline:end:video-processing:retailvideo621:28:authored:queries --></ins>
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT1
+{
+    UINT NodeIndex;
+    D3D12_VIDEO_SAMPLE InputSample;
+    D3D12_VIDEO_FIELD_TYPE InputFieldType;
+    D3D12_VIDEO_FRAME_STEREO_FORMAT InputStereoFormat;
+    DXGI_RATIONAL InputFrameRate;
+    D3D12_VIDEO_FORMAT OutputFormat;
+    D3D12_VIDEO_FRAME_STEREO_FORMAT OutputStereoFormat;
+    DXGI_RATIONAL OutputFrameRate;
+    D3D12_VIDEO_PROCESS_SUPPORT_FLAGS SupportFlags;
+    D3D12_VIDEO_SCALE_SUPPORT ScaleSupport;
+    D3D12_VIDEO_PROCESS_FEATURE_FLAGS FeatureSupport;
+    D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS DeinterlaceSupport;
+    D3D12_VIDEO_PROCESS_AUTO_PROCESSING_FLAGS AutoProcessingSupport;
+    D3D12_VIDEO_PROCESS_FILTER_FLAGS FilterSupport;
+    D3D12_VIDEO_PROCESS_FILTER_RANGE FilterRangeSupport[32];
+    D3D12_VIDEO_PROCESS_LUT_SUPPORT SupportLUT;
+} D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT1;
+```
+
+#### Members
+
+[`SupportLUT`](#d3d12-video-process-lut-support)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:29:authored:queries -->[in, out] LUT formats, output color space and support for this conversion. The driver reports LUT support only for `InputSample.Format.ColorSpace` equal to `DXGI_COLOR_SPACE_CUSTOM`.<!-- d3d12-review-inline:end:video-processing:retailvideo621:29:authored:queries --></ins>
+
+<a id="d3d12-video-process-lut-support"></a>
+
+### D3D12_VIDEO_PROCESS_LUT_SUPPORT
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:30:authored:queries -->The `SupportLUT` member of [D3D12_FEATURE_DATA_VIDEO_PROCESS_SUPPORT1](#d3d12-feature-data-video-process-support1) describes the LUT capabilities for one processing configuration.<!-- d3d12-review-inline:end:video-processing:retailvideo621:30:authored:queries --></ins>
+
+```cpp
+typedef enum D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAGS
+{
+    D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAG_NONE = 0x0,
+    D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAG_SUPPORTED = 0x1,
+    D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAG_1DLUT_SPACING_CURVE = 0x2,
+    D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAG_1DLUT_NON_MONOTONICALLY_INCREASING_CURVE = 0x4,
+} D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAGS;
+
+typedef enum D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE
+{
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_TRILINEAR = 0,
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_TETRAHEDRAL = 1,
+} D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE;
+
+typedef enum D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION
+{
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_17x17x17 = 0,
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_33x33x33 = 1,
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_45x45x45 = 2,
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_65x65x65 = 3,
+} D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION;
+
+typedef enum D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_SUPPORT_FLAGS
+{
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_SUPPORT_FLAG_NONE = 0x0,
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_SUPPORT_FLAG_TRILINEAR = (1 << D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_TRILINEAR),
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_SUPPORT_FLAG_TETRAHEDRAL = (1 << D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_TETRAHEDRAL),
+} D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_SUPPORT_FLAGS;
+
+typedef enum D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAGS
+{
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAG_NONE = 0x0,
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAG_17x17x17 = (1 << D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_17x17x17),
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAG_33x33x33 = (1 << D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_33x33x33),
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAG_45x45x45 = (1 << D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_45x45x45),
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAG_65x65x65 = (1 << D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_65x65x65),
+} D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAGS;
+
+typedef struct D3D12_VIDEO_PROCESS_LUT_SUPPORT
+{
+    DXGI_FORMAT Format1DLUT;
+    DXGI_FORMAT Format3DLUT;
+    DXGI_COLOR_SPACE_TYPE ColorSpace3DLUTOutput;
+    D3D12_VIDEO_PROCESS_LUT_SUPPORT_FLAGS Flags;
+    UINT Native1DLUTSize;
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE_SUPPORT_FLAGS Interpolation3DLUTFlags;
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION_SUPPORT_FLAGS Dimension3DLUTFlags;
+} D3D12_VIDEO_PROCESS_LUT_SUPPORT;
+```
+
+#### Members
+
+`Format1DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:31:authored:queries -->[in] Format of the 1D table.<!-- d3d12-review-inline:end:video-processing:retailvideo621:31:authored:queries --></ins>
+
+`Format3DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:32:authored:queries -->[in] Format of the 3D table.<!-- d3d12-review-inline:end:video-processing:retailvideo621:32:authored:queries --></ins>
+
+`ColorSpace3DLUTOutput`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:33:authored:queries -->[in] Color space produced by the 3D table, before blending or output conversion.<!-- d3d12-review-inline:end:video-processing:retailvideo621:33:authored:queries --></ins>
+
+`Flags`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:34:authored:queries -->[out] `SUPPORTED` indicates support for the compound transform. `1DLUT_SPACING_CURVE` permits a custom input spacing curve. `1DLUT_NON_MONOTONICALLY_INCREASING_CURVE` permits 1D curves that do not increase monotonically.<!-- d3d12-review-inline:end:video-processing:retailvideo621:34:authored:queries --></ins>
+
+`Native1DLUTSize`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:35:authored:queries -->[out] Required width of the 1D table when supported.<!-- d3d12-review-inline:end:video-processing:retailvideo621:35:authored:queries --></ins>
+
+`Interpolation3DLUTFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:36:authored:queries -->[out] Supported interpolation modes. Bit `1 << Interpolation3DLUT` corresponds to the selected mode.<!-- d3d12-review-inline:end:video-processing:retailvideo621:36:authored:queries --></ins>
+
+`Dimension3DLUTFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:37:authored:queries -->[out] Supported cube sizes. Bit `1 << Dimension3DLUT` corresponds to the selected dimension.<!-- d3d12-review-inline:end:video-processing:retailvideo621:37:authored:queries --></ins>
 
 <a id="d3d12-feature-data-video-process-max-input-streams"></a>
 
@@ -779,6 +1074,55 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE
 
 [out] The allocation size of the video processor in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
 
+<a id="d3d12-feature-data-video-processor-size2"></a>
+
+### D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE2
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:38:authored:queries -->Query: `D3D12_FEATURE_VIDEO_PROCESSOR_SIZE2` (54) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-processing:retailvideo621:38:authored:queries --></ins>
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE2
+{
+    UINT NodeMask;
+    const D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC* pOutputStreamDesc;
+    UINT NumInputStreamDescs;
+    const D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1* pInputStreamDescs;
+    BOOL Protected;
+    UINT64 MemoryPoolL0Size;
+    UINT64 MemoryPoolL1Size;
+} D3D12_FEATURE_DATA_VIDEO_PROCESSOR_SIZE2;
+```
+
+#### Members
+
+`NodeMask`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:39:authored:queries -->[in] Processing node.<!-- d3d12-review-inline:end:video-processing:retailvideo621:39:authored:queries --></ins>
+
+[`pOutputStreamDesc`](#d3d12-video-process-output-stream-desc)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:40:authored:queries -->[in] Output stream description.<!-- d3d12-review-inline:end:video-processing:retailvideo621:40:authored:queries --></ins>
+
+`NumInputStreamDescs`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:41:authored:queries -->[in] Number of input stream descriptions.<!-- d3d12-review-inline:end:video-processing:retailvideo621:41:authored:queries --></ins>
+
+[`pInputStreamDescs`](#d3d12-video-process-input-stream-desc1)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:42:authored:queries -->[in] Array of `NumInputStreamDescs` descriptions for [CreateVideoProcessor2](#create-video-processor2).<!-- d3d12-review-inline:end:video-processing:retailvideo621:42:authored:queries --></ins>
+
+`Protected`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:43:authored:queries -->[in] `TRUE` if `pProtectedResourceSession` will be non-null at creation, `FALSE` otherwise.<!-- d3d12-review-inline:end:video-processing:retailvideo621:43:authored:queries --></ins>
+
+`MemoryPoolL0Size`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:44:authored:queries -->[out] Processor allocation size in bytes in memory pool L0.<!-- d3d12-review-inline:end:video-processing:retailvideo621:44:authored:queries --></ins>
+
+`MemoryPoolL1Size`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:45:authored:queries -->[out] Processor allocation size in bytes in memory pool L1.<!-- d3d12-review-inline:end:video-processing:retailvideo621:45:authored:queries --></ins>
+
 <a id="process-stream-types"></a>
 
 ## Stream descriptions and operation arguments
@@ -886,6 +1230,97 @@ An integer specifying the number of future reference frames.
 `EnableAutoProcessing`
 
 A boolean value specifying <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_video_process_input_stream_desc-members:33:modified:source-f59b44b4a7e54ef0-0-0 -->whether<!-- d3d12-review-inline:end:video-process:P-d3d12_video_process_input_stream_desc-members:33:modified:source-f59b44b4a7e54ef0-0-0 --></ins> automatic processing features are enabled for the video processor.
+
+<a id="d3d12-video-process-input-stream-desc1"></a>
+
+### D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:46:authored:configuration -->The common members have the meanings defined by [D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC](#d3d12-video-process-input-stream-desc).<!-- d3d12-review-inline:end:video-processing:retailvideo621:46:authored:configuration --></ins>
+
+```cpp
+typedef struct D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1
+{
+    DXGI_FORMAT Format;
+    DXGI_COLOR_SPACE_TYPE ColorSpace;
+    DXGI_RATIONAL SourceAspectRatio;
+    DXGI_RATIONAL DestinationAspectRatio;
+    DXGI_RATIONAL FrameRate;
+    D3D12_VIDEO_SIZE_RANGE SourceSizeRange;
+    D3D12_VIDEO_SIZE_RANGE DestinationSizeRange;
+    BOOL EnableOrientation;
+    D3D12_VIDEO_PROCESS_FILTER_FLAGS FilterFlags;
+    D3D12_VIDEO_FRAME_STEREO_FORMAT StereoFormat;
+    D3D12_VIDEO_FIELD_TYPE FieldType;
+    D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS DeinterlaceMode;
+    BOOL EnableAlphaBlending;
+    D3D12_VIDEO_PROCESS_LUMA_KEY LumaKey;
+    UINT NumPastFrames;
+    UINT NumFutureFrames;
+    BOOL EnableAutoProcessing;
+    D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION ConfigurationLUT;
+} D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1;
+```
+
+#### Members
+
+[`ConfigurationLUT`](#d3d12-video-process-lut-transform-configuration)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:47:authored:configuration -->Configures LUT processing for this input. See the [restrictions on reference-only encoder picture scaling](video-encoding-controls.md#source-s08-032).<!-- d3d12-review-inline:end:video-processing:retailvideo621:47:authored:configuration --></ins>
+
+<a id="d3d12-video-process-lut-transform-configuration"></a>
+
+### D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:48:authored:configuration -->Select a combination reported by [SupportLUT](#d3d12-video-process-lut-support).<!-- d3d12-review-inline:end:video-processing:retailvideo621:48:authored:configuration --></ins>
+
+```cpp
+typedef enum D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION_FLAGS
+{
+    D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION_FLAG_NONE = 0x0,
+    D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION_FLAG_ENABLE = 0x1,
+} D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION_FLAGS;
+
+typedef struct D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION
+{
+    D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION_FLAGS ConfigFlags;
+    DXGI_COLOR_SPACE_TYPE UpsampledChromaInput;
+    DXGI_FORMAT Format1DLUT;
+    DXGI_FORMAT Format3DLUT;
+    DXGI_COLOR_SPACE_TYPE ColorSpace3DLUTOutput;
+    D3D12_VIDEO_PROCESS_3DLUT_INTERPOLATION_MODE Interpolation3DLUT;
+    D3D12_VIDEO_PROCESS_3DLUT_TABLE_DIMENSION Dimension3DLUT;
+} D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION;
+```
+
+#### Members
+
+`ConfigFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:49:authored:configuration -->`ENABLE` permits the [LUT stages](#process-frames2) at creation and selects them for the current stream at processing time. An enabled stream must use `DXGI_COLOR_SPACE_CUSTOM` as its input color space. `NONE` selects ordinary processing.<!-- d3d12-review-inline:end:video-processing:retailvideo621:49:authored:configuration --></ins>
+
+`UpsampledChromaInput`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:50:authored:configuration -->Chroma siting for upsampling a subsampled input. The driver ignores this member for other inputs.<!-- d3d12-review-inline:end:video-processing:retailvideo621:50:authored:configuration --></ins>
+
+`Format1DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:51:authored:configuration -->1D table format.<!-- d3d12-review-inline:end:video-processing:retailvideo621:51:authored:configuration --></ins>
+
+`Format3DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:52:authored:configuration -->3D table format.<!-- d3d12-review-inline:end:video-processing:retailvideo621:52:authored:configuration --></ins>
+
+`ColorSpace3DLUTOutput`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:53:authored:configuration -->Color space of the 3D table output.<!-- d3d12-review-inline:end:video-processing:retailvideo621:53:authored:configuration --></ins>
+
+`Interpolation3DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:54:authored:configuration -->Supported trilinear or tetrahedral interpolation mode.<!-- d3d12-review-inline:end:video-processing:retailvideo621:54:authored:configuration --></ins>
+
+`Dimension3DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:55:authored:configuration -->Supported cube size. The enumerator specifies the edge length in texels along each axis.<!-- d3d12-review-inline:end:video-processing:retailvideo621:55:authored:configuration --></ins>
 
 <a id="d3d12-video-process-output-stream-desc"></a>
 
@@ -1171,6 +1606,99 @@ typedef struct D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1
 `FieldType`
 
 A value from the [D3D12_VIDEO_FIELD_TYPE](#d3d12-video-field-type) enumeration <ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_video_process_input_stream_arguments1-members:1 -->specifying<!-- d3d12-review-inline:end:video-process:P-d3d12_video_process_input_stream_arguments1-members:1 --></ins> the interlaced field type of the input source.
+
+<a id="d3d12-video-process-input-stream-arguments2"></a>
+
+### D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS2
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:56:authored:transform -->The common members, including the per-call `FieldType`, have the meanings defined by [D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS1](#d3d12-video-process-input-stream-arguments1).<!-- d3d12-review-inline:end:video-processing:retailvideo621:56:authored:transform --></ins>
+
+```cpp
+typedef struct D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS2
+{
+    D3D12_VIDEO_PROCESS_INPUT_STREAM InputStream[D3D12_VIDEO_PROCESS_STEREO_VIEWS];
+    D3D12_VIDEO_PROCESS_TRANSFORM Transform;
+    D3D12_VIDEO_PROCESS_INPUT_STREAM_FLAGS Flags;
+    D3D12_VIDEO_PROCESS_INPUT_STREAM_RATE RateInfo;
+    INT FilterLevels[D3D12_VIDEO_PROCESS_MAX_FILTERS];
+    D3D12_VIDEO_PROCESS_ALPHA_BLENDING AlphaBlending;
+    D3D12_VIDEO_FIELD_TYPE FieldType;
+    D3D12_VIDEO_PROCESS_TRANSFORM_LUT LUTMode;
+} D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS2;
+```
+
+#### Members
+
+[`LUTMode`](#d3d12-video-process-transform-lut)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:57:authored:transform -->Transform and lookup tables for this stream in [ProcessFrames2](#process-frames2).<!-- d3d12-review-inline:end:video-processing:retailvideo621:57:authored:transform --></ins>
+
+<a id="d3d12-video-process-transform-lut"></a>
+
+### D3D12_VIDEO_PROCESS_TRANSFORM_LUT
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:58:authored:transform -->For an enabled transform, the application must supply non-reserved textures with valid subresource indices. The tables and any spacing curve must be available for video processing reads (`D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ` with legacy barriers).<!-- d3d12-review-inline:end:video-processing:retailvideo621:58:authored:transform --></ins>
+
+```cpp
+typedef enum D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAGS
+{
+    D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAG_NONE = 0x0,
+    D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAG_CSC = 0x1,
+    D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAG_1DLUT = 0x2,
+    D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAG_1DLUT_SPACING = 0x4,
+    D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAG_3DLUT = 0x8,
+} D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAGS;
+
+typedef struct D3D12_VIDEO_PROCESS_TRANSFORM_LUT
+{
+    D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION Configuration;
+
+    D3D12_VIDEO_PROCESS_LUT_UPDATE_FLAGS UpdateFlags;
+
+    float pCSCMatrix[4][3];
+
+    ID3D12Resource* p1DLUTtransform;
+    UINT Subresource1DLUT;
+    ID3D12Resource* p1DLUTInputSpacing;
+    UINT Subresource1DLUTInputSpacing;
+
+    ID3D12Resource* p3DLUTTransform;
+} D3D12_VIDEO_PROCESS_TRANSFORM_LUT;
+```
+
+#### Members
+
+[`Configuration`](#d3d12-video-process-lut-transform-configuration)
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:59:authored:transform -->To enable the transform, the processor must have LUT processing enabled for this stream. Chroma siting, both table formats, output color space, interpolation mode and cube size must match its configuration.<!-- d3d12-review-inline:end:video-processing:retailvideo621:59:authored:transform --></ins>
+
+`UpdateFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:60:authored:transform -->Set `CSC`, `1DLUT`, `1DLUT_SPACING` or `3DLUT` for each changed matrix, table, spacing curve or cube, respectively. On later calls, the application must supply unchanged data for each component whose flag is clear.<!-- d3d12-review-inline:end:video-processing:retailvideo621:60:authored:transform --></ins>
+
+`pCSCMatrix`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:61:authored:transform -->Color conversion matrix applied before the 1D lookup.<!-- d3d12-review-inline:end:video-processing:retailvideo621:61:authored:transform --></ins>
+
+`p1DLUTtransform`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:62:authored:transform -->Required Texture1D with width `Native1DLUTSize`, format `Format1DLUT` and `D3D12_RESOURCE_FLAG_VIDEO_PROCESS_1DLUT_ONLY`.<!-- d3d12-review-inline:end:video-processing:retailvideo621:62:authored:transform --></ins>
+
+`Subresource1DLUT`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:63:authored:transform -->Index of the 1D table subresource.<!-- d3d12-review-inline:end:video-processing:retailvideo621:63:authored:transform --></ins>
+
+`p1DLUTInputSpacing`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:64:authored:transform -->`NULL` selects uniform spacing. A spacing curve requires `1DLUT_SPACING_CURVE` support and a `DXGI_FORMAT_R16_FLOAT` Texture1D of width `Native1DLUTSize`.<!-- d3d12-review-inline:end:video-processing:retailvideo621:64:authored:transform --></ins>
+
+`Subresource1DLUTInputSpacing`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:65:authored:transform -->Index of the spacing curve subresource when supplied.<!-- d3d12-review-inline:end:video-processing:retailvideo621:65:authored:transform --></ins>
+
+`p3DLUTTransform`
+
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:66:authored:transform -->Required Texture3D with format `Format3DLUT` and `D3D12_RESOURCE_FLAG_VIDEO_PROCESS_3DLUT_ONLY`. Width, height and depth must each equal the edge length selected by `Dimension3DLUT`.<!-- d3d12-review-inline:end:video-processing:retailvideo621:66:authored:transform --></ins>
 
 <a id="d3d12-video-process-output-stream"></a>
 
@@ -2313,7 +2841,7 @@ Returns the size of the video processor in bytes.
 
 #### Driver processor creation
 
-The *pfnCreateVideoProcessor* function creates a video processor.
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:25:modified:creation-ddi -->`PFND3D12DDI_CREATEVIDEOPROCESSOR_0106` and `PFND3D12DDI_CALCPRIVATEVIDEOPROCESSORSIZE_0106` implement [CreateVideoProcessor](#create-video-processor), [CreateVideoProcessor1](#api-id3d12videodevice2-createvideoprocessor1) and [CreateVideoProcessor2](#create-video-processor2).<!-- d3d12-review-inline:end:video-processing:retailvideo621:25:modified:creation-ddi --></ins>
 
 ##### Parameters
 
@@ -2351,8 +2879,8 @@ None
 
 #### Driver frame processing
 
-<ins><!-- d3d12-review-inline:begin:video-process:section-process-ddi-association:0:authored:section-20261117-challenge -->`PFND3D12DDI_VIDEO_PROCESS_FRAME_0106` implements
-[ProcessFrames](#process-frames) and [ProcessFrames1](#process-frames1).<!-- d3d12-review-inline:end:video-process:section-process-ddi-association:0:authored:section-20261117-challenge --></ins>
+<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:24:modified:frames -->`PFND3D12DDI_VIDEO_PROCESS_FRAME_0106` implements
+[ProcessFrames](#process-frames), [ProcessFrames1](#process-frames1) and [ProcessFrames2](#process-frames2).<!-- d3d12-review-inline:end:video-processing:retailvideo621:24:modified:frames --></ins>
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_VIDEO_PROCESS_FRAME_0106) (

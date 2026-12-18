@@ -343,6 +343,40 @@ return `E_OUTOFMEMORY`. The nonempty application name requirement holds whether
 or not the runtime detects a violation. No general rollback of configuration
 changes is guaranteed after an allocation failure.<!-- d3d12-review-inline:end:sodb-input:identity-returns:0:authored:migration-aa8b25d3a33c800e-0 --></ins>
 
+<a id="database-capture-configuration"></a>
+
+## Database capture configuration
+
+<a id="id3d12stateobjectdatabasecapture-enablecapture"></a>
+
+### ID3D12StateObjectDatabaseCapture::EnableCapture
+
+#### Declaration
+
+```cpp
+void EnableCapture(BOOL Enable, LPCWSTR pDatabaseFile);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-configuration:12:authored:edit-621 -->Configures capture of pipeline state and state object descriptions for subsequently created devices. Request `ID3D12StateObjectDatabaseCapture` with `CLSID_D3D12StateObjectDatabaseCapture` through [D3D12GetInterface](devices-and-capabilities.md#d3d12getinterface) for the global configuration or [GetConfigurationInterface](devices-and-capabilities.md#id3d12devicefactory-getconfigurationinterface) for a device factory.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-configuration:12:authored:edit-621 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-capture:14:authored:edit-621 -->If D3DConfig enables capture, its settings take precedence over the API request. GPU-based validation prevents database capture. If the device cannot initialize the database, it disables capture.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-capture:14:authored:edit-621 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-inputs:15:authored:edit-621 -->When capture starts, a device with an application description supplies the description and application identifier to [SetApplicationDesc1](#id3d12stateobjectdatabase1-setapplicationdesc1).<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-inputs:15:authored:edit-621 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-inputs:16:authored:edit-621 -->During capture, the runtime calls [StorePipelineStateDesc1](#id3d12stateobjectdatabase1-storepipelinestatedesc1) after successful pipeline state creation or a successful [pipeline library](shader-delivery-and-caching.md#pipeline-libraries) load. It calls [StoreStateObjectDesc1](#id3d12stateobjectdatabase1-storestateobjectdesc1) for a state object returned by [CreateStateObject](state-objects.md#createstateobject) or [AddToStateObject](state-objects.md#addtostateobject). Both stores use zero explicit group keys. A failed store does not change the result of the creation, addition or load.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-inputs:16:authored:edit-621 --></ins>
+
+#### Parameters
+
+`Enable`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-configuration:17:authored:edit-621 -->Set to `TRUE` to request capture or `FALSE` to disable this request. The initial value is `FALSE`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-configuration:17:authored:edit-621 --></ins>
+
+`pDatabaseFile`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-capture:18:authored:edit-621 -->Optional input. The configuration copies this path. A null pointer or an empty string selects a file alongside the executable with the executable’s extension replaced by `.sodb`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-capture:18:authored:edit-621 --></ins>
+
 <a id="storage-only-forms"></a>
 
 ## Driver-independent description forms
@@ -1044,6 +1078,8 @@ typedef void(__stdcall* D3D12StateObjectDependenciesFunc) (
 and the interface name differ. Include `initguid.h` before `d3d12.h` when
 instantiating this GUID in a translation unit.<!-- d3d12-review-inline:end:sodb-input:factory-retrieval:0:authored:migration-b388ced7853cd8ea-0 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:13:authored:edit-621 -->`ID3D12StateObjectDatabaseFactory1` derives from `ID3D12StateObjectDatabaseFactory`. The same `CLSID_D3D12StateObjectFactory` object supports both interfaces. [D3D12CompilerGetInterface](offline-compilation.md#d3d12compilergetinterface) also accepts this class identifier and either interface identifier.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:13:authored:edit-621 --></ins>
+
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-interface:0:authored:edit-10 -->`ID3D12StateObjectDatabase1` derives from `ID3D12StateObjectDatabase`. An application can obtain it by calling `QueryInterface` on the database returned by [CreateStateObjectDatabaseFromFile](#id3d12stateobjectdatabasefactory-createstateobjectdatabasefromfile).<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-interface:0:authored:edit-10 --></ins>
 
 <a id="d3d12_state_object_database_flags"></a>
@@ -1075,6 +1111,33 @@ denied, the database is corrupt or its format is unsupported, the flags are
 invalid, the requested interface is unsupported, or allocation fails. These
 conditions produce a failing `HRESULT`. No single mapping from these conditions
 to filesystem error codes is guaranteed.<!-- d3d12-review-inline:end:sodb-input:file-mode-contract:2:authored:migration-c3dada15c3f93047-0 --></ins>
+
+<a id="d3d12_state_object_database_desc"></a>
+
+### D3D12_STATE_OBJECT_DATABASE_DESC
+
+```cpp
+typedef struct D3D12_STATE_OBJECT_DATABASE_DESC
+{
+    D3D12_STATE_OBJECT_DATABASE_FLAGS Flags;
+    D3D12_JOURNAL_MODE JournalMode;
+    UINT BusyTimeoutMs;
+} D3D12_STATE_OBJECT_DATABASE_DESC;
+```
+
+#### Members
+
+[`Flags`](#d3d12_state_object_database_flags)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-options:0:authored:edit-621 -->Selects writable or read-only access.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-options:0:authored:edit-621 --></ins>
+
+[`JournalMode`](#d3d12_journal_mode)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-options:1:authored:edit-621 -->Requested journal mode. For read-only access the application must specify `D3D12_JOURNAL_MODE_DEFAULT`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-options:1:authored:edit-621 --></ins>
+
+`BusyTimeoutMs`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-options:2:authored:edit-621 -->The timeout in milliseconds for waiting on database locks. Zero disables the busy handler.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-options:2:authored:edit-621 --></ins>
 
 <a id="id3d12stateobjectdatabasefactory-createstateobjectdatabasefromfile"></a>
 
@@ -1120,6 +1183,55 @@ failures return a failing `HRESULT` as described in the
 [file contract](#d3d12_state_object_database_flags). Only a successful call
 conveys a usable returned database reference. No `S_FALSE` null output probe or
 universal failure-time output initialization is specified.<!-- d3d12-review-inline:end:sodb-input:returns-CreateStateObjectDatabaseFromFile:0:authored:migration-9b0142d7bba7dcc7-0 --></ins>
+
+<a id="id3d12stateobjectdatabasefactory1-createstateobjectdatabasefromfile1"></a>
+
+### ID3D12StateObjectDatabaseFactory1::CreateStateObjectDatabaseFromFile1
+
+#### Declaration
+
+```cpp
+HRESULT CreateStateObjectDatabaseFromFile1(
+    LPCWSTR pDatabaseFile,
+    const D3D12_STATE_OBJECT_DATABASE_DESC* pDesc,
+    ID3D12InfoQueue* pInfoQueue,
+    REFIID riid,
+    void** ppvStateObjectDatabase);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:3:authored:edit-621 -->Creates or opens a state object database with explicit journal and timeout settings.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:3:authored:edit-621 --></ins>
+
+#### Parameters
+
+`pDatabaseFile`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:4:authored:edit-621 -->The null-terminated path of the database file. A writable open can create the file. A read-only open requires an existing database.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:4:authored:edit-621 --></ins>
+
+[`pDesc`](#d3d12_state_object_database_desc)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:5:authored:edit-621 -->Input. The required access, journal and timeout settings.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:5:authored:edit-621 --></ins>
+
+[`pInfoQueue`](diagnostics.md#debug-messages)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-diagnostics:6:authored:edit-621 -->Optional input. The database retains a reference to this queue and uses it for `D3D12_MESSAGE_CATEGORY_STATE_OBJECT_DATABASE` messages, including diagnostics during opening.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-diagnostics:6:authored:edit-621 --></ins>
+
+`riid`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:7:authored:edit-621 -->The interface identifier requested for the database, such as `IID_ID3D12StateObjectDatabase1`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:7:authored:edit-621 --></ins>
+
+`ppvStateObjectDatabase`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:8:authored:edit-621 -->Output. Receives the requested interface on success. The caller owns the returned reference.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:8:authored:edit-621 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-factory:9:authored:edit-621 -->The method returns `S_OK` on success. It returns `E_INVALIDARG` for a null description, invalid flags or a nondefault journal mode with read-only access. It returns `E_NOINTERFACE` for an unsupported database interface.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-factory:9:authored:edit-621 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-diagnostics:10:authored:edit-621 -->If a writable open obtains only read access, the method returns `DXGI_ERROR_ACCESS_DENIED`. The runtime sends `D3D12_MESSAGE_ID_SODB_DATABASE_OPENED_READ_ONLY` with error severity to the supplied queue.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-diagnostics:10:authored:edit-621 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-diagnostics:11:authored:edit-621 -->The method returns `DXGI_ERROR_CACHE_CORRUPT` for an incorrect [`PRAGMA application_id`](state-object-database-format.md#published-sql-schema) or an unsupported schema version. It returns `DXGI_ERROR_UNSUPPORTED` for an unrecognized feature with a [reject policy](#enumeration-and-dependencies). Other file and allocation failures produce a failing `HRESULT`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-diagnostics:11:authored:edit-621 --></ins>
 
 <a id="database-metadata-methods"></a>
 

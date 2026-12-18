@@ -65,6 +65,78 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT {
 } D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT;
 ```
 
+<a id="d3d12-feature-data-video-encoder-cpu-resolve"></a>
+
+## D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:73:authored:cpu-support -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CPU_RESOLVE` (60) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:73:authored:cpu-support --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:84:authored:cpu-support -->The query returns `E_INVALIDARG` for an out-of-range node index. If the driver capability query fails, the runtime clears the support flags and pitches and returns `DXGI_ERROR_DRIVER_INTERNAL_ERROR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:84:authored:cpu-support --></ins>
+
+```cpp
+typedef enum D3D12_VIDEO_ENCODER_CPU_RESOLVE_SUPPORT_FLAGS
+{
+    D3D12_VIDEO_ENCODER_CPU_RESOLVE_SUPPORT_FLAG_NONE      = 0x0,
+    D3D12_VIDEO_ENCODER_CPU_RESOLVE_SUPPORT_FLAG_AVAILABLE = 0x1,
+} D3D12_VIDEO_ENCODER_CPU_RESOLVE_SUPPORT_FLAGS;
+
+typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE
+{
+    UINT NodeIndex;
+    D3D12_VIDEO_ENCODER_CODEC Codec;
+    D3D12_VIDEO_ENCODER_PROFILE_DESC Profile;
+    DXGI_FORMAT InputFormat;
+    D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC Resolution;
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION CodecConfiguration;
+    D3D12_VIDEO_ENCODER_CPU_RESOLVE_SUPPORT_FLAGS SupportFlags;
+    UINT QPMapResolvedRowPitch;
+    UINT SATDMapResolvedRowPitch;
+    UINT BitAllocationMapResolvedRowPitch;
+} D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE;
+```
+
+### Members
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:74:authored:cpu-support -->[in] Encoder node index.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:74:authored:cpu-support --></ins>
+
+[`Codec`](#d3d12-video-encoder-codec)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:75:authored:cpu-support -->[in] Encoder codec.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:75:authored:cpu-support --></ins>
+
+[`Profile`](#d3d12-video-encoder-profile-desc)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:76:authored:cpu-support -->[in] Profile for that codec.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:76:authored:cpu-support --></ins>
+
+`InputFormat`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:77:authored:cpu-support -->[in] Format of the picture supplied to the encoder.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:77:authored:cpu-support --></ins>
+
+[`Resolution`](#d3d12-video-encoder-picture-resolution-desc)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:78:authored:cpu-support -->[in] Effective encoded picture resolution.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:78:authored:cpu-support --></ins>
+
+[`CodecConfiguration`](#d3d12-video-encoder-codec-configuration)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:79:authored:cpu-support -->[in] Codec configuration of the encoder.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:79:authored:cpu-support --></ins>
+
+`SupportFlags`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:80:authored:cpu-support -->[out] `AVAILABLE` indicates support for [CPU metadata resolution](video-encoding.md#resolve-encoder-output-metadata-cpu) for these inputs. The query can succeed with `NONE` and zero pitches when the feature is unavailable.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:80:authored:cpu-support --></ins>
+
+`QPMapResolvedRowPitch`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:81:authored:cpu-support -->[out] Row pitch in bytes of the resolved quantization parameter map.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:81:authored:cpu-support --></ins>
+
+`SATDMapResolvedRowPitch`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:82:authored:cpu-support -->[out] Row pitch in bytes of the resolved sum of absolute transformed differences map.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:82:authored:cpu-support --></ins>
+
+`BitAllocationMapResolvedRowPitch`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:83:authored:cpu-support -->[out] Row pitch in bytes of the resolved bit allocation map.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:83:authored:cpu-support --></ins>
+
 <a id="d3d12-feature-data-video-encoder-dirty-regions"></a>
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS
@@ -3078,6 +3150,104 @@ typedef struct D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS
     ID3D12Resource* pOpaqueLayoutBuffer;
 } D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS;
 ```
+
+<a id="d3d12-video-encoder-resolve-metadata-cpu-input-arguments"></a>
+
+## D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_INPUT_ARGUMENTS
+
+```cpp
+typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_INPUT_ARGUMENTS
+{
+    D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC          EncodedPictureEffectiveResolution;
+    D3D12_VIDEO_ENCODER_ENCODE_OPERATION_METADATA_BUFFER HWLayoutMetadata;
+    D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAGS   OptionalMetadata;
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION              CodecConfiguration;
+} D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_INPUT_ARGUMENTS;
+```
+
+### Members
+
+[`EncodedPictureEffectiveResolution`](#d3d12-video-encoder-picture-resolution-desc)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:85:authored:cpu-input -->Effective resolution of the encoded picture.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:85:authored:cpu-input --></ins>
+
+[`HWLayoutMetadata`](#d3d12-video-encoder-encode-operation-metadata-buffer)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:86:authored:cpu-input -->`pBuffer` must identify a non-reserved buffer on a `READBACK` heap or a CPU-readable `CUSTOM` heap. `Offset` is the byte offset of the opaque metadata. It must be less than the buffer width and satisfy `EncoderMetadataBufferAccessAlignment` from the [resource requirements](#d3d12-feature-data-video-encoder-resource-requirements1).<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:86:authored:cpu-input --></ins>
+
+[`OptionalMetadata`](#d3d12-video-encoder-optional-metadata-enable-flags)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:87:authored:cpu-input -->Identifies the [optional statistics](video-encoding-controls.md#family-stats-metadata) collected for this picture.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:87:authored:cpu-input --></ins>
+
+[`CodecConfiguration`](#d3d12-video-encoder-codec-configuration)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:88:authored:cpu-input -->Codec configuration used for the encode. The runtime validates it for the encoder’s codec when optional statistics are selected.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:88:authored:cpu-input --></ins>
+
+<a id="d3d12-video-encoder-resolve-metadata-cpu-output-buffer"></a>
+
+## D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER
+
+```cpp
+typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER
+{
+    void* pData;
+    UINT64 ByteSize;
+} D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER;
+```
+
+### Members
+
+`pData`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:89:authored:cpu-output -->[optional] Pointer to writable CPU memory. Use `{ NULL, 0 }` for an output to skip on this call.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:89:authored:cpu-output --></ins>
+
+`ByteSize`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:90:authored:cpu-output -->Capacity in bytes. For a non-null pointer this must be nonzero and large enough for the requested result.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:90:authored:cpu-output --></ins>
+
+<a id="d3d12-video-encoder-resolve-metadata-cpu-output-arguments"></a>
+
+## D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:91:authored:cpu-output -->Each member describes a [CPU output buffer](#d3d12-video-encoder-resolve-metadata-cpu-output-buffer). See [CPU destinations for optional statistics](video-encoding-controls.md#cpu-statistics-destinations) for output selection, row pitches and frame PSNR capacity.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:91:authored:cpu-output --></ins>
+
+```cpp
+typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS
+{
+    D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER ResolvedLayoutMetadata;
+    D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER OutputQPMap;
+    D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER OutputSATDMap;
+    D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER OutputBitAllocationMap;
+    D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER ResolvedFramePSNRData;
+    D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER ResolvedSubregionsPSNRData;
+} D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS;
+```
+
+### Members
+
+[`ResolvedLayoutMetadata`](#d3d12-video-encoder-resolve-metadata-cpu-output-buffer)
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:92:authored:cpu-output -->Destination for the [portable metadata records](video-encoding.md#encoding-metadata). The application may omit this destination when resolving only optional statistics.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:92:authored:cpu-output --></ins>
+
+`OutputQPMap`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:93:authored:cpu-output -->Destination for `QP_MAP`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:93:authored:cpu-output --></ins>
+
+`OutputSATDMap`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:94:authored:cpu-output -->Destination for `SATD_MAP`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:94:authored:cpu-output --></ins>
+
+`OutputBitAllocationMap`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:95:authored:cpu-output -->Destination for `RC_BIT_ALLOCATION_MAP`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:95:authored:cpu-output --></ins>
+
+`ResolvedFramePSNRData`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:96:authored:cpu-output -->Destination for `FRAME_PSNR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:96:authored:cpu-output --></ins>
+
+`ResolvedSubregionsPSNRData`
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:97:authored:cpu-output -->Destination for `SUBREGIONS_PSNR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:97:authored:cpu-output --></ins>
 
 <a id="d3d12-video-encoder-resolve-metadata-input-arguments"></a>
 

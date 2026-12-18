@@ -454,7 +454,7 @@ void SetEnableDriverReportedMessages(BOOL Enable);
 
 #### Behavior
 
-When the debug layer is enabled and the driver supports reporting messages, the runtime can forward driver messages to the device [information queue](#debug-messages). This option corresponds to `D3D12_DEVICE_FLAG_DRIVER_REPORTED_MESSAGES_ENABLED`.
+When the debug layer is enabled and the driver supports reporting messages, the runtime can forward driver messages to the device [info queue](#debug-messages). This option corresponds to `D3D12_DEVICE_FLAG_DRIVER_REPORTED_MESSAGES_ENABLED`.
 
 #### Parameters
 
@@ -1928,6 +1928,25 @@ enum D3D12_AUTO_BREADCRUMB_OP
     D3D12_AUTO_BREADCRUMB_OP_BEGIN_COMMAND_LIST	= 46,
     D3D12_AUTO_BREADCRUMB_OP_DISPATCHGRAPH = 47,
     D3D12_AUTO_BREADCRUMB_OP_SETPROGRAM = 48,
+    D3D12_AUTO_BREADCRUMB_OP_ENCODEFRAME1 = 49,
+    D3D12_AUTO_BREADCRUMB_OP_RESOLVEENCODEROUTPUTMETADATA1 = 50,
+    D3D12_AUTO_BREADCRUMB_OP_RESOLVEINPUTPARAMLAYOUT = 51,
+    D3D12_AUTO_BREADCRUMB_OP_PROCESSFRAMES2 = 52,
+    D3D12_AUTO_BREADCRUMB_OP_SET_WORK_GRAPH_MAXIMUM_GPU_INPUT_RECORDS = 53,
+    D3D12_AUTO_BREADCRUMB_OP_WAITBARRIER = 54,
+    D3D12_AUTO_BREADCRUMB_OP_SIGNALBARRIER = 55,
+    D3D12_AUTO_BREADCRUMB_OP_CONVERT_LINEAR_ALGEBRA_MATRIX = 56,
+    D3D12_AUTO_BREADCRUMB_OP_COPYBUFFERREGIONS = 57,
+    D3D12_AUTO_BREADCRUMB_OP_COPYTEXTUREREGIONS = 58,
+    D3D12_AUTO_BREADCRUMB_OP_COPYRESOURCES = 59,
+    D3D12_AUTO_BREADCRUMB_OP_ASYNCCOPYTILES = 60,
+    D3D12_AUTO_BREADCRUMB_OP_ASYNCRESOLVESUBRESOURCEREGION = 61,
+    D3D12_AUTO_BREADCRUMB_OP_ASYNCRESOLVEQUERYDATA = 62,
+    D3D12_AUTO_BREADCRUMB_OP_CLEARBOUNDDEPTHSTENCILVIEW = 63,
+    D3D12_AUTO_BREADCRUMB_OP_CLEARBOUNDRENDERTARGETVIEWS = 64,
+    D3D12_AUTO_BREADCRUMB_OP_CLEARTEXTURESUBRESOURCES = 65,
+    D3D12_AUTO_BREADCRUMB_OP_FILLBUFFERS = 66,
+    D3D12_AUTO_BREADCRUMB_OP_NONE = 255,
 };
 ```
 
@@ -2328,13 +2347,17 @@ struct D3D12_VERSIONED_DEVICE_REMOVED_EXTENDED_DATA
 
 ### Context
 
-This interface is obtained by querying it from the [ID3D12Device](devices-and-capabilities.md#ordinary-creation) using `IUnknown::QueryInterface`. The debug layer must be enabled through [`ID3D12Debug::EnableDebugLayer`](#id3d12debug-enabledebuglayer) for that operation to succeed.
+To obtain a device’s info queue, call `IUnknown::QueryInterface` on the [device](devices-and-capabilities.md#ordinary-creation). The debug layer must be enabled through [`ID3D12Debug::EnableDebugLayer`](#id3d12debug-enabledebuglayer) for that operation to succeed.
+
+To create a standalone info queue, pass `CLSID_D3D12InfoQueue` to [`D3D12GetInterface`](devices-and-capabilities.md#d3d12getinterface) or [`ID3D12DeviceFactory::GetConfigurationInterface`](devices-and-capabilities.md#id3d12devicefactory-getconfigurationinterface). The runtime forwards these requests to [`D3D12SDKLayersGetInterface`](#d3d12sdklayersgetinterface). If the runtime cannot load `D3D12SDKLayers.dll` or find the export, the lookup returns `DXGI_ERROR_SDK_COMPONENT_MISSING`.
+
+[`D3D12CompilerGetInterface`](offline-compilation.md#d3d12compilergetinterface) creates a standalone queue directly when passed `CLSID_D3D12InfoQueue`.
 
 <a id="infoqueue-scope"></a>
 
 ### Scope of the info queue
 
-The device's `ID3D12InfoQueue` controls messages associated with that device/producer. Applications must not assume that storage, counters, filter stacks or callback delivery are process-wide settings. The callback mechanism supports multiple registrations without replacing another component's callback.
+The device's `ID3D12InfoQueue` controls messages associated with that device/producer. A standalone queue holds only messages sent to it. Applications must not assume that storage, counters, filter stacks or callback delivery are process-wide settings. The callback mechanism supports multiple registrations without replacing another component's callback.
 
 <a id="infoqueue-filtering"></a>
 
@@ -2365,6 +2388,43 @@ The default count limit is `D3D12_INFO_QUEUE_DEFAULT_MESSAGE_COUNT_LIMIT` (1024)
 `GetMessage` indexes the retrieval-filtered sequence: valid indices satisfy `0 <= MessageIndex < GetNumStoredMessagesAllowedByRetrievalFilter()`. A count of zero has no valid index. It does not remove a message. `pMessageByteLength` is required. Its input is the caller buffer capacity in bytes, including the `D3D12_MESSAGE` structure and description. With `pMessage == nullptr`, the method reports the required size without writing a message. On success, `pDescription` points into the caller's returned buffer, not separately allocated runtime storage; `DescriptionByteLength` includes the terminating null byte. The description is narrow text. Keep the buffer alive while using that pointer.
 
 `GetStorageFilter` and `GetRetrievalFilter` similarly accept a null `pFilter` to report the required byte size through `pFilterByteLength`. A nonnull destination must hold both `D3D12_INFO_QUEUE_FILTER` and all returned arrays. Its list pointers refer inside that caller-owned buffer. The byte length pointer is required. A size query is not a transaction with the later read: messages or filters can change between calls. Invalid message indices or insufficient buffers fail rather than supplying a complete result. A short GetMessage read leaves the caller's length unchanged, whereas a short filter read reports its required byte size.
+
+<a id="d3d12sdklayersgetinterface"></a>
+
+### D3D12SDKLayersGetInterface
+
+#### Declaration
+
+```cpp
+HRESULT WINAPI D3D12SDKLayersGetInterface(
+    REFCLSID rclsid,
+    REFIID riid,
+    void** ppvInterface);
+```
+
+#### Behavior
+
+`D3D12SDKLayers.dll` exports this function. Each successful call creates a new info queue that is independent of any device.
+
+#### Parameters
+
+`rclsid`
+
+Input. Specify `CLSID_D3D12InfoQueue`.
+
+`riid`
+
+Input. The IID of `IUnknown`, [`ID3D12InfoQueue`](#debug-messages) or [`ID3D12InfoQueue1`](#message-callbacks).
+
+`ppvInterface`
+
+Output. On success, the function writes a reference to the requested interface. The caller releases it with `IUnknown::Release`. On failure, the function writes a null pointer if storage was supplied.
+
+#### Return values
+
+The function returns `E_POINTER` if `ppvInterface` is null. With a non-null output pointer, it returns `E_NOINTERFACE` for an unsupported class. Once the queue is created, the function returns `S_OK` for a supported interface or `E_NOINTERFACE` for an unsupported interface.
+
+The function returns `E_OUTOFMEMORY` for allocation failure. Other creation failures return a failing `HRESULT`.
 
 <a id="id3d12infoqueue-addapplicationmessage"></a>
 

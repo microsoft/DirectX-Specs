@@ -8,7 +8,7 @@
 
 ## Encoding query selectors
 
-<!-- d3d12-review-alert:begin:video-encoding-controls:query-selectors:0:authored:migration-a4a74933a6512b74-0 -->
+<!-- d3d12-review-alert:begin:video-encoding-controls:retailvideo621:67:modified:cpu-catalog -->
 
 > [!WARNING]
 > **Authored synthesis - human review pending.**
@@ -38,8 +38,9 @@
 > | `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT2` | 55 | [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](video-encoding-types.md#d3d12-feature-data-video-encoder-support2) |
 > | `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE1` | 56 | [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size1) |
 > | `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS` | 57 | [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-frame-analysis) |
+> | `D3D12_FEATURE_VIDEO_ENCODER_CPU_RESOLVE` | 60 | [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE`](video-encoding-types.md#d3d12-feature-data-video-encoder-cpu-resolve) |
 
-<!-- d3d12-review-alert:end:video-encoding-controls:query-selectors:0:authored:migration-a4a74933a6512b74-0 -->
+<!-- d3d12-review-alert:end:video-encoding-controls:retailvideo621:67:modified:cpu-catalog -->
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:query-selectors:1:authored:migration-00f11be12927670e-0 -->`FeatureSupportDataSize` is the selected fixed payload's `sizeof`. Pointed-to arrays and codec payloads are sized by their own counts and `DataSize` fields, not by `FeatureSupportDataSize`.<!-- d3d12-review-inline:end:video-encoding-controls:query-selectors:1:authored:migration-00f11be12927670e-0 --></ins>
 
@@ -2424,6 +2425,14 @@ Drivers must only report `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_READABLE_RECONSTRUCTE
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:qualification-Stats_Metadata:0:authored:migration-a65780d4ec393d29-0 -->This specification does not define a PSNR aggregation, rounding, saturation or precision algorithm. The resolved portable records are separate from the opaque encoder output. Their storage requirements must not be interchanged. Where the `CodecConfiguration` description says `zeroed/NULL` or a table entry says `Null/Zeroed`, the application passes a zero-initialized `CodecConfiguration` structure with a null payload pointer. The structure itself is not a pointer-valued parameter.<!-- d3d12-review-inline:end:video-encoding-controls:qualification-Stats_Metadata:0:authored:migration-a65780d4ec393d29-0 --></ins>
 
+<a id="cpu-statistics-destinations"></a>
+
+### CPU destinations
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:retailvideo621:68:authored:cpu-destinations -->With [ResolveEncoderOutputMetadataCPU](video-encoding.md#resolve-encoder-output-metadata-cpu), the application can supply [CPU destinations](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-cpu-output-arguments) for different outputs in separate calls. The driver must not write an optional output whose flag is clear or whose `pData` is null.<!-- d3d12-review-inline:end:video-encoding-controls:retailvideo621:68:authored:cpu-destinations --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:retailvideo621:69:authored:cpu-destinations -->For the QP, SATD and bit allocation maps, use `QPMapResolvedRowPitch`, `SATDMapResolvedRowPitch` and `BitAllocationMapResolvedRowPitch`, respectively, from the [CPU resolve query](video-encoding-types.md#d3d12-feature-data-video-encoder-cpu-resolve). A supplied frame PSNR destination must hold at least one [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-psnr-resolved-layout) record.<!-- d3d12-review-inline:end:video-encoding-controls:retailvideo621:69:authored:cpu-destinations --></ins>
+
 <a id="source-s06-003"></a>
 
 ### D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAGS
@@ -4254,7 +4263,7 @@ Indicates support for scaling resources with `D3D12_RESOURCE_FLAG_VIDEO_ENCODE_R
 
 #### Remarks
 
-The following rules <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-032:1:modified:source-0c5e96a40768596e-0-0 -->apply to<!-- d3d12-review-inline:end:video-encoding-controls:S08-032:1:modified:source-0c5e96a40768596e-0-0 --></ins> `ID3D12VideoProcessCommandList::ProcessFrames` for this feature:
+The following rules <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-032:1:modified:source-0c5e96a40768596e-0-0 -->apply to<!-- d3d12-review-inline:end:video-encoding-controls:S08-032:1:modified:source-0c5e96a40768596e-0-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:retailvideo621:70:modified:dpb -->`ID3D12VideoProcessCommandList::ProcessFrames` for this feature. They also apply to [ProcessFrames1](video-processing.md#process-frames1) and [ProcessFrames2](video-processing.md#process-frames2):<!-- d3d12-review-inline:end:video-encoding-controls:retailvideo621:70:modified:dpb --></ins>
 
 - <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-032:2 -->`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES` needs to be reported for the command arguments passed to `ProcessFrames`.<!-- d3d12-review-inline:end:video-encoding-controls:S08-032:2 --></ins>
 - Only 1 input stream with `D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY` passed to `ProcessFrames` (e.g no blending)
@@ -4272,7 +4281,7 @@ The following rules <ins><!-- d3d12-review-inline:begin:video-encoding-controls:
     - `FilterLevels` is ignored (since `D3D12_VIDEO_PROCESS_FILTER_FLAGS` are restricted in `ID3D12VideoProcessor` objects to use this feature)
     - <ins><!-- d3d12-review-inline:begin:video-encoding-controls:weekend-alpha-enable-member:0 -->`D3D12_VIDEO_PROCESS_ALPHA_BLENDING.Enable`<!-- d3d12-review-inline:end:video-encoding-controls:weekend-alpha-enable-member:0 --></ins> must be `FALSE`.
 
-- Restrictions to the `ID3D12VideoProcessor` used in `ID3D12VideoProcessCommandList::ProcessFrames` for this feature (viewed from `CreateVideoProcessor` params):
+- <ins><!-- d3d12-review-inline:begin:video-encoding-controls:retailvideo621:71:modified:dpb -->Processor creation restrictions for reference-only picture scaling:<!-- d3d12-review-inline:end:video-encoding-controls:retailvideo621:71:modified:dpb --></ins>
     - `D3D12_VIDEO_PROCESS_OUTPUT_STREAM_DESC.AlphaFillMode` must be `D3D12_VIDEO_PROCESS_ALPHA_FILL_MODE_OPAQUE`
     - `D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC.EnableOrientation` must be `FALSE`.
     - `D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC.FilterFlags` must be `D3D12_VIDEO_PROCESS_FILTER_FLAG_NONE`.
@@ -4280,6 +4289,7 @@ The following rules <ins><!-- d3d12-review-inline:begin:video-encoding-controls:
     - `D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC.EnableAlphaBlending` must be `FALSE`.
     - <ins><!-- d3d12-review-inline:begin:video-encoding-controls:weekend-luma-enable-member:0 -->`D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC.LumaKey.Enable`<!-- d3d12-review-inline:end:video-encoding-controls:weekend-luma-enable-member:0 --></ins> must be `FALSE`.
     - `D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC.EnableAutoProcessing` must be `FALSE`.
+    - <ins><!-- d3d12-review-inline:begin:video-encoding-controls:retailvideo621:72:authored:dpb -->For [`D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC1`](video-processing.md#d3d12-video-process-input-stream-desc1), `ConfigurationLUT.ConfigFlags` must be `D3D12_VIDEO_PROCESS_LUT_TRANSFORM_CONFIGURATION_FLAG_NONE`.<!-- d3d12-review-inline:end:video-encoding-controls:retailvideo621:72:authored:dpb --></ins>
 
 - For drivers requiring texture array DPB allocations, `ID3D12VideoProcessCommandList::ProcessFrames` will allow the input/output streams to be downscaled from `{RegularSizeDPBTexArray + RegularSizeSubres}` into `{DownscaledDPBTexArray + DownscaledSubres}` in `D3D12_VIDEO_PROCESS_INPUT_STREAM` and `D3D12_VIDEO_PROCESS_OUTPUT_STREAM` arguments respectively.
 
