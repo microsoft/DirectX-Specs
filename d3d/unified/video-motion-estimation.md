@@ -2,6 +2,8 @@
 
 # Video: motion estimation reference
 
+<ins><!-- d3d12-review-inline:begin:video-motion:R-purpose:0 -->This feature exposes a motion search operation to produce motion vectors for the purpose of extrapolating future frames.<!-- d3d12-review-inline:end:video-motion:R-purpose:0 --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-motion:N-entry:0:authored:migration-d72fc34085639e68-0 -->A motion estimator maintains operation
 context. A motion vector heap stores hardware-dependent output. A resolve
 records conversion into an application texture.<!-- d3d12-review-inline:end:video-motion:N-entry:0:authored:migration-d72fc34085639e68-0 --></ins>
@@ -9,8 +11,6 @@ records conversion into an application texture.<!-- d3d12-review-inline:end:vide
 <a id="motion-model"></a>
 
 ## Motion search and execution
-
-<ins><!-- d3d12-review-inline:begin:video-motion:R-purpose:0 -->This feature exposes a motion search operation to produce motion vectors for the purpose of extrapolating future frames.<!-- d3d12-review-inline:end:video-motion:R-purpose:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion:N-search:0:authored:migration-f62d5465077ab172-0 -->The operation performs a luma-only motion search between the current input
 frame and a reference (past) frame. Microsoft does not specify the details
@@ -83,13 +83,7 @@ Creating an object with a non-null protected resource session also requires
 motion estimator protected resource support on that node. An object created
 with a non-null session is not an ordinary unprotected object.<!-- d3d12-review-inline:end:video-motion:N-query:3:authored:migration-ed0bd3cf774f165b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-query:4:authored:migration-402209c7ec8c8799-0 -->**Scoped runtime validation:** an out-of-range query node returns
-`E_INVALIDARG`. The inspected support path returns no-support outputs for
-an unavailable encode route or disallowed input format. Invalid driver
-capability flags, inconsistent support outputs or malformed size ranges can
-produce `DXGI_ERROR_DRIVER_INTERNAL_ERROR`. The size path rejects a driver
-report with both motion vector heap pool sizes zero. These source-inspected
-checks do not prove an adapter's capabilities or search quality.<!-- d3d12-review-inline:end:video-motion:N-query:4:authored:migration-402209c7ec8c8799-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:query-results -->The query returns `E_INVALIDARG` for an out-of-range node index. An unavailable encode path or unsupported input format yields a negative support result. Invalid driver capability flags, inconsistent support results or malformed size ranges can cause `DXGI_ERROR_DRIVER_INTERNAL_ERROR`. The runtime rejects a size report with both motion vector heap pool sizes set to zero.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:query-results --></ins>
 
 <a id="motion-objects"></a>
 
@@ -117,12 +111,7 @@ On success, each `GetProtectedResourceSession` returns an owned reference to
 the requested session interface through `ppProtectedSession`, identified by
 `riid`.<!-- d3d12-review-inline:end:video-motion:N-object:3:authored:migration-2b1f379488e639e3-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-object:4:authored:migration-4bc84a743bfff4e9-0 -->**Scoped creation validation:** the inspected creation paths validate the
-node, size range, reported block size and precision bits and protected support.
-They propagate validation or creation failures as HRESULTs. A null result
-pointer has a validation-only path returning `S_FALSE` on successful validation;
-it creates no object. This observed path does not change the required output
-pointer annotation in the released declaration.<!-- d3d12-review-inline:end:video-motion:N-object:4:authored:migration-4bc84a743bfff4e9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:creation-results -->The runtime checks the node, size range, block size, precision and protected session support at creation. The creation methods return an `HRESULT` for validation or creation failures. The runtime also accepts a null result pointer for a description check and returns `S_FALSE` on success without creating an object. The published declarations mark the output pointers as required.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:creation-results --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion:N-object:5:authored:migration-fae7ea235e8563ce-0 -->**Session getter qualification:** the published getters retrieve the creation
 session and return HRESULT. The precise no-session failure and null output
@@ -357,6 +346,8 @@ HRESULT Close();
 
 Indicates that recording to the command list has finished.
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:close-error -->If recording failed, `Close` returns the recorded error without calling the driver’s Close DDI.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:close-error --></ins>
+
 #### Return values
 
 Returns **S\_OK** if successful; otherwise, returns one of the following values:
@@ -366,10 +357,6 @@ Returns **S\_OK** if successful; otherwise, returns one of the following values:
 - **E\_INVALIDARG** if an invalid argument was passed to the command list API during recording.
 
 See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
-
-#### Runtime validation
-
-The runtime will validate that the command list has not previously been closed. If an error was encountered during recording, the error code is returned here. The runtime won't call the close device driver interface (DDI) in this case.
 
 <a id="encode-reset"></a>
 
@@ -427,13 +414,15 @@ void EstimateMotion(
 
 #### Behavior
 
-Performs the motion estimation operation.
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:estimate -->`EstimateMotion` records a motion search over the entire current frame using the reference frame. The GPU writes the motion vectors to `pOutputArguments->pMotionVectorHeap`. The application can supply a previous heap as a source of search hints.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:estimate --></ins>
 
 #### Parameters
 
 `pMotionEstimator`
 
 An [ID3D12VideoMotionEstimator](#motion-objects) representing the video motion estimator context object.
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:estimator -->The estimator and output heap must agree on input format, block size and precision. Their node selections must be compatible with the command list. The runtime diagnoses incompatible nodes without recording an error for the node mismatch alone.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:estimator --></ins>
 
 `pOutputArguments`
 
@@ -443,35 +432,15 @@ A [D3D12_VIDEO_MOTION_ESTIMATOR_OUTPUT](#d3d12-video-motion-estimator-output) st
 
 A [D3D12_VIDEO_MOTION_ESTIMATOR_INPUT](#d3d12-video-motion-estimator-input) structure representing the video motion estimation input arguments.
 
+<!-- d3d12-review-context:begin:video-motion-estimation:requirements-20261218:0:modified:pictures -->
+The current and reference pictures must be non-reserved 2D textures with one mip level. The subresource indices must select plane 0 of the chosen array slices. The pictures must have the same dimensions and fit the creation ranges of the estimator and output heap.
+
+The runtime checks the input format, picture dimensions, output heap size range, subresources and video heap properties. It checks protected session compatibility for the estimator, output heap, both pictures and any hint heap.
+<!-- d3d12-review-context:end:video-motion-estimation:requirements-20261218:0:modified:pictures -->
+
 #### Return values
 
-None
-
-#### Operation and runtime validation
-
-<ins><!-- d3d12-review-inline:begin:video-motion:A10-constraints:0:authored:migration-383a5f5583c8f056-0 -->`pMotionEstimator` supplies the context; `pOutputArguments->pMotionVectorHeap`
-receives opaque output. `pInputArguments` selects the whole current frame,
-the reference frame and an optional previous heap for hints. Input and
-reference subresource indices select the base plane of the chosen array slice.
-The estimator and output heap must agree in input format, block size and
-precision. Input/reference dimensions must agree and fit the objects'
-creation ranges.<!-- d3d12-review-inline:end:video-motion:A10-constraints:0:authored:migration-383a5f5583c8f056-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-motion:A10-constraints:1:authored:migration-5d259e1bf62cd483-0 -->**Scoped recording validation:** the inspected path requires non-reserved 2D
-input/reference textures, one mip level, valid subresources selecting plane
-zero, supported video heap properties, matching input format and matching
-input/reference dimensions. It checks actual input size against the output
-heap's range. This does not independently establish a complete estimator range,
-reference format, hint-compatibility or aliasing validation contract.
-Estimator/output heap node mismatches emit validation diagnostics, but the
-selected function does not set a failure HRESULT in those branches.
-The caller must satisfy the node associations and creation contracts.
-Protected session compatibility is checked for the estimator, output heap,
-both pictures and a non-null hint heap.<!-- d3d12-review-inline:end:video-motion:A10-constraints:1:authored:migration-5d259e1bf62cd483-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-motion:A10-constraints:2:authored:migration-c270c362060607a1-0 -->Invalid motion arguments can invalidate recording. These void methods do not
-return an immediate HRESULT. The inspected path records an error for later
-`Close`. Diagnostic presence or absence is not a hardware validity guarantee.<!-- d3d12-review-inline:end:video-motion:A10-constraints:2:authored:migration-c270c362060607a1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:estimate-errors -->None. Invalid arguments can cause a recording error reported by [Close](#encode-close).<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:estimate-errors --></ins>
 
 <a id="motion-resolve"></a>
 
@@ -496,37 +465,17 @@ Translates the motion vector output of the [EstimateMotion](#motion-estimate) me
 
 A [D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT](#d3d12-resolve-video-motion-vector-heap-output) structure containing the translated motion vectors.
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:resolve-output -->The destination must be a non-reserved 2D texture with one mip level. The runtime checks the destination subresource and protected session compatibility of the heap and texture.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:resolve-output --></ins>
+
 `pInputArguments`
 
 A [D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_INPUT](#d3d12-resolve-video-motion-vector-heap-input) structure containing the motion vectors to translate.
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:resolve-input -->The heap must contain the motion search result for the specified picture dimensions. The runtime checks `PixelWidth` and `PixelHeight` against the heap’s size range.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:resolve-input --></ins>
+
 #### Return values
 
-None
-
-#### Operation and runtime validation
-
-<ins><!-- d3d12-review-inline:begin:video-motion:A11-constraints:0:authored:migration-53d4051aded8f759-0 -->This records conversion, not a CPU readback. The input heap must contain
-the motion search result for `PixelWidth` and `PixelHeight`. Those are the
-dimensions of the last estimated pictures, not the heap's maximum dimensions.
-The output is the application-provided 2D vector texture at
-`MotionVectorCoordinate`. Its remaining region must hold one vector per
-selected search block.<!-- d3d12-review-inline:end:video-motion:A11-constraints:0:authored:migration-53d4051aded8f759-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-motion:A11-constraints:1:authored:migration-ed61ef558ad1fd9a-0 -->**Scoped recording validation:** the selected path checks the heap size range,
-a non-reserved 2D destination, one mip and a valid destination subresource.
-It also checks protected session compatibility of the heap and texture.
-It diagnoses nonzero Z, an out-of-bounds destination region and an
-incompatible heap node, but the selected branches do not themselves set a
-failure HRESULT. The region check uses integer `PixelWidth / blockSize` and
-`PixelHeight / blockSize`. It is not evidence that partial edge blocks may
-be truncated. Non-block-aligned picture rounding and the treatment of such
-edges are not established. No floor or ceiling rule is asserted.<!-- d3d12-review-inline:end:video-motion:A11-constraints:1:authored:migration-ed61ef558ad1fd9a-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-motion:A11-constraints:2:authored:migration-88365442a14bda4b-0 -->**Format qualification:** the published resolve contract specifies
-`DXGI_FORMAT_R16G16_SINT`. The inspected validator also accepts
-`DXGI_FORMAT_R16G16_SNORM`, but that does not establish normalized vector
-scaling or universal driver support. No SNORM output contract is asserted.<!-- d3d12-review-inline:end:video-motion:A11-constraints:2:authored:migration-88365442a14bda4b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:resolve-errors -->None. [Close](#encode-close) reports recording errors. The runtime diagnoses a nonzero Z coordinate, an out-of-bounds destination region or an incompatible heap node without recording an error for those conditions alone.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:resolve-errors --></ins>
 
 <a id="motion-types"></a>
 
@@ -962,9 +911,13 @@ typedef struct D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT
 
 An <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:1:modified:source-995fa70416704599-0-0 -->[ID3D12Resource](resources.md#resource-storage)<!-- d3d12-review-inline:end:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:1:modified:source-995fa70416704599-0-0 --></ins> representing the output resource for resolved motion vectors. Motion vectors are resolved to <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:1:modified:source-995fa70416704599-1-0 -->[DXGI_FORMAT_R16G16_SINT](formats.md#dxgi-format)<!-- d3d12-review-inline:end:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:1:modified:source-995fa70416704599-1-0 --></ins> 2D textures. The resolved data is a <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:1:modified:source-995fa70416704599-2-0 -->pair of signed 16-bit integers<!-- d3d12-review-inline:end:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:1:modified:source-995fa70416704599-2-0 --></ins> with quarter PEL units with the X vector component stored in the R component and the Y vector component stored in the G component. Motion vectors are stored in a 2D layout that corresponds to the pixel layout of the original input textures.
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:resolve-format -->The runtime also accepts `DXGI_FORMAT_R16G16_SNORM` during argument checking. The specified output format is `DXGI_FORMAT_R16G16_SINT`.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:resolve-format --></ins>
+
 `MotionVectorCoordinate`
 
 A <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:3:modified:source-52e0f130cecd83a9-0-0 -->[D3D12_RESOURCE_COORDINATE](#d3d12-resource-coordinate)<!-- d3d12-review-inline:end:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:3:modified:source-52e0f130cecd83a9-0-0 --></ins> structure specifying the output origin of the motion vectors. The remaining sub-region must be large enough to store all motion vectors per block specified by the input pixel <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:3:modified:source-52e0f130cecd83a9-1-0 -->width<!-- d3d12-review-inline:end:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:3:modified:source-52e0f130cecd83a9-1-0 --></ins> and pixel height and the specified <ins><!-- d3d12-review-inline:begin:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:3:modified:source-52e0f130cecd83a9-2-0 -->[D3D12_VIDEO_MOTION_ESTIMATOR_SEARCH_BLOCK_SIZE](#d3d12-video-motion-estimator-search-block-size)<!-- d3d12-review-inline:end:video-motion:M-D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT:3:modified:source-52e0f130cecd83a9-2-0 --></ins>.
+
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:edge-blocks -->The runtime checks the destination region using integer division of `PixelWidth` and `PixelHeight` by the block size. The treatment of partial edge blocks remains unspecified here.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:edge-blocks --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion:N-vector-limits:0:authored:migration-3372404872ac938e-0 -->The signed 16-bit representation can encode integer
 components −32768 through 32767, corresponding arithmetically to −8192

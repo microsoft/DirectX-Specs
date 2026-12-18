@@ -2,6 +2,8 @@
 
 # Video encoding codec contracts
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:introduction:0:authored:model -->The codec determines how the application describes reference pictures and supplies picture parameters for an [encode operation](video-encoding.md#encoding-recording). The H.264, HEVC and AV1 rules below relate those parameters to the encoded bitstream and the metadata the encoder returns.<!-- d3d12-review-inline:end:video-encoding-codecs:introduction:0:authored:model --></ins>
+
 <a id="family-h264-hevc"></a>
 
 ## H.264 and legacy HEVC headers and picture controls
@@ -1072,23 +1074,20 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 <a id="source-s09-007"></a>
 
-### D3D12 runtime validations
+### Reference picture list constraints
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:0 -->**Evidence status:** The HEVC2 validations below are source-specified. The retained wrapper trace does not establish every validation or error-timing path. For the older interfaces, where `ListXReferenceFramesCount` matches `num_ref_idx_lX_active_minus1 + 1`, the legacy validation rules apply.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:0 --></ins>
+<!-- d3d12-review-context:begin:video-encoding-codecs:requirements-20261218:0:modified:active-lists -->
+The number of distinct pictures in the union of the two active reference lists must not exceed `MaxDPBCapacity`. For HEVC2, the runtime applies this limit to the final `RefPicList0` and `RefPicList1` after construction from the complete temporary lists. For HEVC and HEVC1, the supplied `pList0ReferenceFrames` and `pList1ReferenceFrames` are the active lists, and their lengths give the active counts.
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:1:occurrence:4985ac0ad208-0 -->For HEVC2, `Count(Distinct(UnionSet(RefPicList0, RefPicList1))) <= MaxDPBCapacity`, using the final active lists built from the complete `pListXReferenceFrames` temporary lists and explicit `num_ref_idx_lX_active_minus1` values. On legacy HEVC/HEVC1, the capacity check instead uses the union of `pList0ReferenceFrames` and `pList1ReferenceFrames`, whose lengths supply the active counts. The HEVC2 active-list capacity limit is not a limit on complete temporary list lengths.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:1:occurrence:4985ac0ad208-0 --></ins>
+The runtime checks that the number of distinct pictures in the union of the supplied `pList0ReferenceFrames` and `pList1ReferenceFrames` equals the number of entries in `pReferenceFramesReconPictureDescriptors` with `IsRefUsedByCurrentPic` set to `true`. The temporary lists are built from `RefPicSetStCurrBefore`, `RefPicSetStCurrAfter` and `RefPicSetLtCurr`.
 
-2. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:1:modified:opus-compact-ac1c884b76d4 -->The D3D12 runtime also validates that `Count(Distinct(UnionSet(pList0ReferenceFrames, pList1ReferenceFrames)))` is equal to the number of elements in `pReferenceFramesReconPictureDescriptors` with `IsRefUsedByCurrentPic = true`. This snapshot/list consistency requirement ensures that the count of DPB snapshot entries with `IsRefUsedByCurrentPic = true` matches the `RefPicSetStCurrBefore`, `RefPicSetStCurrAfter`, `RefPicSetLtCurr` from which the `RefPicListTempX` (passed as `pListXReferenceFrames`) were generated.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:1:modified:opus-compact-ac1c884b76d4 --></ins>
+For HEVC2 P frames, `num_ref_idx_l0_active_minus1` must be nonnegative. For HEVC2 B frames, both `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` must be nonnegative. For each applicable list, the active count must fit in the temporary list. If the application supplies list modifications, it must supply one per active entry.
 
-3. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:1:occurrence:3a63cb99cc62-1 -->`num_ref_idx_l0_active_minus1 >= 0` for P frames. `num_ref_idx_l0_active_minus1 >= 0` and `num_ref_idx_l1_active_minus1 >= 0` for B frames.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:1:occurrence:3a63cb99cc62-1 --></ins>
-
-4. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:1:occurrence:b7e4a47925d0-2 -->`num_ref_idx_l0_active_minus1 + 1 <= pCurCommandPicCtrlHEVC->List0ReferenceFramesCount`.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:1:occurrence:b7e4a47925d0-2 --></ins>
-
-5. `num_ref_idx_l1_active_minus1 + 1 <= pCurCommandPicCtrlHEVC->List1ReferenceFramesCount`.
-
-6. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:1:occurrence:d224cf7a144f-3 -->When `List0RefPicModificationsCount > 0`,  `List0RefPicModificationsCount` must equal `num_ref_idx_l0_active_minus1 + 1`<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:1:occurrence:d224cf7a144f-3 --></ins>
-
-7. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-007:1:occurrence:f3e5977a4f72-4 -->When `List1RefPicModificationsCount > 0`, `List1RefPicModificationsCount` must equal `num_ref_idx_l1_active_minus1 + 1`<!-- d3d12-review-inline:end:video-encoding-codecs:S09-007:1:occurrence:f3e5977a4f72-4 --></ins>
+| List | Active count | Maximum active count | Modification count (zero or the active count) |
+| --- | --- | --- | --- |
+| L0 | `num_ref_idx_l0_active_minus1 + 1` | `List0ReferenceFramesCount` | `List0RefPicModificationsCount` |
+| L1 | `num_ref_idx_l1_active_minus1 + 1` | `List1ReferenceFramesCount` | `List1RefPicModificationsCount` |
+<!-- d3d12-review-context:end:video-encoding-codecs:requirements-20261218:0:modified:active-lists -->
 
 <a id="family-av1"></a>
 

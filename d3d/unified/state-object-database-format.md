@@ -2,6 +2,8 @@
 
 # State object database published format
 
+<ins><!-- d3d12-review-inline:begin:state-object-database-format:introduction:0:authored:model -->A [state object database](state-object-databases-and-identity.md) records the inputs needed to reconstruct pipeline state objects and state objects for offline compilation. Its tables associate each object with its creation data and the other objects it depends on.<!-- d3d12-review-inline:end:state-object-database-format:introduction:0:authored:model --></ins>
+
 <a id="published-sql-schema"></a>
 
 ## Published SQL schema

@@ -722,21 +722,19 @@ If any grid dimension is 0, no threads are launched.
 
 ### Parameters
 
-Parameter                           | Definition
----------                           | ----------
-`const D3D12_DISPATCH_RAYS_DESC* pDesc` | Description of the ray dispatch. See [D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc).
+`pDesc`
+
+Description of the ray dispatch. See [D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc).
 
 <a id="dispatchrays-return-values"></a>
 
 <a id="dispatchrays-recording-and-validation"></a>
 
-### Recording and validation
+### Recording requirements
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-dispatch-context:0:authored:migration-f0044f87b3c7e356-0 -->See [command list recording errors](execution.md#close). `DispatchRays` is forbidden inside an open render pass, whether direct or issued by `ExecuteIndirect`. See the [render pass operation surface](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:raytracing-pipelines:N-dispatch-context:0:authored:migration-f0044f87b3c7e356-0 --></ins>
 
 <a id="dispatchrays-debug-layer"></a>
-
-### Debug layer
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-dispatch-diagnostics:0:authored:migration-2b30267af4274568-0 -->Debug layer checks include a null `pDesc`, unsupported raytracing, missing or mismatched pipeline state, a null or non-64-byte-aligned raygeneration start, and GPU address range/resource references. For a nonzero miss/hit group/callable base, the debug layer checks 64-byte base alignment, 32-byte stride alignment, and `SizeInBytes` being a multiple of a nonzero stride.<!-- d3d12-review-inline:end:raytracing-pipelines:N-dispatch-diagnostics:0:authored:migration-2b30267af4274568-0 --></ins>
 
@@ -864,9 +862,9 @@ pipeline state objects.
 
 ### Parameters
 
-Parameter                           | Definition
----------                           | ----------
-`LPCWSTR pExportName` | Shader entrypoint in the state object for which to retrieve stack size. For hit groups, an individual shader within the hit group must be specified as follows: "hitGroupName::shaderType", where hitGroupName is the entrypoint name for the hit group and shaderType is one of: intersection, closesthit or anyhit (all case sensitive). E.g. "myTreeLeafHitGroup::anyhit"
+`pExportName`
+
+Shader entrypoint in the state object for which to retrieve stack size. For hit groups, an individual shader within the hit group must be specified as follows: "hitGroupName::shaderType", where hitGroupName is the entrypoint name for the hit group and shaderType is one of: intersection, closesthit or anyhit (all case sensitive). E.g. "myTreeLeafHitGroup::anyhit"
 
 ### Return values
 
@@ -934,9 +932,13 @@ The runtime drops calls to state objects other than raytracing pipelines
 
 ### Parameters
 
-Parameter                           | Definition
----------                           | ----------
-`UINT64 PipelineStackSizeInBytes` | Stack size in bytes to use during pipeline execution for each shader thread (of which there can be many thousands in flight on the GPU).<br><br>If the value is \>= 0xffffffff (max 32-bit UINT) the runtime drops the call (debug layer will print an error) as this is likely the result of summing up invalid stack sizes returned from [GetShaderStackSize()](#id3d12stateobjectpropertiesgetshaderstacksize) called with invalid parameters (which return 0xffffffff). In this case the previously set stack size (or default) remains.<br><br>This is only UINT64 at the API. In the DDI this is a UINT; as described above, massive stack sizes will not be requested from drivers.
+`PipelineStackSizeInBytes`
+
+Stack size in bytes to use during pipeline execution for each shader thread (of which there can be many thousands in flight on the GPU).
+
+If the value is \>= 0xffffffff (max 32-bit UINT) the runtime drops the call (debug layer will print an error) as this is likely the result of summing up invalid stack sizes returned from [GetShaderStackSize()](#id3d12stateobjectpropertiesgetshaderstacksize) called with invalid parameters (which return 0xffffffff). In this case the previously set stack size (or default) remains.
+
+This is only UINT64 at the API. In the DDI this is a UINT; as described above, massive stack sizes will not be requested from drivers.
 
 <a id="hlsl-types-and-shader-stages"></a>
 

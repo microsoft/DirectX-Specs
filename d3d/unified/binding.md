@@ -1,5 +1,7 @@
 # Resource binding and root signatures
 
+Resource binding determines which data a shader can access for a draw or dispatch. A [root signature](#root-signatures) defines the layout of the root arguments the application sets on the command list. For example, a shader can read a texture through a [descriptor table](#descriptor-tables) that the application sets to point into a descriptor heap.
+
 <a id="foundations"></a>
 
 ## Binding foundations

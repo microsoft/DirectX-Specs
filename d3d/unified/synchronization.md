@@ -1755,12 +1755,21 @@ void SignalBarrier(
 
 ###### Parameters
 
-| Parameter | Description |
-| --- | --- |
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups`. |
-| [`pBarrierGroups`](#d3d12_barrier_group) | Pointer to an array of `D3D12_BARRIER_GROUP` objects. |
-| `pFence` | Fence to signal upon completion of barriers. |
-| `FenceValue` | Fence value to signal. |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`.
+
+[`pBarrierGroups`](#d3d12_barrier_group)
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects.
+
+`pFence`
+
+Fence to signal upon completion of barriers.
+
+`FenceValue`
+
+Fence value to signal.
 
 <a id="wait-barrier"></a>
 
@@ -1786,13 +1795,25 @@ void WaitBarrier(
 
 ###### Parameters
 
-| Parameter | Description |
-| --- | --- |
-| `NumBarrierGroups` | Number of barrier groups pointed to by `pBarrierGroups`. |
-| [`pBarrierGroups`](#d3d12_barrier_group) | Pointer to an array of `D3D12_BARRIER_GROUP` objects. |
-| `NumFences` | Number of fence/value pairs. |
-| `ppFences` | Pointer to an array of `ID3D12Fence` pointers of size `NumFences`. |
-| `pFenceValues` | Array of `NumFences` values. Each `ppFences[i]` must reach or exceed `pFenceValues[i]`. |
+`NumBarrierGroups`
+
+Number of barrier groups pointed to by `pBarrierGroups`.
+
+[`pBarrierGroups`](#d3d12_barrier_group)
+
+Pointer to an array of `D3D12_BARRIER_GROUP` objects.
+
+`NumFences`
+
+Number of fence/value pairs.
+
+`ppFences`
+
+Pointer to an array of `ID3D12Fence` pointers of size `NumFences`.
+
+`pFenceValues`
+
+Array of `NumFences` values. Each `ppFences[i]` must reach or exceed `pFenceValues[i]`.
 
 <a id="barrier-validation"></a>
 

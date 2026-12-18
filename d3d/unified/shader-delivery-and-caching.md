@@ -189,6 +189,8 @@ typedef struct D3D12_SHADER_CACHE_SESSION_DESC
 
 <!-- d3d12-review-alert:end:shader-cache:semantics-D3D12_SHADER_CACHE_SESSION_DESC:0:modified:migration-f2baa65949e0c57e-0 -->
 
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:requirements-20261218:0:modified:cache-fields -->`Identifier` must be a non-null, non-reserved GUID. `Mode` must be [memory or disk](#d3d12-shader-cache-mode). `Flags` must be `NONE` or a combination of the defined [shader cache flags](#d3d12-shader-cache-flags).<!-- d3d12-review-inline:end:shader-delivery-and-caching:requirements-20261218:0:modified:cache-fields --></ins>
+
 <ins><!-- d3d12-review-inline:begin:shader-cache:semantics-D3D12_SHADER_CACHE_SESSION_DESC:1 -->No fixed default limits are specified. The applicable cache policy can
 reinterpret descriptor inputs, including zero-valued size fields, when it
 resolves the session's configuration. A zero field does not promise a particular
@@ -297,7 +299,7 @@ Creates an object that grants access to a shader cache, potentially opening an e
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:1 -->`pDesc`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:1 --></ins>
 
-[in] A `D3D12_SHADER_CACHE_SESSION_DESC` structure describing the shader cache session to create.
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:requirements-20261218:0:modified:description -->[in] A required pointer to the [shader cache session description](#d3d12-shader-cache-session-desc). The application need not retain the description after the call.<!-- d3d12-review-inline:end:shader-delivery-and-caching:requirements-20261218:0:modified:description --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:3 -->`riid`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:3 --></ins>
 
@@ -305,38 +307,19 @@ Creates an object that grants access to a shader cache, potentially opening an e
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:5 -->`ppvSession`<!-- d3d12-review-inline:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-parameters:5 --></ins>
 
-[out, optional] A pointer to a memory block that receives a pointer to the [`ID3D12ShaderCacheSession`](#cache-sessions) interface for the shader cache session.
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:requirements-20261218:0:modified:session-output -->[out, optional] On successful creation, receives a pointer to the [`ID3D12ShaderCacheSession`](#cache-sessions) interface that owns the session. If descriptor validation fails, the method may leave the output unchanged.<!-- d3d12-review-inline:end:shader-delivery-and-caching:requirements-20261218:0:modified:session-output --></ins>
 
 #### Return values
 
-If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT` error code](devices-and-capabilities.md#api-result-codes).
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:requirements-20261218:0:modified:cache-results -->The method returns `S_OK` when it opens a session. If `ppvSession` is null, the method validates the description and returns `S_FALSE` on success without opening a session. This check stops before querying `riid` and does not test disk access, version compatibility or allocation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:requirements-20261218:0:modified:cache-results --></ins>
 
-<!-- d3d12-review-alert:begin:shader-cache:ID3D12Device9-CreateShaderCacheSession-returns:2:modified:migration-f0f8f35927869912-0 -->
+<!-- d3d12-review-context:begin:shader-delivery-and-caching:requirements-20261218:0:modified:cache-errors -->
+- `E_INVALIDARG`: The identifier is null or reserved, the mode is invalid or the flags contain undefined bits.
+- `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`: Application-managed caching is disabled.
+- `DXGI_ERROR_ALREADY_EXISTS`: An existing cache with this [identifier](#d3d12-shader-cache-session-desc) has an incompatible version while sessions remain open.
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> |Return value|Description|
-> | --- | --- |
-> | `DXGI_ERROR_ALREADY_EXISTS` | An existing cache with this identifier has an incompatible version while sessions remain open. See [`D3D12_SHADER_CACHE_SESSION_DESC::Identifier`](#d3d12-shader-cache-session-desc). |
-
-<!-- d3d12-review-alert:end:shader-cache:ID3D12Device9-CreateShaderCacheSession-returns:2:modified:migration-f0f8f35927869912-0 -->
-
-#### Runtime validation and lifetime
-
-<ins><!-- d3d12-review-inline:begin:shader-cache:contract-CreateShaderCacheSession:0:authored:migration-6697bc2841f63807-0 -->`pDesc` is required. `Mode` is `MEMORY` or `DISK`; flags are the defined
-`DRIVER_VERSIONED` and `USE_WORKING_DIR` bits or `NONE`. A null/reserved
-identifier or invalid mode/flags returns `E_INVALIDARG`. Disabled
-application-managed caching returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.
-The application need not retain the descriptor after the call. The returned COM
-interface owns a session.<!-- d3d12-review-inline:end:shader-cache:contract-CreateShaderCacheSession:0:authored:migration-6697bc2841f63807-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:shader-cache:contract-CreateShaderCacheSession:1:authored:migration-156be7a3281b009b-0 -->A null `ppvSession` performs descriptor validation and returns `S_FALSE` on
-success, without opening a session. The probe does not test disk access,
-version compatibility or allocation, and it stops before querying the returned
-object for `riid`. An actual open can therefore still fail, and probe success
-does not establish that the requested interface is supported. A validation
-failure does not necessarily write null to a supplied `*ppvSession`.<!-- d3d12-review-inline:end:shader-cache:contract-CreateShaderCacheSession:1:authored:migration-156be7a3281b009b-0 --></ins>
+Other failures follow the [D3D12 return code contract](devices-and-capabilities.md#api-result-codes).
+<!-- d3d12-review-context:end:shader-delivery-and-caching:requirements-20261218:0:modified:cache-errors -->
 
 <a id="id3d12shadercachesession-findvalue"></a>
 

@@ -895,8 +895,6 @@ Amplification shaders do not support `SV_ViewID` input.
 
 <a id="mesh-view-validation"></a>
 
-#### Validation coverage
-
 ViewID-dependent groupshared storage is expanded per view and must fit within the groupshared storage limit. DXC does not track the ViewID-dependent byte count, so this constraint is not automatically validated.
 
 <a id="sv_cullprimitive"></a>

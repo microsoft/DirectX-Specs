@@ -2,6 +2,8 @@
 
 # Compiler invocation and cache output
 
+The [offline compiler](offline-compilation.md) takes pipeline state or state object creation inputs and produces compiled data for a particular target. The compiler writes the results to a cache so the runtime can look them up when the application creates the corresponding objects.
+
 A compiler cache session maps application group keys to vendor-generated value
 keys and stores the typed results of offline pipeline state and state object
 compilation. Objects created by the compiler cache session are not interchangeable with equivalent objects created by the D3D12 runtime.

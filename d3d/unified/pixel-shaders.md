@@ -2010,6 +2010,10 @@ void RSSetShadingRate(
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-behavior:0:authored:migration-044220d0d83f7ff5-0 -->Sets the command level base rate and two combiners using the [sequential per-axis combination](#vrs-combiners). See [shading rate command list state](command-list-state.md#shading-rate). [Predication](counters-queries-and-predication.md#predication-operation-matrix) does not suppress this state-setting command. It is permitted on DIRECT command lists and bundles, including inside render passes.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-behavior:0:authored:migration-044220d0d83f7ff5-0 --></ins>
 
+<a id="rssetshadingrate-validation"></a>
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:requirements-20261218:0:modified:shading-rate -->The application must specify a supported shading rate and valid combiner values. Validation diagnoses invalid values. Applications must not rely on the retail runtime to correct them. If `VariableRateShadingSumCombinerSupported` is `FALSE`, using `SUM` produces undefined rendering behavior and the SDK layers issue a diagnostic below error severity. See [Combining contributions](#vrs-combiners).<!-- d3d12-review-inline:end:pixel-shaders:requirements-20261218:0:modified:shading-rate --></ins>
+
 <a id="rssetshadingrate-parameters"></a>
 
 #### Parameters
@@ -2022,11 +2026,9 @@ A `D3D12_SHADING_RATE` value selecting the command level contribution.<!-- d3d12
 
 Optional. If non-NULL, it points to exactly two `D3D12_SHADING_RATE_COMBINER` elements (`D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT`): first command/primitive, then image. NULL sets both to PASSTHROUGH rather than retaining the previous pair. The [SUM capability](#vrs-combiners) is independent of `AdditionalShadingRatesSupported`.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 --></ins>
 
-<a id="rssetshadingrate-validation"></a>
+#### Return values
 
-#### Return values and validation
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-validation:0:authored:migration-a57f23e703287674-0 -->Returns no value. Invalid rate or combiner enumeration values and unsupported requested rates are invalid API usage. Checked validation diagnoses them. Retail execution is not guaranteed to sanitize them. Using the SUM combiner when `VariableRateShadingSumCombinerSupported` is FALSE has undefined rendering behavior, and SDK layers produce a softer-than-error message. See [Combining contributions](#vrs-combiners).<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-validation:0:authored:migration-a57f23e703287674-0 --></ins>
+Returns no value.
 
 <a id="rssetshadingrateimage"></a>
 

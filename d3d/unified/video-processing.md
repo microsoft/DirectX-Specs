@@ -2,6 +2,8 @@
 
 # Video: processing reference
 
+<ins><!-- d3d12-review-inline:begin:video-processing:introduction:0:authored:model -->Video processing transforms one or more input picture streams into an output stream. For example, a processor can scale a decoded picture, convert its color space or composite it with another input stream.<!-- d3d12-review-inline:end:video-processing:introduction:0:authored:model --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-process:N-entry:0:authored:migration-05ae9c3d48234999-0 -->A processor fixes the input and output
 stream descriptions. Each processing call supplies the current surfaces,
 reference surfaces and operation arguments. Capability results apply to the
@@ -90,13 +92,7 @@ not a guarantee that every tuple or multi-stream feature combination works.
 PROCESS_REFERENCE_INFO counts determine the processor's
 past/future reference requirements.<!-- d3d12-review-inline:end:video-process:N-query-tuple:0:authored:migration-e0afe79f6d4d8cdd-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-query-tuple:1:authored:migration-db7b46a87cefd5f0-0 -->**Scoped runtime validation:** On the inspected ordinary query path, the
-runtime returns `E_INVALIDARG` for an invalid node index or malformed input. An
-unsupported input or output format can instead complete with `S_OK` and no
-`SUPPORTED` bit. On the inspected creation path, the runtime validates each
-stream's conversion and scaling tuple, requested features and reference counts. These checks do not prove an adapter's
-algorithms, support for an arbitrary combination of features, or a reservation
-of resources after a successful query.<!-- d3d12-review-inline:end:video-process:N-query-tuple:1:authored:migration-db7b46a87cefd5f0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-processing:requirements-20261218:0:modified:query-results -->The runtime returns `E_INVALIDARG` for an invalid node index or malformed query input. An unsupported input or output format can instead produce `S_OK` with the `SUPPORTED` bit clear.<!-- d3d12-review-inline:end:video-processing:requirements-20261218:0:modified:query-results --></ins>
 
 <a id="process-objects"></a>
 
@@ -151,7 +147,7 @@ The globally unique identifier (GUID) for the video processor interface.
 
 #### Return values
 
-This method returns HRESULT.
+<ins><!-- d3d12-review-inline:begin:video-processing:requirements-20261218:0:modified:processor-errors -->`CreateVideoProcessor` returns `E_INVALIDARG` for an invalid node selection, zero input streams, invalid size ranges, a failed or unsupported conversion or scaling query, unsupported requested features or incorrect reference counts. Interface selection, allocation and device removal failures can propagate.<!-- d3d12-review-inline:end:video-processing:requirements-20261218:0:modified:processor-errors --></ins>
 
 #### Remarks
 
@@ -164,13 +160,6 @@ filter, orientation, blending, luma key and automatic-processing choices.
 The input/reference and output resources are supplied later, not allocated
 by this call. The runtime copies the creation descriptions. Their caller-owned
 storage is not retained as mutable processor state.<!-- d3d12-review-inline:end:video-process:N-creation-validation:0:authored:migration-dcf2f398041fcc23-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-process:N-creation-validation:2:authored:migration-d2c3e19059af4175-0 -->**Scoped runtime validation:** On the inspected ordinary creation path, the
-runtime returns `E_INVALIDARG` for an invalid node selection, zero input
-streams, invalid size ranges, a failed or unsupported conversion query,
-unsupported requested options or reference counts that do not match the
-required counts. Interface selection, allocation and device removal failures
-can propagate. These results are not an exhaustive HRESULT catalog.<!-- d3d12-review-inline:end:video-process:N-creation-validation:2:authored:migration-d2c3e19059af4175-0 --></ins>
 
 <a id="protected-video-api-contracts"></a>
 
@@ -551,17 +540,13 @@ progressive/interlaced content without recreating the processor merely to
 change field type. It does not remove capability requirements for the actual
 field type and processing tuple.<!-- d3d12-review-inline:end:video-process:N-call-contract:1:authored:migration-4183ebb01566d73b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-call-contract:2:authored:migration-c0e671d3b65a0130-0 -->**Scoped validation:** The inspected runtime path checks stream count
-equality, current, reference and output Texture2D dimensions and formats,
-subresource bounds, a single mip level and plane-zero selection of planar
-pictures. It rejects reserved pictures and applies the common video
-architecture and heap restrictions. The path checks nonnegative, non-inverted
-rectangles, the configured source and nonempty destination size ranges, enabled
-orientation and blending, and known input flags. These checks are not an
-exhaustive error table or a hardware layout guarantee. An argument that the
-retail runtime does not check is not thereby valid.
-The void recording methods report recording failure through command list
-error handling and [Close](#process-close), not a per-frame HRESULT.<!-- d3d12-review-inline:end:video-process:N-call-contract:2:authored:migration-c0e671d3b65a0130-0 --></ins>
+<!-- d3d12-review-context:begin:video-processing:requirements-20261218:0:modified:picture-requirements -->
+Input, reference and output pictures must be non-reserved 2D textures with one mip level. Subresource indices must be in range and select plane 0 for planar pictures. The runtime checks the stream count, picture dimensions and formats, subresources, video architecture and heap restrictions.
+
+Rectangle coordinates must be nonnegative and the rectangles must not be inverted. The runtime checks source sizes and nonempty destination sizes against the configured ranges. It also checks input flags and whether the processor enables the requested orientation and blending operations.
+
+The recording methods report errors through [Close](#process-close).
+<!-- d3d12-review-context:end:video-processing:requirements-20261218:0:modified:picture-requirements -->
 
 <ins><!-- d3d12-review-inline:begin:video-process:N-call-contract:3:authored:migration-136f732ed0d47197-0 -->**Nested CPU pointer qualification:** The published reference-set contract
 allows null subresource arrays to mean subresource zero. The inspected runtime

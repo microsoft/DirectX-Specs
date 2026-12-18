@@ -2,6 +2,8 @@
 
 # Input assembly and vertex processing
 
+<ins><!-- d3d12-review-inline:begin:vertex-processing:introduction:0:authored:model -->In the vertex shader pipeline, a draw specifies which vertices and instances to process. The input assembler supplies vertex attributes and [generated identifiers](#generated-identifiers) to the vertex shader. The primitive topology determines how the vertices form points, lines, triangles or patches. A [mesh shader](amplification-and-mesh-shaders.md) instead generates vertices and primitives directly.<!-- d3d12-review-inline:end:vertex-processing:introduction:0:authored:model --></ins>
+
 <a id="input-assembly"></a>
 
 ## Input assembly

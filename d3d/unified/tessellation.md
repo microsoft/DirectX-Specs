@@ -2,6 +2,8 @@
 
 # Tessellation: hull and domain processing
 
+<ins><!-- d3d12-review-inline:begin:tessellation:introduction:0:authored:model -->Tessellation subdivides a patch into smaller primitives. The hull shader produces control points and patch constants, including tessellation factors. The fixed-function tessellator uses the factors to generate locations and connectivity in the patch domain. The domain shader evaluates the patch at those locations to produce vertices.<!-- d3d12-review-inline:end:tessellation:introduction:0:authored:model --></ins>
+
 <a id="tessellation"></a>
 
 ## Tessellation pipeline

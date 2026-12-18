@@ -631,11 +631,7 @@ None
 
 **CopyResource** can be used to initialize resources that alias the same heap memory. See [CreatePlacedResource](resources.md#create-placed-resource).
 
-#### Debug layer
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-remarks:3 -->For legacy state validation: The debug layer issues an error if the source subresource is not in the [D3D12_RESOURCE_STATE_COPY_SOURCE](synchronization.md#d3d12-resource-states) state.<!-- d3d12-review-inline:end:resource-operations:CopyResource-remarks:3 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-remarks:4 -->For legacy state validation: The debug layer issues an error if the destination subresource is not in the [D3D12_RESOURCE_STATE_COPY_DEST](synchronization.md#d3d12-resource-states) state.<!-- d3d12-review-inline:end:resource-operations:CopyResource-remarks:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:copy-states -->With [legacy barriers](synchronization.md#d3d12-resource-states), the source subresources must be in `D3D12_RESOURCE_STATE_COPY_SOURCE` and the destination subresources in `D3D12_RESOURCE_STATE_COPY_DEST`. The debug layer reports an error for an incorrect state.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:copy-states --></ins>
 
 #### Restrictions
 
@@ -876,6 +872,10 @@ The `UINT64` form requires `UMA` on every node selected by the command list.
 Natural alignment and in-bounds primary extents are required: both
 source and destination addresses must align to the copied width.<!-- d3d12-review-inline:end:resource-operations:AC-scope:1:authored:migration-845d86d69933675d-0 --></ins>
 
+<a id="atomic-copy-validation"></a>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:atomic-recording -->The source and destination must be non-null buffers. The runtime checks the primary buffers, offset alignment, range bounds and overflow, `UMA` support for the 64-bit operation, and the [dependency arrays and ranges](#atomic-copy-dependencies). Invalid arguments and allocation failures are [recording errors](execution.md#recording-lifecycle). The debug layer also checks copy states and residency.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:atomic-recording --></ins>
+
 <ins><!-- d3d12-review-inline:begin:resource-operations:AC-scope:2:authored:migration-87f5b2c0fa86295b-0 -->Source and destination use the [copy access/state contract](#recording-and-access).
 CPU argument arrays are consumed during recording. The resources retain
 the [recorded use/GPU lifetime obligations](execution.md#lifetime).
@@ -964,6 +964,10 @@ end-of-subresource sentinel.
 `64KB_STANDARD_SWIZZLE` does not acquire that extra tile alignment rule.
 These are byte ranges of the resource's representation, not of a tightly
 packed texture footprint.<!-- d3d12-review-inline:end:resource-operations:AC-range-rules:2:authored:migration-56f91ee6ae1123b1-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:AC-validation:1:authored:migration-0e3666594b172fe2-0 -->For a dependency texture with a 64KB-tiled layout, current validation
+also rejects the resource if `GetResourceTiling` returns no selected
+subresource record or reports neither standard nor packed mips.<!-- d3d12-review-inline:end:resource-operations:AC-validation:1:authored:migration-0e3666594b172fe2-0 --></ins>
 
 <a id="id3d12graphicscommandlist1-atomiccopybufferuint"></a>
 
@@ -1068,23 +1072,6 @@ An array of subresource ranges that specify the dependent elements of the data p
 #### Context
 
 This method is typically used to update resources for which normal rendering pipeline latency can be detrimental to user experience. For example, an application can compute a view matrix from the latest user input (such as from the sensors of a head-mounted display), and use this function to <ins><!-- d3d12-review-inline:begin:resource-operations:OI2-atomic-uint64:1:modified:dispatched-context -->make this matrix available to rendering already dispatched to the GPU<!-- d3d12-review-inline:end:resource-operations:OI2-atomic-uint64:1:modified:dispatched-context --></ins> to reduce perceived latency between input and rendering.
-
-<a id="atomic-copy-validation"></a>
-
-### Recording results and validation
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-validation:0:authored:migration-7abbbfee61f5b2c1-0 -->The [common recording/error contract](execution.md#recording-lifecycle)
-governs invalid recordings and `Close` results. Current core validation
-rejects null primary buffers, non-buffer primary resources, misaligned
-offsets, overflowing/out-of-bounds primary extents, non-`UMA` `UINT64` use,
-missing nonempty dependency arrays and invalid dependency resources or
-ranges. Recording allocation failure is also a recording error.
-Debug layer copy state and residency diagnostics are distinct from this
-retail validation and from driver/hardware conformance.<!-- d3d12-review-inline:end:resource-operations:AC-validation:0:authored:migration-7abbbfee61f5b2c1-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-validation:1:authored:migration-0e3666594b172fe2-0 -->For a dependency texture with a 64KB-tiled layout, current validation
-also rejects the resource if `GetResourceTiling` returns no selected
-subresource record or reports neither standard nor packed mips.<!-- d3d12-review-inline:end:resource-operations:AC-validation:1:authored:migration-0e3666594b172fe2-0 --></ins>
 
 <a id="immediate-buffer-writes"></a>
 
@@ -1355,6 +1342,12 @@ on the raw memory via D3D12 – be it shaders or APIs like the clear operation.<
 
 The driver or hardware is responsible for clamping rects to the surface extents.
 
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:clear-inputs -->For `ClearRenderTargetView`, `ClearDepthStencilView` and `ClearUnorderedAccessViewFloat`, the runtime converts denormalized floating-point inputs to zero and preserves NaNs before conversion to the destination format. The debug layer reports denormalized render target colors and depth values as errors.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:clear-inputs --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:clear-states -->With [legacy barriers](synchronization.md#d3d12-resource-states), the subresources selected by the view must be in `D3D12_RESOURCE_STATE_RENDER_TARGET` for a render target clear, `D3D12_RESOURCE_STATE_DEPTH_WRITE` for a depth/stencil clear or `D3D12_RESOURCE_STATE_UNORDERED_ACCESS` for either UAV clear. The debug layer reports an error for an incorrect state.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:clear-states --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:clear-results -->If the runtime rejects the arguments to any of these four clear methods, [Close](execution.md#close) returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:clear-results --></ins>
+
 <a id="clear-conversion"></a>
 
 ### Render target conversion precision
@@ -1419,14 +1412,6 @@ None
 #### Operation requirements
 
 **ClearRenderTargetView** may be used to initialize resources which alias the same heap memory. See [CreatePlacedResource](resources.md#create-placed-resource).
-
-#### Runtime validation
- For floating-point inputs, the runtime will set denormalized values to 0 (while preserving NANs).
-Validation failure will result in the call to [Close](execution.md#close) returning **E\_INVALIDARG**.
-
-#### Debug layer
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearRenderTargetView-remarks:4 --> The debug layer will issue errors if the input colors are denormalized.
-For legacy state validation: The debug layer will issue an error if the subresources referenced by the view are not in the appropriate state. For **ClearRenderTargetView**, the state must be [D3D12_RESOURCE_STATE_RENDER_TARGET](synchronization.md#d3d12-resource-states).<!-- d3d12-review-inline:end:resource-operations:ClearRenderTargetView-remarks:4 --></ins>
 
 #### Examples
 
@@ -1584,14 +1569,6 @@ None
 <ins><!-- d3d12-review-inline:begin:resource-operations:ClearDepthStencilView-remarks:0:modified:migration-2dc200a4d27e5073-0 -->Only direct command lists support this operation.<!-- d3d12-review-inline:end:resource-operations:ClearDepthStencilView-remarks:0:modified:migration-2dc200a4d27e5073-0 --></ins>
 
 **ClearDepthStencilView** may be used to initialize resources which alias the same heap memory. See [CreatePlacedResource](resources.md#create-placed-resource).
-
-#### Runtime validation
- For floating-point inputs, the runtime will set denormalized values to 0 (while preserving NANs).
-Validation failure will result in the call to [Close](execution.md#close) returning **E\_INVALIDARG**.
-
-#### Debug layer
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearDepthStencilView-remarks:5 --> The debug layer will issue errors if the input depth value is denormalized.
-For legacy state validation: The debug layer will issue an error if the subresources referenced by the view are not in the appropriate state. For **ClearDepthStencilView**, the state must be [D3D12_RESOURCE_STATE_DEPTH_WRITE](synchronization.md#d3d12-resource-states).<!-- d3d12-review-inline:end:resource-operations:ClearDepthStencilView-remarks:5 --></ins>
 
 #### Examples
 
@@ -1861,14 +1838,6 @@ An array of **D3D12\_RECT** structures for the rectangles in the resource view t
 
 None
 
-#### Runtime validation
-
-Validation failure results in the call to [ID3D12GraphicsCommandList::Close](execution.md#close) returning **E\_INVALIDARG**.
-
-#### Debug layer
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewUint-remarks:4 -->For legacy state validation: The debug layer issues an error if the subresources referenced by the view aren't in the appropriate state. For **ClearUnorderedAccessViewUint**, the state must be [D3D12_RESOURCE_STATE_UNORDERED_ACCESS](synchronization.md#d3d12-resource-states).<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewUint-remarks:4 --></ins>
-
 <a id="clearunorderedaccessviewfloat"></a>
 
 ### ID3D12GraphicsCommandList::ClearUnorderedAccessViewFloat
@@ -1912,6 +1881,8 @@ A pointer to the [ID3D12Resource](resources.md#resource-storage) interface that 
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewFloat-parameters:13 -->A 4-component array containing the values<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewFloat-parameters:13 --></ins> to fill the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-float:4:preserved-repair:values-view-name -->unordered access view<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-float:4:preserved-repair:values-view-name --></ins> resource with.
 
+If you want to clear the UAV to a specific bit pattern, consider using [ID3D12GraphicsCommandList::ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint).
+
 `NumRects`
 
 The number of rectangles in the array that the *pRects* parameter specifies.
@@ -1923,18 +1894,6 @@ An array of **D3D12\_RECT** structures for the rectangles in the resource view t
 #### Return values
 
 None
-
-#### Runtime validation
-
-For floating-point inputs, the runtime sets denormalized values to 0 (while preserving NANs).
-
-If you want to clear the UAV to a specific bit pattern, consider using [ID3D12GraphicsCommandList::ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint).
-
-Validation failure results in the call to [ID3D12GraphicsCommandList::Close](execution.md#close) returning **E\_INVALIDARG**.
-
-#### Debug layer
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewFloat-remarks:6 -->For legacy state validation: The debug layer issues an error if the subresources referenced by the view aren't in the appropriate state. For **ClearUnorderedAccessViewFloat**, the state must be [D3D12_RESOURCE_STATE_UNORDERED_ACCESS](synchronization.md#d3d12-resource-states).<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewFloat-remarks:6 --></ins>
 
 <a id="resolve-commands"></a>
 
@@ -1972,7 +1931,7 @@ void ResolveSubresource(
 
 #### Behavior
 
-Copy a multi-sampled resource into a non-multi-sampled resource.
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:resolve -->`ResolveSubresource` resolves a multisampled source subresource into a single-sampled destination. The runtime checks the subresource indices, resource dimension types, selected extents, formats and sample counts when the application records the command.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:resolve --></ins>
 
 #### Parameters
 
@@ -1982,7 +1941,7 @@ Destination resource. <ins><!-- d3d12-review-inline:begin:resource-operations:Re
 
 `DstSubresource`
 
-A zero-based index, that identifies the destination subresource. Use [D3D12CalcSubresource](resources.md#subresources) to calculate the subresource index if the parent resource is complex.
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:destination-index -->A valid zero-based subresource index in `pDstResource`. Use [D3D12CalcSubresource](resources.md#subresources) to calculate the index.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:destination-index --></ins>
 
 `pSrcResource`
 
@@ -1990,19 +1949,17 @@ Source resource. Must be multisampled.
 
 `SrcSubresource`
 
-The source subresource of the source resource.
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:source-index -->A valid zero-based subresource index in `pSrcResource`.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:source-index --></ins>
 
 `Format`
 
-A [DXGI_FORMAT](formats.md#dxgi-format) that indicates how the multisampled resource will be resolved to a single-sampled resource. <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresource-parameters:15 -->See the [format requirements](#resolvesubresource).<!-- d3d12-review-inline:end:resource-operations:ResolveSubresource-parameters:15 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:resolve-format -->The [format](formats.md#dxgi-format) must support multisample resolve and meet the [format requirements](#resolve-format-compatibility) for both resources.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:resolve-format --></ins>
 
 #### Return values
 
 None
 
-#### Debug layer
-<ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresource-remarks:1 -->For legacy state validation: The debug layer will issue an error if the source subresource is not in the [D3D12_RESOURCE_STATE_RESOLVE_SOURCE](synchronization.md#d3d12-resource-states) state.
-For legacy state validation: The debug layer will issue an error if the destination subresource is not in the [D3D12_RESOURCE_STATE_RESOLVE_DEST](synchronization.md#d3d12-resource-states) state.<!-- d3d12-review-inline:end:resource-operations:ResolveSubresource-remarks:1 --></ins>
+<a id="resolve-format-compatibility"></a>
 
 #### Format requirements
 
@@ -2025,16 +1982,7 @@ The source and destination resources must <ins><!-- d3d12-review-inline:begin:re
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:whole-resolve-shape:0:authored:migration-74fa8246fab00cd3-0 -->`ResolveSubresource` resolves the complete selected source subresource into the complete selected destination subresource. Unlike `CopyResource`, it does not require identical total mip/array/plane cardinalities. The source MSAA resource has mip zero. The destination may select a mip of a larger single-sampled texture, provided the selected subresource extents and the format/sample requirements match. For example, a 128×128 multisampled source can resolve into mip 2 of a 512×512 single-sampled destination texture, whose selected mip is 128×128. Other destination mips are not resolved by this call.<!-- d3d12-review-inline:end:resource-operations:whole-resolve-shape:0:authored:migration-74fa8246fab00cd3-0 --></ins>
 
-#### Runtime validation
-
-The runtime will validate:
-
-- Subresource indices are within range
-- The specified format supports MSAA resolve
-- The specified format is compatible with the resource formats
-- Resource <ins><!-- d3d12-review-inline:begin:resource-operations:resolve-runtime:1:modified:source-4f4a1abf74246b96-0-0 -->dimension types and selected subresource extents<!-- d3d12-review-inline:end:resource-operations:resolve-runtime:1:modified:source-4f4a1abf74246b96-0-0 --></ins> match
-- Dest resource must have SampleCount = 1
-- Source resource must have SampleCount > 1
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:resolve-states -->With [legacy barriers](synchronization.md#d3d12-resource-states), the source subresource must be in `D3D12_RESOURCE_STATE_RESOLVE_SOURCE` and the destination subresource in `D3D12_RESOURCE_STATE_RESOLVE_DEST`. The debug layer reports an error for an incorrect state.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:resolve-states --></ins>
 
 <a id="resolvesubresourceregion"></a>
 
@@ -2195,13 +2143,13 @@ typedef enum D3D12_RESOLVE_MODE {
 
 <a id="regional-resolve-support"></a>
 
-#### Availability and validation
+#### Feature support and region requirements
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:regional-resolve-availability:0:authored:migration-41f3e7d79c17a274-0 -->Ordinary regional multisample resolve/decompression is supported with programmable sample position Tier 1 or Tier 2, reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS2.ProgrammableSamplePositionsTier`. Tier 0 does not support these ordinary regional modes. Feedback encode/decode instead follows `D3D12_FEATURE_DATA_D3D12_OPTIONS7.SamplerFeedbackTier` and its [feedback constraints](#feedback-transcoding). It does not require the ordinary programmable position capability.<!-- d3d12-review-inline:end:resource-operations:regional-resolve-availability:0:authored:migration-41f3e7d79c17a274-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:regional-resolve-availability:1:authored:migration-d70fc178fe59b8e8-0 -->The source rectangle and destination rectangle have equal width and height. Both must lie within their selected subresources. A null source rectangle means the complete source subresource. The nonempty ordinary rectangle has `left < right` and `top < bottom`. For an in-place `DECOMPRESS`, the source/destination subresource and region must match, and source access/state suffices rather than demanding conflicting simultaneous source/destination states.<!-- d3d12-review-inline:end:resource-operations:regional-resolve-availability:1:authored:migration-d70fc178fe59b8e8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:regions -->The source and destination rectangles must have the same width and height and lie within their selected subresources. A null source rectangle selects the entire source subresource. An ordinary resolve requires `left < right` and `top < bottom`. For an in-place `DECOMPRESS`, the source and destination must identify the same subresource and region. Both use resolve-source access.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:regions --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:regional-resolve-availability:2:authored:migration-8669adc13f3238a1-0 -->The runtime validates resource/subresource/format/sample and rectangle compatibility. The debug layer additionally validates the source/destination resolve accesses. In-place decompression uses source access on both sides. Invalid parameters invalidate recording under the `Close` contract. The ordinary programmable position capability contract specifies device removal for ordinary `ResolveSubresourceRegion` modes on a device without Tier 1 support.<!-- d3d12-review-inline:end:resource-operations:regional-resolve-availability:2:authored:migration-8669adc13f3238a1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:regional-errors -->The runtime checks the resources, subresources, formats, sample counts and rectangles for compatibility. Invalid parameters cause a [recording error](execution.md#close). Using an ordinary regional resolve mode without Tier 1 or higher support causes device removal. The debug layer also checks resolve accesses.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:regional-errors --></ins>
 
 <a id="feedback-transcoding"></a>
 

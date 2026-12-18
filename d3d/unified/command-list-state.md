@@ -1,6 +1,6 @@
 # Command list state initialization
 
-This chapter defines initial/reset state and bundle entry/exit state for `DIRECT`, `COMPUTE`, `COPY`, and `BUNDLE` command lists through `ID3D12GraphicsCommandList10` and its base graphics command list interfaces.
+A draw or dispatch uses state established by earlier commands, such as the selected pipeline and resource bindings. Which state the application must set depends on how recording begins and, for a bundle, which state it inherits from the calling command list. The rules below cover `DIRECT`, `COMPUTE`, `COPY` and `BUNDLE` command lists through `ID3D12GraphicsCommandList10` and its base interfaces.
 
 <a id="recording-boundaries"></a>
 

@@ -2,9 +2,9 @@
 
 # Video encoding type reference
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:type-intro:0:authored:migration-89a2ba12e95ce43b-0 -->In structures that pair a `DataSize` member with a union of pointers, `DataSize` describes the selected pointed-to payload, not the containing structure.
-See [Capabilities and controls](video-encoding-controls.md). See [Codec contracts](video-encoding-codecs.md).
-<!-- d3d12-review-inline:end:video-encoding-types:type-intro:0:authored:migration-89a2ba12e95ce43b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:introduction:0:modified:model -->Video encoding [queries and controls](video-encoding-controls.md) use common structures to carry [codec-specific parameters](video-encoding-codecs.md). For example, in [`D3D12_VIDEO_ENCODER_PROFILE_DESC`](#d3d12-video-encoder-profile-desc), the application supplies the profile through `pH264Profile`, `pHEVCProfile` or `pAV1Profile` according to the selected codec.<!-- d3d12-review-inline:end:video-encoding-types:introduction:0:modified:model --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:introduction:0:modified:size -->In structures that pair a `DataSize` member with a union of pointers, `DataSize` describes the selected pointed-to payload, not the containing structure.<!-- d3d12-review-inline:end:video-encoding-types:introduction:0:modified:size --></ins>
 
 <a id="encoding-av1-tile-bounds"></a>
 

@@ -1,5 +1,7 @@
 # Resources and memory
 
+<ins><!-- d3d12-review-inline:begin:resources:introduction:0:authored:model -->A resource is a buffer or texture. A heap supplies storage for resource data. The [storage model](#storage-models) determines how the two are associated: a committed resource has an implicit heap, a placed resource occupies a range of a heap, and a reserved resource can have individual tiles mapped to heap storage.<!-- d3d12-review-inline:end:resources:introduction:0:authored:model --></ins>
+
 <a id="resource-storage"></a>
 
 ## Resource identity and storage
@@ -1473,8 +1475,6 @@ HeapRangeStartOffsets,RangeTileCounts,D3D12_TILE_MAPPING_FLAG_NONE);
 <ins><!-- d3d12-review-inline:begin:resources:TILED-mapping-runtime:2:authored:migration-f101d4b15f01e85f-0 -->The runtime consumes the CPU coordinate, region, flag, offset and count arrays during the call. Their storage need not remain valid until GPU execution. Resource and heap object lifetimes and residency extend through the GPU work that references them under the [execution lifetime contract](execution.md#lifetime).<!-- d3d12-review-inline:end:resources:TILED-mapping-runtime:2:authored:migration-f101d4b15f01e85f-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-mapping-runtime:3:authored:migration-499c7bd43c172ef6-0 -->`UpdateTileMappings` and `CopyTileMappings` are supported on `D3D12_COMMAND_LIST_TYPE_DIRECT`, `D3D12_COMMAND_LIST_TYPE_COMPUTE` and `D3D12_COMMAND_LIST_TYPE_COPY` queues. They are not supported on video queues. Mapping changes are queue operations, not command list recordings. They are ordered with operations submitted to the same queue. Access from other queues requires [queue synchronization](synchronization.md#queue-compatibility).<!-- d3d12-review-inline:end:resources:TILED-mapping-runtime:3:authored:migration-499c7bd43c172ef6-0 --></ins>
-
-#### Debug layer
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-mapping-runtime:5:authored:migration-8aecd354815bfa61-0 -->The debug layer diagnoses zero `NumResourceRegions`, zero `NumRanges`, zero `NumTiles` in an explicitly supplied region, mismatched stream totals, invalid range flags and out-of-bounds resource/heap ranges.<!-- d3d12-review-inline:end:resources:TILED-mapping-runtime:5:authored:migration-8aecd354815bfa61-0 --></ins>
 
@@ -3725,15 +3725,15 @@ There is some nuance here though due to the fact that a heap is implicitly creat
 |     Textures     | 4KiB | 64KiB (4KiB when it meets the definition of a Small Resource)  |
 |       MSAA       | 4KiB | 4MiB (64KiB when it meets the definition of a Small Resource)  |
 
-### Validation
+<!-- d3d12-review-context:begin:resources:requirements-20261218:0:modified:tight-alignment -->
+### Tight alignment restrictions
 
-* Cases where a warning will be issued via debug layer when `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT` is set:
-  * Used along-side `D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER`, as alignment MUST be 64 KiB, or 4MiB for MSAA
-* Cases where `E_INVALIDARG` will be returned when `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT` is set:
-  * Used with `D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE` or `D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE` resource formats, as alignment must be 64KiB. **Note that this means that Reserved Resources are not supported**.
-  * Used when `D3D12_FEATURE_D3D12_TIGHT_ALIGNMENT` is reported as `D3D12_TIGHT_ALIGNMENT_TIER_NOT_SUPPORTED`
-  * The app-supplied `Alignment` is non-zero and not a power of two
-  * <ins><!-- d3d12-review-inline:begin:resources:A-tight-validation:0:modified:migration-37fcb60dda68fa87-0 -->The app-supplied `Alignment` exceeds the [maximum input floor](#tight-input-floors) for its resource class<!-- d3d12-review-inline:end:resources:A-tight-validation:0:modified:migration-37fcb60dda68fa87-0 --></ins>
+With `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`, resource creation returns `E_INVALIDARG` if the device reports `D3D12_TIGHT_ALIGNMENT_TIER_NOT_SUPPORTED`, if a nonzero `Alignment` is not a power of two or if `Alignment` exceeds the [maximum input floor](#tight-input-floors) for the resource class.
+
+The flag is incompatible with `D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE` and `D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`. These layouts require 64 KiB alignment. Specifying either layout with the flag returns `E_INVALIDARG`, so reserved resources cannot use tight alignment.
+
+Combining the flag with `D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER` generates a debug layer warning. Cross-adapter resources still require 64 KiB alignment, or 4 MiB for MSAA.
+<!-- d3d12-review-context:end:resources:requirements-20261218:0:modified:tight-alignment -->
 
 ### Nonzero alignment floors
 
@@ -4177,7 +4177,7 @@ GPU write is visible, or replace CPU/GPU synchronization.<!-- d3d12-review-inlin
 
 <a id="existing-heap-properties"></a>
 
-### Backing validation and effective properties
+### Backing storage requirements and effective properties
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-validation:0:authored:migration-5c83a1178d601e6b-0 -->For address import, the pointer must be non-null and equal the
 allocation base. The whole region must be committed, CPU-writable and

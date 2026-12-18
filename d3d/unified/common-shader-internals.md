@@ -2,6 +2,8 @@
 
 # Common shader internals
 
+Each shader stage defines when a shader runs, what inputs it receives and how the pipeline uses its outputs. The stages have a common programming model for executing instructions, controlling the flow of a program, accessing resources and sampling textures. The shader stage and shader model determine which operations are available.
+
 <a id="execution-terminology"></a>
 
 ## Execution model
@@ -930,11 +932,11 @@ The texel coordinate system has its origin at the top-left corner of the texture
 
 Texture sampling uses normalized floating-point spatial coordinates unless a [non-normalized coordinate sampler](#non-normalized-coordinates) is selected. Texture loads use scaled integer coordinates.
 
-<!-- d3d12-review-context:begin:common-shader-internals:figures:0:modified:coordinates -->
+
 For a texture of width `W`, the horizontal coordinate in texel space is `U * W` for normalized coordinates and `U` for non-normalized coordinates. [Point sampling](#archive-7-18-7) converts this coordinate to [fixed point](numeric-and-data-rules.md#numeric-3-2-4-1) and takes the floor of the converted value as the texel index. [Linear sampling](#archive-7-18-8) subtracts 0.5 before conversion and uses the floor of the converted value and the next index. The sampler applies the [address mode](#archive-7-18-9) to each out-of-range index.
 
 ![Texel centers in a 5 by 5 texture and the effect of wrap and clamp on linear sampling at U = 0](images/texture-coordinates.svg)
-<!-- d3d12-review-context:end:common-shader-internals:figures:0:modified:coordinates -->
+
 
 <a id="archive-7-16"></a>
 
@@ -1250,7 +1252,7 @@ Point/Linear Sample Addressing logic and Texture Address Processing described be
 
 ### Point Sample Addressing
 
-<ins><!-- d3d12-review-inline:begin:common-shader-internals:figures:0:modified:point -->Consider a normalized coordinate `U` at a particular mip level of a Texture1D. As shown in [Texture Coordinate Interpretation](#archive-3-3-3), texel boundaries lie at integer coordinates in texel space and centers lie halfway between them.<!-- d3d12-review-inline:end:common-shader-internals:figures:0:modified:point --></ins>
+Consider a normalized coordinate `U` at a particular mip level of a Texture1D. As shown in [Texture Coordinate Interpretation](#archive-3-3-3), texel boundaries lie at integer coordinates in texel space and centers lie halfway between them.
 Point sampling selects the "nearest" texel based on the proximity of texel centers to the texture coordinate (keeping in mind that texel centers are at half-units):
 
 - Given a 1D texture coordinate in normalized space U, assumed to be any float32 value.

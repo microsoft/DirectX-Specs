@@ -1,6 +1,6 @@
 # Work graph execution
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-scope:0:authored:migration-284c87bf676c94bf-0 -->Work graphs are a system for GPU based work creation in D3D12.<!-- d3d12-review-inline:end:work-graphs:N-scope:0:authored:migration-284c87bf676c94bf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:introduction:0:modified:model -->A work graph lets shaders generate work for other shaders on the GPU. The application starts the graph with [`DispatchGraph`](#dispatchgraph). As nodes execute, they can emit records that determine which nodes run next and how much work those nodes receive.<!-- d3d12-review-inline:end:work-graphs:introduction:0:modified:model --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:N-scope:1:authored:migration-e8ff37a81899f4f0-0 -->Work graphs require `D3D12_WORK_GRAPHS_TIER_1_0`. Device support is reported by `WorkGraphsTier` in [`D3D12_FEATURE_DATA_D3D12_OPTIONS21`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21).<!-- d3d12-review-inline:end:work-graphs:N-scope:1:authored:migration-e8ff37a81899f4f0-0 --></ins>
 
@@ -2112,9 +2112,9 @@ void DispatchGraph(const D3D12_DISPATCH_GRAPH_DESC* pDesc);
 
 #### Parameters
 
-Parameter                           | Definition
----------                           | ----------
-`pDesc` | See [D3D12_DISPATCH_GRAPH_DESC](#d3d12_dispatch_graph_desc).
+`pDesc`
+
+<ins><!-- d3d12-review-inline:begin:work-graphs:requirements-20261218:0:modified:dispatch-input -->`pDesc` must point to a valid [D3D12_DISPATCH_GRAPH_DESC](#d3d12_dispatch_graph_desc) and must not be null.<!-- d3d12-review-inline:end:work-graphs:requirements-20261218:0:modified:dispatch-input --></ins>
 
 #### Execution context
 
@@ -2122,15 +2122,13 @@ See <ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph:3:modified:s
 
 `DispatchGraph` can only be called within command lists of type `DIRECT` or `COMPUTE`.  `BUNDLE` is not supported given that bundles are meant to be reused across command lists, and the [backing memory](#backing-memory) for work graphs can't be used for parallel graph invocations.
 
+<ins><!-- d3d12-review-inline:begin:work-graphs:requirements-20261218:0:modified:program -->The application must select a work graph with [SetProgram](state-objects.md#setprogram) and supply compatible root arguments and descriptor bindings. See [command list recording errors](execution.md#close).<!-- d3d12-review-inline:end:work-graphs:requirements-20261218:0:modified:program --></ins>
+
 <ins><!-- d3d12-review-inline:begin:work-graphs:N-dispatch-ownership:0:authored:migration-e68833096d88bae4-0 -->`DispatchGraph` is not an `ExecuteIndirect` command signature opcode.<!-- d3d12-review-inline:end:work-graphs:N-dispatch-ownership:0:authored:migration-e68833096d88bae4-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph:5 -->For compute nodes, the appropriate sync in a command list `Barrier()` call is `D3D12_BARRIER_SYNC_COMPUTE_SHADING`.<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph:5 --></ins>
 
 Note the discussion in [D3D12_SET_WORK_GRAPH_FLAGS](state-objects.md#d3d12_set_work_graph_flags) on `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` for semantics around [backing memory](#backing-memory).
-
-#### Recording, validation and pass context
-
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:3:authored:migration-7560c1984ff557ed-0 -->`pDesc` must point to a valid `D3D12_DISPATCH_GRAPH_DESC` and must not be null. A work graph must be selected by [SetProgram](state-objects.md#setprogram), with compatible root/descriptor bindings. See [command list recording errors](execution.md#close).<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:3:authored:migration-7560c1984ff557ed-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:A-DispatchGraph-results:4:authored:migration-c44927b2c499db62-0 -->The debug layer can inspect CPU-side entrypoint indices, record alignment and strides, and CPU-resident dynamic grid fields. For GPU input modes the CPU can inspect the outer GPU address/range, not arbitrary future GPU contents.<!-- d3d12-review-inline:end:work-graphs:A-DispatchGraph-results:4:authored:migration-c44927b2c499db62-0 --></ins>
 

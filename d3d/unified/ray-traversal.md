@@ -2,6 +2,8 @@
 
 # Ray traversal and inline raytracing
 
+<ins><!-- d3d12-review-inline:begin:ray-traversal:introduction:0:authored:model -->Ray traversal searches an [acceleration structure](acceleration-structures.md) for intersections between a ray and the geometry it contains. In a [raytracing pipeline](raytracing-pipelines.md), `TraceRay` can invoke other shaders to process intersections. With [inline raytracing](#inline-raytracing), the calling shader advances a `RayQuery` and handles candidate intersections itself.<!-- d3d12-review-inline:end:ray-traversal:introduction:0:authored:model --></ins>
+
 <a id="rays"></a>
 
 ## Rays

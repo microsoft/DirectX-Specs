@@ -1897,11 +1897,17 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CHECKFORMATSUPPORT )(
 ##### Parameters
 
 
-| Parameter | Description |
-| --- | --- |
-| `hDevice` | Driver device receiving the call. |
-| [`Format`](#dxgi-format) | Format for the capability query. |
-| `pFormatSupport` | [out] Receives the [optional format support flags](#driver-format-mask). |
+`hDevice`
+
+Driver device receiving the call.
+
+[`Format`](#dxgi-format)
+
+Format for the capability query.
+
+`pFormatSupport`
+
+[out] Receives the [optional format support flags](#driver-format-mask).
 
 
 ##### Reporting format support
@@ -1970,13 +1976,25 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS )(
 ##### Parameters
 
 
-| Parameter | Description |
-| --- | --- |
-| `hDevice` | Driver device receiving the call. |
-| [`Format`](#dxgi-format) | Format for the capability query. |
-| `SampleCount` | Multisample count being queried. |
-| `Flags` | `D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAG_TILED_RESOURCE` requests the tiled resource configuration. |
-| `pNumQualityLevels` | [out] Receives the number of supported multisample quality levels. |
+`hDevice`
+
+Driver device receiving the call.
+
+[`Format`](#dxgi-format)
+
+Format for the capability query.
+
+`SampleCount`
+
+Multisample count being queried.
+
+`Flags`
+
+`D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAG_TILED_RESOURCE` requests the tiled resource configuration.
+
+`pNumQualityLevels`
+
+[out] Receives the number of supported multisample quality levels.
 
 
 ##### Quality level reporting

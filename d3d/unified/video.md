@@ -2,6 +2,8 @@
 
 # Video
 
+<ins><!-- d3d12-review-inline:begin:video:introduction:0:authored:model -->D3D12 exposes separate operations for [decoding](video-decode.md), [processing](video-processing.md) and [encoding](video-encoding.md) video. For example, a transcoder can decode a compressed frame into a texture, scale the picture with a video processor and encode the result at a lower resolution. Each operation has its own command list type and capability queries.<!-- d3d12-review-inline:end:video:introduction:0:authored:model --></ins>
+
 <a id="video-device-model"></a>
 
 ## Device and capability model

@@ -1657,7 +1657,7 @@ typedef struct D3D12_NODE_OUTPUT_OVERRIDES
 
 <a id="graph-validation"></a>
 
-### Graph structural validation
+### Graph limits after node overrides
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-graph-validation-owner:0:authored:migration-7818b601d6b427ba-0 -->Graph construction validates the complete [node count and depth](work-graphs.md#node-count-limits), [output record and shared storage budgets](work-graphs.md#node-output-limits), [input record limits](work-graphs.md#node-input-limits) and [node array constraints](work-graphs.md#node-array-constraints) after applying node overrides.<!-- d3d12-review-inline:end:state-objects:N-graph-validation-owner:0:authored:migration-7818b601d6b427ba-0 --></ins>
 
@@ -1921,11 +1921,17 @@ See <ins><!-- d3d12-review-inline:begin:state-objects:B-CreateStateObject:0:modi
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> Parameter                               | Definition
-> ---------                               | ----------
-> `const D3D12_STATE_OBJECT_DESC* pDesc`  | Description of state object to create. See [D3D12_STATE_OBJECT_DESC](#d3d12_state_object_desc). To help generate this see the `CD3D12_STATE_OBJECT_DESC` helper class in d3dx12.h.
-> `REFIID riid`                           | `__uuidof(ID3D12StateObject)`
-> `void** ppStateObject`     | Returned state object.
+> `pDesc`
+>
+> Description of state object to create. See [D3D12_STATE_OBJECT_DESC](#d3d12_state_object_desc). To help generate this see the `CD3D12_STATE_OBJECT_DESC` helper class in d3dx12.h.
+>
+> `riid`
+>
+> `__uuidof(ID3D12StateObject)`
+>
+> `ppStateObject`
+>
+> Returned state object.
 
 <!-- d3d12-review-alert:end:state-objects:B-CreateStateObject:1:modified:migration-6862ad4bfa664e5f-0 -->
 
@@ -1997,12 +2003,26 @@ There are some stipulations about how the additions to a state object must relat
 
 #### Parameters
 
-Parameter                               | Definition
----------                               | ----------
-`const D3D12_STATE_OBJECT_DESC* pAddition`  | Description of state object contents to add to existing state object. See [D3D12_STATE_OBJECT_DESC](#d3d12_state_object_desc). To help generate this see the `CD3D12_STATE_OBJECT_DESC` <ins><!-- d3d12-review-inline:begin:state-objects:W-addition-helper:0 -->helper class in d3dx12.h<!-- d3d12-review-inline:end:state-objects:W-addition-helper:0 --></ins>.
-`ID3D12StateObject* pStateObjectToGrowFrom` | Existing state object, which can be in use (e.g. active raytracing) during this operation.<br><br><ins><!-- d3d12-review-inline:begin:state-objects:W-addition-collection:0:modified:exclusion -->The existing state object must **not** be of type [Collection](#collection-state-object).<!-- d3d12-review-inline:end:state-objects:W-addition-collection:0:modified:exclusion --></ins>
-`REFIID riid`                           | `__uuidof(ID3D12StateObject)`
-`void** ppNewStateObject` | Returned state object.<br><br>Behavior is undefined if shader identifiers are retrieved for new shaders from this call and they are accessed via shader tables by any already existing or in flight command list that references some older state object.  Use of the new shaders added to the state object can only occur from commands (such as DispatchRays or ExecuteIndirect calls) recorded in a command list **after** the call to `AddToStateObject`.
+`pAddition`
+
+Description of state object contents to add to existing state object. See [D3D12_STATE_OBJECT_DESC](#d3d12_state_object_desc). To help generate this see the `CD3D12_STATE_OBJECT_DESC` <ins><!-- d3d12-review-inline:begin:state-objects:W-addition-helper:0 -->helper class in d3dx12.h<!-- d3d12-review-inline:end:state-objects:W-addition-helper:0 --></ins>.
+
+`pStateObjectToGrowFrom`
+
+Existing state object, which can be in use (e.g. active raytracing) during this operation.
+
+<ins><!-- d3d12-review-inline:begin:state-objects:W-addition-collection:0:modified:exclusion -->The existing state object must **not** be of type [Collection](#collection-state-object).<!-- d3d12-review-inline:end:state-objects:W-addition-collection:0:modified:exclusion --></ins>
+
+`riid`
+
+`__uuidof(ID3D12StateObject)`
+
+`ppNewStateObject`
+
+Returned state object.
+
+Behavior is undefined if shader identifiers are retrieved for new shaders from this call and they are accessed via shader tables by any already existing or in flight command list that references some older state object.  Use of the new shaders added to the state object can only occur from commands (such as DispatchRays or ExecuteIndirect calls) recorded in a command list **after** the call to `AddToStateObject`.
+
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-objects:W-addition-return:0:modified:organization -->`S_OK` for success. `E_INVALIDARG`, `E_OUTOFMEMORY` on failure. The debug layer provides detailed status information.<!-- d3d12-review-inline:end:state-objects:W-addition-return:0:modified:organization --></ins>
@@ -2041,7 +2061,7 @@ Work graph specific rules:
   - Any of the above additions can be a graph of nodes in itself, like adding a subgraph to the overall graph.
   - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:existing-node-depth -->New nodes can output to existing nodes in the graph, as long as the graph addition doesn't cause the maximum depth from an entrypoint of any existing node to increase.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:existing-node-depth --></ins>
   - NodeIDs of new nodes must not exist in any previous version of the graph.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:combined-graph-limits -->The total graph with additions must fit within all rules about graph structure, such as those described in [Graph structural validation](#graph-validation).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:combined-graph-limits --></ins>
+  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:combined-graph-limits -->The total graph with additions must fit within all rules about graph structure, such as those described in [Graph limits after node overrides](#graph-validation).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:combined-graph-limits --></ins>
 
 - Invalid additions:
   - Adding nodes that share input of an existing node.  This is an arbitrary limitation for simplicity for implementations.  Input sharing can still be present in the work graph, including within nodes being added, but just cannot be the way that an addition attaches to an existing node in the graph.
@@ -2088,9 +2108,9 @@ otherwise nullptr is returned.
 > **Mixed source and authored adaptation - human review pending.**
 
 >
-> Parameter                           | Definition
-> ---------                           | ----------
-> `LPCWSTR pExportName` | Entrypoint in the state object for which to retrieve an identifier.
+> `pExportName`
+>
+> Entrypoint in the state object for which to retrieve an identifier.
 
 
 <!-- d3d12-review-context:end:state-objects:B-GetShaderIdentifier:1 -->
@@ -2415,9 +2435,9 @@ which is only defined for graphics and compute shaders. `SetPipelineState1` is o
 
 #### Parameters
 
-Parameter                           | Definition
----------                           | ----------
-<ins><!-- d3d12-review-inline:begin:state-objects:B-SetPipelineState1:2:modified:source-2f2921c4a5ca1692-0-0 -->`ID3D12StateObject* pStateObject` | State object. This can only be of [type](#d3d12_state_object_type): `D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE`.<!-- d3d12-review-inline:end:state-objects:B-SetPipelineState1:2:modified:source-2f2921c4a5ca1692-0-0 --></ins>
+`pStateObject`
+
+<ins><!-- d3d12-review-inline:begin:state-objects:B-SetPipelineState1:2:modified:source-2f2921c4a5ca1692-0-0 -->State object. This can only be of [type](#d3d12_state_object_type): `D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE`.<!-- d3d12-review-inline:end:state-objects:B-SetPipelineState1:2:modified:source-2f2921c4a5ca1692-0-0 --></ins>
 
 #### Recording constraints
 
@@ -2452,9 +2472,9 @@ time.
 
 #### Parameters
 
-Parameter                           | Definition
----------                           | ----------
-`pDesc` | See [D3D12_SET_PROGRAM_DESC](#d3d12_set_program_desc).
+`pDesc`
+
+See [D3D12_SET_PROGRAM_DESC](#d3d12_set_program_desc).
 
 #### Recording constraints
 
@@ -3927,11 +3947,6 @@ typedef struct D3D12DDI_GENERIC_PROGRAM_DESC_0108
 typedef D3D12DDI_PROGRAM_IDENTIFIER_0108 ( APIENTRY* PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108 )( D3D12DDI_HSTATEOBJECT_0054 hStateObject, LPCWSTR pProgramName );
 ```
 
-Parameter                           | Definition
----------                           | ----------
-`hStateObject` | State object DDI handle
-`pProgramName` | Name of program, such as work graph, for which to retrieve program identifier.
-
 <ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3956 -->Returns [D3D12DDI_PROGRAM_IDENTIFIER_0108](#d3d12ddi_program_identifier_0108).  Used in [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114)<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3956 --></ins>
 
 ##### Parameters
@@ -3955,12 +3970,6 @@ typedef void ( APIENTRY* PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108 )( 
                                                                              D3D12DDI_WORK_GRAPH_MEMORY_REQUIREMENTS_0108* pRequirements );
 ```
 
-Parameter                           | Definition
----------                           | ----------
-`hStateObject` | State object DDI handle
-`pProgramName` | Name of work graph for which to retrieve memory requirements.
-`pRequirements` | Memory requirements filled in by driver.  See [D3D12DDI_WORK_GRAPH_MEMORY_REQUIREMENTS_0108](#d3d12ddi_work_graph_memory_requirements_0108).
-
 At API see [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements).
 
 ##### Parameters
@@ -3973,7 +3982,7 @@ Driver state object handle.
 
 Name of the program being queried.
 
-`pRequirements`
+[`pRequirements`](#d3d12ddi_work_graph_memory_requirements_0108)
 
 Receives the work graph's backing memory requirements.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108:0:authored:reference-completion --></ins>
 

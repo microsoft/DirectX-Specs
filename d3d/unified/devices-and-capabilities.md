@@ -1,6 +1,6 @@
 # Devices, feature levels and capabilities
 
-This chapter discusses D3D12 device creation and runtime configuration, adapter identity and linked nodes, common object interfaces, feature levels and capability discovery, and the corresponding driver interfaces.
+A D3D12 device represents an adapter and provides the interfaces an application uses to create resources, pipelines and command queues. The [feature level](#feature-levels) establishes a minimum set of capabilities. [`CheckFeatureSupport`](#id3d12device-checkfeaturesupport) reports support for individual features and configurations.
 
 <a id="api-result-codes"></a>
 

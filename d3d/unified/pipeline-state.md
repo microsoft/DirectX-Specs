@@ -864,6 +864,8 @@ Specifies whether to enable clipping based on distance.
 
 <ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_RASTERIZER_DESC:18 -->Specifies whether to enable line antialiasing; only applies if doing line drawing and **MultisampleEnable** is **FALSE**. See [line mode selection](rasterization.md#line-mode-selection).<!-- d3d12-review-inline:end:pipeline:P-D3D12_RASTERIZER_DESC:18 --></ins>
 
+<a id="forced-sample-count"></a>
+
 `ForcedSampleCount`
 
 <!-- d3d12-review-alert:begin:pipeline:P-D3D12_RASTERIZER_DESC:21:modified:migration-fe1bcfd8ab421e4b-0 -->
@@ -874,7 +876,7 @@ Specifies whether to enable clipping based on distance.
 > The sample count that is forced while UAV rendering or rasterizing. Valid values are 0, 1, 4, 8, and optionally 16. 0 indicates that the sample count is not forced.
 > **Note** If you want to render with **ForcedSampleCount** set to 1 or greater, you must follow these guidelines:
 > - Don't bind depth-stencil views.
-> - Disable depth testing.
+> - Disable depth and stencil testing.
 > - Ensure the shader doesn't output depth.
 > - If you have any render target views bound ([`D3D12_DESCRIPTOR_HEAP_TYPE_RTV`](binding.md#d3d12-descriptor-heap-type)) and **ForcedSampleCount** is greater than 1, ensure that every render target has only a single sample.
 > - Don't operate the shader at sample frequency. Therefore, [ID3D12ShaderReflection::IsSampleFrequencyShader](https://learn.microsoft.com/en-us/windows/win32/api/d3d12shader/nf-d3d12shader-id3d12shaderreflection-issamplefrequencyshader) returns **FALSE**.
@@ -1276,7 +1278,7 @@ Configures view instancing with additional options.
 
 <a id="creation-validation"></a>
 
-### Common creation validation and results
+### Creation results and input lifetime
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-creation-inputs:0:authored:migration-669e886edd89a459-0 -->Creation descriptions, their nested arrays/strings, shader byte buffers and cache input must be valid while the creation call consumes them. The created PSO maintains its internal shader/state/root signature dependencies.<!-- d3d12-review-inline:end:pipeline:N-creation-inputs:0:authored:migration-669e886edd89a459-0 --></ins>
 
@@ -1469,26 +1471,15 @@ None
 
 <a id="compatibility"></a>
 
-## Compatibility and validation
+## Pipeline compatibility
 
-The runtime validates:
-
-- Whether the linkage between the shader stages is correct.
-- <ins><!-- d3d12-review-inline:begin:pipeline:P-validation:1:modified:section-20261117-1 -->If the **HS** and **DS** members are specified, the **PrimitiveTopologyType** member for topology type must be set to [`D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH`](#d3d12-primitive-topology-type).<!-- d3d12-review-inline:end:pipeline:P-validation:1:modified:section-20261117-1 --></ins>
-- Whether sample frequency execution isn't allowed with the center multi-sample anti-aliasing (MSAA) pattern.
-- Whether anti-aliasing lines aren't allowed with the center MSAA pattern.
-- <ins><!-- d3d12-review-inline:begin:pipeline:P-validation:1:modified:section-20261117-2 -->If the **ForcedSampleCount** member of [`D3D12_RASTERIZER_DESC`](#d3d12-rasterizer-desc) that **RasterizerState** specifies isn't zero:<!-- d3d12-review-inline:end:pipeline:P-validation:1:modified:section-20261117-2 --></ins>
-    - Depth/stencil must be disabled.
-    - Pixel shader can't output depth.
-    - Pixel shader can't run at sample frequency.
-    - For ForcedSampleCount greater than one, render target sample count must be 1.
-- Whether blend state is compatible with render target formats.
-- Whether pixel shader output type is compatible with render target format.
-- Whether the sample count and quality are supported for the render target/depth stencil formats.
-
-<ins><!-- d3d12-review-inline:begin:pipeline:N-linkage:0:authored:fragment-prefix -->Traditional graphics creation requires a vertex shader. Compute creation requires a compute shader. Hull and domain shaders occur together and use patch topology. The hull shader's output control point count and tessellator domain must match the domain shader's declarations. Both their control point and patch constant signatures must match. A geometry shader's input primitive must agree with the preceding topology or tessellator output. Other stage linkages check consumed inputs and their compatible semantics/types/components, not identical complete signatures. See <!-- d3d12-review-inline:end:pipeline:N-linkage:0:authored:fragment-prefix --></ins><ins><!-- d3d12-review-inline:begin:pipeline:XC02:0:modified:reference -->[Vertex processing](vertex-processing.md#vertex-processing). See the tessellation [hull shader](tessellation.md#hull-shader), [factor output](tessellation.md#tessellation-factor-output) and [domain shader](tessellation.md#domain-shader) sections<!-- d3d12-review-inline:end:pipeline:XC02:0:modified:reference --></ins><ins><!-- d3d12-review-inline:begin:pipeline:N-linkage:0:authored:fragment-suffix --> for tessellation factors and patch identity.<!-- d3d12-review-inline:end:pipeline:N-linkage:0:authored:fragment-suffix --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:requirements-20261218:0:modified:linkage -->Traditional graphics creation requires a vertex shader. Compute creation requires a compute shader. Hull and domain shaders must occur together and require [`D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH`](#d3d12-primitive-topology-type). The hull shader's output control point count and tessellator domain must match the domain shader's declarations. Both their control point and patch constant signatures must match. A geometry shader's input primitive must agree with the preceding topology or tessellator output. Other stage linkages check consumed inputs and their compatible semantics/types/components, not identical complete signatures. See [Vertex processing](vertex-processing.md#vertex-processing). See the tessellation [hull shader](tessellation.md#hull-shader), [factor output](tessellation.md#tessellation-factor-output) and [domain shader](tessellation.md#domain-shader) sections for tessellation factors and patch identity.<!-- d3d12-review-inline:end:pipeline-state:requirements-20261218:0:modified:linkage --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-bytecode-family:0:authored:migration-1d0f3399873785cf-0 -->Active shader stages within one graphics PSO must not mix DXBC and DXIL bytecode. If they do, creation returns `E_INVALIDARG`. The stages need not use the same shader model number.<!-- d3d12-review-inline:end:pipeline:N-bytecode-family:0:authored:migration-1d0f3399873785cf-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:requirements-20261218:0:modified:sample-compatibility -->The center MSAA pattern precludes sample-frequency execution and antialiased lines. A nonzero [`ForcedSampleCount`](#forced-sample-count) imposes additional depth, stencil, pixel shader and render target restrictions.<!-- d3d12-review-inline:end:pipeline-state:requirements-20261218:0:modified:sample-compatibility --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:requirements-20261218:0:modified:attachment-compatibility -->The blend state and pixel shader output types must be compatible with the render target formats. Each render target and depth/stencil format must support the selected sample count and quality. The runtime checks shader linkage, sample configuration and attachment compatibility during PSO creation.<!-- d3d12-review-inline:end:pipeline-state:requirements-20261218:0:modified:attachment-compatibility --></ins>
 
 <a id="no-output-samples"></a>
 

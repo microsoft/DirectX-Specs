@@ -1,5 +1,7 @@
 # Diagnostics
 
+The [debug layer](#debug-configuration) reports problems with API usage. Applications can name objects and annotate recorded work to help identify the operations involved. After device removal, the application can query the [removal reason](#device-removal) and use [Device Removed Extended Data](#dred) to investigate GPU progress and page faults.
+
 <a id="device-removal"></a>
 
 ## Device removal status
@@ -2975,33 +2977,29 @@ RegisterMessageCallback registers a callback that is called at the time a debug 
 
 `CallbackFunc`
 
-A callback function pointer which allows users to register a callback that is called at the time a debug message is produced.
+`CallbackFunc` must point to the function to call when a debug message is produced.
 
 `CallbackFilterFlags`
+
+`CallbackFilterFlags` must contain only defined bits.
 
 If this value is set to D3D12_MESSAGE_CALLBACK_IGNORE_FILTERS, current callback is unfiltered. If this value is set to D3D12_MESSAGE_CALLBACK_FLAG_NONE, current callback is filtered in the exact same way as what gets logged as debug text.
 
 `pContext`
 
-Can be set to point to anything users want. They can access pContext they specified here in D3D12MessageFunc. This allows users to attach their own additional data to the callback.
+Optional application data. The runtime passes `pContext` unchanged to `D3D12MessageFunc`. It may be null.
 
 `pCallbackCookie`
 
-An output parameter that uniquely identifies the registered callback, the value pointed to by a valid pCallbackCookie is set to zero if registration fails.
+The application must supply a non-null pointer. On success the method writes a cookie that uniquely identifies the registration. On failure it writes zero through a valid pointer. The application may use the cookie only after successful registration.
 
 #### Return values
 
-Returns `S_OK` on success. Returns `E_INVALIDARG` if a required pointer is null, or an unknown flag bit is passed. Returns `E_OUTOFMEMORY` if there is insufficient memory to register the callback. [See D3D12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes) |
+Returns `S_OK` on success. Returns `E_INVALIDARG` if a required pointer is null, or an unknown flag bit is passed. Returns `E_OUTOFMEMORY` if there is insufficient memory to register the callback. [See D3D12 Return Codes for other possible return values.](devices-and-capabilities.md#api-result-codes)
 
 #### Context
 
 Apps should not rely on callbacks being invoked on the same thread that the API call was made. In particular callbacks could be invoked from internal debug layer threads related to queue virtualization and GPU-Based Validation. Callback implementations must not make any Direct3D API calls. If multiple callbacks are active, they will be called sequentially in the same order that the callbacks were registered.
-
-#### Validation and results
-
-`CallbackFunc` and `pCallbackCookie` are required nonnull pointers. `pContext` may be null. It is passed through unchanged. `CallbackFilterFlags` must use only the declared bits. A null required pointer or an unknown flag bit is invalid and returns `E_INVALIDARG`. `S_OK` establishes the registration and its output cookie; `E_OUTOFMEMORY` reports allocation failure.
-
-`RegisterMessageCallback` must write zero through a valid `pCallbackCookie` output on any registration failure. The cookie is usable only after a successful registration `HRESULT`.
 
 <a id="id3d12infoqueue1-unregistermessagecallback"></a>
 

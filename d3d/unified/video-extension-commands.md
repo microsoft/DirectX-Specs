@@ -2,6 +2,8 @@
 
 # Video extension commands
 
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:introduction:0:authored:model -->Video extension commands let a driver expose hardware-specific video operations through a common D3D12 interface.<!-- d3d12-review-inline:end:video-extension-commands:introduction:0:authored:model --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-extension:N-route:0:authored:migration-2a0e5003d0a0d664-0 -->Opaque extension commands are identified by a command GUID. Each command defines its own parameter structure for each parameter stage. An application creates an `ID3D12VideoExtensionCommand` object for a command. It then records the command on a compatible video command list or executes it on the device.<!-- d3d12-review-inline:end:video-extension:N-route:0:authored:migration-2a0e5003d0a0d664-0 --></ins>
 
 <a id="extension-discovery"></a>

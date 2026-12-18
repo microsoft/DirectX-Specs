@@ -611,7 +611,7 @@ for otherwise opaque sprites.<!-- d3d12-review-inline:end:output-merger:A17-18:4
 
 <ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:0:authored:migration-e4474c39eea483cf-0 -->`OMSetRenderTargets` is supported on direct command lists, not bundles. The dynamic blend factor, stencil reference and depth bounds setters are supported on direct command lists and bundles. See [recording boundaries](command-list-state.md#recording-boundaries). Render pass begin/end are direct list recording operations, not bundle setters. See [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:output-merger:N-api-shared:0:authored:migration-e4474c39eea483cf-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 -->See [command list recording errors](execution.md#close) and [Recording validation](#render-pass-validation).<!-- d3d12-review-inline:end:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 -->See [command list recording errors](execution.md#close) and [render pass recording requirements](#render-pass-validation).<!-- d3d12-review-inline:end:output-merger:N-api-shared:1:authored:migration-f0f2e0028ba9f483-0 --></ins>
 
 <a id="omsetrendertargets"></a>
 
@@ -780,15 +780,11 @@ void OMSetDepthBounds(
 
 <ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetDepthBounds-parameters:5 -->Specifies the maximum depth bounds. NaN values silently convert to 0.<!-- d3d12-review-inline:end:output-merger:API-OMSetDepthBounds-parameters:5 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:output-merger:requirements-20261218:0:modified:inverted-bounds -->The debug layer issues a warning if `Min > Max`.<!-- d3d12-review-inline:end:output-merger:requirements-20261218:0:modified:inverted-bounds --></ins>
+
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:output-merger:API-OMSetDepthBounds-return:0 -->None.<!-- d3d12-review-inline:end:output-merger:API-OMSetDepthBounds-return:0 --></ins>
-
-#### Debug layer
-
-<ins><!-- d3d12-review-inline:begin:output-merger:D-depth-bounds-debug:0:modified:migration-b170a9b83ba2098b-0 -->The API validation in the SDK layers includes a min-max inversion
-check: `Min > Max` generates a warning message when SDK layers are
-present.<!-- d3d12-review-inline:end:output-merger:D-depth-bounds-debug:0:modified:migration-b170a9b83ba2098b-0 --></ins>
 
 <a id="render-passes"></a>
 
@@ -844,6 +840,8 @@ For more detail, see <ins><!-- d3d12-review-inline:begin:output-merger:R-recordi
 
 ---
 
+<a id="render-pass-validation"></a>
+
 #### Workloads
 
 A Render Pass is a subset of commands within a Command List, a Command
@@ -855,6 +853,10 @@ Render Passes may not be nested, and they must be ended within the
 current Command List (they cannot straddle Command Lists, see <ins><!-- d3d12-review-inline:begin:output-merger:R-recording:6:modified:source-086d78e7d75996aa-0-0 -->[suspend/resume](#suspend-and-resume)<!-- d3d12-review-inline:end:output-merger:R-recording:6:modified:source-086d78e7d75996aa-0-0 --></ins> for
 optimizations designed to enable efficient multi-threaded Render Pass
 generation).
+
+<ins><!-- d3d12-review-inline:begin:output-merger:requirements-20261218:0:modified:pass-boundaries -->The runtime checks the command list type and the pairing of `BeginRenderPass` and `EndRenderPass`. Closing a command list with an open pass causes [Close](execution.md#close) to return `E_FAIL`.<!-- d3d12-review-inline:end:output-merger:requirements-20261218:0:modified:pass-boundaries --></ins>
+
+<ins><!-- d3d12-review-inline:begin:output-merger:N-pass-validation-limits:0:authored:migration-184c5e8c3630ced4-0 -->The debug layer separately diagnoses attachment access/state, read-only DSV/pass flag agreement, pixel-local parameter/flow restrictions and invalid command list terminal access.<!-- d3d12-review-inline:end:output-merger:N-pass-validation-limits:0:authored:migration-184c5e8c3630ced4-0 --></ins>
 
 Writes from within a Render Pass are not 'valid' to be read until the
 end of the Render Pass. This precludes some types of barriers from
@@ -910,7 +912,7 @@ will never be called during a render pass).
 
 #### Current recording surface
 
-<ins><!-- d3d12-review-inline:begin:output-merger:N-pass-operation-surface:0:authored:migration-30ce483e6a8c1d9a-0 -->For an **open direct list pass**, “Recording-admitted” means that the runtime does not reject the command merely because the pass is open. The runtime removes the command list if a forbidden method is called during the pass, as described in [Recording validation](#render-pass-validation).<!-- d3d12-review-inline:end:output-merger:N-pass-operation-surface:0:authored:migration-30ce483e6a8c1d9a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:requirements-20261218:0:modified:admission -->For an open render pass on a direct command list, “Recording-admitted” means that the runtime does not reject the command merely because the pass is open.<!-- d3d12-review-inline:end:output-merger:requirements-20261218:0:modified:admission --></ins>
 
 <!-- d3d12-review-alert:begin:output-merger:N-pass-operation-surface:2:authored:migration-9fef9d712bed4279-0 -->
 
@@ -952,6 +954,8 @@ will never be called during a render pass).
 ### Access declarations
 
 <ins><!-- d3d12-review-inline:begin:output-merger:N-pass-types:1:authored:migration-a5647c9f82ae91e5-0 -->[Clear value representation](resources.md#optimized-clear-value) is the same as for resource creation, but an actual pass clear is an operation, not the resource creation optimization hint. Access names in the prose may abbreviate the `D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_` or `D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_` prefix. All local access modes use the [common preserve-local descriptor identity](#preserve-local-descriptors), with the [read-only depth/stencil exception](#read-only-depth-stencil-pass).<!-- d3d12-review-inline:end:output-merger:N-pass-types:1:authored:migration-a5647c9f82ae91e5-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:output-merger:requirements-20261218:0:modified:discard -->For a `DISCARD` beginning or ending access, the debug layer substitutes a clear to a random value to expose dependencies on discarded contents.<!-- d3d12-review-inline:end:output-merger:requirements-20261218:0:modified:discard --></ins>
 
 #### D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE
 
@@ -1539,35 +1543,6 @@ These rules <ins><!-- d3d12-review-inline:begin:output-merger:R-surface-flow:4:m
 
 The exception is if the last pass in a command list uses flag `D3D12_RENDER_PASS_FLAG_SUSPENDING_PASS`, indicating a subsequent command list in the same ExecuteCommandLists call will have a pass starting with `D3D12_RENDER_PASS_FLAG_RESUMING_PASS`. See [Suspend/Resume](#suspend-and-resume)
 
-<a id="render-pass-validation"></a>
-
-### Recording validation
-
-The runtime does the following validation:
-
-- <ins><!-- d3d12-review-inline:begin:output-merger:R-validation:1 -->*Render Passes may not be started within<!-- d3d12-review-inline:end:output-merger:R-validation:1 --></ins>
-    non-DIRECT command lists*
-
-- *Render Passes must be ended before calling
-    ID3D12GraphicsCommandList::Close*
-
-- *Render Passes may not be nested (two begins
-    in a row)*
-
-- *A Render Pass may not be ended twice in a
-    row*
-
-- *Disallowed APIs may not be called during a
-    Render Pass (command list will be removed)*
-
-The debug layer does the following validation:
-
-- <ins><!-- d3d12-review-inline:begin:output-merger:R-validation:3 -->Translate `DISCARD` (`BEGINNING_ACCESS` or<!-- d3d12-review-inline:end:output-merger:R-validation:3 --></ins>
-    `ENDING_ACCESS`) to "clear-to-a-random-value", since that shouldn't
-    impact app at all.
-
-<ins><!-- d3d12-review-inline:begin:output-merger:N-pass-validation-limits:0:authored:migration-184c5e8c3630ced4-0 -->The debug layer separately diagnoses attachment access/state, read-only DSV/pass flag agreement, pixel-local parameter/flow restrictions and invalid command list terminal access.<!-- d3d12-review-inline:end:output-merger:N-pass-validation-limits:0:authored:migration-184c5e8c3630ced4-0 --></ins>
-
 <a id="beginrenderpass"></a>
 
 ### ID3D12GraphicsCommandList4::BeginRenderPass
@@ -1625,7 +1600,7 @@ void EndRenderPass();
 
 Marks the ending of a render pass.
 
-<ins><!-- d3d12-review-inline:begin:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 -->Ends the currently open render pass and applies its declared ending accesses, subject to the [suspend/resume qualification](#suspend-and-resume). Calling it without a corresponding open pass is invalid. See [Surface flow between passes](#surface-flow-between-passes) and [Recording validation](#render-pass-validation). The command list's [attachment bindings are undefined after the pass](command-list-state.md#render-pass-outputs). Earlier bindings are not restored.<!-- d3d12-review-inline:end:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 -->Ends the currently open render pass and applies its declared ending accesses, subject to the [suspend/resume qualification](#suspend-and-resume). Calling it without a corresponding open pass is invalid. See [Surface flow between passes](#surface-flow-between-passes) and [render pass recording requirements](#render-pass-validation). The command list's [attachment bindings are undefined after the pass](command-list-state.md#render-pass-outputs). Earlier bindings are not restored.<!-- d3d12-review-inline:end:output-merger:API-EndRenderPass-contract:0:authored:migration-4e5e0ab71cb0bdee-0 --></ins>
 
 #### Return values
 

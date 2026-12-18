@@ -1,5 +1,7 @@
 # Numeric and data rules
 
+<ins><!-- d3d12-review-inline:begin:numeric-and-data-rules:introduction:0:authored:model -->A value can have different representations in storage and during computation. For example, reading an 8-bit unsigned normalized component converts the stored integer to a floating-point value between 0 and 1. The conversion rules determine the value supplied to the operation. The arithmetic rules determine the precision of the result.<!-- d3d12-review-inline:end:numeric-and-data-rules:introduction:0:authored:model --></ins>
+
 <a id="numeric-3-1"></a>
 
 ## Floating Point Rules

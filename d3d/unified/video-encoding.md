@@ -2,6 +2,8 @@
 
 # Video encoding
 
+<ins><!-- d3d12-review-inline:begin:video-encoding:introduction:0:authored:model -->Video encoding compresses an input picture into a bitstream. For each [frame](#encoding-recording), the application supplies an input texture, encoding controls and any reference pictures. The GPU writes the compressed data and [output metadata](#encoding-metadata) to application-provided buffer ranges. A reconstructed picture can serve as a reference for later frames.<!-- d3d12-review-inline:end:video-encoding:introduction:0:authored:model --></ins>
+
 <a id="encoding-objects"></a>
 
 ## Encoder objects and heaps

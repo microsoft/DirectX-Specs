@@ -1,5 +1,7 @@
 # Command queues
 
+A command queue accepts [command lists for execution](execution.md#execute-command-lists) on the GPU. The queue type determines which command lists the application can submit. For example, an application can submit copies to a `COPY` queue and use [fence signals and waits](execution.md#queue-signal-wait) to delay work on a `DIRECT` queue until the copied data is available.
+
 <a id="queue-description"></a>
 
 ## Queue description

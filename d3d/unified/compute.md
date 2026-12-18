@@ -258,7 +258,14 @@ Gradients of shader-computed values require [quad-uniform control flow](common-s
 | API, indirect or amplification shader mesh dispatch | Each axis at most 65,535 | X at most [`Max1DDispatchMeshSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | `X*Y*Z < 2^22` (at most 4,194,303) |
 | Work graph execution grid | Each axis at most 65,535 | X at most [`Max1DDispatchSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | `X*Y*Z < 2^24` (at most 16,777,215) |
 
+The ordinary per-axis limit is `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`. The mesh and work graph total limits are `D3D12_MS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID` and `D3D12_WORK_GRAPHS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID`, respectively.
+
 When the pipeline has an amplification shader, API DispatchMesh dimensions launch amplification shader groups. Without one, they launch mesh shader groups directly. The amplification shader's DispatchMesh intrinsic launches a separate child mesh shader grid. Both grids are subject to the mesh row above. CPU validation of the API DispatchMesh arguments does not establish that the child grid is valid.
+
+<a id="dispatch-validation"></a>
+<a id="validation-and-driver-responsibilities"></a>
+
+During ordinary command list recording, the runtime passes oversized dispatch dimensions to the driver unchanged. The debug layer reports an error when it detects an oversized grid.
 
 <a id="work-graph-grids"></a>
 
@@ -267,37 +274,6 @@ When the pipeline has an amplification shader, API DispatchMesh dimensions launc
 The work graph grid limits apply to CPU input records, GPU input records and shader-produced records. Dynamic grids must also fit the node's configured maximum grid. See [shader grid declarations](work-graphs.md#shader-function-attributes) and [state object grid overrides](state-objects.md#d3d12_broadcasting_launch_overrides). The independent 24-bit total applies even when the device's compute 1D capability is larger.
 
 The selected shader compiler requires directly authored `NodeDispatchGrid` and `NodeMaxDispatchGrid` attribute values to be positive, at most 65,535 per axis and at most 16,777,215 in total. State object dispatch grid or maximum grid overrides can supply expanded one-dimensional X values, subject to the configured-grid and total constraints above.
-
-<a id="dispatch-validation"></a>
-
-### Dispatch validation
-
-<a id="validation-and-driver-responsibilities"></a>
-
-
-Valid dispatch grids meet the following requirements:
-
-**For Direct Compute Dispatches (`Dispatch`) and Dispatch Graph (CPU_INPUT):**
-- If `ThreadGroupCountX > D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION` (65,535):
-  - Require that `ThreadGroupCountY == 1`
-  - Require that `ThreadGroupCountZ == 1`
-  - Require that `ThreadGroupCountX <= Max1DDispatchSize`
-  - For DispatchGraph, require that `ThreadGroupCountX <= D3D12_WORK_GRAPHS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID (16,777,215)`
-  - If any of these conditions is not met, the grid is invalid.
-- If `ThreadGroupCountX <= 65535`:
-  - Apply standard validation (all dimensions must be <= 65,535)
-
-**For Mesh Shader Dispatches (`DispatchMesh`):**
-- If `ThreadGroupCountX > D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION` (65,535):
-  - Require that `ThreadGroupCountY == 1`
-  - Require that `ThreadGroupCountZ == 1`
-  - Require that `ThreadGroupCountX <= Max1DDispatchMeshSize`
-  - Require that `ThreadGroupCountX <= D3D12_MS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID (4,194,303)`
-  - If any of these conditions is not met, the grid is invalid.
-- If `ThreadGroupCountX <= 65535`:
-  - Apply standard validation (all dimensions must be <= 65,535)
-
-The ordinary runtime recording path does not drop, clamp, or otherwise modify an oversized dispatch. When the debug layer diagnoses oversized dimensions, it reports an **error**, but the dispatch is still passed to the driver unchanged — issuing a debug-layer error does not, by itself, alter runtime behaviour. This is intentional: dropping the dispatch would be a compatibility risk for existing applications.
 
 <a id="dispatch"></a>
 
@@ -357,7 +333,7 @@ Dispatch records work on DIRECT and COMPUTE command lists and BUNDLE recordings,
 - Drivers must correctly handle Compute dispatches with X dimension up to the reported `Max1DDispatchSize`
 - Drivers must correctly handle Mesh dispatches with X dimension up to the reported `Max1DDispatchMeshSize`
 - For valid expanded 1D grids, Y = 1 and Z = 1.
-- Drivers must not rely on the runtime to reject dispatches with invalid dimensions. See [Dispatch validation](#dispatch-validation).
+- Drivers must not rely on the runtime to reject dispatches with invalid dimensions. See [Common grid limits](#shared-grid-limits).
 
 <a id="driver-dispatch"></a>
 

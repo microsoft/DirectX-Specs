@@ -227,10 +227,9 @@ HRESULT Close();
 
 #### Behavior
 
-This API is called to indicate that recording to a command list has
-finished.
-
 `Close` ends CPU recording. It does not submit the recorded commands to a queue or wait for GPU execution. Queries begun in the command list must be ended before it is closed. An active render pass must also be ended before closing the list. These unmatched query/render pass cases record an `E_FAIL` error against the list.
+
+If the runtime recorded an error, `Close` returns that error without calling the driver’s Close DDI.
 
 #### Return values
 
@@ -247,14 +246,6 @@ Returns `S_OK` if successful; otherwise, returns one of the following values:
 - `DXGI_ERROR_DEVICE_REMOVED`: A device-removing driver error was stored as the command list error.
 
 For a driver-reported device removal failure, the application can query [ID3D12Device::GetDeviceRemovedReason](diagnostics.md#id3d12device-getdeviceremovedreason) for the device's removal reason.
-
-#### Runtime validation
-
-The runtime will validate that the command list has not previously been
-closed. If an error was encountered during recording, the error code is
-returned here. The runtime will not call the close DDI in this case.
-
-#### Debug layer
 
 Validation failures can generate debug layer errors. A failed `Close`, including a driver-reported failure, does not necessarily produce a corresponding debug layer message.
 
@@ -277,6 +268,10 @@ This API is called to reset a command list back to its initial state (as
 if a new command list was just created). This enables command list
 tracking structures to be re-used.
 
+<a id="list-reset-validation"></a>
+
+The command list must be in the closed state before `Reset`. If [Close](#close) reports an error recorded against the list, the application can never reset that list.
+
 After `Reset` succeeds, the command list is left in the "recording" state.
 
 Applications **are allowed** to call this method before the
@@ -291,12 +286,7 @@ Applications can destroy command lists before previous executions have completed
 
 `pAllocator`
 
-A pointer to the [`ID3D12CommandAllocator`](#command-storage) object that the device creates command lists from.
-
-This API also takes a command allocator as input. A given allocator can
-be associated with no more than 1 recording command list at a time. The
-allocator type must match the type of command
-list that is being reset.
+The application must supply a [command allocator](#command-storage) of the same type as the command list. The allocator must not be associated with another command list that is recording.
 
 `pInitialState`
 
@@ -324,21 +314,7 @@ Returns `S_OK` if successful; otherwise, returns one of the following values:
 
 - `E_OUTOFMEMORY`: The system ran out of memory
 
-For a closed command list with a recorded error, `Reset` returns that recorded error. See [Runtime validation](#list-reset-validation) and [Deferred recording errors](#lifecycle-driver-errors).
-
-<a id="list-reset-validation"></a>
-
-#### Runtime validation
-
-Before calling `Reset`, the command list must be in the "closed" state.
-The API call will fail if this is not the case. Note that if an error has been recorded against the command list when
-`ID3D12GraphicsCommandList::Close` returns, then that command list can never be
-reset. Calling `ID3D12GraphicsCommandList::Reset` will result in the recorded error
-being returned.
-
-Applications must specify a command list allocator. The runtime will
-ensure that an allocator is never associated with more than one
-recording command list at the same time.
+For a closed command list with a recorded error, `Reset` returns that recorded error. See [Deferred recording errors](#lifecycle-driver-errors).
 
 Calling `Close` on a command list that is already closed returns `E_FAIL` but does not, by itself, prevent a subsequent `Reset`.
 
@@ -363,8 +339,6 @@ It's undefined behavior to call **Reset** on a command allocator while it has a 
 Returns `S_OK` on success.
 
 This method returns `E_FAIL` if there is an actively recording command list referencing the command allocator. The debug layer will also issue an error in this case. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
-
-#### Debug layer
 
 The debug layer will issue an error if it can't prove that there are no pending GPU references to command lists that have recorded commands in the allocator.
 
@@ -457,30 +431,17 @@ See [bundle entry/exit state](command-list-state.md#base-bundle-state), [resourc
 
 The bundle's contents must satisfy the parent's [render pass admission and dependencies](output-merger.md#render-pass-operation-surface).
 
+The debug layer reports destroyed resources referenced by the bundle. It checks that the bundle’s allocator has not been reset since the bundle was closed, both when the application records `ExecuteBundle` and when it submits the parent command list.
+
 #### Parameters
 
-##### `pCommandList`
+`pCommandList`
 
 Specifies the [ID3D12GraphicsCommandList](#executebundle) that determines the bundle to be executed.
 
 #### Return values
 
-This method returns no value. Recording failures are reported by the parent's [Close](#close). See [deferred recording errors](#deferred-recording-errors).
-
-#### Runtime validation
-
-The runtime will validate that the "callee" is a bundle and that the
-"caller" is a direct command list. The runtime will also validate that
-the bundle has been closed. If the contract is violated, the runtime
-will silently drop the call.
-
-Validation failure will result in [Close](#close) returning E_INVALIDARG.
-
-#### Debug layer
-
-The debug layer will issue an error if it detects that any resource referenced by the command list has been destroyed.
-
-The debug layer will also validate that the command allocator associated with the bundle has not been reset since [Close](#close) was called on the command list.  This validation occurs at `ExecuteBundle` time, and when the parent command list is executed on a command queue.
+This method returns no value. If the caller is not a direct command list or `pCommandList` is not a closed bundle, the runtime drops the call and the parent’s [Close](#close) returns `E_INVALIDARG`. See [deferred recording errors](#lifecycle-driver-errors).
 
 <a id="submission"></a>
 
@@ -513,9 +474,13 @@ void ExecuteCommandLists(
 
 The number of command lists to be executed.
 
+<a id="validation"></a>
+
 `ppCommandLists`
 
-The array of [ID3D12CommandList](#recording-lifecycle) command lists to be executed.
+An array of [command lists](#recording-lifecycle). Each list must have a successfully closed recording, match the queue type and have a compatible node mask. The application must not submit a bundle directly or reset a recording’s allocator between [Close](#close) and submission. For a list created closed by `CreateCommandList1`, the application must first call `Reset` and successfully close the recording. An empty recording is valid.
+
+If the runtime detects a violation of these requirements, it drops the entire submission and removes the device.
 
 #### Ordering and recording lifetime
 
@@ -527,23 +492,7 @@ Applications are encouraged to batch together command list executions to reduce 
 
 The application's responsibility for previous executions concerns each recorded command stream, not the command list object. See [recorded commands and allocator storage](#command-storage).
 
-<a id="validation"></a>
-
-#### Runtime validation
-
-Bundles can't be submitted to a command queue directly. If a bundle is passed to this method, the runtime will drop the call. The runtime will also drop the call if the [Close](#close) function has not successfully closed one or more of the command lists.
-
-The runtime will detect if the command allocators associated with the command lists have been reset after [Close](#close) was called. The runtime will drop the call and remove the device in this situation.
-
-Submitted lists must match the queue's command list type and have compatible node masks. A list created initially closed by `CreateCommandList1` must first begin a recording with `Reset` and successfully close it. An object that has never begun a recording is not executable. An empty but successfully closed recording is distinct from an object that has never begun recording.
-
-Runtime-detected submission failures drop the submission and remove the device. This includes invalid recorded/closed state, allocator generation invalidation, and type/node incompatibility.
-
-#### Debug layer
-
-Debug validation checks previous execution of the recorded stream, deferred resource transition and query requirements, and tracked resource lifetimes. Applications must meet those usage requirements whether or not validation is enabled.
-
-The debug layer issues an error if it detects that any resource referenced by the command lists, including queries, has been destroyed.
+The debug layer checks for pending executions of the recorded commands, deferred resource transition and query requirements, and resource lifetime violations. It reports an error if a referenced resource or query has been destroyed.
 
 <a id="submission-threading"></a>
 
@@ -1773,10 +1722,13 @@ failed native open attempt, without another size query or reallocation.
 ##### Parameters
 
 
-| Parameter | Description |
-| --- | --- |
-| `hDevice` | Driver device receiving the call. |
-| `pArgs` | [in] Fence creation description. |
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Fence creation description.
 
 
 <a id="fence-creation-lifecycle"></a>
@@ -1957,10 +1909,13 @@ On the broadcast path, `PhysicalAdapterMask` selects physical adapters rather th
 #### Parameters
 
 
-| Parameter | Description |
-| --- | --- |
-| `hCommandQueue` | Driver command queue for the operation. |
-| `pArgs` | Fence handle and value for the queue operation. |
+`hCommandQueue`
+
+Driver command queue for the operation.
+
+`pArgs`
+
+Fence handle and value for the queue operation.
 
 
 <a id="queue-fence-failures"></a>

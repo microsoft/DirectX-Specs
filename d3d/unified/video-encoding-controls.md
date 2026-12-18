@@ -2,6 +2,8 @@
 
 # Video encoding capabilities and controls
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:introduction:0:authored:model -->An application chooses an encoding configuration before creating an [encoder and encoder heap](video-encoding.md#encoding-objects). Support depends on the combination of codec, profile, input format, resolution and encoding options. For example, support for a codec alone does not establish which rate control modes are available at a given resolution.<!-- d3d12-review-inline:end:video-encoding-controls:introduction:0:authored:model --></ins>
+
 <a id="encoding-query-selectors"></a>
 
 ## Encoding query selectors

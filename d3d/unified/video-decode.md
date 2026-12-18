@@ -2,6 +2,8 @@
 
 # Video: decode reference
 
+<ins><!-- d3d12-review-inline:begin:video-decode:introduction:0:authored:model -->Video decoding reconstructs a picture from a compressed bitstream. For each [decode operation](#decode-frame-apis), the application supplies the bitstream range, codec-specific frame arguments, any reference pictures and an output texture. The [decoder and decoder heap](#decode-objects) hold the state needed to perform the operation.<!-- d3d12-review-inline:end:video-decode:introduction:0:authored:model --></ins>
+
 <a id="decode-discovery"></a>
 
 ## Discovery and query protocol
@@ -126,18 +128,13 @@ A pointer to a memory block that receives a pointer to the [ID3D12VideoDecoder](
 
 #### Return values
 
-This method returns HRESULT.
+<ins><!-- d3d12-review-inline:begin:video-decode:requirements-20261218:0:modified:decoder-errors -->`CreateVideoDecoder` returns `E_INVALIDARG` for an invalid node selection, an unsupported decode profile or encryption choice, or an invalid coded interlace value. Allocation, interface selection and device removal failures can also propagate.<!-- d3d12-review-inline:end:video-decode:requirements-20261218:0:modified:decoder-errors --></ins>
 
 #### Remarks
 
 Decoding a new stream requires instantiating a new decoder object.
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-create-decoder:0:authored:migration-188ee8f451bbd886-0 -->The ordinary unencrypted path uses `D3D12_BITSTREAM_ENCRYPTION_TYPE_NONE`.<!-- d3d12-review-inline:end:video-decode:N-create-decoder:0:authored:migration-188ee8f451bbd886-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-decode:N-create-decoder:1:authored:migration-6f327462d035e043-0 -->**Runtime validation:** on the inspected ordinary path, the runtime rejects an invalid
-node selection, an unsupported decode profile or encryption choice, or an
-invalid coded interlace value with `E_INVALIDARG`. Creation can also propagate
-allocation, interface selection or device removal failures.<!-- d3d12-review-inline:end:video-decode:N-create-decoder:1:authored:migration-6f327462d035e043-0 --></ins>
 
 <a id="protected-video-api-contracts"></a>
 
@@ -185,6 +182,9 @@ HRESULT CreateVideoDecoderHeap(
 
 Allocates a video decoder heap that contains the resolution-dependent driver resources and state.
 
+<ins><!-- d3d12-review-inline:begin:video-decode:N-create-heap:0:authored:migration-2793635d9a424bff-0 -->The heap's decode support tuple must be supported. Heap allocation does not
+allocate the application's reference/output pictures.<!-- d3d12-review-inline:end:video-decode:N-create-heap:0:authored:migration-2793635d9a424bff-0 --></ins>
+
 #### Parameters
 
 `pVideoDecoderHeapDesc`
@@ -201,15 +201,7 @@ A pointer to a memory block that receives a pointer to the [ID3D12VideoDecoderHe
 
 #### Return values
 
-This method returns an HRESULT.
-
-<ins><!-- d3d12-review-inline:begin:video-decode:N-create-heap:0:authored:migration-2793635d9a424bff-0 -->The heap's decode support tuple must be supported. Heap allocation does not
-allocate the application's reference/output pictures.<!-- d3d12-review-inline:end:video-decode:N-create-heap:0:authored:migration-2793635d9a424bff-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-decode:N-create-heap:1:authored:migration-da481eb078d1e341-0 -->**Runtime validation:** on the inspected ordinary path, the runtime returns
-`E_INVALIDARG` when the heap's DECODE_SUPPORT query fails or does not report
-the SUPPORTED flag. It also validates the descriptor's node mask. Allocation,
-interface selection and device removal failures can propagate.<!-- d3d12-review-inline:end:video-decode:N-create-heap:1:authored:migration-da481eb078d1e341-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:requirements-20261218:0:modified:heap-errors -->The runtime checks the node mask. `CreateVideoDecoderHeap` returns `E_INVALIDARG` if the decode support query fails or the result lacks the `SUPPORTED` flag. Allocation, interface selection and device removal failures can also propagate.<!-- d3d12-review-inline:end:video-decode:requirements-20261218:0:modified:heap-errors --></ins>
 
 <a id="api-id3d12videodevice2-createvideodecoderheap1"></a>
 
@@ -482,6 +474,8 @@ void DecodeFrame(
 
 Records a decode frame operation to the command list. Inputs, outputs, and parameters for the decode are specified as arguments to this method.
 
+See [Frame arguments and resources](#decode-frame-resources).
+
 #### Parameters
 
 `pDecoder`
@@ -540,22 +534,19 @@ A [D3D12_VIDEO_DECODE_INPUT_STREAM_ARGUMENTS](#d3d12-video-decode-input-stream-a
 
 None
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-frame-validation:0:authored:migration-a7d3502bd656017a-0 -->[Close](#decode-close) reports deferred recording errors.
-On the inspected ordinary path, the runtime validates frame argument types and picture
-parameter sizes, decoder and heap configuration compatibility, the bitstream
-resource and range, reference resources, and output, conversion and histogram
-arguments. The debug layer also validates
-resource states.<!-- d3d12-review-inline:end:video-decode:N-frame-validation:0:authored:migration-a7d3502bd656017a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:requirements-20261218:0:modified:decode-errors -->[Close](#decode-close) reports deferred recording errors. The runtime checks frame argument types, picture parameter sizes, resource ranges, decoder and heap compatibility, references, outputs, conversion and histogram arguments. The debug layer also checks resource states.<!-- d3d12-review-inline:end:video-decode:requirements-20261218:0:modified:decode-errors --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-resource-validation:0:authored:migration-3608c36c69fd41cf-0 -->**Runtime validation details:** on the inspected ordinary path, the runtime rejects
-reserved compressed bitstream, reference, output and histogram resources. The
-bitstream is a nonempty buffer range: `Offset + Size` must fit in the buffer
-without overflow, and `Offset` is 128-byte aligned on this path. Reference and
-output pictures are Texture2D resources with one mip. Their selected
-subresource identifies plane 0 for the chosen array slice. The current heap
-configuration matches the decoder. Reference formats match the applicable
-heap. The native decode picture's format matches the heap's Format. An enabled
-conversion has a non-null native reference destination.<!-- d3d12-review-inline:end:video-decode:N-resource-validation:0:authored:migration-3608c36c69fd41cf-0 --></ins>
+<a id="decode-frame-resources"></a>
+
+### Frame arguments and resources
+
+<!-- d3d12-review-context:begin:video-decode:requirements-20261218:0:modified:decode-inputs -->
+The decoder and current heap configurations must match. The runtime rejects reserved resources for the compressed bitstream, reference pictures, output pictures and histogram buffers.
+
+The compressed bitstream must occupy a nonempty buffer range. `Offset` must be a multiple of 128 bytes. `Offset + Size` must fit in the buffer without overflow.
+
+Reference and output pictures must be 2D textures with one mip level. Each subresource index must select plane 0 of the chosen array slice. Reference formats must match their respective heaps, and the native decode picture format must match the current heap’s `Format`. When conversion is enabled, the application must supply a native reference destination.
+<!-- d3d12-review-context:end:video-decode:requirements-20261218:0:modified:decode-inputs -->
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-frame-validation:1:authored:migration-dffc350f030d4802-0 -->**Reference array qualification:** [`D3D12_VIDEO_DECODE_REFERENCE_FRAMES`](#d3d12-video-decode-reference-frames)
 allows `pSubresources == nullptr` to mean all-zero subresources. The inspected ordinary

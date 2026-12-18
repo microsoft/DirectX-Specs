@@ -342,11 +342,17 @@ Sets the stream output buffer views.
 
 #### Parameters
 
-| Parameter | Description |
-| --- | --- |
-| `StartSlot` | [in] Index into the device's zero-based array to begin setting stream output buffers. |
-| `NumViews` | [in] The number of entries in the `pViews` array. |
-| [`pViews`](#d3d12-stream-output-buffer-view) | [in, optional] Specifies an array of `D3D12_STREAM_OUTPUT_BUFFER_VIEW` structures. |
+`StartSlot`
+
+[in] Index into the device's zero-based array to begin setting stream output buffers.
+
+`NumViews`
+
+[in] The number of entries in the `pViews` array.
+
+[`pViews`](#d3d12-stream-output-buffer-view)
+
+[in, optional] Specifies an array of `D3D12_STREAM_OUTPUT_BUFFER_VIEW` structures.
 
 #### Return values
 
