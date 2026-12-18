@@ -206,9 +206,13 @@ This is an aggregate scope for all Draw pipeline stages. A `SyncBefore` value of
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-0-0 --></ins> depth/stencil read/write operations. This includes DSV accesses during `Draw*` and <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-1-0 -->`ClearDepthStencilView`<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-1-0 --></ins>.
 
+<ins><!-- d3d12-review-inline:begin:synchronization:async621:132:authored:DEPTH_STENCIL -->This scope covers [ClearBoundDepthStencilView](resource-operations.md#clearbounddepthstencilview) writes to selected aspects.<!-- d3d12-review-inline:end:synchronization:async621:132:authored:DEPTH_STENCIL --></ins>
+
 ##### D3D12_BARRIER_SYNC_RENDER_TARGET
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 --></ins> render target read/write operations. This <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 -->includes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 --></ins> RTV writes during `Draw*` and `ClearRenderTargetView`.
+
+<ins><!-- d3d12-review-inline:begin:synchronization:async621:133:authored:RENDER_TARGET -->This scope covers [ClearBoundRenderTargetViews](resource-operations.md#clearboundrendertargetviews) writes to selected slots.<!-- d3d12-review-inline:end:synchronization:async621:133:authored:RENDER_TARGET --></ins>
 
 ##### D3D12_BARRIER_SYNC_COMPUTE_SHADING
 
@@ -230,9 +234,13 @@ The `SetComputeRoot*` synchronization is required to support <ins><!-- d3d12-rev
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_COPY:0:modified:source-dcb03151a444bc33-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_COPY:0:modified:source-dcb03151a444bc33-0-0 --></ins> Copy commands.
 
+<ins><!-- d3d12-review-inline:begin:synchronization:async621:134:authored:COPY -->This scope also covers the four [asynchronous copies](resource-operations.md#async-recording), [ClearTextureSubresources](resource-operations.md#cleartexturesubresources), [FillBuffers](resource-operations.md#fillbuffers) and writes to the destination buffer of [ResolveQueryDataAsync](counters-queries-and-predication.md#resolvequerydataasync).<!-- d3d12-review-inline:end:synchronization:async621:134:authored:COPY --></ins>
+
 ##### D3D12_BARRIER_SYNC_RESOLVE
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RESOLVE:0:modified:source-cb3dc60ede16253c-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RESOLVE:0:modified:source-cb3dc60ede16253c-0-0 --></ins> Resolve commands.
+
+<ins><!-- d3d12-review-inline:begin:synchronization:async621:135:authored:RESOLVE -->This scope covers [ResolveSubresourceRegionAsync](resource-operations.md#resolvesubresourceregionasync). [ResolveQueryDataAsync](counters-queries-and-predication.md#resolvequerydataasync) uses the copy scope for result buffer writes.<!-- d3d12-review-inline:end:synchronization:async621:135:authored:RESOLVE --></ins>
 
 ##### D3D12_BARRIER_SYNC_EXECUTE_INDIRECT
 
@@ -898,7 +906,7 @@ typedef struct D3D12_BARRIER_GROUP
 
 <!-- d3d12-review-alert:end:synchronization:FB-group-rules:0:authored:oi4-buffer-synopsis -->
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-buffer-type-validity:0:authored:migration-002404b8192f6f39-0 -->For a nonzero barrier count, the selected group array must be valid. Zero group/barrier counts produce no barrier work and may generate a diagnostic. They are not by themselves an invalid-usage rejection. Graphics command lists support these operations on direct, compute and copy lists, not bundles.<!-- d3d12-review-inline:end:synchronization:S-buffer-type-validity:0:authored:migration-002404b8192f6f39-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-buffer-type-validity:0:authored:migration-002404b8192f6f39-0 -->For a nonzero barrier count, the selected group array must be valid. Zero group/barrier counts produce no barrier work and may generate a diagnostic. They are not by themselves an invalid-usage rejection.<!-- d3d12-review-inline:end:synchronization:S-buffer-type-validity:0:authored:migration-002404b8192f6f39-0 --></ins>
 
 ### Barrier ordering
 

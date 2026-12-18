@@ -235,7 +235,7 @@ None
 
 ### Recording and execution constraints
 
-`DispatchMesh` records graphics work on DIRECT command lists and BUNDLE recordings, not COMPUTE or COPY lists. A zero count in any dimension launches no groups for that dispatch. The required mesh pipeline, graphics root arguments, descriptors, targets and dynamic output state are taken from the command list where the work is recorded. A bundle follows the canonical [pipeline selection](command-list-state.md#pipeline-selection) and [resource binding inheritance](command-list-state.md#resource-binding) contracts. Mesh shader execution follows the [vertex shading synchronization scope](synchronization.md#barrier-sync).
+A zero count in any dimension launches no groups for that dispatch. The required mesh pipeline, graphics root arguments, descriptors, targets and dynamic output state are taken from the command list where the work is recorded. A bundle follows the canonical [pipeline selection](command-list-state.md#pipeline-selection) and [resource binding inheritance](command-list-state.md#resource-binding) contracts. Mesh shader execution follows the [vertex shading synchronization scope](synchronization.md#barrier-sync).
 
 <a id="indirect-dispatch"></a>
 
@@ -256,18 +256,17 @@ typedef struct D3D12_DISPATCH_MESH_ARGUMENTS
 
 ## Thread groups and shader interfaces
 
+The static `groupshared` allocation must fit `MaxGroupSharedMemoryPerGroupAS` for an amplification shader and `MaxGroupSharedMemoryPerGroupMS` for a mesh shader. [Pipeline creation](pipeline-state.md#groupshared-capacity) checks these [device limits](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits) independently.
+
 <a id="mesh-interface"></a>
 
 ### List of HLSL elements for Mesh shader
 
-| Function Name | Mandatory/optional for shader to use |
+| HLSL element | Mesh shader requirements |
 |---|---|
 | [`[numthreads(X, Y, Z)]`](#numthreads)                | Mandatory, `X*Y*Z <= 128` |
 | [`[outputtopology(T)]`](#outputtopology)              | Required: `T` is `"line"` or `"triangle"` |
-| [`SV_DispatchThreadID`](#sv_dispatchthreadid)   | Optional input |
-| [`SV_GroupThreadID`](#sv_groupthreadid)               | Optional input |
-| [`SV_GroupIndex`](#sv_groupindex)                     | Optional input |
-| [`SV_GroupID`](#sv_groupid)                           | Optional input |
+| [Thread and group identifiers](compute.md#generated-identifiers) | Optional inputs relative to the [invoking `DispatchMesh` call](#system-value-semantics) |
 | [`SetMeshOutputCounts(numVertices, numPrimitives)`](#setmeshoutputcounts) | Optional |
 | vertex [`indices`](#vertex-indices)                   | Required |
 | attributes for [`vertices`](#vertex-attributes)       | Required with at least `SV_Position` |
@@ -281,9 +280,10 @@ typedef struct D3D12_DISPATCH_MESH_ARGUMENTS
 
 ### List of HLSL elements for Amplification shader
 
-| Function Name | Mandatory/optional for Amplification shader |
+| HLSL element | Amplification shader requirements |
 |---|---|
 | [`[numthreads(X, Y, Z)]`](#numthreads)                | Mandatory, `X*Y*Z <= 128` |
+| [Thread and group identifiers](compute.md#generated-identifiers) | Optional inputs relative to the [invoking `DispatchMesh` call](#system-value-semantics) |
 | [DispatchMesh(ThreadGroupCountX, ThreadGroupCountY, ThreadGroupCountZ, MeshPayload)](#dispatchmesh-intrinsic)  | Mandatory, `sizeof(MeshPayload) <= 16k` |
 | `groupshared` memory                                  | Optional, total size <= 32k by default. SM6.10 and later permit an [explicit limit](dxil.md#groupshared-limit). |
 

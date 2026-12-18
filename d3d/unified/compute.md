@@ -100,6 +100,8 @@ The default TGSM limit per compute group is 32 KiB (32,768 bytes). Any thread in
 
 SM6.10 and later can use an [explicit groupshared limit](dxil.md#groupshared-limit).
 
+The static allocation must also fit the [compute shader capacity](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits) reported in `MaxGroupSharedMemoryPerGroupCS`. See [pipeline creation](pipeline-state.md#groupshared-capacity).
+
 DXBC exposes up to 8,192 32-bit scalar locations across all `g#` declarations. `dcl_tgsm_raw` declares a byte count multiple of four. `dcl_tgsm_structured` declares `structByteStride * structCount` bytes, with a four-byte-multiple stride. DXIL's typed shared globals are allocated according to their types, not by counting each typed element as one DWORD.
 
 [Native 16-bit types](numeric-and-data-rules.md#native16) permit two-byte shared storage. Minimum-precision types do not guarantee two-byte allocation.
@@ -113,6 +115,8 @@ Values stored in this shared memory are not preserved between dispatches, nor be
 ## Waves and quad operations
 
 A compute group can contain multiple [waves](common-shader-internals.md#waves). Their relative execution order is not specified. Do not assume a particular group-to-wave partition or equality of `SV_GroupIndex` and wave lane index except where the [compute quad contract](#compute-quads) supplies a mapping. Group cooperation across waves requires [memory/execution synchronization](memory-model.md#shader-barriers). Compute does not generate rasterization helper pixels - threads that are required to fill out a wave but whose indices would not fit in the thread group size are inactive, not helpers.
+
+In SM6.10 and later, [`GetGroupWaveIndex` and `GetGroupWaveCount`](common-shader-internals.md#group-wave-queries) identify the current wave and report the number of waves in the group. The queries apply both with and without a [requested wave size](#wave-size).
 
 <a id="wave-size"></a>
 
@@ -317,7 +321,7 @@ None
 
 ### Recording and execution constraints
 
-Dispatch records work on DIRECT and COMPUTE command lists and BUNDLE recordings, not COPY lists. Dispatch must execute outside an active render pass, including when a Dispatch-containing bundle executes under its parent's [render pass context](command-list-state.md#render-pass). A zero count on any axis does not bypass these constraints. See [pipeline selection](command-list-state.md#pipeline-selection) and [resource binding inheritance](command-list-state.md#resource-binding). Dispatches can be [predicated](counters-queries-and-predication.md#predication-operation-matrix).
+`Dispatch` must execute outside an active render pass, including when a Dispatch-containing bundle executes under its parent's [render pass context](command-list-state.md#render-pass). A zero count on any axis does not bypass these constraints. See [pipeline selection](command-list-state.md#pipeline-selection) and [resource binding inheritance](command-list-state.md#resource-binding). Dispatches can be [predicated](counters-queries-and-predication.md#predication-operation-matrix).
 
 <a id="indirect-dispatch"></a>
 

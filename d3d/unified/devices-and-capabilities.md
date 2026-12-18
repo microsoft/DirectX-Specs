@@ -690,6 +690,7 @@ The CLSID of the object class from which to retrieve the interface. The followin
 | `CLSID_D3D12StateObjectFactory` | `54e1c9f3-1303-4112-bf8e-7bf2bb606a73` | [`ID3D12StateObjectDatabaseFactory`](state-object-databases-and-identity.md#database-factory) |
 | `CLSID_D3D12RuntimeValidationControl` | `e5b53e74-3fca-47b4-88b9-a8b41ef8fb73` | [`ID3D12RuntimeValidationControl`](diagnostics.md#api-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime) |
 | `CLSID_D3D12ApplicationIdentity` | `08d8e1e8-75a6-42a7-bf3a-d05fe529c47c` | [`ID3D12ApplicationIdentity`](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) |
+| `CLSID_D3D12AsyncCommandsFallback` | `ef4992f0-0fae-424e-b484-7bcd8e569e3e` | [`ID3D12AsyncCommandsFallback`](#async-fallback) |
 | `CLSID_D3DShaderCacheInstallerFactory` | `16195a0b-607c-41f1-bf03-c7694d60a8d4` | [`ID3DShaderCacheInstallerFactory`](shader-cache-registration.md#factory-bootstrap) |
 
 
@@ -1044,6 +1045,56 @@ Similar to `CoFreeUnusedLibraries` for traditional COM. Since the code which mar
 #### Return values
 
 This method returns no value.
+
+<a id="async-fallback"></a>
+
+## Asynchronous command fallback
+
+The [runtime fallback](resource-operations.md#async-runtime-fallback) adds overhead, so it is disabled by default. To allow fallback, call [`SetFallbackLayerEnabled`](#setfallbacklayerenabled) before creating the device.
+
+The application can obtain `ID3D12AsyncCommandsFallback` using `CLSID_D3D12AsyncCommandsFallback` with [D3D12GetInterface](#d3d12getinterface) for the global configuration or [GetConfigurationInterface](#id3d12devicefactory-getconfigurationinterface) for a device factory. The [device configuration](#d3d12_device_flags) records permission in `D3D12_DEVICE_FLAG_ASYNC_COMMANDS_FALLBACK_ENABLED`.
+
+<a id="setfallbacklayerenabled"></a>
+
+### ID3D12AsyncCommandsFallback::SetFallbackLayerEnabled
+
+#### Declaration
+
+```cpp
+HRESULT SetFallbackLayerEnabled(BOOL Enable);
+```
+
+#### Behavior
+
+Controls whether devices subsequently created with this configuration may use the [runtime fallback for asynchronous commands](resource-operations.md#async-runtime-fallback).
+
+#### Parameters
+
+`Enable`
+
+A nonzero value permits fallback. `FALSE` disables permission.
+
+#### Return values
+
+The method returns `S_OK`.
+
+<a id="getfallbacklayerenabled"></a>
+
+### ID3D12AsyncCommandsFallback::GetFallbackLayerEnabled
+
+#### Declaration
+
+```cpp
+BOOL GetFallbackLayerEnabled();
+```
+
+#### Behavior
+
+Reports the current fallback permission for this configuration. To identify the implementation a device uses, query [D3D12_FEATURE_DATA_ASYNC_COMMANDS](resource-operations.md#d3d12_feature_data_async_commands).
+
+#### Return values
+
+The method returns `TRUE` if fallback is enabled and `FALSE` otherwise.
 
 <a id="configuration-reflection"></a>
 
@@ -1651,8 +1702,18 @@ Selector names omit the `D3D12_FEATURE_` prefix. `FeatureSupportDataSize` is `si
 | `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](#d3d12-feature-data-fence-barriers) |
 | `HARDWARE_SCHEDULING_QUEUE_GROUPINGS` | 60 | — | [`D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`](command-queues.md#hardware-scheduling-queue-groupings) |
 | `SHADER_CACHE_ABI_SUPPORT` | 61 | — | [`D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT`](#d3d12_feature_data_shadercache_abi_support) |
+| `ASYNC_COMMANDS` | 63 | — | [`D3D12_FEATURE_DATA_ASYNC_COMMANDS`](resource-operations.md#d3d12_feature_data_async_commands) |
 | `BARRIER_LAYOUT` | 64 | `CommandListType`, `Layout` input; `Supported` output | [`D3D12_FEATURE_DATA_BARRIER_LAYOUT`](#d3d12_feature_data_barrier_layout) |
 | `D3D12_OPTIONS22` | 65 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS22`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22) |
+| `DUMP_FILE` | 71 | — | [`D3D12_FEATURE_DATA_DUMP_FILE`](diagnostics.md#d3d12_feature_data_dump_file) |
+| `VARIABLE_GROUPSHARED_LIMITS` | 72 | — | [`D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS`](#d3d12_feature_data_variable_groupshared_limits) |
+| `USER_DEFINED_ANNOTATION` | 73 | — | [`D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION`](diagnostics.md#d3d12_feature_data_user_defined_annotation) |
+| `DEBUG_BREAK` | 74 | — | [`D3D12_FEATURE_DATA_DEBUG_BREAK`](diagnostics.md#d3d12_feature_data_debug_break) |
+| `LINEAR_ALGEBRA_SUPPORT` | 77 | — | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT`](#d3d12_feature_data_linear_algebra_support) |
+| `LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT` | 78 | `OperationType` and the selected configuration in. Support results out. | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT`](#d3d12_feature_data_linear_algebra_matrix_operation_support) |
+| `EXPLICIT_PSDBS` | 79 | — | [`D3D12_FEATURE_DATA_EXPLICIT_PSDBS`](shader-delivery-and-caching.md#explicit-psdbs) |
+| `LINEAR_ALGEBRA_OPERATION_ENUMERATION` | 80 | `OperationType` and array pointer in. `NumEntries` in/out. Entries out. | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION`](#d3d12_feature_data_linear_algebra_operation_enumeration) |
+| `UAV_OF_DEPTH_STENCIL` | 81 | — | [`D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL`](formats.md#depth-uav-support) |
 
 <a id="standalone-query-payloads"></a>
 
@@ -2759,6 +2820,41 @@ When queried on an existing driver which does not provide the expanded dispatch 
 
 `DispatchMesh` also requires the [mesh shader capability and pipeline](amplification-and-mesh-shaders.md#availability).
 
+<a id="d3d12_feature_data_variable_groupshared_limits"></a>
+
+#### D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS
+
+Query: `D3D12_FEATURE_VARIABLE_GROUPSHARED_LIMITS` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS
+{
+    UINT MaxGroupSharedMemoryPerGroupCS;
+    UINT MaxGroupSharedMemoryPerGroupAS;
+    UINT MaxGroupSharedMemoryPerGroupMS;
+} D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS;
+```
+
+##### Members
+
+`MaxGroupSharedMemoryPerGroupCS`
+
+[out] Maximum `groupshared` memory in bytes per [compute shader thread group](compute.md#thread-group-shared-memory). The value is a multiple of four and is at least 32,768 bytes (`D3D12_CS_TGSM_BYTES_MINIMUM_SUPPORT`).
+
+`MaxGroupSharedMemoryPerGroupAS`
+
+[out] Maximum `groupshared` memory in bytes per [amplification shader thread group](amplification-and-mesh-shaders.md#amplification-interface). The value is a multiple of four and is at least 32,768 bytes (`D3D12_AS_TGSM_BYTES_MINIMUM_SUPPORT`).
+
+`MaxGroupSharedMemoryPerGroupMS`
+
+[out] Maximum `groupshared` memory in bytes per [mesh shader thread group](amplification-and-mesh-shaders.md#mesh-interface). The value is a multiple of four and is at least 28,672 bytes (`D3D12_MS_TGSM_BYTES_MINIMUM_SUPPORT`).
+
+##### Remarks
+
+The runtime reports all three limits even on devices without [mesh shader support](amplification-and-mesh-shaders.md#availability). [Pipeline creation](pipeline-state.md#groupshared-capacity) checks each shader against the limit for its stage.
+
+If the driver interface lacks this query or the driver query fails, the runtime uses the minimum for each stage. For each value the driver reports, the runtime first raises it to the stage minimum if necessary, then rounds it down to a multiple of four bytes.
+
 <a id="d3d12_feature_data_predication"></a>
 
 #### D3D12_FEATURE_DATA_PREDICATION
@@ -3006,6 +3102,327 @@ typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
 | `NodeIndex` | [in] The index of the device node to query. |
 | [`CommandListType`](execution.md#command-list-types) | [in] Initialize to the command list type to query. |
 | [`FenceBarriersTier`](#fence-barrier-availability) | [out] The fence-barrier support tier for the selected node and command list type. |
+
+<a id="d3d12_feature_data_linear_algebra_support"></a>
+
+#### D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT
+
+Query: `D3D12_FEATURE_LINEAR_ALGEBRA_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef enum D3D12_LINEAR_ALGEBRA_TIER
+{
+    D3D12_LINEAR_ALGEBRA_TIER_NOT_SUPPORTED = 0,
+    D3D12_LINEAR_ALGEBRA_TIER_1_0 = 0x10
+} D3D12_LINEAR_ALGEBRA_TIER;
+
+typedef struct D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_TIER LinearAlgebraTier;
+} D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT;
+```
+
+##### Members
+
+| Member | Description |
+| --- | --- |
+| `LinearAlgebraTier` | [out] `D3D12_LINEAR_ALGEBRA_TIER_NOT_SUPPORTED` indicates no linear algebra support. `D3D12_LINEAR_ALGEBRA_TIER_1_0` indicates tier 1.0. Use the [operation query](#d3d12_feature_data_linear_algebra_matrix_operation_support) to check a configuration or [enumerate configurations](#d3d12_feature_data_linear_algebra_operation_enumeration) to discover supported types and shapes. |
+
+<a id="d3d12_feature_data_linear_algebra_matrix_operation_support"></a>
+
+#### D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT
+
+Query: `D3D12_FEATURE_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef enum D3D12_LINEAR_ALGEBRA_DATATYPE
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE_NONE = 0,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_SINT16 = 2,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_UINT16 = 3,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_SINT32 = 4,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_UINT32 = 5,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_FLOAT16 = 7,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_FLOAT32 = 8,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_SINT8 = 18,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_UINT8 = 19,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_FLOAT8_E4M3FN = 20,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_FLOAT8_E5M2 = 21,
+    D3D12_LINEAR_ALGEBRA_DATATYPE_BFLOAT16 = 22
+} D3D12_LINEAR_ALGEBRA_DATATYPE;
+
+typedef enum D3D12_LINEAR_ALGEBRA_OPERATION_TYPE
+{
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_MATRIX_CONSTRUCTION = 0,
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_WAVE_MATRIX_MULTIPLY = ( D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_MATRIX_CONSTRUCTION + 1 ),
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREADGROUP_MATRIX_MULTIPLY = ( D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_WAVE_MATRIX_MULTIPLY + 1 ),
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_VECTOR_MATRIX_MULTIPLY = ( D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREADGROUP_MATRIX_MULTIPLY + 1 ),
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_OUTER_PRODUCT = ( D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_VECTOR_MATRIX_MULTIPLY + 1 ),
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_ATOMIC_ACCUMULATE_STORE = ( D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_OUTER_PRODUCT + 1 )
+} D3D12_LINEAR_ALGEBRA_OPERATION_TYPE;
+
+typedef enum D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS
+{
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_NONE = 0,
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_SUPPORTED = 1,
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_EMULATED_INPUTS = 2,
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_EMULATED_OUTPUTS = 4,
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_TRANSPOSE = 8
+} D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS;
+```
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE
+{
+    UINT M;
+    UINT K;
+    UINT N;
+} D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE;
+
+typedef D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE D3D12_LINEAR_ALGEBRA_MATRIX_MULTIPLY_SHAPE;
+typedef enum D3D12_LINEAR_ALGEBRA_MATRIX_USE
+{
+    D3D12_LINEAR_ALGEBRA_MATRIX_USE_A = 0,
+    D3D12_LINEAR_ALGEBRA_MATRIX_USE_B = 1,
+    D3D12_LINEAR_ALGEBRA_MATRIX_USE_ACCUMULATOR = 2
+} D3D12_LINEAR_ALGEBRA_MATRIX_USE;
+
+typedef enum D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE
+{
+    D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE_THREAD = 0,
+    D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE_WAVE = 1,
+    D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE_THREADGROUP = 2
+} D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE;
+
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SHAPE
+{
+    UINT M;
+    UINT N;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SHAPE;
+```
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE ComponentType;
+    D3D12_LINEAR_ALGEBRA_MATRIX_USE Use;
+    D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE Scope;
+    UINT WaveSize;
+    UINT ThreadGroupSize;
+    D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SHAPE Shape;
+    BOOL Supported;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SUPPORT;
+
+typedef struct D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_INPUTS
+{
+    UINT WaveSize;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixAComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixBComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE AccumulatorComponentType;
+} D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_INPUTS;
+
+typedef struct D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_INPUTS Inputs;
+    D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE Shape;
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS SupportFlags;
+} D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_SUPPORT;
+
+typedef struct D3D12_LINEAR_ALGEBRA_THREADGROUP_MATRIX_MULTIPLY_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_INPUTS WaveInputs;
+    D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE Shape;
+    UINT ThreadGroupSize;
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS SupportFlags;
+} D3D12_LINEAR_ALGEBRA_THREADGROUP_MATRIX_MULTIPLY_SUPPORT;
+
+typedef struct D3D12_LINEAR_ALGEBRA_THREAD_VECTOR_MATRIX_MULTIPLY_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE VectorInputType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixInputType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE BiasInputType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE VectorResultType;
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS SupportFlags;
+} D3D12_LINEAR_ALGEBRA_THREAD_VECTOR_MATRIX_MULTIPLY_SUPPORT;
+
+typedef struct D3D12_LINEAR_ALGEBRA_THREAD_OUTER_PRODUCT_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE InputComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE ResultComponentType;
+    BOOL Supported;
+} D3D12_LINEAR_ALGEBRA_THREAD_OUTER_PRODUCT_SUPPORT;
+
+typedef struct D3D12_LINEAR_ALGEBRA_ATOMIC_ACCUMULATE_STORE_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE ComponentType;
+    BOOL RWByteAddressBufferSupported;
+    BOOL GroupSharedSupported;
+} D3D12_LINEAR_ALGEBRA_ATOMIC_ACCUMULATE_STORE_SUPPORT;
+```
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT
+{
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE OperationType;
+    union
+    {
+        D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SUPPORT MatrixConstruction;
+        D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_SUPPORT WaveMatrixMultiply;
+        D3D12_LINEAR_ALGEBRA_THREADGROUP_MATRIX_MULTIPLY_SUPPORT ThreadGroupMatrixMultiply;
+        D3D12_LINEAR_ALGEBRA_THREAD_VECTOR_MATRIX_MULTIPLY_SUPPORT ThreadVectorMatrixMultiply;
+        D3D12_LINEAR_ALGEBRA_THREAD_OUTER_PRODUCT_SUPPORT ThreadOuterProductSupport;
+        D3D12_LINEAR_ALGEBRA_ATOMIC_ACCUMULATE_STORE_SUPPORT AccumulateStore;
+    };
+} D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT;
+```
+
+##### Members
+
+| Member | Description |
+| --- | --- |
+| `OperationType` | [in] Selects the [active union member](#matrix-operation-types). The method returns `E_INVALIDARG` for an unknown operation type. |
+| `MatrixConstruction` | [in] `ComponentType`, `Use`, `Scope`, `WaveSize`, `ThreadGroupSize` and `Shape` describe one matrix. [out] `Supported` indicates whether the device can construct it. |
+| `WaveMatrixMultiply` | [in] `Inputs` specifies `WaveSize`, `MatrixAComponentType`, `MatrixBComponentType` and `AccumulatorComponentType`. `Shape` specifies the product dimensions. [out] `SupportFlags` describes the product. |
+| `ThreadGroupMatrixMultiply` | [in] `WaveInputs` and `Shape` have the same meanings as for `WaveMatrixMultiply`. `ThreadGroupSize` is the number of threads performing the product. [out] `SupportFlags` applies to that group size. |
+| `ThreadVectorMatrixMultiply` | [in] `VectorInputType` specifies the input interpretation, independently of `MatrixInputType`. `BiasInputType` specifies the bias type or `D3D12_LINEAR_ALGEBRA_DATATYPE_NONE` for no bias. `VectorResultType` specifies the result type. [out] `SupportFlags` describes that combination. |
+| `ThreadOuterProductSupport` | [in] `InputComponentType` applies to both vectors. `ResultComponentType` specifies the result component type. [out] `Supported` indicates support for this pair. The device must support atomic accumulation stores for each supported outer product result format. `AccumulateStore` reports support for each destination separately. |
+| `AccumulateStore` | [in] `ComponentType` specifies the matrix or vector component type. [out] `RWByteAddressBufferSupported` and `GroupSharedSupported` report atomic addition to a raw UAV and to groupshared storage independently. |
+
+For a recognized but unsupported configuration, the method returns `S_OK` with `FALSE` for the applicable Boolean results or `D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_NONE` for `SupportFlags`. This also applies when the device has no linear algebra support. If the runtime forwards the query to the driver and the driver query fails, the method returns the driver’s failure code.
+
+<a id="matrix-operation-types"></a>
+
+##### Operation types and entry arrays
+
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE` | Operation query member | Enumeration member |
+| --- | --- | --- |
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_MATRIX_CONSTRUCTION` | `MatrixConstruction` | `MatrixConstruction` |
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_WAVE_MATRIX_MULTIPLY` | `WaveMatrixMultiply` | `WaveMatrixMultiply` |
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREADGROUP_MATRIX_MULTIPLY` | `ThreadGroupMatrixMultiply` | `ThreadGroupMatrixMultiply` |
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_VECTOR_MATRIX_MULTIPLY` | `ThreadVectorMatrixMultiply` | `ThreadVectorMatrixMultiply` |
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_THREAD_OUTER_PRODUCT` | `ThreadOuterProductSupport` | `ThreadOuterProduct` |
+| `D3D12_LINEAR_ALGEBRA_OPERATION_TYPE_ATOMIC_ACCUMULATE_STORE` | `AccumulateStore` | `AccumulateStore` |
+
+For multiplication, `M` is the row count of A, `K` is the column count of A and row count of B, and `N` is the column count of B. For construction, `M` and `N` are the row and column counts of the individual matrix. A supported product requires construction of A (`M` × `K`), B (`K` × `N`) and the accumulator (`M` × `N`) with the corresponding use, type and scope.
+
+Construction support includes loading and storing the matrix in buffers and groupshared memory, querying its length and coordinates, reading and setting elements, and splatting a value. A cast is supported when both the source construction and the destination construction are supported, including the destination component type and use. See [linear algebra operations](dxil.md#linear-algebra-operations).
+
+`WaveSize` must be zero for any wave size or a power of two in the device’s wave size range. Wave construction requires `ThreadGroupSize` zero. Thread group construction uses the group’s thread count. Thread scope, a nonzero group size at wave scope or a zero construction dimension yields `Supported` equal to `FALSE`. A thread group multiply size outside 1 through 1024 yields no support flags.
+
+<a id="d3d12_linear_algebra_multiplication_support_flags"></a>
+
+##### D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS
+
+`D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_SUPPORTED` indicates that the driver accepts the product. Without either emulation bit, the driver accelerates both inputs and outputs natively. `D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_EMULATED_OUTPUTS` permits a different internal accumulation precision followed by conversion to the result type. See [arithmetic support and precision](dxil.md#linear-algebra-arithmetic).
+
+For a thread vector-matrix product, `D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_TRANSPOSE` permits transposed matrix loads. `D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAG_EMULATED_INPUTS` indicates input emulation. In that case the driver may multiply at higher precision than the matrix component type.
+
+<a id="d3d12_feature_data_linear_algebra_operation_enumeration"></a>
+
+#### D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION
+
+Query: `D3D12_FEATURE_LINEAR_ALGEBRA_OPERATION_ENUMERATION` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_ENUMERATION_ENTRY
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE ComponentType;
+    D3D12_LINEAR_ALGEBRA_MATRIX_USE Use;
+    D3D12_LINEAR_ALGEBRA_MATRIX_SCOPE Scope;
+    UINT MinWaveSize;
+    UINT MaxWaveSize;
+    UINT MinThreadGroupSize;
+    UINT MaxThreadGroupSize;
+    D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_SHAPE Shape;
+} D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_ENUMERATION_ENTRY;
+
+typedef struct D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_ENUMERATION_ENTRY
+{
+    UINT MinWaveSize;
+    UINT MaxWaveSize;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixAComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixBComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE AccumulatorComponentType;
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS SupportFlags;
+    D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE Shape;
+} D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_ENUMERATION_ENTRY;
+
+typedef struct D3D12_LINEAR_ALGEBRA_THREADGROUP_MATRIX_MULTIPLY_ENUMERATION_ENTRY
+{
+    UINT MinWaveSize;
+    UINT MaxWaveSize;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixAComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixBComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE AccumulatorComponentType;
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS SupportFlags;
+    D3D12_LINEAR_ALGEBRA_MATRIX_SHAPE Shape;
+    UINT MinThreadGroupSize;
+    UINT MaxThreadGroupSize;
+    UINT PreferredThreadGroupSize;
+} D3D12_LINEAR_ALGEBRA_THREADGROUP_MATRIX_MULTIPLY_ENUMERATION_ENTRY;
+
+typedef struct D3D12_LINEAR_ALGEBRA_THREAD_VECTOR_MATRIX_MULTIPLY_ENUMERATION_ENTRY
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE VectorInputType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE MatrixInputType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE BiasInputType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE VectorResultType;
+    D3D12_LINEAR_ALGEBRA_MULTIPLICATION_SUPPORT_FLAGS SupportFlags;
+} D3D12_LINEAR_ALGEBRA_THREAD_VECTOR_MATRIX_MULTIPLY_ENUMERATION_ENTRY;
+
+typedef struct D3D12_LINEAR_ALGEBRA_THREAD_OUTER_PRODUCT_ENUMERATION_ENTRY
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE InputComponentType;
+    D3D12_LINEAR_ALGEBRA_DATATYPE ResultComponentType;
+} D3D12_LINEAR_ALGEBRA_THREAD_OUTER_PRODUCT_ENUMERATION_ENTRY;
+
+typedef struct D3D12_LINEAR_ALGEBRA_ATOMIC_ACCUMULATE_STORE_ENUMERATION_ENTRY
+{
+    D3D12_LINEAR_ALGEBRA_DATATYPE ComponentType;
+    BOOL RWByteAddressBufferSupported;
+    BOOL GroupSharedSupported;
+} D3D12_LINEAR_ALGEBRA_ATOMIC_ACCUMULATE_STORE_ENUMERATION_ENTRY;
+```
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION
+{
+    D3D12_LINEAR_ALGEBRA_OPERATION_TYPE OperationType;
+    UINT NumEntries;
+    union
+    {
+        D3D12_LINEAR_ALGEBRA_MATRIX_CONSTRUCTION_ENUMERATION_ENTRY *MatrixConstruction;
+        D3D12_LINEAR_ALGEBRA_WAVE_MATRIX_MULTIPLY_ENUMERATION_ENTRY *WaveMatrixMultiply;
+        D3D12_LINEAR_ALGEBRA_THREADGROUP_MATRIX_MULTIPLY_ENUMERATION_ENTRY *ThreadGroupMatrixMultiply;
+        D3D12_LINEAR_ALGEBRA_THREAD_VECTOR_MATRIX_MULTIPLY_ENUMERATION_ENTRY *ThreadVectorMatrixMultiply;
+        D3D12_LINEAR_ALGEBRA_THREAD_OUTER_PRODUCT_ENUMERATION_ENTRY *ThreadOuterProduct;
+        D3D12_LINEAR_ALGEBRA_ATOMIC_ACCUMULATE_STORE_ENUMERATION_ENTRY *AccumulateStore;
+    };
+} D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION;
+```
+
+##### Members
+
+| Member | Description |
+| --- | --- |
+| `OperationType` | [in] Selects the [entry array](#matrix-operation-types) to fill. |
+| `NumEntries` | [in, out] On input, capacity in entries. On success, the full number available, even if the array is too small. Each entry describes one configuration, including any emulation flags. |
+
+The selected pointer is an input. It points to caller-provided output storage. To obtain the count, pass a null pointer and zero capacity. Either a null pointer or zero capacity suppresses writes. Otherwise the runtime copies the smaller of the capacity and the available count, starting at the first entry. The method returns `S_OK` even for a truncated array or an empty list.
+
+If enumeration is unavailable on the device, the method returns `DXGI_ERROR_UNSUPPORTED`. Otherwise the method returns `E_INVALIDARG` for an unknown operation type.
+
+<a id="matrix-entries"></a>
+
+##### Interpreting enumeration entries
+
+The type, use and scope fields have the meanings defined by the [operation query](#d3d12_feature_data_linear_algebra_matrix_operation_support). A construction or outer product entry indicates support by its presence. The multiplication entries give `SupportFlags`. An accumulation entry reports both destinations separately.
+
+Each `Shape` describes one native tile. A requested shape matches when each dimension is a positive integer multiple of the corresponding dimension of the same tile. Different dimensions may use different multiples. A driver that supports several tilings reports separate entries. All applicable fields must match one entry.
+
+`MinWaveSize` through `MaxWaveSize` includes every power of two in that interval within the device’s wave size range. A query with `WaveSize` zero matches any such range. Separate entries describe disjoint ranges.
+
+For a positive `MinThreadGroupSize`, the entry covers each multiple of that minimum through `MaxThreadGroupSize`, inclusive. For example, ranges [32, 64] and [128, 256] admit 32, 64, 128 and 256 threads but not 96. Wave construction sets both bounds to zero. `PreferredThreadGroupSize` estimates the most efficient size in the entry or is zero when the driver has no preference.
 
 <a id="application-specific-driver-state"></a>
 

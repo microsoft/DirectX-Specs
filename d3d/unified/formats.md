@@ -357,6 +357,8 @@ or [CreateReservedResource2](resources.md#create-reserved-resource2).
 
 Explicit format list casting requires [`D3D12_FEATURE_DATA_D3D12_OPTIONS12.RelaxedFormatCastingSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options12). A zero-count, null castable format list uses [ordinary casting rules](#casting).
 
+A planar resource cannot have an explicit castable format list. Neither [plane of the `DXGI_FORMAT_R24G8_TYPELESS` family](#depth-stencil-views) supports a UAV.
+
 The list:
 
 * MAY be empty.
@@ -1607,6 +1609,7 @@ The resource width must be even. Each four-channel view element represents two h
 | `D3D12_FEATURE_FORMAT_SUPPORT` | [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) | Input `Format`, output `Support1` and `Support2` |
 | `D3D12_FEATURE_FORMAT_INFO` | [`D3D12_FEATURE_DATA_FORMAT_INFO`](#d3d12-feature-data-format-info) | Input `Format`, output logical `PlaneCount` |
 | `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` | [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels) | Input `Format`, `SampleCount`, `Flags`, output `NumQualityLevels` |
+| `D3D12_FEATURE_UAV_OF_DEPTH_STENCIL` | [`D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL`](#depth-uav-support) | Output `UAVOfDepthStencilSupported` and `D32S8Interleaved` |
 
 
 ### D3D12_FORMAT_SUPPORT1
@@ -1705,6 +1708,30 @@ typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
 [out] Bitwise OR of the supported options.
 
 The runtime initializes both masks to `NONE`. `CheckFeatureSupport` returns `E_FAIL` if it cannot compute format support or if no support is reported.
+
+<a id="depth-uav-support"></a>
+
+### D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
+
+Query: `D3D12_FEATURE_UAV_OF_DEPTH_STENCIL` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
+{
+    BOOL UAVOfDepthStencilSupported;
+    BOOL D32S8Interleaved;
+} D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL;
+```
+
+#### Members
+
+`UAVOfDepthStencilSupported`
+
+[out] `TRUE` if the device supports [UAVs of depth/stencil textures](resources.md#depth-uav-resources).
+
+`D32S8Interleaved`
+
+[out] For devices that support depth/stencil UAVs, `TRUE` indicates that `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` uses interleaved depth and stencil for UAV access. `FALSE` indicates separate planes for UAV access.
 
 <a id="d3d12-feature-data-format-info"></a>
 
@@ -1805,7 +1832,7 @@ For each individually optional format, query [`D3D12_FEATURE_FORMAT_SUPPORT`](#d
 - `R16G16B16A16_UNORM`, `R16G16B16A16_SNORM`
 - `R32G32_FLOAT`, `R32G32_UINT`, `R32G32_SINT`
 - `R10G10B10A2_UNORM`, `R10G10B10A2_UINT`
-- `R11G11B10_FLOAT`
+- [`R11G11B10_FLOAT`](numeric-and-data-rules.md#numeric-19-3-3)
 - `R8G8B8A8_SNORM`
 - `R16G16_FLOAT`, `R16G16_UNORM`, `R16G16_UINT`, `R16G16_SNORM`, `R16G16_SINT`
 - `R8G8_UNORM`, `R8G8_UINT`, `R8G8_SNORM`, `R8G8_SINT`
@@ -1825,7 +1852,7 @@ The UAV atomic flags in [`Support2`](#d3d12-format-support2) report which atomic
 
 ### R9G9B9E5 optional view support
 
-`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` stores three 9-bit mantissas and one shared 5-bit exponent. The [RGBE to FLOAT](numeric-and-data-rules.md#numeric-19-3-2-1) and [FLOAT to RGBE](numeric-and-data-rules.md#numeric-19-3-2-2) conversions define how to read and write these values.
+`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` stores three 9-bit mantissas and one [shared 5-bit exponent](numeric-and-data-rules.md#numeric-19-3-2). The [RGBE to FLOAT](numeric-and-data-rules.md#numeric-19-3-2-1) and [FLOAT to RGBE](numeric-and-data-rules.md#numeric-19-3-2-2) conversions define how to read and write these values.
 
 Render target and UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is optional. [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports the supported operations.
 

@@ -3128,6 +3128,8 @@ A pointer to a [`D3D12_UNORDERED_ACCESS_VIEW_DESC`](#d3d12-unordered-access-view
 
 A null *pDesc* is used to initialize a default descriptor, if possible. This behavior inherits the resource format and dimension (if not typeless) and for textures UAVs target the first mip and all array slices. Buffer UAVs require an explicit description; their resource description does not supply a typed view format or structure stride. Not all texture resources support null description initialization.
 
+For a [depth/stencil texture](resources.md#depth-uav-resources) created with a DSV format or its typeless parent, the application must supply `pDesc` and specify the UAV format explicitly.
+
 `DestDescriptor`
 
 [in] Describes the CPU descriptor handle that represents the descriptor slot that holds the unordered-access view.
@@ -3771,6 +3773,56 @@ Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Cod
 
 This method returns **E\_INVALIDARG** if the blob that *pBlobWithRootSignature* points to is invalid.
 
+<a id="id3d12device14-createrootsignaturefromsubobjectinlibrary"></a>
+
+### ID3D12Device14::CreateRootSignatureFromSubobjectInLibrary
+
+#### Declaration
+
+```cpp
+HRESULT CreateRootSignatureFromSubobjectInLibrary(
+    UINT nodeMask,
+    const void* pLibraryBlob,
+    SIZE_T blobLengthInBytes,
+    LPCWSTR subobjectName,
+    REFIID riid,
+    void** ppvRootSignature);
+```
+
+#### Behavior
+
+Given a non-null `subobjectName`, the method creates a root signature from the named global or local root signature subobject in a compiled DXIL library. The runtime compares the name with the subobject names in the library’s runtime data. The comparison is case-sensitive.
+
+#### Parameters
+
+`nodeMask`
+
+[in] The nodes to which the root signature applies, as in [CreateRootSignature](#id3d12device-createrootsignature).
+
+`pLibraryBlob`
+
+[in] A pointer to the compiled DXIL library.
+
+`blobLengthInBytes`
+
+[in] The size of the library in bytes. It must match the size encoded in the container.
+
+`subobjectName`
+
+[in, optional] The name of the root signature subobject.
+
+`riid`
+
+[in] The identifier of the requested root signature interface.
+
+`ppvRootSignature`
+
+[out] Receives a pointer to the requested interface on the new root signature.
+
+#### Return values
+
+The method returns `S_OK` on successful creation. When the application supplies both `subobjectName` and `ppvRootSignature`, the method returns `E_INVALIDARG` if the container size differs from `blobLengthInBytes`, the container is not a DXIL library, or no root signature subobject matches the supplied name. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
+
 <a id="root-signature-serialized-retrieval"></a>
 
 <a id="api-id3d12rootsignature1-getserializedsize"></a>
@@ -3982,6 +4034,51 @@ Generates an interface that can return the deserialized data structure, via [Get
 
 Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
+<a id="id3d12deviceconfiguration1-createversionedrootsignaturedeserializerfromsubobjectinlibrary"></a>
+
+### ID3D12DeviceConfiguration1::CreateVersionedRootSignatureDeserializerFromSubobjectInLibrary
+
+#### Declaration
+
+```cpp
+HRESULT CreateVersionedRootSignatureDeserializerFromSubobjectInLibrary(
+    const void* pLibraryBlob,
+    SIZE_T Size,
+    LPCWSTR RootSignatureSubobjectName,
+    REFIID riid,
+    void** ppvDeserializer);
+```
+
+#### Behavior
+
+The method uses the [configuration's SDK runtime](devices-and-capabilities.md#id3d12deviceconfiguration-createversionedrootsignaturedeserializer) to create a versioned root signature deserializer for a named global or local root signature subobject in a compiled DXIL library. The deserializer owns the [deserialized description](#id3d12versionedrootsignaturedeserializer-getunconvertedrootsignaturedesc).
+
+#### Parameters
+
+`pLibraryBlob`
+
+[in] A pointer to the compiled DXIL library.
+
+`Size`
+
+The size of the library in bytes.
+
+`RootSignatureSubobjectName`
+
+The name of the root signature subobject in the library. The comparison is case-sensitive.
+
+`riid`
+
+The identifier of the requested deserializer interface.
+
+`ppvDeserializer`
+
+[out] Receives a pointer to the requested interface on the versioned root signature deserializer.
+
+#### Return values
+
+The method returns `S_OK` on success. It returns `E_INVALIDARG` if `ppvDeserializer` is null, the container is not a DXIL library, or no root signature subobject matches the supplied name. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
+
 <a id="id3d12rootsignaturedeserializer-getrootsignaturedesc"></a>
 
 ### ID3D12RootSignatureDeserializer::GetRootSignatureDesc
@@ -4081,7 +4178,9 @@ Indirect root argument changes use [command signature parameter validation](indi
 
 ### Common setter parameters and recording rules
 
-Graphics setters apply to DIRECT/BUNDLE recordings. Compute setters apply to DIRECT/BUNDLE/COMPUTE recordings. `RootParameterIndex` is the zero-based parameter index in the corresponding current root signature and must match the bound root signature's declared parameter type for that index. All accesses must satisfy the signature's visibility, capability, bounds, and lifetime requirements. Initial validity, invalidation, and bundle inheritance are defined in [recording state](#recording-state).
+See [pipeline state and bindings](execution.md#list-types-bindings) for the command list types that support each setter.
+
+`RootParameterIndex` is the zero-based parameter index in the corresponding current root signature and must match the bound root signature's declared parameter type for that index. All accesses must satisfy the signature's visibility, capability, bounds, and lifetime requirements. Initial validity, invalidation, and bundle inheritance are defined in [recording state](#recording-state).
 
 <a id="id3d12graphicscommandlist-setdescriptorheaps"></a>
 

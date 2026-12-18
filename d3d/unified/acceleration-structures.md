@@ -1093,7 +1093,7 @@ Member                              | Definition
 
 ## Recording contexts, errors, and resource use
 
-Acceleration structure builds, postbuild queries, and copies are valid on direct or compute command lists, not bundles, and outside of a render pass. They are [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). Errors are emitted by the debug layer, and any retail validation or [driver-reported errors](execution.md#lifecycle-driver-errors) are deferred until command list [`Close`](execution.md#close).
+Record acceleration structure builds, postbuild queries and copies [on a compatible command list](execution.md#list-types-dispatch) outside a render pass. They are [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). Errors are emitted by the debug layer, and any retail validation or [driver-reported errors](execution.md#lifecycle-driver-errors) are deferred until command list [`Close`](execution.md#close).
 
 The application must supply GPU input contents satisfying the geometry, instance, update, address, and size requirements in this chapter. The [prebuild query](#getraytracingaccelerationstructureprebuildinfo) may inspect CPU-visible descriptions and GPU address nullness but must not dereference GPU input addresses. Its CPU-visible sizing calculation does not validate GPU geometry contents.
 
@@ -1218,7 +1218,7 @@ See [Geometry and acceleration structures](#geometry-and-acceleration-structures
 
 See [Acceleration structure properties](#acceleration-structure-properties).
 
-Can be called on graphics or compute command lists but not from bundles. See other [context contracts](#recording-contexts).
+See [recording requirements](#recording-contexts).
 
 ### Parameters
 
@@ -1264,7 +1264,7 @@ enables applications to know the output resource requirements for
 performing acceleration structure operations via
 [CopyRaytracingAccelerationStructure()](#copyraytracingaccelerationstructure).
 
-Can be called on graphics or compute command lists but not from bundles. See other [context contracts](#recording-contexts).
+See [recording requirements](#recording-contexts).
 
 ### Parameters
 
@@ -1434,7 +1434,7 @@ handle the requested operation. This API takes a source acceleration
 structure and copies it to destination memory while applying the
 transformation requested by the Mode parameter.
 
-Can be called on graphics or compute command lists but not from bundles. See other [context contracts](#recording-contexts).
+See [recording requirements](#recording-contexts).
 
 ### Parameters
 

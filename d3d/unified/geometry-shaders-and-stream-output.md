@@ -338,7 +338,7 @@ Sets the stream output buffer views.
 
 <a id="recording-constraints"></a>
 
-`StartSlot` must be less than four and `NumViews` must not exceed `4 - StartSlot`. A null `pViews` clears the specified range. A valid zero count changes no slots. Slots outside the range are unchanged. This is a DIRECT recording command, not a COMPUTE, COPY or BUNDLE command. Bundle draws can use inherited targets. See [Input and output buffer bindings](command-list-state.md#buffer-bindings) and [Recording and execution lifetime](execution.md#lifetime).
+`StartSlot` must be less than four and `NumViews` must not exceed `4 - StartSlot`. A null `pViews` clears the specified range. A valid zero count changes no slots. Slots outside the range are unchanged. Bundle draws can use inherited targets. See [Input and output buffer bindings](command-list-state.md#buffer-bindings) and [Recording and execution lifetime](execution.md#lifetime).
 
 #### Parameters
 

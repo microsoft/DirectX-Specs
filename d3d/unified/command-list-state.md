@@ -1,6 +1,6 @@
 # Command list state initialization
 
-A draw or dispatch uses state established by earlier commands, such as the selected pipeline and resource bindings. Which state the application must set depends on how recording begins and, for a bundle, which state it inherits from the calling command list. The rules below cover `DIRECT`, `COMPUTE`, `COPY` and `BUNDLE` command lists through `ID3D12GraphicsCommandList10` and its base interfaces.
+A draw or dispatch uses state established by earlier commands, such as the selected pipeline and resource bindings. Which state the application must set depends on how recording begins and, for a bundle, which state it inherits from the calling command list. For the methods available on `DIRECT`, `COMPUTE`, `COPY` and `BUNDLE` command lists, see [command list type compatibility](execution.md#command-list-type-compatibility).
 
 <a id="recording-boundaries"></a>
 
@@ -205,6 +205,8 @@ A direct recording starts with no vertex buffers, index buffer, or stream output
 **Related APIs:** [ID3D12GraphicsCommandList::OMSetRenderTargets](output-merger.md#omsetrendertargets), [ID3D12GraphicsCommandList4::BeginRenderPass](output-merger.md#beginrenderpass), [ID3D12GraphicsCommandList4::EndRenderPass](output-merger.md#endrenderpass).
 
 A direct recording starts with no render targets or depth/stencil view bound. Bundles inherit the parent output bindings and cannot call `OMSetRenderTargets`. [Render passes](#render-pass-outputs) do not restore the pre-pass outputs.
+
+[ClearBoundRenderTargetViews](resource-operations.md#clearboundrendertargetviews) and [ClearBoundDepthStencilView](resource-operations.md#clearbounddepthstencilview) clear the currently bound outputs rather than taking descriptor handles.
 
 <a id="base-graphics"></a>
 

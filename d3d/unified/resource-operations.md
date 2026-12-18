@@ -6,30 +6,15 @@
 
 ## Recording, access and availability
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:0:authored:opus-chapter-intro -->Resource operations are recorded GPU commands that copy, clear, resolve, discard or directly write resource contents. The ordinary copy, clear, resolve and discard methods are available on the following command list types:<!-- d3d12-review-inline:end:resource-operations:queue-matrix:0:authored:opus-chapter-intro --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:0:authored:opus-chapter-intro -->Resource operations are recorded GPU commands that copy, clear, resolve, discard or directly write resource contents. See [command list type compatibility](execution.md#list-types-resources) for the supported recording types.<!-- d3d12-review-inline:end:resource-operations:queue-matrix:0:authored:opus-chapter-intro --></ins>
 
-<!-- d3d12-review-alert:begin:resource-operations:queue-matrix:1:authored:migration-33af350ab115b3dc-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Operations | DIRECT | COMPUTE | COPY | BUNDLE |
-> |---|---|---|---|---|
-> | [CopyBufferRegion](#copybufferregion), [CopyTextureRegion](#copytextureregion), [CopyResource](#copyresource), [CopyTiles](#copytiles) | Yes | Yes | Yes | No |
-> | [ClearRenderTargetView](#clearrendertargetview), [ClearDepthStencilView](#cleardepthstencilview), [ResolveSubresource](#resolvesubresource), [ResolveSubresourceRegion](#resolvesubresourceregion) | Yes | No | No | No |
-> | [ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint), [ClearUnorderedAccessViewFloat](#clearunorderedaccessviewfloat), [DiscardResource](#discardresource) | Yes | Yes | No | No |
-
-<!-- d3d12-review-alert:end:resource-operations:queue-matrix:1:authored:migration-33af350ab115b3dc-0 -->
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 -->None of these ordinary methods may be called inside an open render pass. Render pass beginning/ending clear, resolve and discard accesses are different operations, governed by the [pass access types](output-merger.md#render-pass-access).<!-- d3d12-review-inline:end:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 -->Ordinary copy, clear, resolve and discard methods must not be called inside an open render pass. Render pass beginning/ending clear, resolve and discard accesses are different operations, governed by the [pass access types](output-merger.md#render-pass-access).<!-- d3d12-review-inline:end:resource-operations:queue-matrix:2:authored:migration-b9e7677c4db98c0a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:3:authored:migration-308223624edccf3f-0 -->Recording failure and `Close` results follow [command list errors](execution.md#close).<!-- d3d12-review-inline:end:resource-operations:queue-matrix:3:authored:migration-308223624edccf3f-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:queue-matrix:4:authored:migration-47bb74b72656297b-0 -->See [immediate buffer writes](#immediate-buffer-writes) and video discard
-([decode](#id3d12videodecodecommandlist-discardresource),
-[process](#id3d12videoprocesscommandlist-discardresource),
-[encode](#id3d12videoencodecommandlist-discardresource)) for their recording contexts.
-The render pass prohibition above covers only the methods in the table.<!-- d3d12-review-inline:end:resource-operations:queue-matrix:4:authored:migration-47bb74b72656297b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:28:modified:offline -->See [atomic buffer copies](#atomic-buffer-copies), [immediate buffer writes](#immediate-buffer-writes) and video discard ([decode](#id3d12videodecodecommandlist-discardresource), [process](#id3d12videoprocesscommandlist-discardresource), [encode](#id3d12videoencodecommandlist-discardresource)) for the recording rules for those commands.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:28:modified:offline --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:200:authored:ordinary-route -->[Asynchronous commands](#async-commands) have separate [recording and synchronization requirements](#async-recording). The legacy alternative below applies only to operations with defined legacy states.<!-- d3d12-review-inline:end:resource-operations:async621:200:authored:ordinary-route --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:access-table:0:authored:migration-dedd9c8d8afe6be8-0 -->The application must supply the access/layout appropriate to the operation under [enhanced barriers](synchronization.md#barrier-access). The legacy alternative uses [resource states](synchronization.md#legacy-resource-states), including [promotion/decay](synchronization.md#legacy-promotion-and-decay).<!-- d3d12-review-inline:end:resource-operations:access-table:0:authored:migration-dedd9c8d8afe6be8-0 --></ins>
 
@@ -50,13 +35,119 @@ The render pass prohibition above covers only the methods in the table.<!-- d3d1
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:access-table:2:authored:migration-3018dc997c21ec28-0 -->The access names in this table have the `D3D12_BARRIER_ACCESS_` prefix, layouts have `D3D12_BARRIER_LAYOUT_`, and legacy states have `D3D12_RESOURCE_STATE_`. Buffers have no transitionable texture layout. See [queue/layout/access compatibility](synchronization.md#queue-compatibility) and [legacy COMMON state](synchronization.md#d3d12-resource-states).<!-- d3d12-review-inline:end:resource-operations:access-table:2:authored:migration-3018dc997c21ec28-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:access-table:3:authored:migration-4018542615c2bd20-0 -->Discard uses its [command list/resource-flag-specific access rules](#discardresource). In-place `DECOMPRESS` retains the source access exception defined in [regional resolve](#resolvesubresourceregion).<!-- d3d12-review-inline:end:resource-operations:access-table:3:authored:migration-4018542615c2bd20-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:53:modified:offline -->See [DiscardResource](#discardresource) for access requirements by command list type and resource flags. In-place [decompression](#regional-resolve-support) uses resolve-source access for both the source and destination.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:53:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:sync-links:0:authored:migration-28409a11efd95aca-0 -->The operation scopes are [`D3D12_BARRIER_SYNC_COPY`, `D3D12_BARRIER_SYNC_RESOLVE`, `D3D12_BARRIER_SYNC_RENDER_TARGET`, `D3D12_BARRIER_SYNC_DEPTH_STENCIL`, and `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`](synchronization.md#barrier-sync). The UAV-clear scope is not the compute shading scope. [Barrier-free access](synchronization.md#barrier-free-access) and [model interoperation](synchronization.md#model-interoperation) determine which dependencies require barriers; ordinary UAV clears do not obtain an implicit dispatch ordering guarantee.<!-- d3d12-review-inline:end:resource-operations:sync-links:0:authored:migration-28409a11efd95aca-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:protected-interactions:0:authored:migration-5aa36772b37136bf-0 -->For protected resource operations, the [output protection rule](resources.md#protected-resource-sessions) requires the output to be protected whenever an operation reads protected input. This includes ordinary copies and resolves. Copying protected contents to an unprotected destination is not permitted. See [command list protection](command-list-state.md#protection) and [protected resource creation](resources.md#protected-creation).<!-- d3d12-review-inline:end:resource-operations:protected-interactions:0:authored:migration-5aa36772b37136bf-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:owners:2:authored:migration-1dadebcee542a3e4-0 -->See [predicate state](counters-queries-and-predication.md#predicate-state) and [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:resource-operations:owners:2:authored:migration-1dadebcee542a3e4-0 --></ins>
+
+<a id="async-commands"></a>
+
+## Asynchronous commands
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:8:authored:intro -->`ID3D12GraphicsCommandList12` extends `ID3D12GraphicsCommandList11` with copy, resolve, clear and fill commands. Independent operations can overlap. The application must not assume that ordinary copy, clear or resolve commands serialize with these commands.<!-- d3d12-review-inline:end:resource-operations:async621:8:authored:intro --></ins>
+
+<a id="d3d12_async_commands_impl"></a>
+
+### D3D12_ASYNC_COMMANDS_IMPL
+
+#### Declaration
+
+```cpp
+typedef enum D3D12_ASYNC_COMMANDS_IMPL
+{
+    D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED    = 0,
+    D3D12_ASYNC_COMMANDS_IMPL_FALLBACK         = 1,
+    D3D12_ASYNC_COMMANDS_IMPL_NATIVE           = 2,
+} D3D12_ASYNC_COMMANDS_IMPL;
+```
+
+#### Constants
+
+`D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:9:authored:d3d12_async_commands_impl-D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED -->The device does not support asynchronous commands.<!-- d3d12-review-inline:end:resource-operations:async621:9:authored:d3d12_async_commands_impl-D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED --></ins>
+
+`D3D12_ASYNC_COMMANDS_IMPL_FALLBACK`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:10:authored:d3d12_async_commands_impl-D3D12_ASYNC_COMMANDS_IMPL_FALLBACK -->The device uses the [runtime fallback](#async-runtime-fallback).<!-- d3d12-review-inline:end:resource-operations:async621:10:authored:d3d12_async_commands_impl-D3D12_ASYNC_COMMANDS_IMPL_FALLBACK --></ins>
+
+`D3D12_ASYNC_COMMANDS_IMPL_NATIVE`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:11:authored:d3d12_async_commands_impl-D3D12_ASYNC_COMMANDS_IMPL_NATIVE -->The device supports the commands natively.<!-- d3d12-review-inline:end:resource-operations:async621:11:authored:d3d12_async_commands_impl-D3D12_ASYNC_COMMANDS_IMPL_NATIVE --></ins>
+
+<a id="d3d12_feature_data_async_commands"></a>
+
+### D3D12_FEATURE_DATA_ASYNC_COMMANDS
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_ASYNC_COMMANDS
+{
+    D3D12_ASYNC_COMMANDS_IMPL Impl;
+} D3D12_FEATURE_DATA_ASYNC_COMMANDS;
+```
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:13:authored:selector -->[ID3D12Device::CheckFeatureSupport](devices-and-capabilities.md#id3d12device-checkfeaturesupport) uses this structure with `D3D12_FEATURE_ASYNC_COMMANDS`.<!-- d3d12-review-inline:end:resource-operations:async621:13:authored:selector --></ins>
+
+#### Members
+
+[`Impl`](#d3d12_async_commands_impl)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:12:authored:d3d12_feature_data_async_commands-Impl -->Output. Identifies the implementation selected for this device.<!-- d3d12-review-inline:end:resource-operations:async621:12:authored:d3d12_feature_data_async_commands-Impl --></ins>
+
+<a id="async-runtime-fallback"></a>
+
+### Runtime fallback
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:222:authored:fallback -->If the driver supports asynchronous commands natively, the device uses the native implementation. Otherwise, the runtime can implement these commands on devices that support enhanced barriers if the application [enables fallback before device creation](devices-and-capabilities.md#async-fallback).<!-- d3d12-review-inline:end:resource-operations:async621:222:authored:fallback --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:17:authored:bundle -->The fallback implementation requires a direct command list for [`ClearBoundDepthStencilView`](#clearbounddepthstencilview) and [`ClearBoundRenderTargetViews`](#clearboundrendertargetviews). Recording either command in a bundle with fallback causes [Close](execution.md#close) to fail with `E_FAIL`.<!-- d3d12-review-inline:end:resource-operations:async621:17:authored:bundle --></ins>
+
+<a id="async-recording"></a>
+
+### Recording and dependencies
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:14:authored:recording -->In an otherwise valid recording context, if `Impl` is `D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED`, recording an asynchronous command invalidates the command list with `E_INVALIDARG`. See [command list errors](execution.md#close).<!-- d3d12-review-inline:end:resource-operations:async621:14:authored:recording --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:15:authored:matrix -->The table lists render pass restrictions and the [synchronization](synchronization.md#barrier-sync) and [access](synchronization.md#barrier-access) scopes. The prefixes are `D3D12_BARRIER_SYNC_` and `D3D12_BARRIER_ACCESS_`.<!-- d3d12-review-inline:end:resource-operations:async621:15:authored:matrix --></ins>
+
+<!-- d3d12-review-alert:begin:resource-operations:async621:16:authored:contexts -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Method | Inside a render pass on DIRECT | Sync scope | Resource access |
+> |---|---|---|---|
+> | [CopyBufferRegions](#copybufferregions), [CopyTextureRegions](#copytextureregions), [CopyResources](#copyresources), [CopyTilesAsync](#copytilesasync) | No | `COPY` | `COPY_SOURCE`, `COPY_DEST` |
+> | [ResolveSubresourceRegionAsync](#resolvesubresourceregionasync) | No | `RESOLVE` | `RESOLVE_SOURCE`, `RESOLVE_DEST` except for in-place decompression |
+> | [ResolveQueryDataAsync](counters-queries-and-predication.md#resolvequerydataasync) | No | `COPY` | `COPY_DEST` on the result buffer |
+> | [ClearTextureSubresources](#cleartexturesubresources), [FillBuffers](#fillbuffers) | No | `COPY` | `COPY_DEST` |
+> | [ClearBoundDepthStencilView](#clearbounddepthstencilview) | Yes | `DEPTH_STENCIL` | `DEPTH_STENCIL_WRITE` on selected aspects |
+> | [ClearBoundRenderTargetViews](#clearboundrendertargetviews) | Yes | `RENDER_TARGET` | `RENDER_TARGET` |
+
+<!-- d3d12-review-alert:end:resource-operations:async621:16:authored:contexts -->
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:210:authored:predicate-route -->The [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix) identifies which asynchronous operations use the active predicate.<!-- d3d12-review-inline:end:resource-operations:async621:210:authored:predicate-route --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:18:authored:ordering -->The application must use enhanced barriers to synchronize dependent accesses for these copies, resolves, texture clears and fills. It may use aggregate scopes that cover the required operations and accesses. [Bound clears](#bound-clears) follow raster order.<!-- d3d12-review-inline:end:resource-operations:async621:18:authored:ordering --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:19:authored:protection -->For `CopyBufferRegions`, `CopyResources` and `ResolveSubresourceRegionAsync`, the runtime records `E_INVALIDARG` if the source has a protected resource session but the destination does not.<!-- d3d12-review-inline:end:resource-operations:async621:19:authored:protection --></ins>
+
+<a id="async-layouts"></a>
+
+#### Texture layouts for asynchronous copies and clears
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:20:authored:layouts -->For `CopyTextureRegions` and `CopyResources`, the texture layout must allow the corresponding access on the [executing queue](synchronization.md#queue-compatibility). `ClearTextureSubresources` uses the destination layouts. The following names omit `D3D12_BARRIER_LAYOUT_`.<!-- d3d12-review-inline:end:resource-operations:async621:20:authored:layouts --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:21:authored:common -->Sources and destinations can use `COMMON`, `DIRECT_QUEUE_COMMON` or `COMPUTE_QUEUE_COMMON`. On a copy queue use `COMMON`.<!-- d3d12-review-inline:end:resource-operations:async621:21:authored:common --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:22:authored:destination -->Destinations can also use `COPY_DEST`, `DIRECT_QUEUE_COPY_DEST` or `COMPUTE_QUEUE_COPY_DEST`.<!-- d3d12-review-inline:end:resource-operations:async621:22:authored:destination --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:23:authored:source -->Sources can also use `COPY_SOURCE`, `DIRECT_QUEUE_COPY_SOURCE`, `COMPUTE_QUEUE_COPY_SOURCE`, `GENERIC_READ`, `DIRECT_QUEUE_GENERIC_READ` or `DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE`.<!-- d3d12-review-inline:end:resource-operations:async621:23:authored:source --></ins>
 
 <a id="copy-representation"></a>
 
@@ -72,7 +163,7 @@ The render pass prohibition above covers only the methods in the table.<!-- d3d1
 
 ### D3D12_TEXTURE_COPY_TYPE
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef enum D3D12_TEXTURE_COPY_TYPE {
@@ -83,17 +174,10 @@ typedef enum D3D12_TEXTURE_COPY_TYPE {
 
 #### Constants
 
-<!-- d3d12-review-alert:begin:resource-operations:type-D3D12_TEXTURE_COPY_TYPE:3:modified:migration-c846f64432861a0d-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX` | Indicates a subresource, identified by an index, is to be copied. |
-> | `D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT` | Indicates a placed footprint, identified by a [D3D12_PLACED_SUBRESOURCE_FOOTPRINT](#d3d12-placed-subresource-footprint) structure, is to be copied. |
-
-<!-- d3d12-review-alert:end:resource-operations:type-D3D12_TEXTURE_COPY_TYPE:3:modified:migration-c846f64432861a0d-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX` | Indicates a subresource, identified by an index, is to be copied. |
+| `D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT` | Indicates a placed footprint, identified by a [D3D12_PLACED_SUBRESOURCE_FOOTPRINT](#d3d12-placed-subresource-footprint) structure, is to be copied. |
 
 #### Remarks
 
@@ -103,7 +187,7 @@ This enum is used by the [D3D12_TEXTURE_COPY_LOCATION](#d3d12-texture-copy-locat
 
 ### D3D12_TEXTURE_COPY_LOCATION
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef struct D3D12_TEXTURE_COPY_LOCATION {
@@ -129,7 +213,7 @@ Specifies which type of resource location this is: a subresource of a texture, o
 
 `PlacedFootprint`
 
-Specifies a texture layout, with offset, dimensions, and pitches, for the hardware to understand how to treat a section of a buffer resource as a multi-dimensional texture. To fill-in the correct data for a [CopyTextureRegion](#copytextureregion) call, see [D3D12_PLACED_SUBRESOURCE_FOOTPRINT](#d3d12-placed-subresource-footprint).
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:132:modified:offline -->The texture layout, including the offset, dimensions and pitches, that describes part of a buffer for [CopyTextureRegion](#copytextureregion). See [D3D12_PLACED_SUBRESOURCE_FOOTPRINT](#d3d12-placed-subresource-footprint).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:132:modified:offline --></ins>
 
 `SubresourceIndex`
 
@@ -143,7 +227,7 @@ Use this structure with [CopyTextureRegion](#copytextureregion).
 
 ### D3D12_BOX
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef struct D3D12_BOX {
@@ -190,7 +274,7 @@ This structure is used by the methods [WriteToSubresource](resources.md#resource
 
 ### D3D12_SUBRESOURCE_FOOTPRINT
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef struct D3D12_SUBRESOURCE_FOOTPRINT {
@@ -222,7 +306,7 @@ The depth of the subresource.
 
 `RowPitch`
 
-The row pitch, or width, or physical size, in bytes, of the subresource data. <ins><!-- d3d12-review-inline:begin:resource-operations:type-D3D12_SUBRESOURCE_FOOTPRINT:12:modified:migration-caf339c1d5c8758e-0 -->This must be greater than or equal to the size of the data within a row. Unless `UnrestrictedBufferTextureCopyPitchSupported` is TRUE, it must be a multiple of `D3D12_TEXTURE_DATA_PITCH_ALIGNMENT` (256). The [unrestricted-pitch rule](#copy-pitch) defines the supported alternative.<!-- d3d12-review-inline:end:resource-operations:type-D3D12_SUBRESOURCE_FOOTPRINT:12:modified:migration-caf339c1d5c8758e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:225:modified:offline -->The distance in bytes between successive rows. It must be at least the size of the data in one row. Unless `UnrestrictedBufferTextureCopyPitchSupported` is TRUE, it must be a multiple of `D3D12_TEXTURE_DATA_PITCH_ALIGNMENT` (256). See [pitch and placement](#copy-pitch).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:225:modified:offline --></ins>
 
 #### Remarks
 
@@ -234,7 +318,7 @@ The helper structure is [CD3DX12_SUBRESOURCE_FOOTPRINT](https://learn.microsoft.
 
 ### D3D12_PLACED_SUBRESOURCE_FOOTPRINT
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef struct D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
@@ -247,7 +331,7 @@ typedef struct D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
 
 `Offset`
 
-The offset of the subresource within the parent resource, in bytes. The offset between the start of the parent resource and this subresource.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:250:modified:offline -->The byte offset from the start of the parent resource to the start of the subresource.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:250:modified:offline --></ins>
 
 This value must be aligned to D3D12\_TEXTURE\_DATA\_PLACEMENT\_ALIGNMENT (512) unless [D3D12_FEATURE_DATA_D3D12_OPTIONS13::UnrestrictedBufferTextureCopyPitchSupported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) is TRUE.
 
@@ -263,8 +347,6 @@ All the data referenced by the footprint structure must fit within the bounds of
 
 This structure is <ins><!-- d3d12-review-inline:begin:resource-operations:type-D3D12_PLACED_SUBRESOURCE_FOOTPRINT:11 -->also used in a number<!-- d3d12-review-inline:end:resource-operations:type-D3D12_PLACED_SUBRESOURCE_FOOTPRINT:11 --></ins> of helper functions (refer to [Helper Structures and Functions for D3D12](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/helper-structures-and-functions-for-d3d12)).
 
-When copying textures, use this structure along with [D3D12_TEXTURE_COPY_LOCATION](#d3d12-texture-copy-location).
-
 <a id="copy-pitch"></a>
 
 ### Pitch, placement and unequal dimensions
@@ -276,7 +358,7 @@ const UINT D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT = 512;
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:pitch-constants:1:authored:migration-f633e3c9567f9f63-0 -->`D3D12_FEATURE_DATA_D3D12_OPTIONS13.UnrestrictedBufferTextureCopyPitchSupported` selects the relaxed buffer/texture copy alignment contract.<!-- d3d12-review-inline:end:resource-operations:pitch-constants:1:authored:migration-f633e3c9567f9f63-0 --></ins>
 
-With this feature, both offset and row-pitch MUST be aligned only to the whole unit size of the texture's format. For example, copy operations targeting a texture with format <ins><!-- d3d12-review-inline:begin:resource-operations:pitch-feature:0:modified:source-a9f8fb869c4ef58a-0-0 -->`DXGI_FORMAT_R32G32B32A32_FLOAT`<!-- d3d12-review-inline:end:resource-operations:pitch-feature:0:modified:source-a9f8fb869c4ef58a-0-0 --></ins> must have offset and row-pitch aligned to 16 bytes, i.e, entire texels.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:279:modified:offline -->With this feature, the offset and row pitch must be aligned to the size of a whole format unit. For example, `DXGI_FORMAT_R32G32B32A32_FLOAT` requires 16-byte alignment for both, the size of one texel.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:279:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:pitch-constants:1:authored:opus-otherwise-availability -->Otherwise the 256-byte row pitch and 512-byte placed footprint offset alignments apply. In both cases the footprint must fit the buffer, and the pitch must cover each complete row. The public OPTIONS13 capability structure is available with Windows 11 version 22H2 or DirectX Agility SDK 1.6 or later.<!-- d3d12-review-inline:end:resource-operations:pitch-constants:1:authored:opus-otherwise-availability --></ins>
 
@@ -292,11 +374,11 @@ With this feature, both offset and row-pitch MUST be aligned only to the whole u
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:copy-format-route:0:authored:migration-43075bdac4ee85ae-0 -->Ordinary copies preserve bits between identical formats or formats in the same typeless family. [Reinterpret copy](#reinterpret-copy) defines the equal-bit-width exceptions and 1:4 block/texel scaling. View format casting and explicit resource cast lists are separate [format casting](formats.md#casting) rules.<!-- d3d12-review-inline:end:resource-operations:copy-format-route:0:authored:migration-43075bdac4ee85ae-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:copy-format-route:1:authored:migration-c42bf6905fe5d39c-0 -->Block-compressed copy origins and box endpoints are block-aligned, and pitches describe rows of blocks. See [BC logical dimensions, tails and outer edges](#bc-copy-edges).<!-- d3d12-review-inline:end:resource-operations:copy-format-route:1:authored:migration-c42bf6905fe5d39c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:295:modified:offline -->For [CopyTextureRegion](#copytextureregion), block-compressed copy origins and box endpoints must be block-aligned. Pitches describe rows of blocks. See [BC logical dimensions, tails and outer edges](#bc-copy-edges).<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:295:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:copy-format-route:2:authored:migration-41bbf80b859471c8-0 -->For planar copies, the selected plane determines its element format, dimensions and subsampling alignment. See [buffer staging representations](formats.md#plane-buffer-layouts). A copy does not interleave the depth and stencil planes.<!-- d3d12-review-inline:end:resource-operations:copy-format-route:2:authored:migration-41bbf80b859471c8-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:copy-format-route:3:authored:migration-0439c81f4481c41b-0 -->`GetCopyableFootprints` returns row counts separately from unpadded row sizes. The transfer address of a row within a footprint is its buffer base plus `Offset`, plus its depth slice pitch, plus its row index times `RowPitch`; row padding is not additional texel data. [Resource write boundaries](resources.md#hardware-memory-access) govern which destination bytes may be modified.<!-- d3d12-review-inline:end:resource-operations:copy-format-route:3:authored:migration-0439c81f4481c41b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:299:modified:offline -->`GetCopyableFootprints` returns row counts separately from unpadded row sizes. Within a footprint, the address of row `y` of depth slice `z` is the buffer base plus `Offset + z * slicePitch + y * RowPitch`. The slice pitch is the row pitch times the number of rows in a slice. Row padding is not additional texel data. See [resource write boundaries](resources.md#hardware-memory-access).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:299:modified:offline --></ins>
 
 <a id="bc-copy-edges"></a>
 
@@ -308,9 +390,11 @@ The [BC format and dimension contract](formats.md#bc-dimensions) defines the `Un
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:bc-tail-copies:1:authored:migration-7cda4896726ba153-0 -->For BC1 a 2×2 mip occupies one 8-byte block; for BC7 a 1×1 mip occupies one 16-byte block. A 6-texel-wide BC mip has two stored blocks per row, with only the first two texels of the final block inside the logical width. Its logical right edge is 6, while its padded copy boundary is 8.<!-- d3d12-review-inline:end:resource-operations:bc-tail-copies:1:authored:migration-7cda4896726ba153-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:bc-tail-copies:2:authored:migration-4be5a0db47e49160-0 -->For BC transfers, padded width and height are `4 * ceil(logical dimension / 4)`. Explicit source box endpoints and destination-offset-plus-transfer-extents are checked against those padded whole-block bounds, not just the logical texture width and height. Origins and endpoints must remain block-aligned. For a logical width of 6, copying the last block from `left = 4` uses `right = 8`, not 6. An explicit full 2×2 BC mip uses `left = top = 0` and `right = bottom = 4`. Its 2D box still uses `front = 0`, `back = 1`. The whole block is copied even where it exceeds the logical texture bounds. The same padded destination bounds permit the corresponding full block at a texture edge.<!-- d3d12-review-inline:end:resource-operations:bc-tail-copies:2:authored:migration-4be5a0db47e49160-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:311:modified:offline -->For BC transfers, padded width and height are `4 * ceil(logical dimension / 4)`. For `CopyTextureRegion`, explicit source box endpoints and the sums of destination offsets and transfer extents are checked against those padded whole-block bounds, not just the logical texture width and height. Origins and endpoints must remain block-aligned. For a logical width of 6, copying the last block from `left = 4` uses `right = 8`, not 6. An explicit full 2×2 BC mip uses `left = top = 0` and `right = bottom = 4`. Its 2D box still uses `front = 0`, `back = 1`. The whole block is copied even where it exceeds the logical texture bounds. The same padded destination bounds permit the corresponding full block at a texture edge.<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:311:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:bc-tail-copies:3:authored:migration-75099198522983df-0 -->The padded block payload and buffer footprint pitch must not be substituted for logical mip dimensions. Conversely, the texture-edge exception does not extend the actual byte bounds of a backing buffer: every complete compressed block referenced by a placed footprint must fit that buffer. See [pitch and placement](#copy-pitch). A null source box selecting the whole mip and an explicit padded full-mip box both retain whole-block transfer behavior.<!-- d3d12-review-inline:end:resource-operations:bc-tail-copies:3:authored:migration-75099198522983df-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:209:authored:bc-route -->For block-compressed regions in `CopyTextureRegions`, see [D3D12_TEXTURE_COPY_REGION](#d3d12_texture_copy_region).<!-- d3d12-review-inline:end:resource-operations:async621:209:authored:bc-route --></ins>
 
 <a id="plane-copy-layouts"></a>
 
@@ -387,7 +471,7 @@ void CopyBufferRegion(
 
 #### Behavior
 
-Copies a region of a buffer from one resource to another.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:390:modified:offline -->Copies `NumBytes` bytes from the source buffer range to the destination buffer range.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:390:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyBufferRegion-integration:0:authored:migration-831b0037f2514a80-0 -->Both resources must be buffers. `SrcOffset` and `DstOffset` are byte offsets. The complete `NumBytes` ranges must fit without unsigned overflow. Unlike atomic copy operations, ordinary byte copies do not impose a natural 4- or 8-byte alignment. A zero-byte copy transfers no data. See [self-copy, overlap and alias initialization](#copy-self-and-alias). Legacy state limitations do not invalidate enhanced same-buffer copies of non-intersecting ranges.<!-- d3d12-review-inline:end:resource-operations:CopyBufferRegion-integration:0:authored:migration-831b0037f2514a80-0 --></ins>
 
@@ -510,13 +594,13 @@ void CopyTextureRegion(
 
 This method uses the GPU to copy texture data between two locations. Both the source and the destination may reference texture data located within either a buffer resource or a texture resource.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-integration:0:authored:migration-7f5a7707b00b217d-0 -->A null `pSrcBox` selects the full source subresource or footprint. A non-null box describes half-open source coordinates. When any extent is empty (`right <= left`, `bottom <= top`, or `back <= front`), no data is copied. For nonempty regions the source box and the sum of the destination offset and extent must fit the selected transfer bounds, with the [format/block/plane scaling](#copy-formats). For BC texture locations these are the [padded whole-block bounds](#bc-copy-edges), which may exceed the logical mip edge; actual backing buffer byte bounds are not relaxed. A box does not select a mip, array slice or plane: the copy location does.<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-integration:0:authored:migration-7f5a7707b00b217d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:513:modified:offline -->A null `pSrcBox` selects the full source subresource or footprint. A non-null box describes half-open source coordinates. When any extent is empty (`right <= left`, `bottom <= top`, or `back <= front`), no data is copied. A box does not select a mip, array slice or plane. The copy location does.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:513:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-integration:1:authored:migration-0cb54dbfac4e9b62-0 -->`DstY` is zero for 1D destinations and `DstZ` is zero for 1D/2D destinations. A 2D source box uses `front = 0`, `back = 1`. A 1D box also uses `top = 0`, `bottom = 1`. Footprint offsets/pitches follow [the copy capability rules](#copy-pitch).<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-integration:1:authored:migration-0cb54dbfac4e9b62-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:515:modified:offline -->A 2D source box uses `front = 0`, `back = 1`. A 1D box also uses `top = 0`, `bottom = 1`. See [pitch and placement](#copy-pitch) and [format, block and plane rules](#copy-formats).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:515:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-integration:2:authored:migration-4958b1f053f0bfb9-0 -->For baseline devices without programmable sample position support, depth/stencil or multisampled copies require the complete subresource rectangle, zero destination offsets and equal subresource dimensions. `pSrcBox` is null or explicitly covers the complete source subresource. Source and destination sample counts must match; multisampled quality levels must match as well. With programmable sample position support, partial depth/stencil and multisampled copies are supported subject to [the full/partial sample pattern contracts](rasterization.md#sample-copy-depthstencil-full-subresource) and ordinary bounds/format requirements. Color copies ignore sample positions; depth copies must preserve the source pattern association, and partial depth copies retain the uncovered-destination compatibility requirement. Stencil-only partial copies have the canonical exception.<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-integration:2:authored:migration-4958b1f053f0bfb9-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-integration:3:authored:migration-cd40918fc6c4e172-0 -->For same-subresource copies, the [enhanced non-intersecting common layout exception](#copy-self-and-alias) replaces the ordinary different-subresource restriction. Feedback maps cannot be copied by `CopyTextureRegion`. Use their [whole-resource copy contract](#feedback-transcoding).<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-integration:3:authored:migration-cd40918fc6c4e172-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:519:modified:offline -->`CopyTextureRegion` cannot copy feedback maps. See [feedback map copies](#feedback-transcoding).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:519:modified:offline --></ins>
 
 #### Parameters
 
@@ -550,24 +634,26 @@ None
 
 #### Operation requirements
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-remarks:0:modified:migration-818454ab46faf81d-0 -->The source box must fit the selected source transfer bounds. For BC texture locations, the [padded whole-block bounds](#bc-copy-edges) may extend beyond the logical mip width or height.<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-remarks:0:modified:migration-818454ab46faf81d-0 --></ins> The destination offsets, (x, y, and z), allow the source box to be offset when writing into the destination resource; <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-remarks:0:modified:migration-04bbdcb6d5244ee7-1 -->however, the destination offsets plus the transfer extents must fit the selected destination transfer bounds, including the padded BC edge case.<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-remarks:0:modified:migration-04bbdcb6d5244ee7-1 --></ins> <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-remarks:0:modified:migration-a217df00b0b98d73-2 -->If you copy beyond the permitted destination transfer bounds or specify a source box beyond the permitted source transfer bounds,<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-remarks:0:modified:migration-a217df00b0b98d73-2 --></ins> the behavior of **CopyTextureRegion** is undefined. If you created a device that supports the [debug layer](diagnostics.md#debug-configuration), the debug output reports an error on this invalid **CopyTextureRegion** call. Invalid parameters to **CopyTextureRegion** cause undefined behavior and might result in incorrect rendering, clipping, no copy, or even the removal of the rendering device.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:553:modified:offline -->For a nonempty region, the source box must fit the selected source transfer bounds. The destination offsets plus the transfer extents must fit the selected destination transfer bounds. For BC textures the [padded whole-block bounds](#bc-copy-edges) can extend past the logical mip width or height, but not past the backing buffer. The [debug layer](diagnostics.md#debug-configuration) reports an error for out-of-bounds copies. Invalid parameters cause undefined behavior and can result in incorrect rendering, clipping, no copy or device removal.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:553:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-remarks:1 -->Coordinates are in texels of the selected texture or buffer footprint format; format block/subsampling alignment still applies. `CopyBufferRegion` separately uses byte offsets.<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-remarks:1 --></ins>
 
-**CopyTextureRegion** performs the copy on the GPU (similar to a `memcpy` by the CPU). As a consequence, the source and destination resources:
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:557:modified:offline -->The source and destination locations:<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:557:modified:offline --></ins>
 
 - <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-remarks:3 -->Must be different subresources (although they can be from the same resource), except for the [enhanced self-copy case](#copy-self-and-alias).<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-remarks:3 --></ins>
-- Must have compatible [DXGI_FORMAT](formats.md#dxgi-format)s (identical or from the same type group). For example, a DXGI\_FORMAT\_R32G32B32\_FLOAT texture can be copied to a DXGI\_FORMAT\_R32G32B32\_UINT texture since both of these formats are in the DXGI\_FORMAT\_R32G32B32\_TYPELESS group. **CopyTextureRegion** can copy between a few format types. For more info, see <ins><!-- d3d12-review-inline:begin:resource-operations:OI8-copy-route:0:preserved-repair:reinterpret-label -->[Reinterpret copy](#reinterpret-copy)<!-- d3d12-review-inline:end:resource-operations:OI8-copy-route:0:preserved-repair:reinterpret-label --></ins>.
+- <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:560:modified:offline -->Must have compatible [DXGI formats](formats.md#dxgi-format). The formats must be identical, belong to the same type group or form a permitted [reinterpret copy](#reinterpret-copy) pair. For example, `DXGI_FORMAT_R32G32B32_FLOAT` and `DXGI_FORMAT_R32G32B32_UINT` belong to the `DXGI_FORMAT_R32G32B32_TYPELESS` group.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:560:modified:offline --></ins>
 
-**CopyTextureRegion** only supports copy; it does not support any stretch, color key, or blend. **CopyTextureRegion** can reinterpret the resource data between a few format types.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:562:modified:offline -->`CopyTextureRegion` does not support stretching, color keying or blending.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:562:modified:offline --></ins>
 Note that for a depth-stencil <ins><!-- d3d12-review-inline:begin:resource-operations:OI7-copy-plane:0:preserved-repair:resource-kind -->texture<!-- d3d12-review-inline:end:resource-operations:OI7-copy-plane:0:preserved-repair:resource-kind --></ins>, the depth and stencil planes are [separate subresources](formats.md#planes) within the <ins><!-- d3d12-review-inline:begin:resource-operations:OI7-copy-plane:1:preserved-repair:antecedent -->texture<!-- d3d12-review-inline:end:resource-operations:OI7-copy-plane:1:preserved-repair:antecedent --></ins>.
 
 To copy an entire resource, rather than just a region of a subresource, we recommend to use [CopyResource](#copyresource) instead.
 **CopyTextureRegion** may be used to initialize resources which alias the same heap memory. See [CreatePlacedResource](resources.md#create-placed-resource).
-#### Example
- The following code snippet copies the box (located at (120,100),(200,220)) from a source texture into the region (10,20),(90,140) in a destination texture.
 
-```
+#### Example
+
+The following code snippet copies the box (located at (120,100),(200,220)) from a source texture into the region (10,20),(90,140) in a destination texture.
+
+```cpp
 D3D12_BOX sourceRegion;
 sourceRegion.left = 120;
 sourceRegion.top = 100;
@@ -582,7 +668,7 @@ pCmdList -> CopyTextureRegion(&dest, 10, 20, 0, &src, &sourceRegion);
 
 ```
 
-Notice, that for a 2D texture, front and back are set to 0 and 1 respectively.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:585:modified:offline -->For this 2D texture, `front` is 0 and `back` is 1.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:585:modified:offline --></ins>
 
 <a id="copyresource"></a>
 
@@ -635,23 +721,21 @@ None
 
 #### Restrictions
 
-This method has a few restrictions designed for improving performance. For instance, the source and destination resources:
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:638:modified:offline -->The source and destination resources:<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:638:modified:offline --></ins>
 
 - Must be different resources.
 - Must be the same type.
 - <ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-remarks:7 -->Must have the same logical copy payload size, under the complete mip/array/plane and format unit [shape requirements](#copyresource); allocation and placement padding are not the copied payload.<!-- d3d12-review-inline:end:resource-operations:CopyResource-remarks:7 --></ins>
 - Must have identical dimensions (width, height, depth) or be a compatible Reinterpret Copy.
-- Must have compatible [DXGI formats](formats.md#dxgi-format), which means the formats must be identical or at least from the same type group. For example, a DXGI\_FORMAT\_R32G32B32\_FLOAT texture can be copied to a DXGI\_FORMAT\_R32G32B32\_UINT texture since both of these formats are in the DXGI\_FORMAT\_R32G32B32\_TYPELESS group. **CopyResource** can copy between a few format types (see Reinterpret copy).
+- <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:644:modified:offline -->Must have compatible [DXGI formats](formats.md#dxgi-format). The formats must be identical, belong to the same type group or form a permitted [reinterpret copy](#reinterpret-copy) pair. For example, `DXGI_FORMAT_R32G32B32_FLOAT` and `DXGI_FORMAT_R32G32B32_UINT` belong to the `DXGI_FORMAT_R32G32B32_TYPELESS` group.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:644:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-remarks:7:modified:opus-persistent-mapping -->Either resource can be [persistently mapped](resources.md#resource-map). CPU access to mapped memory follows the resource's mapping and CPU/GPU synchronization rules.<!-- d3d12-review-inline:end:resource-operations:CopyResource-remarks:7:modified:opus-persistent-mapping --></ins>
 
-**CopyResource** only supports copy; it doesn't support any stretch, color key, or blend.
-
-**CopyResource** can reinterpret the resource data between a few format types, see Reinterpret Copy below for details.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:648:modified:offline -->`CopyResource` does not support stretching, color keying or blending.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:648:modified:offline --></ins>
 
 You can use a [depth-stencil](resources.md#resource-flags) resource as either a source or a destination. Resources created with multi-sampling capability (see [DXGI_SAMPLE_DESC](https://learn.microsoft.com/en-us/windows/win32/api/dxgicommon/ns-dxgicommon-dxgi_sample_desc)) can be used as source and destination only if both source and destination have identical multi-sampled count and quality. If source and destination differ in multi-sampled count and quality or if one is multi-sampled and the other is not multi-sampled, the call to **CopyResource** fails. Use [ResolveSubresource](#resolvesubresource) to resolve a multi-sampled resource to a resource that is not multi-sampled.
 
-The method is an asynchronous call, which may be added to the command-buffer queue. This attempts to remove pipeline stalls that may occur when copying data. For more info, see [performance considerations](https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-mapping).
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:654:modified:offline -->The GPU executes the recorded copy after submission.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:654:modified:offline --></ins>
 
 Consider using [CopyTextureRegion](#copytextureregion) or [CopyBufferRegion](#copybufferregion) if you only need to copy a portion of the data in a resource.
 
@@ -661,28 +745,21 @@ Consider using [CopyTextureRegion](#copytextureregion) or [CopyBufferRegion](#co
 
 The following table lists the allowable source and destination formats that you can use in the reinterpretation type of format conversion. <ins><!-- d3d12-review-inline:begin:resource-operations:OI8-reinterpret-intro:0:preserved-repair:self-link-removal -->The underlying data values are not converted or compressed/decompressed and must be encoded properly for the reinterpretation to work as expected.<!-- d3d12-review-inline:end:resource-operations:OI8-reinterpret-intro:0:preserved-repair:self-link-removal --></ins>
 
-For DXGI\_FORMAT\_R9G9B9E5\_SHAREDEXP the width and height must be equal (1 texel per block).
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:664:modified:offline -->For `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`, the source and destination widths must match, and their heights must match (one texel per element).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:664:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-reinterpret:2:modified:migration-92fda7d44dd57edf-0 -->Block-compressed padded transfer width and height must be 4 times the matching uncompressed element extents (16 texels per block). Logical BC mip dimensions may end inside the final block under the [padded-transfer rule](#bc-copy-edges).<!-- d3d12-review-inline:end:resource-operations:CopyResource-reinterpret:2:modified:migration-92fda7d44dd57edf-0 --></ins> For example, <ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-reinterpret:2:modified:migration-71984f071dc428ff-1 -->an uncompressed<!-- d3d12-review-inline:end:resource-operations:CopyResource-reinterpret:2:modified:migration-71984f071dc428ff-1 --></ins> 256x256 DXGI\_FORMAT\_R32G32B32A32\_UINT texture will map to a 1024x1024 DXGI\_FORMAT\_BC5\_UNORM compressed texture.
 
-<!-- d3d12-review-alert:begin:resource-operations:CopyResource-reinterpret:3:modified:migration-2b6ab99481748e9f-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Bit width | Uncompressed resource | Block-compressed resource | Width / height difference |
-> | --- | --- | --- | --- |
-> | 32 | DXGI\_FORMAT\_R32\_UINT DXGI\_FORMAT\_R32\_SINT | `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` | 1:1 |
-> | 64 | DXGI\_FORMAT\_R16G16B16A16\_UINT DXGI\_FORMAT\_R16G16B16A16\_SINT DXGI\_FORMAT\_R32G32\_UINT DXGI\_FORMAT\_R32G32\_SINT | DXGI\_FORMAT\_BC1\_UNORM[\_SRGB] DXGI\_FORMAT\_BC4\_UNORM DXGI\_FORMAT\_BC4\_SNORM | 1:4 |
-> | 128 | DXGI\_FORMAT\_R32G32B32A32\_UINT DXGI\_FORMAT\_R32G32B32A32\_SINT | DXGI\_FORMAT\_BC2\_UNORM[\_SRGB] DXGI\_FORMAT\_BC3\_UNORM[\_SRGB] DXGI\_FORMAT\_BC5\_UNORM DXGI\_FORMAT\_BC5\_SNORM DXGI\_FORMAT\_BC6H\_UF16 DXGI\_FORMAT\_BC6H\_SF16 DXGI\_FORMAT\_BC7\_UNORM[\_SRGB] | 1:4 |
-
-<!-- d3d12-review-alert:end:resource-operations:CopyResource-reinterpret:3:modified:migration-2b6ab99481748e9f-0 -->
+| Bit width | Uncompressed resource | <ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:634:modified:offline -->Reinterpreted format<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:634:modified:offline --></ins> | <ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:635:modified:offline -->Ratio for width and for height<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:635:modified:offline --></ins> |
+| --- | --- | --- | --- |
+| 32 | DXGI\_FORMAT\_R32\_UINT DXGI\_FORMAT\_R32\_SINT | `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` | 1:1 |
+| 64 | DXGI\_FORMAT\_R16G16B16A16\_UINT DXGI\_FORMAT\_R16G16B16A16\_SINT DXGI\_FORMAT\_R32G32\_UINT DXGI\_FORMAT\_R32G32\_SINT | DXGI\_FORMAT\_BC1\_UNORM[\_SRGB] DXGI\_FORMAT\_BC4\_UNORM DXGI\_FORMAT\_BC4\_SNORM | 1:4 |
+| 128 | DXGI\_FORMAT\_R32G32B32A32\_UINT DXGI\_FORMAT\_R32G32B32A32\_SINT | DXGI\_FORMAT\_BC2\_UNORM[\_SRGB] DXGI\_FORMAT\_BC3\_UNORM[\_SRGB] DXGI\_FORMAT\_BC5\_UNORM DXGI\_FORMAT\_BC5\_SNORM <ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:638:authored:offline -->DXGI\_FORMAT\_BC6H\_UF16 DXGI\_FORMAT\_BC6H\_SF16 DXGI\_FORMAT\_BC7\_UNORM[\_SRGB]<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:638:authored:offline --></ins> | 1:4 |
 
 #### Examples
 
 The [D3D12HeterogeneousMultiadapter](https://learn.microsoft.com/en-us/windows/win32/direct3d12/working-samples) sample uses **CopyResource** in the following way:
 
-```syntax
+```cpp
 	// Command list to copy the render target to the shared heap on the primary adapter.
  	{
  		const GraphicsAdapter adapter = Primary;
@@ -744,7 +821,7 @@ void CopyTiles(
 
 Copies tiles from buffer to tiled resource or vice versa.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyTiles-integration:0:authored:migration-c669d38b408581cc-0 -->Tile payloads have size `D3D12_TILED_RESOURCE_TILE_SIZE_IN_BYTES` (65536). `BufferStartOffsetInBytes` is a byte offset into the linear buffer and has no alignment requirement. The buffer range from that offset must contain the complete sequence of 64-KB tiles selected by the region, without overflow. Exactly one copy direction flag must be specified. That direction identifies which resource needs source access and which needs destination access. `NO_HAZARD` is deprecated and does not establish an application hazard promise or synchronization relaxation.<!-- d3d12-review-inline:end:resource-operations:CopyTiles-integration:0:authored:migration-c669d38b408581cc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:747:modified:offline -->Tile payloads have size `D3D12_TILED_RESOURCE_TILE_SIZE_IN_BYTES` (65536). `BufferStartOffsetInBytes` is a byte offset into the linear buffer and has no alignment requirement. The buffer range from that offset must contain the complete sequence of 64-KB tiles selected by the region, without overflow. The [copy direction](#tile-copy-combinations) determines which resource needs source access and which needs destination access.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:747:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTiles-integration:1:authored:migration-cea9b9b884f88b07-0 -->The common coordinate and region types are defined in [Resources](resources.md#tile-types). Their common packed mip representation is useful to tile mapping APIs, but `CopyTiles` itself cannot transfer packed mip tiles. For ordinary copies involving reserved resources, duplicate mappings that create hidden source/destination overlap yield undefined results; duplicated destination tiles produce undefined results unless the written data is identical.<!-- d3d12-review-inline:end:resource-operations:CopyTiles-integration:1:authored:migration-cea9b9b884f88b07-0 --></ins>
 
@@ -774,7 +851,7 @@ The offset in bytes into the buffer at *pBuffer* to start the operation.
 
 [`Flags`](#d3d12-tile-copy-flags)
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:CopyTiles-parameters:18:modified:migration-77a6a580baee3ddb-0 -->Specifies copy direction under the [exactly-one-direction rule](#tile-copy-combinations). The published bitwise-OR representation does not permit zero or both direction bits, and `NO_HAZARD` is deprecated.<!-- d3d12-review-inline:end:resource-operations:CopyTiles-parameters:18:modified:migration-77a6a580baee3ddb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:777:modified:offline -->Selects the [copy direction](#tile-copy-combinations).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:777:modified:offline --></ins>
 
 #### Return values
 
@@ -788,9 +865,7 @@ If a copy operation involves writing to the same memory location multiple times 
 
 The tiles involved in the copy operation can't include tiles that contain packed mipmaps or results of the copy operation are undefined. To transfer data to and from mipmaps that the hardware packs into the one-or-more tiles that constitute the packed mips, you must use the standard (that is, non-tile specific) copy APIs like [CopyTextureRegion](#copytextureregion).
 
-**CopyTiles** does copy data in a slightly different pattern than the standard copy methods.
-
-The memory layout of the tiles in the non-tiled buffer resource side of the copy operation is linear in memory within 64 KB tiles, which the hardware and driver swizzle and de-swizzle per tile as appropriate when they transfer to and from a tiled resource. For multisample antialiasing (MSAA) surfaces, the hardware and driver traverse each pixel's samples in sample-index order before they move to the next pixel. For tiles that are partially filled on the right side (for a surface that has a width not a multiple of tile width in pixels), the pitch and stride to move down a row is the full size in bytes of the number pixels that would fit across the tile if the tile was full. So, there can be a gap between each row of pixels in memory. Mipmaps that are smaller than a tile are not packed together in the linear layout, which might seem to be a waste of memory space, but as mentioned you can't use **CopyTiles** to copy to mipmaps that the hardware packs together. You can just use generic copy APIs, like [CopyTextureRegion](#copytextureregion), to copy small mipmaps individually.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:793:modified:offline -->Each 64 KB tile has a linear layout in the buffer. The hardware and driver swizzle or deswizzle each tile as needed. For multisample antialiasing (MSAA) surfaces, they traverse each pixel’s samples in sample-index order before moving to the next pixel. At a partially filled right edge, the row pitch is still the byte width of a full tile row. This can leave a gap between rows. The linear layout does not pack small mipmaps together. Use [CopyTextureRegion](#copytextureregion) to copy those mipmaps individually.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:793:modified:offline --></ins>
 
 If the <ins><!-- d3d12-review-inline:begin:resource-operations:tile-direction-states:0:modified:migration-b86d4625d8f08385-0 -->`D3D12_TILE_COPY_FLAG_LINEAR_BUFFER_TO_SWIZZLED_TILED_RESOURCE`<!-- d3d12-review-inline:end:resource-operations:tile-direction-states:0:modified:migration-b86d4625d8f08385-0 --></ins>
 flag is set, then the buffer must be in the COPY_SOURCE <ins><!-- d3d12-review-inline:begin:resource-operations:tile-direction-states:0:occurrence:cc98ed5069f4-0 -->legacy state<!-- d3d12-review-inline:end:resource-operations:tile-direction-states:0:occurrence:cc98ed5069f4-0 --></ins>, and the
@@ -805,9 +880,9 @@ resource must be in the COPY_SOURCE <ins><!-- d3d12-review-inline:begin:resource
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:tile-copy-combinations:0:authored:migration-e2ec35c96bc1f6a0-0 -->Exactly one of `D3D12_TILE_COPY_FLAG_LINEAR_BUFFER_TO_SWIZZLED_TILED_RESOURCE` (buffer to tiled resource) and `D3D12_TILE_COPY_FLAG_SWIZZLED_TILED_RESOURCE_TO_LINEAR_BUFFER` (tiled resource to buffer) must be specified, whether or not `D3D12_TILE_COPY_FLAG_NO_HAZARD` is also present.<!-- d3d12-review-inline:end:resource-operations:tile-copy-combinations:0:authored:migration-e2ec35c96bc1f6a0-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:tile-copy-combinations:1:authored:migration-03e89d9ab521f132-0 -->`NONE`/zero and `NO_HAZARD` alone lack a direction and are invalid. Both direction flags together are invalid. There is no default reverse direction. These are caller validity requirements, not a guarantee that retail recording rejects every violating binary.<!-- d3d12-review-inline:end:resource-operations:tile-copy-combinations:1:authored:migration-03e89d9ab521f132-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:808:modified:offline -->`NONE` (zero) and `NO_HAZARD` alone are invalid because neither specifies a direction. Both direction flags together are invalid. The runtime need not reject every invalid combination during recording.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:808:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:tile-copy-combinations:2:authored:migration-9eeecce71d08b2ea-0 -->`D3D12_TILE_COPY_FLAG_NO_HAZARD` is deprecated. It does not provide an application hazard promise or synchronization relaxation. Deprecation does not specify new acceptance, ignoring or rejection behavior for this flag. Bits outside the declared flag values are not application flags.<!-- d3d12-review-inline:end:resource-operations:tile-copy-combinations:2:authored:migration-9eeecce71d08b2ea-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:810:modified:offline -->`D3D12_TILE_COPY_FLAG_NO_HAZARD` is deprecated. It does not relax synchronization requirements or promise that hazards are absent. Applications must not set bits outside the declared flags.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:810:modified:offline --></ins>
 
 <a id="tile-types"></a>
 
@@ -824,7 +899,7 @@ resource must be in the COPY_SOURCE <ins><!-- d3d12-review-inline:begin:resource
 
 #### D3D12_TILE_COPY_FLAGS
 
-##### Syntax
+##### Declaration
 
 ```cpp
 typedef enum D3D12_TILE_COPY_FLAGS {
@@ -837,36 +912,372 @@ typedef enum D3D12_TILE_COPY_FLAGS {
 
 ##### Constants
 
-<!-- d3d12-review-alert:begin:resource-operations:type-D3D12_TILE_COPY_FLAGS:3:modified:migration-10949a733aab5062-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_TILE_COPY_FLAG_NONE` | No tile-copy flags are specified. |
-> | `D3D12_TILE_COPY_FLAG_NO_HAZARD` | Deprecated. The value remains declared; it does not establish an application hazard promise or synchronization relaxation. |
-> | `D3D12_TILE_COPY_FLAG_LINEAR_BUFFER_TO_SWIZZLED_TILED_RESOURCE` | Indicates that the [ID3D12GraphicsCommandList::CopyTiles](#copytiles) operation involves copying a linear buffer to a swizzled tiled resource. This means to copy tile data from the specified buffer location, reading tiles sequentially, to the specified tile region (in x,y,z order if the region is a box), swizzling to optimal hardware memory layout as needed. In this **ID3D12GraphicsCommandList::CopyTiles** call, you specify the source data with the *pBuffer* parameter and the destination with the *pTiledResource* parameter. |
-> | `D3D12_TILE_COPY_FLAG_SWIZZLED_TILED_RESOURCE_TO_LINEAR_BUFFER` | Indicates that the [ID3D12GraphicsCommandList::CopyTiles](#copytiles) operation involves copying a swizzled tiled resource to a linear buffer. This means to copy tile data from the tile region, reading tiles sequentially (in x,y,z order if the region is a box), to the specified buffer location, deswizzling to linear memory layout as needed. In this **ID3D12GraphicsCommandList::CopyTiles** call, you specify the source data with the *pTiledResource* parameter and the destination with the *pBuffer* parameter. |
-
-<!-- d3d12-review-alert:end:resource-operations:type-D3D12_TILE_COPY_FLAGS:3:modified:migration-10949a733aab5062-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_TILE_COPY_FLAG_NONE` | No tile-copy flags are specified. |
+| `D3D12_TILE_COPY_FLAG_NO_HAZARD` | <ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:800:modified:offline -->Deprecated. The value remains declared; it does not establish an application hazard promise or synchronization relaxation.<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:800:modified:offline --></ins> |
+| `D3D12_TILE_COPY_FLAG_LINEAR_BUFFER_TO_SWIZZLED_TILED_RESOURCE` | Indicates that the [ID3D12GraphicsCommandList::CopyTiles](#copytiles) operation involves copying a linear buffer to a swizzled tiled resource. This means to copy tile data from the specified buffer location, reading tiles sequentially, to the specified tile region (in x,y,z order if the region is a box), swizzling to optimal hardware memory layout as needed. In this **ID3D12GraphicsCommandList::CopyTiles** call, you specify the source data with the *pBuffer* parameter and the destination with the *pTiledResource* parameter. |
+| `D3D12_TILE_COPY_FLAG_SWIZZLED_TILED_RESOURCE_TO_LINEAR_BUFFER` | Indicates that the [ID3D12GraphicsCommandList::CopyTiles](#copytiles) operation involves copying a swizzled tiled resource to a linear buffer. This means to copy tile data from the tile region, reading tiles sequentially (in x,y,z order if the region is a box), to the specified buffer location, deswizzling to linear memory layout as needed. In this **ID3D12GraphicsCommandList::CopyTiles** call, you specify the source data with the *pTiledResource* parameter and the destination with the *pBuffer* parameter. |
 
 ##### Remarks
 
 This enum is used by the [CopyTiles](#copytiles) method.
 
+<a id="copybufferregions"></a>
+
+### ID3D12GraphicsCommandList12::CopyBufferRegions
+
+#### Declaration
+
+```cpp
+void CopyBufferRegions(
+    UINT NumRegions,
+    ID3D12Resource* const* ppDestBuffers,
+    const UINT64* pDestOffsets,
+    ID3D12Resource* const* ppSourceBuffers,
+    const UINT64* pSourceOffsets,
+    const UINT64* pSizes
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:24:authored:copybufferregions -->Copies a set of buffer regions from source buffers to destination buffers. Entries at the same index in all five arrays describe one copy. Both byte ranges must fit in their respective buffers. The [copies](#async-recording) have no guaranteed order. Overlapping destination regions produce nondeterministic data. The debug layer reports destination overlaps and source conflicts with other destinations.<!-- d3d12-review-inline:end:resource-operations:async621:24:authored:copybufferregions --></ins>
+
+#### Parameters
+
+`NumRegions`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:25:authored:copybufferregions-NumRegions -->[in] The number of regions to copy.<!-- d3d12-review-inline:end:resource-operations:async621:25:authored:copybufferregions-NumRegions --></ins>
+
+[`ppDestBuffers`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:26:authored:copybufferregions-ppDestBuffers -->[in] Pointer to an array of `NumRegions` destination `ID3D12Resource` pointers.<!-- d3d12-review-inline:end:resource-operations:async621:26:authored:copybufferregions-ppDestBuffers --></ins>
+
+`pDestOffsets`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:27:authored:copybufferregions-pDestOffsets -->[in] Pointer to an array of `NumRegions` byte offsets into the destination buffers.<!-- d3d12-review-inline:end:resource-operations:async621:27:authored:copybufferregions-pDestOffsets --></ins>
+
+[`ppSourceBuffers`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:28:authored:copybufferregions-ppSourceBuffers -->[in] Pointer to an array of `NumRegions` source `ID3D12Resource` pointers.<!-- d3d12-review-inline:end:resource-operations:async621:28:authored:copybufferregions-ppSourceBuffers --></ins>
+
+`pSourceOffsets`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:29:authored:copybufferregions-pSourceOffsets -->[in] Pointer to an array of `NumRegions` byte offsets into the source buffers.<!-- d3d12-review-inline:end:resource-operations:async621:29:authored:copybufferregions-pSourceOffsets --></ins>
+
+`pSizes`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:30:authored:copybufferregions-pSizes -->[in] Pointer to an array of `NumRegions` sizes in bytes.<!-- d3d12-review-inline:end:resource-operations:async621:30:authored:copybufferregions-pSizes --></ins>
+
+#### Return values
+
+None
+
+<a id="d3d12_texture_copy_desc_type"></a>
+
+### D3D12_TEXTURE_COPY_DESC_TYPE
+
+#### Declaration
+
+```cpp
+typedef enum D3D12_TEXTURE_COPY_DESC_TYPE
+{
+    D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_TEXTURE,
+    D3D12_TEXTURE_COPY_DESC_TYPE_BUFFER_TO_TEXTURE,
+    D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_BUFFER
+} D3D12_TEXTURE_COPY_DESC_TYPE;
+```
+
+#### Constants
+
+`D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_TEXTURE`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:31:authored:d3d12_texture_copy_desc_type-D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_TEXTURE -->Copy between texture subresources.<!-- d3d12-review-inline:end:resource-operations:async621:31:authored:d3d12_texture_copy_desc_type-D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_TEXTURE --></ins>
+
+`D3D12_TEXTURE_COPY_DESC_TYPE_BUFFER_TO_TEXTURE`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:32:authored:d3d12_texture_copy_desc_type-D3D12_TEXTURE_COPY_DESC_TYPE_BUFFER_TO_TEXTURE -->Copy from a buffer to a texture subresource.<!-- d3d12-review-inline:end:resource-operations:async621:32:authored:d3d12_texture_copy_desc_type-D3D12_TEXTURE_COPY_DESC_TYPE_BUFFER_TO_TEXTURE --></ins>
+
+`D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_BUFFER`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:33:authored:d3d12_texture_copy_desc_type-D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_BUFFER -->Copy from a texture subresource to a buffer.<!-- d3d12-review-inline:end:resource-operations:async621:33:authored:d3d12_texture_copy_desc_type-D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_BUFFER --></ins>
+
+<a id="d3d12_texture_copy_region"></a>
+
+### D3D12_TEXTURE_COPY_REGION
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_TEXTURE_COPY_REGION
+{
+    UINT DestX;
+    UINT DestY;
+    UINT DestZ;
+    const D3D12_BOX *pSourceBox;
+} D3D12_TEXTURE_COPY_REGION;
+```
+
+#### Members
+
+`DestX`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:34:authored:d3d12_texture_copy_region-DestX -->X coordinate of the top-left-front corner of the destination region.<!-- d3d12-review-inline:end:resource-operations:async621:34:authored:d3d12_texture_copy_region-DestX --></ins>
+
+`DestY`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:35:authored:d3d12_texture_copy_region-DestY -->Y coordinate of the top-left-front corner of the destination region.<!-- d3d12-review-inline:end:resource-operations:async621:35:authored:d3d12_texture_copy_region-DestY --></ins>
+
+`DestZ`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:36:authored:d3d12_texture_copy_region-DestZ -->Z coordinate of the top-left-front corner of the destination region.<!-- d3d12-review-inline:end:resource-operations:async621:36:authored:d3d12_texture_copy_region-DestZ --></ins>
+
+[`pSourceBox`](#d3d12-box)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:37:authored:d3d12_texture_copy_region-pSourceBox -->The source region to copy. `NULL` selects the entire source subresource or footprint at the destination coordinates specified by `DestX`, `DestY` and `DestZ`.<!-- d3d12-review-inline:end:resource-operations:async621:37:authored:d3d12_texture_copy_region-pSourceBox --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:38:authored:bc -->For block-compressed textures, `DestX` and `DestY` must be multiples of 4. If `pSourceBox` is non-null, `left` and `top` must also be multiples of 4. Every complete compressed block referenced by a placed footprint must fit in the backing buffer.<!-- d3d12-review-inline:end:resource-operations:async621:38:authored:bc --></ins>
+
+<a id="d3d12_texture_texture_copy_desc"></a>
+
+### D3D12_TEXTURE_TEXTURE_COPY_DESC
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_TEXTURE_TEXTURE_COPY_DESC
+{
+    ID3D12Resource* pDest;
+    UINT DestSubresourceIndex;
+    ID3D12Resource* pSource;
+    UINT SourceSubresourceIndex;
+} D3D12_TEXTURE_TEXTURE_COPY_DESC;
+```
+
+#### Members
+
+[`pDest`](resources.md#resource-storage)
+
+Pointer to the destination texture.
+
+`DestSubresourceIndex`
+
+Index of the destination subresource.
+
+[`pSource`](resources.md#resource-storage)
+
+Pointer to the source texture.
+
+`SourceSubresourceIndex`
+
+Index of the source subresource.
+
+<a id="d3d12_buffer_texture_copy_desc"></a>
+
+### D3D12_BUFFER_TEXTURE_COPY_DESC
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_BUFFER_TEXTURE_COPY_DESC
+{
+    ID3D12Resource* pBuffer;
+    ID3D12Resource* pTexture;
+    UINT SubresourceIndex;
+    D3D12_PLACED_SUBRESOURCE_FOOTPRINT PlacedFootprint;
+} D3D12_BUFFER_TEXTURE_COPY_DESC;
+```
+
+#### Members
+
+[`pBuffer`](resources.md#resource-storage)
+
+Buffer involved in the copy operation.
+
+[`pTexture`](resources.md#resource-storage)
+
+Pointer to the texture resource involved in the copy operation.
+
+`SubresourceIndex`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:45:authored:d3d12_buffer_texture_copy_desc-SubresourceIndex -->Index of the texture subresource used in the copy operation.<!-- d3d12-review-inline:end:resource-operations:async621:45:authored:d3d12_buffer_texture_copy_desc-SubresourceIndex --></ins>
+
+[`PlacedFootprint`](#d3d12-placed-subresource-footprint)
+
+Placed footprint for the data in the buffer resource.
+
+<a id="d3d12_texture_copy_desc"></a>
+
+### D3D12_TEXTURE_COPY_DESC
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_TEXTURE_COPY_DESC
+{
+    D3D12_TEXTURE_COPY_DESC_TYPE Type;
+    UINT NumRegions;
+    const D3D12_TEXTURE_COPY_REGION *pCopyRegions;
+    union
+    {
+        D3D12_TEXTURE_TEXTURE_COPY_DESC TextureTextureCopy;
+        D3D12_BUFFER_TEXTURE_COPY_DESC BufferTextureCopy;
+    };
+} D3D12_TEXTURE_COPY_DESC;
+```
+
+#### Members
+
+[`Type`](#d3d12_texture_copy_desc_type)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:47:authored:d3d12_texture_copy_desc-Type -->Type and direction of the copy operation.<!-- d3d12-review-inline:end:resource-operations:async621:47:authored:d3d12_texture_copy_desc-Type --></ins>
+
+`NumRegions`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:48:authored:d3d12_texture_copy_desc-NumRegions -->Number of regions in `pCopyRegions`. Zero selects the entire source subresource or footprint and places it at destination coordinates `(0, 0, 0)`.<!-- d3d12-review-inline:end:resource-operations:async621:48:authored:d3d12_texture_copy_desc-NumRegions --></ins>
+
+[`pCopyRegions`](#d3d12_texture_copy_region)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:49:authored:d3d12_texture_copy_desc-pCopyRegions -->Use `NULL` for zero regions. Otherwise the pointer must identify an array of `NumRegions` copy regions.<!-- d3d12-review-inline:end:resource-operations:async621:49:authored:d3d12_texture_copy_desc-pCopyRegions --></ins>
+
+[`TextureTextureCopy`](#d3d12_texture_texture_copy_desc)
+
+Used when `Type` is `D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_TEXTURE`. Describes a region copy between two texture subresources.
+
+[`BufferTextureCopy`](#d3d12_buffer_texture_copy_desc)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:51:authored:d3d12_texture_copy_desc-BufferTextureCopy -->Used when `Type` is `D3D12_TEXTURE_COPY_DESC_TYPE_BUFFER_TO_TEXTURE` or `D3D12_TEXTURE_COPY_DESC_TYPE_TEXTURE_TO_BUFFER`. Describes a copy of a texture subresource region to or from a buffer.<!-- d3d12-review-inline:end:resource-operations:async621:51:authored:d3d12_texture_copy_desc-BufferTextureCopy --></ins>
+
+<a id="copytextureregions"></a>
+
+### ID3D12GraphicsCommandList12::CopyTextureRegions
+
+#### Declaration
+
+```cpp
+void CopyTextureRegions(
+    UINT NumCopyDescs,
+    const D3D12_TEXTURE_COPY_DESC* pCopyDescs
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:52:authored:copytextureregions -->Performs a batched copy of texture regions. The footprint and format constraints of [CopyTextureRegion](#copytextureregion) apply. For block-compressed regions, see [D3D12_TEXTURE_COPY_REGION](#d3d12_texture_copy_region). Other regions must fit the source and destination transfer bounds. Each texture must use an [asynchronous copy layout](#async-layouts). Source regions may overlap. The order of individual region copies is not guaranteed. Overlapping destination regions produce nondeterministic data.<!-- d3d12-review-inline:end:resource-operations:async621:52:authored:copytextureregions --></ins>
+
+#### Parameters
+
+`NumCopyDescs`
+
+Number of `D3D12_TEXTURE_COPY_DESC` elements pointed to by `pCopyDescs`.
+
+[`pCopyDescs`](#d3d12_texture_copy_desc)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:54:authored:copytextureregions-pCopyDescs -->[in] Pointer to an array of `NumCopyDescs` `D3D12_TEXTURE_COPY_DESC` elements.<!-- d3d12-review-inline:end:resource-operations:async621:54:authored:copytextureregions-pCopyDescs --></ins>
+
+#### Return values
+
+None
+
+#### Debug layer
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:201:authored:copy-conflicts -->The debug layer checks for conflicts between descriptors. For texture destinations it checks the same subresource when at least one descriptor specifies zero regions. For buffer destinations it checks overlapping byte ranges only when both descriptors specify zero regions.<!-- d3d12-review-inline:end:resource-operations:async621:201:authored:copy-conflicts --></ins>
+
+<a id="copyresources"></a>
+
+### ID3D12GraphicsCommandList12::CopyResources
+
+#### Declaration
+
+```cpp
+void CopyResources(
+    UINT NumSourceDestPairs,
+    ID3D12Resource* const* ppDestResources,
+    ID3D12Resource* const* ppSourceResources
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:55:authored:copyresources -->Copies the entire contents of each source resource to the destination at the same array index. Each pair must satisfy the resource and format compatibility requirements of [CopyResource](#copyresource). The copies use [asynchronous copy layouts](#async-layouts) and can overlap other copy operations. The debug layer reports repeated destinations in a batch.<!-- d3d12-review-inline:end:resource-operations:async621:55:authored:copyresources --></ins>
+
+#### Parameters
+
+`NumSourceDestPairs`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:56:authored:copyresources-NumSourceDestPairs -->[in] Number of resource pointers in the `ppDestResources` and `ppSourceResources` arrays. The debug layer requires a positive count.<!-- d3d12-review-inline:end:resource-operations:async621:56:authored:copyresources-NumSourceDestPairs --></ins>
+
+[`ppDestResources`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:57:authored:copyresources-ppDestResources -->[in] A pointer to an array of `NumSourceDestPairs` destination `ID3D12Resource` pointers.<!-- d3d12-review-inline:end:resource-operations:async621:57:authored:copyresources-ppDestResources --></ins>
+
+[`ppSourceResources`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:58:authored:copyresources-ppSourceResources -->[in] A pointer to an array of `NumSourceDestPairs` source `ID3D12Resource` pointers.<!-- d3d12-review-inline:end:resource-operations:async621:58:authored:copyresources-ppSourceResources --></ins>
+
+#### Return values
+
+None
+
+<a id="copytilesasync"></a>
+
+### ID3D12GraphicsCommandList12::CopyTilesAsync
+
+#### Declaration
+
+```cpp
+void CopyTilesAsync(
+    ID3D12Resource* pTiledResource,
+    const D3D12_TILED_RESOURCE_COORDINATE* pTileRegionStartCoordinate,
+    const D3D12_TILE_REGION_SIZE* pTileRegionSize,
+    ID3D12Resource* pBuffer,
+    UINT64 BufferOffset,
+    D3D12_TILE_COPY_FLAGS Flags
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:59:authored:copytilesasync -->Copies tiles from a buffer to a tiled resource or vice versa asynchronously with other copy operations. The [CopyTiles](#copytiles) tile mapping, transfer size and alignment requirements apply. The direction determines which resource requires source or destination [access](#async-recording).<!-- d3d12-review-inline:end:resource-operations:async621:59:authored:copytilesasync --></ins>
+
+#### Parameters
+
+[`pTiledResource`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:60:authored:copytilesasync-pTiledResource -->[in] A pointer to a tiled resource.<!-- d3d12-review-inline:end:resource-operations:async621:60:authored:copytilesasync-pTiledResource --></ins>
+
+[`pTileRegionStartCoordinate`](#d3d12-tiled-resource-coordinate)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:61:authored:copytilesasync-pTileRegionStartCoordinate -->[in] Starting coordinates of the tiled region.<!-- d3d12-review-inline:end:resource-operations:async621:61:authored:copytilesasync-pTileRegionStartCoordinate --></ins>
+
+[`pTileRegionSize`](#d3d12-tile-region-size)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:62:authored:copytilesasync-pTileRegionSize -->[in] Size of the tiled region.<!-- d3d12-review-inline:end:resource-operations:async621:62:authored:copytilesasync-pTileRegionSize --></ins>
+
+[`pBuffer`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:63:authored:copytilesasync-pBuffer -->[in] Buffer involved in the copy operation.<!-- d3d12-review-inline:end:resource-operations:async621:63:authored:copytilesasync-pBuffer --></ins>
+
+`BufferOffset`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:64:authored:copytilesasync-BufferOffset -->[in] Byte offset in `pBuffer` at which the transfer begins.<!-- d3d12-review-inline:end:resource-operations:async621:64:authored:copytilesasync-BufferOffset --></ins>
+
+[`Flags`](#d3d12-tile-copy-flags)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:65:authored:copytilesasync-Flags -->Specify exactly one [copy direction](#tile-copy-combinations). `D3D12_TILE_COPY_FLAG_NO_HAZARD` is deprecated and has no effect on `CopyTilesAsync`.<!-- d3d12-review-inline:end:resource-operations:async621:65:authored:copytilesasync-Flags --></ins>
+
+#### Return values
+
+None
+
 <a id="atomic-buffer-copies"></a>
 
 ## Atomic buffer copies
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-scope:0:authored:migration-35577ca2461ccc11-0 -->`AtomicCopyBufferUINT` and `AtomicCopyBufferUINT64` record a copy of one
-32-bit or 64-bit primary element, respectively. The dependency list
-identifies payload data whose updates precede publication of that
-element. It is not an array of additional copy source/destination pairs.
-The operation does not copy those dependent resource contents.<!-- d3d12-review-inline:end:resource-operations:AC-scope:0:authored:migration-35577ca2461ccc11-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:862:modified:offline -->[AtomicCopyBufferUINT](#id3d12graphicscommandlist1-atomiccopybufferuint) and [AtomicCopyBufferUINT64](#id3d12graphicscommandlist1-atomiccopybufferuint64) copy one 32-bit or 64-bit primary element, respectively. The primary element typically holds an address, index or other handle that identifies the dependent resources indirectly. Updates to the listed payload ranges precede publication of the primary element. The operation does not copy the dependent data.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:862:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-scope:1:authored:migration-845d86d69933675d-0 -->Both are declared by `ID3D12GraphicsCommandList1` and require an open
-`DIRECT`, `COMPUTE` or `COPY` recording, not a bundle. They are forbidden
+<ins><!-- d3d12-review-inline:begin:resource-operations:AC-scope:1:authored:migration-845d86d69933675d-0 -->Both methods require an open command list. They are forbidden
 inside an [open render pass](output-merger.md#render-pass-recording).
 The `UINT64` form requires `UMA` on every node selected by the command list.
 Natural alignment and in-bounds primary extents are required: both
@@ -876,14 +1287,9 @@ source and destination addresses must align to the copied width.<!-- d3d12-revie
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:atomic-recording -->The source and destination must be non-null buffers. The runtime checks the primary buffers, offset alignment, range bounds and overflow, `UMA` support for the 64-bit operation, and the [dependency arrays and ranges](#atomic-copy-dependencies). Invalid arguments and allocation failures are [recording errors](execution.md#recording-lifecycle). The debug layer also checks copy states and residency.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:atomic-recording --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-scope:2:authored:migration-87f5b2c0fa86295b-0 -->Source and destination use the [copy access/state contract](#recording-and-access).
-CPU argument arrays are consumed during recording. The resources retain
-the [recorded use/GPU lifetime obligations](execution.md#lifetime).
-The latency use case described under each method's Context does not
-permit calls on a closed or executing command list or mutation of
-submitted commands.
-Predication follows the [operation matrix](counters-queries-and-predication.md#predication-operation-matrix),
-including its WARP-only evidence qualification.<!-- d3d12-review-inline:end:resource-operations:AC-scope:2:authored:migration-87f5b2c0fa86295b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:879:modified:offline -->Source and destination use the [copy access rules](#recording-and-access). The runtime consumes the CPU argument arrays during recording. The resources must meet the [recorded use and GPU lifetime requirements](execution.md#lifetime). The application must record the copy on an open command list. Resetting the command list for a new recording does not modify previously submitted commands. See the [predication matrix](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:879:modified:offline --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1022:modified:offline -->For example, an application can compute a view matrix from the latest sensor input from a head-mounted display. An atomic copy can publish a handle to that matrix for rendering already dispatched to the GPU, reducing the latency between input and rendering.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1022:modified:offline --></ins>
 
 <!-- d3d12-review-context:begin:resource-operations:AC-publication-qualification:0:authored:migration-311a6ec0dd0fa49d-0 -->
 
@@ -919,11 +1325,13 @@ typedef struct D3D12_SUBRESOURCE_RANGE_UINT64
 
 #### D3D12_RANGE_UINT64
 
-##### `Begin`
+##### Members
+
+`Begin`
 
 The offset, in bytes, denoting the beginning of a memory range.
 
-##### `End`
+`End`
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:AC-range-fields:3 -->The offset, in bytes, denoting the end of a memory range.
 **End** is one-past-the-end.<!-- d3d12-review-inline:end:resource-operations:AC-range-fields:3 --></ins>
@@ -932,13 +1340,17 @@ The offset, in bytes, denoting the beginning of a memory range.
 
 #### D3D12_SUBRESOURCE_RANGE_UINT64
 
-##### `Subresource`
+##### Members
+
+`Subresource`
 
 The index of the subresource.
 
-##### `Range`
+`Range`
 
 A memory range within the subresource.
+
+#### Dependency selection
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:AC-range-rules:0:authored:migration-3406bc44341085c0-0 -->`Dependencies` counts corresponding entries in both arrays. A nonzero
 count requires both arrays and a non-null resource at every index.
@@ -983,43 +1395,39 @@ void AtomicCopyBufferUINT( ID3D12Resource* pDstBuffer, UINT64 DstOffset, ID3D12R
 
 Atomically copies a primary data element of type UINT from one resource to another <ins><!-- d3d12-review-inline:begin:resource-operations:OI2-atomic-uint:0:modified:dependency-summary -->after updates to the specified dependent ranges<!-- d3d12-review-inline:end:resource-operations:OI2-atomic-uint:0:modified:dependency-summary --></ins>.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-AtomicCopyBufferUINT-behavior:1 -->These 'dependent resources' are so-named because they depend upon the primary data element to locate them, typically the key element is an address, index, or other handle that refers to one or more of the dependent resources indirectly.<!-- d3d12-review-inline:end:resource-operations:AC-AtomicCopyBufferUINT-behavior:1 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-AtomicCopyBufferUINT-behavior:2 -->This function supports a primary data element of type UINT (32bit). A different version of this function, [AtomicCopyBufferUINT64](#id3d12graphicscommandlist1-atomiccopybufferuint64), supports a primary data element of type UINT64 (64bit).<!-- d3d12-review-inline:end:resource-operations:AC-AtomicCopyBufferUINT-behavior:2 --></ins>
-
 #### Parameters
 
-##### `pDstBuffer`
+`pDstBuffer`
 
 The resource that the UINT primary data element is copied into.
 
-##### `DstOffset`
+`DstOffset`
 
 An offset into the destination resource buffer that specifies where the primary data element is copied into, in bytes. This offset combined with the base address of the resource buffer must result in a memory address that's naturally aligned for UINT values.
 
-##### `pSrcBuffer`
+`pSrcBuffer`
 
 The resource that the UINT primary data element is copied from. This data is typically an address, index, or other handle that shader code can use to locate the most-recent version of latency-sensitive information.
 
-##### `SrcOffset`
+`SrcOffset`
 
 An offset into the source resource buffer that specifies where the primary data element is copied from, in bytes. This offset combined with the base address of the resource buffer must result in a memory address that's naturally aligned for UINT values.
 
-##### `Dependencies`
+`Dependencies`
 
 The number of dependent resources.
 
-##### `ppDependentResources`
+`ppDependentResources`
 
 An array of resources that contain the dependent elements of the data payload.
 
-##### [`pDependentSubresourceRanges`](#d3d12-subresource-range-uint64)
+[`pDependentSubresourceRanges`](#d3d12-subresource-range-uint64)
 
 An array of subresource ranges that specify the dependent elements of the data payload. These elements are completely updated before the primary data element is itself atomically copied. This ensures that the entire operation is logically atomic; that is, the primary data element never refers to an incomplete data payload.
 
-#### Context
+#### Return values
 
-This method is typically used to update resources for which normal rendering pipeline latency can be detrimental to user experience. For example, an application can compute a view matrix from the latest user input (such as from the sensors of a head-mounted display), and use this function to <ins><!-- d3d12-review-inline:begin:resource-operations:OI2-atomic-uint:1:modified:dispatched-context -->make this matrix available to rendering already dispatched to the GPU<!-- d3d12-review-inline:end:resource-operations:OI2-atomic-uint:1:modified:dispatched-context --></ins> to reduce perceived latency between input and rendering.
+None
 
 <a id="id3d12graphicscommandlist1-atomiccopybufferuint64"></a>
 
@@ -1035,43 +1443,39 @@ void AtomicCopyBufferUINT64( ID3D12Resource* pDstBuffer, UINT64 DstOffset, ID3D1
 
 Atomically copies a primary data element of type UINT64 from one resource to another <ins><!-- d3d12-review-inline:begin:resource-operations:OI2-atomic-uint64:0:modified:dependency-summary -->after updates to the specified dependent ranges<!-- d3d12-review-inline:end:resource-operations:OI2-atomic-uint64:0:modified:dependency-summary --></ins>.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-AtomicCopyBufferUINT64-behavior:1 -->These 'dependent resources' are so-named because they depend upon the primary data element to locate them, typically the key element is an address, index, or other handle that refers to one or more of the dependent resources indirectly.<!-- d3d12-review-inline:end:resource-operations:AC-AtomicCopyBufferUINT64-behavior:1 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-AtomicCopyBufferUINT64-behavior:2 -->This function supports a primary data element of type UINT64 (64bit). A different version of this function, [AtomicCopyBufferUINT](#id3d12graphicscommandlist1-atomiccopybufferuint), supports a primary data element of type UINT (32bit).<!-- d3d12-review-inline:end:resource-operations:AC-AtomicCopyBufferUINT64-behavior:2 --></ins>
-
 #### Parameters
 
-##### `pDstBuffer`
+`pDstBuffer`
 
 The resource that the UINT64 primary data element is copied into.
 
-##### `DstOffset`
+`DstOffset`
 
 An offset into the destination resource buffer that specifies where the primary data element is copied into, in bytes. This offset combined with the base address of the resource buffer must result in a memory address that's naturally aligned for UINT64 values.
 
-##### `pSrcBuffer`
+`pSrcBuffer`
 
 The resource that the UINT64 primary data element is copied from. This data is typically an address, index, or other handle that shader code can use to locate the most-recent version of latency-sensitive information.
 
-##### `SrcOffset`
+`SrcOffset`
 
 An offset into the source resource buffer that specifies where the primary data element is copied from, in bytes. This offset combined with the base address of the resource buffer must result in a memory address that's naturally aligned for UINT64 values.
 
-##### `Dependencies`
+`Dependencies`
 
 The number of dependent resources.
 
-##### `ppDependentResources`
+`ppDependentResources`
 
 An array of resources that contain the dependent elements of the data payload.
 
-##### [`pDependentSubresourceRanges`](#d3d12-subresource-range-uint64)
+[`pDependentSubresourceRanges`](#d3d12-subresource-range-uint64)
 
 An array of subresource ranges that specify the dependent elements of the data payload. These elements are completely updated before the primary data element is itself atomically copied. This ensures that the entire operation is logically atomic; that is, the primary data element never refers to an incomplete data payload.
 
-#### Context
+#### Return values
 
-This method is typically used to update resources for which normal rendering pipeline latency can be detrimental to user experience. For example, an application can compute a view matrix from the latest user input (such as from the sensors of a head-mounted display), and use this function to <ins><!-- d3d12-review-inline:begin:resource-operations:OI2-atomic-uint64:1:modified:dispatched-context -->make this matrix available to rendering already dispatched to the GPU<!-- d3d12-review-inline:end:resource-operations:OI2-atomic-uint64:1:modified:dispatched-context --></ins> to reduce perceived latency between input and rendering.
+None
 
 <a id="immediate-buffer-writes"></a>
 
@@ -1128,26 +1532,25 @@ consuming that pass's writes. See
 [render pass operations](output-merger.md#render-pass-operation-surface)
 for recording restrictions and the
 [predication matrix](counters-queries-and-predication.md#predication-operation-matrix)
-for conditional execution. COPY lists have no predicate
-selection. Bundles use the inherited predicate where applicable.<!-- d3d12-review-inline:end:resource-operations:ROF-write-contract:3:authored:migration-cc08a3111c2249d1-0 --></ins>
+for conditional execution.<!-- d3d12-review-inline:end:resource-operations:ROF-write-contract:3:authored:migration-cc08a3111c2249d1-0 --></ins>
 
 <a id="writebufferimmediate-modes"></a>
 
 ### Modes and marker ordering
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-mode-default:0 -->`D3D12_WRITEBUFFERIMMEDIATE_MODE_DEFAULT`<!-- d3d12-review-inline:end:resource-operations:ROF-mode-default:0 --></ins>
+`D3D12_WRITEBUFFERIMMEDIATE_MODE_DEFAULT`
 
 The write operation behaves the same as normal copy write operations.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-mode-in:0 -->`D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_IN`<!-- d3d12-review-inline:end:resource-operations:ROF-mode-in:0 --></ins>
+`D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_IN`
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-mode-in:1 -->The write operation is guaranteed to occur after any preceding commands in the stream have started, including previous WriteBufferImmediate operations.<!-- d3d12-review-inline:end:resource-operations:ROF-mode-in:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-mode-out:0 -->`D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT`<!-- d3d12-review-inline:end:resource-operations:ROF-mode-out:0 --></ins>
+`D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-mode-out:1:modified:source-90fa0c2cbe9b289b-0-0 -->The write operation is deferred until ALL previous commands in the stream have completed execution in the GPU pipeline, including previous WriteBufferImmediate MARKER_IN operations. However, the MARKER_OUT write operation may occur before any other caches are flushed meaning data from previous commands is not guaranteed to be globally visible. MARKER_OUT copies do NOT block subsequent operations from starting execution. If there are no previous operations in the stream the operation behaves like a MARKER_IN copy<!-- d3d12-review-inline:end:resource-operations:ROF-mode-out:1:modified:source-90fa0c2cbe9b289b-0-0 --></ins>.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1148:modified:offline -->The write waits until all preceding commands in the stream have completed execution in the GPU pipeline, including previous `MARKER_IN` writes. It may occur before other caches are flushed, so earlier data need not be globally visible. A `MARKER_OUT` write does not block later operations from starting. If there are no preceding operations, it behaves like a `MARKER_IN` write.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1148:modified:offline --></ins>
 
-MARKER_OUT Operations can be reordered in the command stream after subsequent operations except other MARKER_OUT <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-mode-out:2:modified:source-90fa0c2cbe9b289b-0-0 -->WriteBufferImmediate<!-- d3d12-review-inline:end:resource-operations:ROF-mode-out:2:modified:source-90fa0c2cbe9b289b-0-0 --></ins> operations.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1150:modified:offline -->The GPU may reorder a `MARKER_OUT` write after subsequent operations except other `MARKER_OUT` writes.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1150:modified:offline --></ins>
 
 Immediate writes are not intended to force cache flushing and are not expected to introduce significant performance losses. Drivers should avoid stalling the GPU pipeline, regardless of write mode.
 
@@ -1318,9 +1721,11 @@ The address of an array of [D3D12_WRITEBUFFERIMMEDIATE_PARAMETER](#writebufferim
 
 ### Rectangles, view interpretation and draw state
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:clear-regions:0:authored:migration-798d680c358e80cf-0 -->The supplied view, not the currently bound RTV/DSV or root table, selects the clear destination. The directly supplied RTV/DSV must be an initialized descriptor of the required view kind referencing the destination resource. A null descriptor is not a clear destination. Draw write masks, blending, sample masks and scissor state do not constrain the clear. See [clear interactions](output-merger.md#clear-copy-resolve-interactions), which also restricts direct clears of read-only depth/stencil aspects.<!-- d3d12-review-inline:end:resource-operations:clear-regions:0:authored:migration-798d680c358e80cf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:84:authored:clear-scope -->The following view selection and rectangle rules apply to methods that take descriptors. [Bound clears](#bound-clears) use the current output bindings and boxes. [ClearTextureSubresources](#cleartexturesubresources) selects the texture directly.<!-- d3d12-review-inline:end:resource-operations:async621:84:authored:clear-scope --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:clear-regions:1:authored:migration-4bc83447b879df5d-0 -->With `NumRects == 0`, the clear covers the full view. With a nonzero count, `pRects` must supply that many rectangles. Rectangles are in the coordinate space of the view format. The same rectangles apply to the view's selected array slices. Empty rectangles do not select pixels. Subsampled formats retain whole-sample alignment constraints. A view on a planar format addresses its selected plane, not an implicit whole YUV image.<!-- d3d12-review-inline:end:resource-operations:clear-regions:1:authored:migration-4bc83447b879df5d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1321:modified:offline -->The supplied view, not the currently bound RTV/DSV or descriptor table, selects the clear destination. The directly supplied RTV/DSV must be an initialized descriptor of the required view kind referencing the destination resource. A null descriptor is not a clear destination. Draw write masks, blending, sample masks and scissor state do not constrain the clear. See [restrictions on clearing read-only depth/stencil aspects](output-merger.md#clear-copy-resolve-interactions).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1321:modified:offline --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1323:modified:offline -->With `NumRects == 0`, the clear covers the full view. With a nonzero count, `pRects` must supply that many rectangles. Rectangles are in the coordinate space of the view format. The same rectangles apply to the view's selected array slices. Empty rectangles do not select pixels. Subsampled formats retain whole-sample alignment constraints. A view on a planar format addresses its selected plane, not an implicit whole YUV image. [Feedback map clears](#feedback-transcoding) ignore rectangles.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1323:modified:offline --></ins>
 
 ```text
 Color Mappings for RTVs and UAVs:
@@ -1331,12 +1736,7 @@ Color[3]: A
 (e.g. An RTV of the Y plane of an NV12 surface, of format R8_*, would take the color from R.  An RTV of the UV plane of an NV12 surface, of format R8G8_*, would take the color from RG.)
 ```
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:archive-clear-rect-mapping:0 -->For RTVs and UAVS: The space the clear operation rectangles apply on is that of the view format (as opposed to the surface format, which for video surfaces can be different sizes). This is
-consistent with how Viewports and rendering work on those views. e.g. for a 64x64 YUYV surface, an RTV with the format R8G8B8A8\_UINT appears in shaders (and to RSSetViewports())
-as having dimensions 32x64 RGBA values. The clear operation's rects apply to the same space. The “color” coming into the clear operation just maps to the channels in the view (RGBA)
-ignoring the video layout. So a single clear color could really mean “stripes” of color if interpreted in video space. That’s not interesting to do, but it just
-falls out and isn’t worth bothering to validate out – the user who makes D3D12 views of video surfaces has to know they are operating
-on the raw memory via D3D12 – be it shaders or APIs like the clear operation.<!-- d3d12-review-inline:end:resource-operations:archive-clear-rect-mapping:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1334:modified:offline -->For example, a 64×64 YUYV surface viewed through an `R8G8B8A8_UINT` RTV has dimensions of 32×64 in shaders and for `RSSetViewports`. Clear rectangles use those same dimensions. The clear color maps to the RGBA channels of the view without interpreting the video layout. A single color can therefore produce stripes when interpreted as video.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1334:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:clear-regions:2:authored:migration-190a6ee3a41bd9b4-0 -->The [programmed-pattern rules](rasterization.md#sample-clear-depthstencil) distinguish depth from stencil: the depth clear pattern must match future depth rendering; uncovered depth contents generated with a different pattern become undefined. Stencil-only and color clears ignore sample positions.<!-- d3d12-review-inline:end:resource-operations:clear-regions:2:authored:migration-190a6ee3a41bd9b4-0 --></ins>
 
@@ -1345,6 +1745,8 @@ The driver or hardware is responsible for clamping rects to the surface extents.
 <ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:clear-inputs -->For `ClearRenderTargetView`, `ClearDepthStencilView` and `ClearUnorderedAccessViewFloat`, the runtime converts denormalized floating-point inputs to zero and preserves NaNs before conversion to the destination format. The debug layer reports denormalized render target colors and depth values as errors.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:clear-inputs --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:clear-states -->With [legacy barriers](synchronization.md#d3d12-resource-states), the subresources selected by the view must be in `D3D12_RESOURCE_STATE_RENDER_TARGET` for a render target clear, `D3D12_RESOURCE_STATE_DEPTH_WRITE` for a depth/stencil clear or `D3D12_RESOURCE_STATE_UNORDERED_ACCESS` for either UAV clear. The debug layer reports an error for an incorrect state.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:clear-states --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:1347:authored:offline -->For `ClearDepthStencilView`, the `D3D12_RESOURCE_STATE_DEPTH_WRITE` requirement applies only to the aspects selected by `ClearFlags`, even when the view includes both depth and stencil.<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:1347:authored:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:clear-results -->If the runtime rejects the arguments to any of these four clear methods, [Close](execution.md#close) returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:clear-results --></ins>
 
@@ -1385,7 +1787,7 @@ void ClearRenderTargetView(
 
 #### Behavior
 
-Sets all the elements in a render target to one value.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1388:modified:offline -->Sets the selected elements of the render target view to one color.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1388:modified:offline --></ins>
 
 #### Parameters
 
@@ -1708,7 +2110,7 @@ See [Example code in the D3D12 reference](https://learn.microsoft.com/en-us/wind
 
 ### D3D12_CLEAR_FLAGS
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef enum D3D12_CLEAR_FLAGS {
@@ -1719,17 +2121,10 @@ typedef enum D3D12_CLEAR_FLAGS {
 
 #### Constants
 
-<!-- d3d12-review-alert:begin:resource-operations:type-clear-flags:3:modified:migration-7acd14f057b61a85-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_CLEAR_FLAG_DEPTH` | Indicates the depth buffer should be cleared. |
-> | `D3D12_CLEAR_FLAG_STENCIL` | Indicates the stencil buffer should be cleared. |
-
-<!-- d3d12-review-alert:end:resource-operations:type-clear-flags:3:modified:migration-7acd14f057b61a85-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_CLEAR_FLAG_DEPTH` | Indicates the depth buffer should be cleared. |
+| `D3D12_CLEAR_FLAG_STENCIL` | Indicates the stencil buffer should be cleared. |
 
 #### Remarks
 
@@ -1741,33 +2136,19 @@ This enum is used by [ID3D12GraphicsCommandList::ClearDepthStencilView](#clearde
 
 ### UAV clear values, descriptors and counter storage
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:uav-handles:0:modified:migration-fbd687f9ce15680b-0 -->For some of the Clear APIs<!-- d3d12-review-inline:end:resource-operations:uav-handles:0:modified:migration-fbd687f9ce15680b-0 --></ins>, like ClearUnorderedAccessView*(),
-<ins><!-- d3d12-review-inline:begin:resource-operations:uav-handles:0:modified:migration-5a4f68e5650d26f7-1 -->multiple handles — CPU, GPU handle and resource pointer — must be passed<!-- d3d12-review-inline:end:resource-operations:uav-handles:0:modified:migration-5a4f68e5650d26f7-1 --></ins>
-to identify the view to operate on, whereas others, like
-ClearRenderTargetView() only take a CPU descriptor handle.
-
-CPU handles are used for descriptor types whose only purpose is
-identifying descriptors to command lists as opposed to shaders
-referencing them directly.
-
-For descriptors that have shader access, both the CPU and GPU handle and
-the resource underlying the view all need to be passed into APIs for
-Clearing. Further, the GPU handle must come from the currently bound
-descriptor heap on the command list. This requirement to pass multiple
-seemingly redundant handles is because some implementations need
-different combinations of the handles to perform the clear operation.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1744:modified:offline -->`ClearRenderTargetView` and `ClearDepthStencilView` identify the view with a CPU descriptor handle. Both UAV clear methods require a CPU descriptor handle, a GPU descriptor handle and the resource pointer. Implementations use different combinations of these inputs to perform the clear.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1744:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:uav-match:0:authored:migration-340cda3ee4be647f-0 -->The CPU and GPU UAV descriptors must describe the same view of `pResource`. The GPU descriptor is initialized in the currently bound shader-visible CBV/SRV/UAV heap. The CPU descriptor is initialized in a separate non-shader-visible heap. They are not interchangeable numerical handles. See [descriptor population](binding.md#descriptor-population) and [descriptor heaps](binding.md#descriptor-heaps).<!-- d3d12-review-inline:end:resource-operations:uav-match:0:authored:migration-340cda3ee4be647f-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:archive-uav-uint:0 -->ClearUnorderedAccessViewUint(...) clears a UAV with bit-precise values, copying the lower ni bits from each array element i
-to the corresponding channel, where ni is the number of bits in the ith channel of the resource Format
-(for example, R8G8B8A8\_UNORM has 8 bits for each of its 4 channels). This uses no format conversion on eligible UAVs.
-For RAW Buffer Views, only the first array element's value is used.<!-- d3d12-review-inline:end:resource-operations:archive-uav-uint:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1819:modified:offline -->A fixed-function clear may require the driver to read the CPU descriptor. Shader-visible heaps can use `WRITE_COMBINE` memory, as upload heaps do, which makes CPU reads prohibitively slow.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1819:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:archive-uav-float:0 -->ClearUnorderedAccessViewFloat(...) clears a UAV with a float value. It only works on FLOAT, UNORM, and SNORM UAVs, with format conversion from FLOAT to \*NORM where appropriate.
-On other UAVs, the operation is invalid.<!-- d3d12-review-inline:end:resource-operations:archive-uav-float:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1807:modified:offline -->UAV clears are not implicitly ordered with surrounding work such as `Dispatch` calls. The application must issue [barriers](#recording-and-access) before or after the clear, or both, as needed to order dependent operations. In contrast, `ClearDepthStencilView` and `ClearRenderTargetView` respect command list ordering like draw commands.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1807:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:structured-dispute:0:authored:migration-7fca6d4bfcace350-0 -->Structured buffer UAVs must not be supplied to either `ClearUnorderedAccessViewUint` or `ClearUnorderedAccessViewFloat`. Raw buffer Uint clears use the first value repeatedly in 32-bit elements. Typed UAV Uint clears select the corresponding component's low bits, not FLOAT-to-format numeric conversion. For an `R8_UNORM` UAV, `Values[0] == 0xff` writes the bit pattern `0xff`. It is not an out-of-range normalized floating-point input.<!-- d3d12-review-inline:end:resource-operations:structured-dispute:0:authored:migration-7fca6d4bfcace350-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1762:modified:offline -->`ClearUnorderedAccessViewUint` copies the low bits of each `Values[i]` to the corresponding channel without format conversion. The number of bits copied is the channel width. For example, each channel of `R8G8B8A8_UNORM` receives eight bits. A raw buffer view uses only `Values[0]`, repeated in 32-bit elements.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1762:modified:offline --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1767:modified:offline -->`ClearUnorderedAccessViewFloat` accepts only FLOAT, UNORM and SNORM UAVs. It converts floating-point values to the normalized format where applicable.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1767:modified:offline --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1770:modified:offline -->Neither UAV clear method accepts structured buffer UAVs. For an `R8_UNORM` UAV, `ClearUnorderedAccessViewUint` with `Values[0] == 0xff` writes the bit pattern `0xff`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1770:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:structured-dispute:1:authored:migration-b25aef07a9968d79-0 -->Float clears convert the values to the destination format, including clamping to the destination UNORM or SNORM range. An out-of-range value for a UNORM or SNORM destination is clamped rather than treated as invalid usage. The runtime's denormal-to-zero conversion is defined behavior, even when the debug layer reports a denormal diagnostic.<!-- d3d12-review-inline:end:resource-operations:structured-dispute:1:authored:migration-b25aef07a9968d79-0 --></ins>
 
@@ -1802,9 +2183,7 @@ void ClearUnorderedAccessViewUint(
 
 #### Behavior
 
-Sets all the elements in <ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewUint-summary:0:modified:source-38b85e59ce1ea101-0-0 -->an unordered <!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewUint-summary:0:modified:source-38b85e59ce1ea101-0-0 --></ins>access view (UAV) to the specified integer values.
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewUint-summary:1 -->**Important.** This behaves like a compute operation in that it isn't ordered with respect to surrounding work such as **Dispatch** calls. To ensure ordering, barrier calls must be issued before and/or after the **ClearUnorderedAccessViewXxx** call as needed. It might appear on some drivers that such barriers aren't necessary. But implicit barriers are not a spec guarantee; so they can't be relied upon. This is in contrast to **ClearDepthStencilView** and **ClearRenderTargetView** which (like **DrawXxx** commands), respect command list ordering.<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewUint-summary:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1805:modified:offline -->Sets the selected elements of the unordered access view to the specified integer values. See [UAV clear values, descriptors and ordering](#uav-clear-values). For [feedback maps](#feedback-transcoding), the method ignores `Values` and `pRects`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1805:modified:offline --></ins>
 
 #### Parameters
 
@@ -1815,8 +2194,6 @@ A [D3D12_GPU_DESCRIPTOR_HANDLE](binding.md#descriptor-heaps) that references an 
 [`ViewCPUHandle`](binding.md#descriptor-heaps)
 
 A [D3D12_CPU_DESCRIPTOR_HANDLE](binding.md#descriptor-heaps) in a non-shader visible descriptor heap that references an initialized descriptor for the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-uint:1:preserved-repair:cpu-view-name -->unordered access<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-uint:1:preserved-repair:cpu-view-name --></ins> view (UAV) that is to be cleared.
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewUint-parameters:7 -->**Important.** This descriptor must not be in a shader-visible descriptor heap. This is to allow drivers that implement the clear as a fixed-function hardware operation (rather than as a dispatch) to efficiently read from the descriptor, as shader-visible heaps may be created in **WRITE\_COMBINE** memory (similar to **D3D12\_HEAP\_TYPE\_UPLOAD** heap types), and CPU reads from this type of memory are prohibitively slow.<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewUint-parameters:7 --></ins>
 
 [`pResource`](resources.md#resource-storage)
 
@@ -1857,9 +2234,7 @@ void ClearUnorderedAccessViewFloat(
 
 #### Behavior
 
-Sets all of the elements in an <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-float:0:preserved-repair:behavior-view-name -->unordered access<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-float:0:preserved-repair:behavior-view-name --></ins> view (UAV) to the specified float values.
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewFloat-summary:1 -->**Important.** This behaves like a compute operation in that it isn't ordered with respect to surrounding work such as **Dispatch** calls. To ensure ordering, barrier calls must be issued before and/or after the **ClearUnorderedAccessViewXxx** call as needed. It might appear on some drivers that such barriers aren't necessary. But implicit barriers are not a spec guarantee; so they can't be relied upon. This is in contrast to **ClearDepthStencilView** and **ClearRenderTargetView** which (like **DrawXxx** commands), respect command list ordering.<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewFloat-summary:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1860:modified:offline -->Sets the selected elements of the unordered access view to the specified floating-point values. See [UAV clear values, descriptors and ordering](#uav-clear-values).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1860:modified:offline --></ins>
 
 #### Parameters
 
@@ -1870,8 +2245,6 @@ A [D3D12_GPU_DESCRIPTOR_HANDLE](binding.md#descriptor-heaps) that references an 
 [`ViewCPUHandle`](binding.md#descriptor-heaps)
 
 A [D3D12_CPU_DESCRIPTOR_HANDLE](binding.md#descriptor-heaps) in a non-shader visible descriptor heap that references an initialized descriptor for the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-float:2:preserved-repair:cpu-view-name -->unordered access<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-float:2:preserved-repair:cpu-view-name --></ins> view (UAV) that is to be cleared.
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewFloat-parameters:7 -->**Important.** This descriptor must not be in a shader-visible descriptor heap. This is to allow drivers that implement the clear as a fixed-function hardware operation (rather than as a dispatch) to efficiently read from the descriptor, as shader-visible heaps may be created in **WRITE\_COMBINE** memory (similar to **D3D12\_HEAP\_TYPE\_UPLOAD** heap types), and CPU reads from this type of memory are prohibitively slow.<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewFloat-parameters:7 --></ins>
 
 [`pResource`](resources.md#resource-storage)
 
@@ -1890,6 +2263,404 @@ The number of rectangles in the array that the *pRects* parameter specifies.
 [`pRects`](rasterization.md#d3d12-rect)
 
 An array of **D3D12\_RECT** structures for the rectangles in the resource view to clear. <ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewFloat-parameters:19 -->If `NumRects` is zero, the entire resource view is cleared; otherwise `pRects` supplies the counted rectangle array.<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewFloat-parameters:19 --></ins>
+
+#### Return values
+
+None
+
+<a id="d3d12_clear_data"></a>
+
+### D3D12_CLEAR_DATA
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_CLEAR_DATA
+{
+    union
+    {
+        FLOAT Floats[4];
+        UINT Uints[4];
+        INT Sints[4];
+        BYTE Bytes[16];
+    };
+} D3D12_CLEAR_DATA;
+```
+
+#### Members
+
+`Floats`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:85:authored:d3d12_clear_data-Floats -->Values for floating-point and normalized components. Apply the [data conversion rules](https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-data-conversion).<!-- d3d12-review-inline:end:resource-operations:async621:85:authored:d3d12_clear_data-Floats --></ins>
+
+`Uints`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:86:authored:d3d12_clear_data-Uints -->Values for unsigned integer components. Copy the low bits of each value up to the width of the corresponding channel.<!-- d3d12-review-inline:end:resource-operations:async621:86:authored:d3d12_clear_data-Uints --></ins>
+
+`Sints`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:87:authored:d3d12_clear_data-Sints -->Signed integer values with the same bit selection as `Uints`.<!-- d3d12-review-inline:end:resource-operations:async621:87:authored:d3d12_clear_data-Sints --></ins>
+
+`Bytes`
+
+Array of 16 bytes used for clearing to raw values.
+
+#### Component mapping
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:89:authored:component-map -->The format determines which components a clear or formatted fill uses. These tables map values to channels for supported operations.<!-- d3d12-review-inline:end:resource-operations:async621:89:authored:component-map --></ins>
+
+| DXGI_FORMAT                            | R           | G           | B           | A           |
+|----------------------------------------|-------------|-------------|-------------|-------------|
+| `DXGI_FORMAT_R32G32B32A32_FLOAT`       | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R32G32B32A32_UINT`        | `Uints[0]`  | `Uints[1]`  | `Uints[2]`  | `Uints[3]`  |
+| `DXGI_FORMAT_R32G32B32A32_SINT`        | `Sints[0]`  | `Sints[1]`  | `Sints[2]`  | `Sints[3]`  |
+| `DXGI_FORMAT_R32G32B32_FLOAT`          | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_R32G32B32_UINT`           | `Uints[0]`  | `Uints[1]`  | `Uints[2]`  | N/A         |
+| `DXGI_FORMAT_R32G32B32_SINT`           | `Sints[0]`  | `Sints[1]`  | `Sints[2]`  | N/A         |
+| `DXGI_FORMAT_R16G16B16A16_FLOAT`       | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R16G16B16A16_UNORM`       | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R16G16B16A16_UINT`        | `Uints[0]`  | `Uints[1]`  | `Uints[2]`  | `Uints[3]`  |
+| `DXGI_FORMAT_R16G16B16A16_SNORM`       | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R16G16B16A16_SINT`        | `Sints[0]`  | `Sints[1]`  | `Sints[2]`  | `Sints[3]`  |
+| `DXGI_FORMAT_R32G32_FLOAT`             | `Floats[0]` | `Floats[1]` | N/A         | N/A         |
+| `DXGI_FORMAT_R32G32_UINT`              | `Uints[0]`  | `Uints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R32G32_SINT`              | `Sints[0]`  | `Sints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS` | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_X32_TYPELESS_G8X24_UINT`  | N/A         | `Uints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R10G10B10A2_UNORM`        | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R10G10B10A2_UINT`         | `Uints[0]`  | `Uints[1]`  | `Uints[2]`  | `Uints[3]`  |
+| `DXGI_FORMAT_R11G11B10_FLOAT`          | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_R8G8B8A8_UNORM`           | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB`      | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R8G8B8A8_UINT`            | `Uints[0]`  | `Uints[1]`  | `Uints[2]`  | `Uints[3]`  |
+| `DXGI_FORMAT_R8G8B8A8_SNORM`           | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_R8G8B8A8_SINT`            | `Sints[0]`  | `Sints[1]`  | `Sints[2]`  | `Sints[3]`  |
+| `DXGI_FORMAT_R16G16_FLOAT`             | `Floats[0]` | `Floats[1]` | N/A         | N/A         |
+| `DXGI_FORMAT_R16G16_UNORM`             | `Floats[0]` | `Floats[1]` | N/A         | N/A         |
+| `DXGI_FORMAT_R16G16_UINT`              | `Uints[0]`  | `Uints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R16G16_SNORM`             | `Floats[0]` | `Floats[1]` | N/A         | N/A         |
+| `DXGI_FORMAT_R16G16_SINT`              | `Sints[0]`  | `Sints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R32_FLOAT`                | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R32_UINT`                 | `Uints[0]`  | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R32_SINT`                 | `Sints[0]`  | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R24_UNORM_X8_TYPELESS`    | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_X24_TYPELESS_G8_UINT`     | N/A         | `Uints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R8G8_UNORM`               | `Floats[0]` | `Floats[1]` | N/A         | N/A         |
+| `DXGI_FORMAT_R8G8_UINT`                | `Uints[0]`  | `Uints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R8G8_SNORM`               | `Floats[0]` | `Floats[1]` | N/A         | N/A         |
+| `DXGI_FORMAT_R8G8_SINT`                | `Sints[0]`  | `Sints[1]`  | N/A         | N/A         |
+| `DXGI_FORMAT_R16_FLOAT`                | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R16_UNORM`                | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R16_UINT`                 | `Uints[0]`  | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R16_SNORM`                | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R16_SINT`                 | `Sints[0]`  | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R8_UNORM`                 | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R8_UINT`                  | `Uints[0]`  | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R8_SNORM`                 | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R8_SINT`                  | `Sints[0]`  | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_A8_UNORM`                 | N/A         | N/A         | N/A         | `Floats[3]` |
+| `DXGI_FORMAT_R1_UNORM`                 | `Floats[0]` | N/A         | N/A         | N/A         |
+| `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`       | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_R8G8_B8G8_UNORM`          | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_G8R8_G8B8_UNORM`          | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_B5G6R5_UNORM`             | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_B5G5R5A1_UNORM`           | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_B8G8R8A8_UNORM`           | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_B8G8R8X8_UNORM`           | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_B8G8R8A8_UNORM_SRGB`      | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+| `DXGI_FORMAT_B8G8R8X8_UNORM_SRGB`      | `Floats[0]` | `Floats[1]` | `Floats[2]` | N/A         |
+| `DXGI_FORMAT_B4G4R4A4_UNORM`           | `Floats[0]` | `Floats[1]` | `Floats[2]` | `Floats[3]` |
+
+Floating point values for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` must be converted per specified [FLOAT -> RGBE Conversion rules](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#19.3.2.2%20FLOAT%20-%3E%20RGBE%20Conversion).
+
+Depth stencil formats use the same `D3D12_CLEAR_DATA` members and indices as the corresponding RGBA format in the same typeless families.
+
+| DXGI_FORMAT                        | D           | S          |
+|------------------------------------|-------------|------------|
+| `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` | `Floats[0]` | `Uints[1]` |
+| `DXGI_FORMAT_D32_FLOAT`            | `Floats[0]` | N/A        |
+| `DXGI_FORMAT_D24_UNORM_S8_UINT`    | `Floats[0]` | `Uints[1]` |
+| `DXGI_FORMAT_D16_UNORM`            | `Floats[0]` | N/A        |
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:94:authored:yuv -->For YUV formats the caller must convert components to normalized values and supply their raw bits in `Uints`. Each stored component uses the low bits up to its width. Only one value per channel is needed regardless of interleaving.<!-- d3d12-review-inline:end:resource-operations:async621:94:authored:yuv --></ins>
+
+| YUV DXGI_FORMATS   | Y          | U          | V          | A          |
+|--------------------|------------|------------|------------|------------|
+| `DXGI_FORMAT_AYUV` | `Uints[0]` | `Uints[1]` | `Uints[2]` | `Uints[3]` |
+| `DXGI_FORMAT_Y410` | `Uints[0]` | `Uints[1]` | `Uints[2]` | `Uints[3]` |
+| `DXGI_FORMAT_Y416` | `Uints[0]` | `Uints[1]` | `Uints[2]` | `Uints[3]` |
+| `DXGI_FORMAT_NV12` | `Uints[0]` | `Uints[1]` | `Uints[2]` | N/A        |
+| `DXGI_FORMAT_P010` | `Uints[0]` | `Uints[1]` | `Uints[2]` | N/A        |
+| `DXGI_FORMAT_P016` | `Uints[0]` | `Uints[1]` | `Uints[2]` | N/A        |
+| `DXGI_FORMAT_YUY2` | `Uints[0]` | `Uints[1]` | `Uints[2]` | N/A        |
+| `DXGI_FORMAT_Y210` | `Uints[0]` | `Uints[1]` | `Uints[2]` | N/A        |
+| `DXGI_FORMAT_Y216` | `Uints[0]` | `Uints[1]` | `Uints[2]` | N/A        |
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:96:authored:blocks -->For block-compressed formats use the low bytes of `Bytes` up to the size of one encoded block. Palettized formats, video decode output-only formats and sampler feedback formats are not supported.<!-- d3d12-review-inline:end:resource-operations:async621:96:authored:blocks --></ins>
+
+<a id="bound-clears"></a>
+
+### Clearing bound outputs
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:97:authored:binding -->The bound clear methods use the [current output bindings](command-list-state.md#output-bindings), including the attachments of an [open render pass](output-merger.md#render-pass-operation-surface). In an array view, `front` and `back` are offsets from `FirstArraySlice`. `front` selects the first slice to clear and `back` is one past the last.<!-- d3d12-review-inline:end:resource-operations:async621:97:authored:binding --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:98:authored:raster -->At each pixel, bound clears follow raster order with other bound clears, draws and draw-type `ExecuteIndirect` commands. Consecutive raster writes to the same output need no intervening barrier. Render targets use `D3D12_BARRIER_LAYOUT_RENDER_TARGET`. Depth/stencil aspects being cleared use `D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_WRITE`.<!-- d3d12-review-inline:end:resource-operations:async621:98:authored:raster --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:202:authored:bound-sync -->For other dependent accesses, the application must use enhanced barriers with the [depth/stencil or render target synchronization and access scopes](#async-recording) for the affected output, or aggregates that cover them.<!-- d3d12-review-inline:end:resource-operations:async621:202:authored:bound-sync --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:99:authored:init -->Neither method initializes a tiled or placed resource. Before clearing an aliased or tiled output, the application must initialize its render target or depth metadata using an enhanced barrier with `D3D12_TEXTURE_BARRIER_FLAG_DISCARD`.<!-- d3d12-review-inline:end:resource-operations:async621:99:authored:init --></ins>
+
+<a id="clearbounddepthstencilview"></a>
+
+### ID3D12GraphicsCommandList12::ClearBoundDepthStencilView
+
+#### Declaration
+
+```cpp
+void ClearBoundDepthStencilView(
+    D3D12_CLEAR_FLAGS ClearFlags,
+    FLOAT Depth,
+    UINT8 Stencil,
+    UINT NumRegions,
+    const D3D12_BOX* pRegions
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:100:authored:clearbounddepthstencilview -->Clears the selected aspects of the [bound depth/stencil view](#bound-clears). The application must bind the view before clearing it. The selected aspects require [depth/stencil write access](#async-recording).<!-- d3d12-review-inline:end:resource-operations:async621:100:authored:clearbounddepthstencilview --></ins>
+
+#### Parameters
+
+[`ClearFlags`](#d3d12-clear-flags)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:101:authored:clearbounddepthstencilview-ClearFlags -->[in] Specify `D3D12_CLEAR_FLAG_DEPTH`, `D3D12_CLEAR_FLAG_STENCIL` or their bitwise OR.<!-- d3d12-review-inline:end:resource-operations:async621:101:authored:clearbounddepthstencilview-ClearFlags --></ins>
+
+`Depth`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:102:authored:clearbounddepthstencilview-Depth -->[in] A value to clear the depth buffer with. This value is clamped between 0 and 1.<!-- d3d12-review-inline:end:resource-operations:async621:102:authored:clearbounddepthstencilview-Depth --></ins>
+
+`Stencil`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:103:authored:clearbounddepthstencilview-Stencil -->[in] A value to clear the stencil buffer with. This value is ignored if the view format does not include stencil.<!-- d3d12-review-inline:end:resource-operations:async621:103:authored:clearbounddepthstencilview-Stencil --></ins>
+
+`NumRegions`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:104:authored:clearbounddepthstencilview-NumRegions -->[in] Number of boxes in `pRegions`. Use zero for a full clear.<!-- d3d12-review-inline:end:resource-operations:async621:104:authored:clearbounddepthstencilview-NumRegions --></ins>
+
+[`pRegions`](#d3d12-box)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:105:authored:clearbounddepthstencilview-pRegions -->[in, optional] Array of regions in the view. Regions are clamped to the dimensions of the subresource. This pointer must be `NULL` exactly when `NumRegions` is zero. In that case the method clears the entire view.<!-- d3d12-review-inline:end:resource-operations:async621:105:authored:clearbounddepthstencilview-pRegions --></ins>
+
+#### Return values
+
+None
+
+#### Debug layer
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:207:authored:dsv-overlap -->The debug layer reports overlapping boxes within the depth/stencil view.<!-- d3d12-review-inline:end:resource-operations:async621:207:authored:dsv-overlap --></ins>
+
+<a id="clearboundrendertargetviews"></a>
+
+### ID3D12GraphicsCommandList12::ClearBoundRenderTargetViews
+
+#### Declaration
+
+```cpp
+void ClearBoundRenderTargetViews(
+    UINT RenderTargetMask,
+    const D3D12_CLEAR_DATA* pClearValues,
+    const UINT* pNumRegions,
+    const D3D12_BOX* const* ppRegions
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:106:authored:clearboundrendertargetviews -->Clears the selected [bound render target views](#bound-clears) in one command. Each selected slot must have a render target bound with [render target access](#async-recording). The slot index selects the corresponding entries in all arrays. For example, mask `0x5` uses entries 0 and 2, not entries 0 and 1.<!-- d3d12-review-inline:end:resource-operations:async621:106:authored:clearboundrendertargetviews --></ins>
+
+#### Parameters
+
+`RenderTargetMask`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:107:authored:clearboundrendertargetviews-RenderTargetMask -->[in] Bits 0–7 correspond to slots 0–7. The application must select at least one slot and set bits 8–31 to zero.<!-- d3d12-review-inline:end:resource-operations:async621:107:authored:clearboundrendertargetviews-RenderTargetMask --></ins>
+
+[`pClearValues`](#d3d12_clear_data)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:108:authored:clearboundrendertargetviews-pClearValues -->[in] Clear values indexed by slot. The declared array extent is eight entries. Integer components require `Uints` or `Sints`, not `Floats`.<!-- d3d12-review-inline:end:resource-operations:async621:108:authored:clearboundrendertargetviews-pClearValues --></ins>
+
+`pNumRegions`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:109:authored:clearboundrendertargetviews-pNumRegions -->[in, optional] Region counts indexed by slot, with a declared extent of eight entries. If `NULL`, all selected views are cleared in full and `ppRegions` must be `NULL`.<!-- d3d12-review-inline:end:resource-operations:async621:109:authored:clearboundrendertargetviews-pNumRegions --></ins>
+
+[`ppRegions`](#d3d12-box)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:110:authored:clearboundrendertargetviews-ppRegions -->[in, optional] Pointers to box arrays indexed by slot, with a declared extent of eight entries. A positive count for a selected slot requires both `ppRegions` and the corresponding pointer to be non-null. Use a zero count and a null entry to clear a selected view in full.<!-- d3d12-review-inline:end:resource-operations:async621:110:authored:clearboundrendertargetviews-ppRegions --></ins>
+
+#### Return values
+
+None
+
+#### Debug layer
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:208:authored:rtv-overlap -->For each selected render target, the debug layer reports overlapping boxes in that target’s region array.<!-- d3d12-review-inline:end:resource-operations:async621:208:authored:rtv-overlap --></ins>
+
+<a id="d3d12_clear_texture_desc"></a>
+
+### D3D12_CLEAR_TEXTURE_DESC
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_CLEAR_TEXTURE_DESC
+{
+    ID3D12Resource* pTexture;
+    UINT SubresourceIndex;
+    D3D12_CLEAR_DATA ClearValue;
+    DXGI_FORMAT Format;
+    const D3D12_BOX* pRegion;
+} D3D12_CLEAR_TEXTURE_DESC;
+```
+
+#### Members
+
+[`pTexture`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:111:authored:d3d12_clear_texture_desc-pTexture -->[in] Pointer to the texture containing the subresource being cleared.<!-- d3d12-review-inline:end:resource-operations:async621:111:authored:d3d12_clear_texture_desc-pTexture --></ins>
+
+`SubresourceIndex`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:112:authored:d3d12_clear_texture_desc-SubresourceIndex -->[in] Index of the subresource to clear. A single index can select an individual plane. Use `0xFFFFFFFF` with the full resource format to select all subresources, including all planes.<!-- d3d12-review-inline:end:resource-operations:async621:112:authored:d3d12_clear_texture_desc-SubresourceIndex --></ins>
+
+[`ClearValue`](#d3d12_clear_data)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:113:authored:d3d12_clear_texture_desc-ClearValue -->[in] Value to set in the cleared data. Interpretation of this data depends on the value of `Format`.<!-- d3d12-review-inline:end:resource-operations:async621:113:authored:d3d12_clear_texture_desc-ClearValue --></ins>
+
+`Format`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:114:authored:d3d12_clear_texture_desc-Format -->[in] `DXGI_FORMAT_UNKNOWN` selects the resource creation format. The effective clear format must be typed. The debug layer checks that it belongs to the resource format family or appears in the explicit cast list.<!-- d3d12-review-inline:end:resource-operations:async621:114:authored:d3d12_clear_texture_desc-Format --></ins>
+
+[`pRegion`](#d3d12-box)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:115:authored:d3d12_clear_texture_desc-pRegion -->[in, optional] Box to clear, or `NULL` for the entire selected subresource or subresources. The box cannot select a range of array slices. For an all-subresource clear a non-null box requires identical logical dimensions across all subresources, even if their physical plane sizes differ. Do not supply a box across multiple mip levels.<!-- d3d12-review-inline:end:resource-operations:async621:115:authored:d3d12_clear_texture_desc-pRegion --></ins>
+
+#### Region alignment
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:116:authored:region-align -->Each horizontal and vertical boundary must align to the largest corresponding block dimension among the selected subresources or equal the logical dimension. Block-compressed textures use 4 by 4 blocks. For video formats the most subsampled plane determines alignment. The table gives alignment for all planes together.<!-- d3d12-review-inline:end:resource-operations:async621:116:authored:region-align --></ins>
+
+| Format             | Horiz Alignment | Vert Alignment |
+|--------------------|-----------------|----------------|
+| `DXGI_FORMAT_AYUV` | 1               | 1              |
+| `DXGI_FORMAT_Y410` | 1               | 1              |
+| `DXGI_FORMAT_Y416` | 1               | 1              |
+| `DXGI_FORMAT_NV12` | 2               | 2              |
+| `DXGI_FORMAT_P010` | 2               | 2              |
+| `DXGI_FORMAT_P016` | 2               | 2              |
+| `DXGI_FORMAT_YUY2` | 2               | 1              |
+| `DXGI_FORMAT_Y210` | 2               | 1              |
+| `DXGI_FORMAT_Y216` | 2               | 1              |
+
+<a id="cleartexturesubresources"></a>
+
+### ID3D12GraphicsCommandList12::ClearTextureSubresources
+
+#### Declaration
+
+```cpp
+void ClearTextureSubresources(
+    UINT NumClearDescs,
+    const D3D12_CLEAR_TEXTURE_DESC* pClearDescs
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:118:authored:cleartexturesubresources -->Clears a set of texture subresource regions. The texture need not allow render target or unordered access use. Each selected subresource must use an [asynchronous copy destination layout](#async-layouts). When descriptors use different layouts, barriers must cover the accesses for all affected layouts in the command buffer execution scope. The debug layer reports overlapping destinations.<!-- d3d12-review-inline:end:resource-operations:async621:118:authored:cleartexturesubresources --></ins>
+
+#### Parameters
+
+`NumClearDescs`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:119:authored:cleartexturesubresources-NumClearDescs -->[in] Number of descriptors. Must be greater than zero.<!-- d3d12-review-inline:end:resource-operations:async621:119:authored:cleartexturesubresources-NumClearDescs --></ins>
+
+[`pClearDescs`](#d3d12_clear_texture_desc)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:120:authored:cleartexturesubresources-pClearDescs -->[in] Pointer to an array of `NumClearDescs` clear descriptors.<!-- d3d12-review-inline:end:resource-operations:async621:120:authored:cleartexturesubresources-pClearDescs --></ins>
+
+#### Return values
+
+None
+
+<a id="d3d12_fill_buffer_desc"></a>
+
+### D3D12_FILL_BUFFER_DESC
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_FILL_BUFFER_DESC
+{
+    ID3D12Resource* pBuffer;
+    UINT64 Offset;
+    D3D12_CLEAR_DATA FillValue;
+    DXGI_FORMAT Format;
+    UINT RawPatternSizeInBytes;
+    UINT RepeatCount;
+} D3D12_FILL_BUFFER_DESC;
+```
+
+#### Members
+
+[`pBuffer`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:121:authored:d3d12_fill_buffer_desc-pBuffer -->[in] Pointer to the buffer to fill.<!-- d3d12-review-inline:end:resource-operations:async621:121:authored:d3d12_fill_buffer_desc-pBuffer --></ins>
+
+`Offset`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:122:authored:d3d12_fill_buffer_desc-Offset -->[in] Byte offset to the start of the fill region. Align to one byte for a one-byte pattern, two bytes for a two-byte pattern and four bytes for larger patterns.<!-- d3d12-review-inline:end:resource-operations:async621:122:authored:d3d12_fill_buffer_desc-Offset --></ins>
+
+[`FillValue`](#d3d12_clear_data)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:123:authored:d3d12_fill_buffer_desc-FillValue -->[in] Value to use for the fill pattern. `DXGI_FORMAT_UNKNOWN` selects the least significant `RawPatternSizeInBytes` bytes in `FillValue.Bytes`. Otherwise the value is interpreted according to `Format`.<!-- d3d12-review-inline:end:resource-operations:async621:123:authored:d3d12_fill_buffer_desc-FillValue --></ins>
+
+`Format`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:124:authored:d3d12_fill_buffer_desc-Format -->[in] Use `DXGI_FORMAT_UNKNOWN` for raw data or a typed format with `D3D12_FORMAT_SUPPORT1_BUFFER`. Formatted fills of tiled buffers require a texel size of 1, 2, 4, 8 or 16 bytes.<!-- d3d12-review-inline:end:resource-operations:async621:124:authored:d3d12_fill_buffer_desc-Format --></ins>
+
+`RawPatternSizeInBytes`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:125:authored:d3d12_fill_buffer_desc-RawPatternSizeInBytes -->[in] For raw data the size must be 1, 2, 4, 8, 12 or 16 bytes. Tiled buffers exclude 12-byte patterns. For formatted data this member must be zero.<!-- d3d12-review-inline:end:resource-operations:async621:125:authored:d3d12_fill_buffer_desc-RawPatternSizeInBytes --></ins>
+
+`RepeatCount`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:126:authored:d3d12_fill_buffer_desc-RepeatCount -->[in] The number of times to repeat the fill pattern contiguously, starting at `Offset`. The debug layer reports `D3D12_MESSAGE_ID_FILLBUFFERS_INVALID_FILL_RANGE` if the requested range extends beyond the buffer.<!-- d3d12-review-inline:end:resource-operations:async621:126:authored:d3d12_fill_buffer_desc-RepeatCount --></ins>
+
+<a id="fillbuffers"></a>
+
+### ID3D12GraphicsCommandList12::FillBuffers
+
+#### Declaration
+
+```cpp
+void FillBuffers(
+    UINT NumFillDescs,
+    const D3D12_FILL_BUFFER_DESC* pFillDescs
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:127:authored:fillbuffers -->Fills buffer memory with repeating patterns. Overlapping buffer fill regions in a single `FillBuffers` operation can result in nondeterministic data. The debug layer may report overlapping regions.<!-- d3d12-review-inline:end:resource-operations:async621:127:authored:fillbuffers --></ins>
+
+#### Parameters
+
+`NumFillDescs`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:128:authored:fillbuffers-NumFillDescs -->[in] Number of descriptors. Must be greater than zero.<!-- d3d12-review-inline:end:resource-operations:async621:128:authored:fillbuffers-NumFillDescs --></ins>
+
+[`pFillDescs`](#d3d12_fill_buffer_desc)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:129:authored:fillbuffers-pFillDescs -->[in] Pointer to an array of `NumFillDescs` `D3D12_FILL_BUFFER_DESC` elements.<!-- d3d12-review-inline:end:resource-operations:async621:129:authored:fillbuffers-pFillDescs --></ins>
 
 #### Return values
 
@@ -1965,18 +2736,18 @@ None
 
 The source and destination resources must <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresource-remarks:3:modified:source-e4f0b1786fdd021a-0-0 -->have<!-- d3d12-review-inline:end:resource-operations:ResolveSubresource-remarks:3:modified:source-e4f0b1786fdd021a-0-0 --></ins> the same resource <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresource-remarks:3:modified:source-e4f0b1786fdd021a-0-1 -->dimension type. The selected source and destination subresources must<!-- d3d12-review-inline:end:resource-operations:ResolveSubresource-remarks:3:modified:source-e4f0b1786fdd021a-0-1 --></ins> have the same dimensions<ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresource-remarks:3:modified:source-e4f0b1786fdd021a-0-2 -->; their parent resource dimensions need not match<!-- d3d12-review-inline:end:resource-operations:ResolveSubresource-remarks:3:modified:source-e4f0b1786fdd021a-0-2 --></ins>. In addition, they must have compatible formats. There are three scenarios for this:
 
-<!-- d3d12-review-alert:begin:resource-operations:ResolveSubresource-remarks:4:modified:migration-0256c14f79da2e55-0 -->
+<!-- d3d12-review-alert:begin:resource-operations:operations-editorial-20261218:1968:modified:offline -->
 
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 >
-> | Scenario | Requirements |
-> | --- | --- |
-> | Source and destination are prestructured and typed | Both the source and destination must have identical formats and that format must be specified in the Format parameter. |
-> | One resource is prestructured and typed and the other is prestructured and typeless | The typed resource must have a format that is compatible with the typeless resource (i.e. the typed resource is DXGI\_FORMAT\_R32\_FLOAT and the typeless resource is DXGI\_FORMAT\_R32\_TYPELESS). The format of the typed resource must be specified in the Format parameter. |
-> | Source and destination are prestructured and typeless | Both the source and destination must have the same typeless format (i.e. both must have DXGI\_FORMAT\_R32\_TYPELESS), and the Format parameter must specify a format that is compatible with the source and destination (i.e. if both are DXGI\_FORMAT\_R32\_TYPELESS then DXGI\_FORMAT\_R32\_FLOAT could be specified in the Format parameter). |
+> | Resource formats | Compatibility requirement | `Format` argument |
+> |---|---|---|
+> | Both typed | The formats must be identical. | Specify that format. |
+> | One typed and one typeless | The typed format must be compatible with the typeless format, for example `DXGI_FORMAT_R32_FLOAT` and `DXGI_FORMAT_R32_TYPELESS`. | Specify the typed format. |
+> | Both typeless | The typeless formats must be identical. | Specify a compatible format, for example `DXGI_FORMAT_R32_FLOAT` for `DXGI_FORMAT_R32_TYPELESS`. |
 
-<!-- d3d12-review-alert:end:resource-operations:ResolveSubresource-remarks:4:modified:migration-0256c14f79da2e55-0 -->
+<!-- d3d12-review-alert:end:resource-operations:operations-editorial-20261218:1968:modified:offline -->
 
 #### Selected-subresource shape
 
@@ -2006,17 +2777,17 @@ void ResolveSubresourceRegion(
 
 #### Behavior
 
-Copy a region of a multisampled or compressed resource into a non-multisampled or non-compressed resource.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2009:modified:offline -->`ResolveSubresourceRegion` resolves multisampled data, decompresses hardware metadata or [transcodes sampler feedback](#feedback-transcoding). The operation can cover a region or an entire subresource. Feedback transcoding can also cover the whole resource.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2009:modified:offline --></ins>
 
 #### Parameters
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:1 -->`pDstResource`<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:1 --></ins>
 
-Destination resource. <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:3:modified:migration-94d0cd48e99447d1-0 -->Must be created on a `D3D12_HEAP_TYPE_DEFAULT` heap for ordinary multisample resolve<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:3:modified:migration-94d0cd48e99447d1-0 --></ins> and must be single-sampled <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:3:modified:migration-91e334eea91687ab-1 -->unless it is to be<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:3:modified:migration-91e334eea91687ab-1 --></ins> resolved from a compressed resource (**D3D12\_RESOLVE\_MODE\_DECOMPRESS**); in this case it must have the same sample count as the compressed source.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2015:modified:offline -->The destination resource. For an ordinary multisample resolve it must be single-sampled and created on a `D3D12_HEAP_TYPE_DEFAULT` heap. For `DECOMPRESS`, its sample count must match the source. See [compatible transcode resources](#feedback-transcoding) for the feedback modes.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2015:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:4 -->`DstSubresource`<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:4 --></ins>
 
-A zero-based index that identifies the destination subresource. Use [D3D12CalcSubresource](resources.md#subresources) to calculate the subresource index if the parent resource is complex.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2019:modified:offline -->The zero-based destination subresource index. See [subresource indexing](resources.md#subresources) and the [feedback indexing rules](#feedback-indices) for uses of `UINT_MAX`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2019:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:7 -->`DstX`<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:7 --></ins>
 
@@ -2032,15 +2803,15 @@ Source resource. <ins><!-- d3d12-review-inline:begin:resource-operations:Resolve
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:16 -->`SrcSubresource`<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:16 --></ins>
 
-A zero-based index that identifies the source subresource.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2035:modified:offline -->The zero-based source subresource index. See [feedback indexing](#feedback-indices) for uses of `UINT_MAX`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2035:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:19 -->`pSrcRect`<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:19 --></ins>
 
-Specifies the rectangular region of the source resource to be resolved. Passing NULL for *pSrcRect* specifies that the entire subresource is to be resolved.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2039:modified:offline -->The source rectangle. A null pointer selects the entire subresource. See [feedback indexing](#feedback-indices) for restrictions on source rectangles when transcoding.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2039:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:22 -->`Format`<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:22 --></ins>
 
-A DXGI\_FORMAT that specifies how the source and destination resource formats are consolidated.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2043:modified:offline -->The [format](formats.md#dxgi-format) for the resolve. For feedback transcoding, specify `DXGI_FORMAT_R8_UINT`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2043:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresourceRegion-parameters:25 -->[`ResolveMode`](#d3d12-resolve-mode)<!-- d3d12-review-inline:end:resource-operations:ResolveSubresourceRegion-parameters:25 --></ins>
 
@@ -2062,53 +2833,19 @@ ResolveSubresourceRegion operates like [ResolveSubresource](#resolvesubresource)
 
 #### Resolve modes and decompression
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:resolve-mode-behavior:0:modified:migration-37ae6c0cc2e150a0-0 -->`ResolveSubresourceRegion` has the following regional and mode behavior:<!-- d3d12-review-inline:end:resource-operations:resolve-mode-behavior:0:modified:migration-37ae6c0cc2e150a0-0 --></ins>
-
-1. <ins><!-- d3d12-review-inline:begin:resource-operations:resolve-mode-behavior:1 -->A portion of a subresource can be resolved, via source rect and<!-- d3d12-review-inline:end:resource-operations:resolve-mode-behavior:1 --></ins>
-    destination top-left corner parameters
-
-    - passing NULL for pSrcRect uses the entire source subresource
-        size
-
-2. The resolve operation can be specified -- MIN, MAX, AVERAGE (all
-    following D3D arithmetic precision rules), and DECOMPRESS:
-
-    - MIN or MAX can be used with any RenderTarget or DepthStencil
-        format (depth or stencil plane)
-
-    - AVERAGE can be used with any non-integer format -- UNORM, FLOAT,
-        SNORM etc, including depth (not stencil)
-
-    - DECOMPRESS can be used when the source and destination have the
-        same sample count, as opposed to the other modes that require
-        the destination to have a sample count of 1. DECOMPRESS mode
-        resolves any compression data structures (if necessary); this is hardware metadata decompression, not BC texture-format decompression. In this
-        case the destination surface can optionally be the same as the
-        source and in the RESOLVE_SOURCE state, as long as rect/region
-        match as well, in which case the decompress is done in place.
-        Even if the source and destination are different surfaces, on
-        some implementations, even the source will get decompressed. If
-        a decompress is requested on a subset of the subresource, the
-        actual amount of the surface decompressed may be larger
-        depending on the implementation. The same sample positions used
-        to put content into the source surface must be set on the
-        command list if DECOMPRESS is done on depth content.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2065:modified:offline -->`MIN`, `MAX` and `AVERAGE` follow the Direct3D arithmetic precision rules. See [resolve modes](#d3d12-resolve-mode) for supported formats and [region requirements](#regional-resolve-support) for rectangle bounds and sample position tiers.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2065:modified:offline --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2082:modified:offline -->`DECOMPRESS` decompresses hardware metadata as needed, not BC texture data. The source and destination must have the same sample count. For [in-place decompression](#regional-resolve-support), use `RESOLVE_SOURCE` for the matching region. Even when the surfaces differ, some implementations also decompress the source. An implementation may decompress a larger region than requested. For depth content, the application must set the same sample positions on the command list that it used to generate the source content.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2082:modified:offline --></ins>
 
 Implementations can often perform Multisample resolve faster than an
 application writing its own shader, but in the worst case an
 implementation may need to simply use the same sort of shader an
 application would use to perform the resolve.
 
-The partial resolve can be useful, for instance, in multi-GPU scenarios
-where the render area has been partitioned arbitrarily across GPUs for a
-given frame and thus the relevant partial resolves can be done to
-produce a final buffer.
-
 <a id="d3d12-resolve-mode"></a>
 
 #### D3D12_RESOLVE_MODE
 
-##### Syntax
+##### Declaration
 
 ```cpp
 typedef enum D3D12_RESOLVE_MODE {
@@ -2123,21 +2860,14 @@ typedef enum D3D12_RESOLVE_MODE {
 
 ##### Constants
 
-<!-- d3d12-review-alert:begin:resource-operations:type-resolve-mode:3:modified:migration-53a170385b7ace74-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_RESOLVE_MODE_DECOMPRESS` | Resolves compressed source samples to their uncompressed values. When using this operation, the source and destination resources must have the same sample count, unlike the min, max, and average operations that require the destination to have a sample count of 1. |
-> | `D3D12_RESOLVE_MODE_MIN` | Resolves the source samples to their minimum value. It can be used with any render target or depth stencil format. |
-> | `D3D12_RESOLVE_MODE_MAX` | Resolves the source samples to their maximum value. It can be used with any render target or depth stencil format. |
-> | `D3D12_RESOLVE_MODE_AVERAGE` | Resolves the source samples to their average value. It can be used with any non-integer render target format, including the depth plane. It can't be used with integer render target formats, including the stencil plane. |
-> | `D3D12_RESOLVE_MODE_ENCODE_SAMPLER_FEEDBACK` | Writes an opaque feedback map from its decoded representation. |
-> | `D3D12_RESOLVE_MODE_DECODE_SAMPLER_FEEDBACK` | Writes the application-usable representation of an opaque feedback map. |
-
-<!-- d3d12-review-alert:end:resource-operations:type-resolve-mode:3:modified:migration-53a170385b7ace74-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_RESOLVE_MODE_DECOMPRESS` | Resolves compressed source samples to their uncompressed values. When using this operation, the source and destination resources must have the same sample count, unlike the min, max, and average operations that require the destination to have a sample count of 1. |
+| `D3D12_RESOLVE_MODE_MIN` | Resolves the source samples to their minimum value. It can be used with any render target or depth stencil format. |
+| `D3D12_RESOLVE_MODE_MAX` | Resolves the source samples to their maximum value. It can be used with any render target or depth stencil format. |
+| `D3D12_RESOLVE_MODE_AVERAGE` | Resolves the source samples to their average value. It can be used with any non-integer render target format, including the depth plane. It can't be used with integer render target formats, including the stencil plane. |
+| `D3D12_RESOLVE_MODE_ENCODE_SAMPLER_FEEDBACK` | <ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:1989:authored:offline -->Writes an opaque feedback map from its decoded representation.<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:1989:authored:offline --></ins> |
+| `D3D12_RESOLVE_MODE_DECODE_SAMPLER_FEEDBACK` | <ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:1990:authored:offline -->Writes the application-usable representation of an opaque feedback map.<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:1990:authored:offline --></ins> |
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:resolve-feedback-modes:0:authored:migration-742ee9b96bd1dee2-0 -->The feedback modes follow the [sampler feedback transcoding](#feedback-transcoding) prerequisites, indexing, rectangles and value meanings, not the ordinary MSAA sample count rules.<!-- d3d12-review-inline:end:resource-operations:resolve-feedback-modes:0:authored:migration-742ee9b96bd1dee2-0 --></ins>
 
@@ -2150,6 +2880,72 @@ typedef enum D3D12_RESOLVE_MODE {
 <ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:regions -->The source and destination rectangles must have the same width and height and lie within their selected subresources. A null source rectangle selects the entire source subresource. An ordinary resolve requires `left < right` and `top < bottom`. For an in-place `DECOMPRESS`, the source and destination must identify the same subresource and region. Both use resolve-source access.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:regions --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:requirements-20261218:0:modified:regional-errors -->The runtime checks the resources, subresources, formats, sample counts and rectangles for compatibility. Invalid parameters cause a [recording error](execution.md#close). Using an ordinary regional resolve mode without Tier 1 or higher support causes device removal. The debug layer also checks resolve accesses.<!-- d3d12-review-inline:end:resource-operations:requirements-20261218:0:modified:regional-errors --></ins>
+
+<a id="resolvesubresourceregionasync"></a>
+
+### ID3D12GraphicsCommandList12::ResolveSubresourceRegionAsync
+
+#### Declaration
+
+```cpp
+void ResolveSubresourceRegionAsync(
+    ID3D12Resource* pDestResource,
+    UINT DestSubresource,
+    UINT DestX,
+    UINT DestY,
+    ID3D12Resource* pSourceResource,
+    UINT SourceSubresource,
+    const D3D12_RECT* pSourceRect,
+    DXGI_FORMAT Format,
+    D3D12_RESOLVE_MODE ResolveMode
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:66:authored:resolvesubresourceregionasync -->Resolves a region without implied serialization with other resolve operations. The [mode and format rules](#d3d12-resolve-mode) for `MIN`, `MAX`, `AVERAGE` and `DECOMPRESS` apply. The debug layer reports an error if programmable sample positions are unsupported. For in-place `D3D12_RESOLVE_MODE_DECOMPRESS`, the destination coordinates must match the source origin. The common subresource uses `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE` instead of both [resolve accesses](#async-recording).<!-- d3d12-review-inline:end:resource-operations:async621:66:authored:resolvesubresourceregionasync --></ins>
+
+#### Parameters
+
+[`pDestResource`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:67:authored:resolvesubresourceregionasync-pDestResource -->[in] Destination resource. It must be single-sampled for `MIN`, `MAX` and `AVERAGE`. For `DECOMPRESS` its sample count must match the source.<!-- d3d12-review-inline:end:resource-operations:async621:67:authored:resolvesubresourceregionasync-pDestResource --></ins>
+
+`DestSubresource`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:68:authored:resolvesubresourceregionasync-DestSubresource -->[in] A zero-based index that identifies the destination subresource.<!-- d3d12-review-inline:end:resource-operations:async621:68:authored:resolvesubresourceregionasync-DestSubresource --></ins>
+
+`DestX`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:69:authored:resolvesubresourceregionasync-DestX -->[in] X coordinate of the left edge of the destination region. The width equals the source rectangle width.<!-- d3d12-review-inline:end:resource-operations:async621:69:authored:resolvesubresourceregionasync-DestX --></ins>
+
+`DestY`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:70:authored:resolvesubresourceregionasync-DestY -->[in] Y coordinate of the top edge of the destination region. The height equals the source rectangle height.<!-- d3d12-review-inline:end:resource-operations:async621:70:authored:resolvesubresourceregionasync-DestY --></ins>
+
+[`pSourceResource`](resources.md#resource-storage)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:71:authored:resolvesubresourceregionasync-pSourceResource -->[in] Multisampled or compressed source resource.<!-- d3d12-review-inline:end:resource-operations:async621:71:authored:resolvesubresourceregionasync-pSourceResource --></ins>
+
+`SourceSubresource`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:72:authored:resolvesubresourceregionasync-SourceSubresource -->[in] A zero-based index that identifies the source subresource.<!-- d3d12-review-inline:end:resource-operations:async621:72:authored:resolvesubresourceregionasync-SourceSubresource --></ins>
+
+[`pSourceRect`](rasterization.md#d3d12-rect)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:73:authored:resolvesubresourceregionasync-pSourceRect -->[in, optional] Rectangular region of the source resource to resolve. `NULL` selects the entire source subresource.<!-- d3d12-review-inline:end:resource-operations:async621:73:authored:resolvesubresourceregionasync-pSourceRect --></ins>
+
+`Format`
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:74:authored:resolvesubresourceregionasync-Format -->[in] Specifies how the source and destination resource formats are consolidated.<!-- d3d12-review-inline:end:resource-operations:async621:74:authored:resolvesubresourceregionasync-Format --></ins>
+
+[`ResolveMode`](#d3d12-resolve-mode)
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:75:authored:resolvesubresourceregionasync-ResolveMode -->[in] Specifies the operation used to resolve the source samples. `D3D12_RESOLVE_MODE_ENCODE_SAMPLER_FEEDBACK` and `D3D12_RESOLVE_MODE_DECODE_SAMPLER_FEEDBACK` are not supported by `ResolveSubresourceRegionAsync`.<!-- d3d12-review-inline:end:resource-operations:async621:75:authored:resolvesubresourceregionasync-ResolveMode --></ins>
+
+#### Return values
+
+None
 
 <a id="feedback-transcoding"></a>
 
@@ -2171,11 +2967,9 @@ Copying feedback maps using CopyTextureRegion is not supported.
 #### Transcoding
 Feedback maps are transcoded to and from an application-usable format using the API ResolveSubresourceRegion with resolve modes D3D12_RESOLVE_MODE_ENCODE_SAMPLER_FEEDBACK and D3D12_RESOLVE_MODE_DECODE_SAMPLER_FEEDBACK.
 
-Independently of sampler feedback, the semantics for ResolveSubresourceRegion are that it effectively operates on a source and dest rect of the same size. These rectangles are specified in a co-ordinate system.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2174:modified:offline -->The source and destination rectangles have the same size. Both use the coordinate space of the decoded resource, not the opaque feedback map.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2174:modified:offline --></ins>
 
-When performing transcode operations involving a sampler feedback resource, the co-ordinate space for these source and dest rects, in all cases, is the co-ordinate space of the *decoded* resource, not the opaque resource.
-
-ResolveSubresourceRegion can transcode one subresource at a time, or the whole resource. To transcode one subresource at a time, specify source and dest subresource indices. To transcode the whole resource, specify UINT_MAX as the source and dest subresource indices.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2178:modified:offline -->`ResolveSubresourceRegion` can transcode one subresource or the whole resource. For one subresource, use the [indices for the feedback map type](#feedback-indices). For the whole resource, set both subresource indices to `UINT_MAX`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2178:modified:offline --></ins>
 
 Applications can transcode all subresources using UINT_MAX subresource indices, or use sub-rectangle semantics, but not both at the same time.
 
@@ -2202,9 +2996,9 @@ The following properties are free to be decided by the application for its purpo
 
 ###### Additional semantics for encoding and decoding MinMip feedback maps
 
-The above *general semantics* work for all feedback in general; this section describes one additional way to encode and decode feedback for non-arrayed MinMip feedback resources (that is, a feedback resource of array size 1).
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2205:modified:offline -->For a MinMip feedback map with array size 1, the application can use a buffer instead of a texture for the decoded data.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2205:modified:offline --></ins>
 
-When transcoding to or from an opaque MinMip feedback resource, the non-opaque resource has the following properties:
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:2207:modified:offline -->When using this buffer alternative, the non-opaque resource has the following properties:<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:2207:modified:offline --></ins>
 * It is a BUFFER.
 * For a feedback map of <ins><!-- d3d12-review-inline:begin:resource-operations:feedback-copy-transcode:14:modified:source-e4b44c28fe5d29c1-0-0 -->texture<!-- d3d12-review-inline:end:resource-operations:feedback-copy-transcode:14:modified:source-e4b44c28fe5d29c1-0-0 --></ins> size {FeedbackWidth, FeedbackHeight}
   * It has a size of at least ceil(FeedbackWidth / MipRegionWidth) * ceil(FeedbackHeight / MipRegionHeight).
@@ -2213,7 +3007,7 @@ When transcoding to or from an opaque MinMip feedback resource, the non-opaque r
 
 ###### Deciding whether to transcode MinMip feedback maps to a texture or buffer
 
-Applications may choose to decode to a texture if subsequent operations need to operate on a texture; especially if they require preservation of mip structure. Alternatively, applications may choose to decode to a buffer if direct CPU readback is desired.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2216:modified:offline -->An application can decode to a texture for subsequent texture operations or to a buffer for direct CPU readback.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2216:modified:offline --></ins>
 
 ##### Transcode resources and padding
 A resource used with transcoding may have padding compared to what is strictly required to store feedback.
@@ -2255,7 +3049,7 @@ This is related to the conservative behavior of sampler feedback: for example, s
   * The source buffer you encode contains no mip (0xff) everywhere except a single texel containing index 4.
   * When you decode that feedback, there won't be any feedback which points to no mip (0xff). All the returned mip levels contained in the resulting buffer will be 4.
 
-The conservative behavior of sampler feedback in general is mentioned here, because take the example above: but instead of encoding you're simply writing feedback. Something somewhere tries to load the tail mip. When you decode that feedback, all returned mip level values will contain a number <= 4. You get the most amount of precision for mip zero, but lower levels of precision for mips thereafter.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2258:modified:offline -->If a sampling operation instead accesses the tail mip in this example, all decoded mip levels are at most 4. Sampler feedback is most precise at mip zero and becomes less precise at higher mip indices.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2258:modified:offline --></ins>
 
 #### Feedback maps for texture arrays
 Feedback maps for paired texture arrays are supported, but the feedback map and the paired texture array need to have the same array size.
@@ -2267,6 +3061,8 @@ Feedback maps are eligible for heap serialization on platforms that support it (
 <a id="d3d12-heap-serialization-tier"></a>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:heap-serialization-gate:0:authored:opus-tier10-route -->Feedback map heap serialization requires a reported [`D3D12_HEAP_SERIALIZATION_TIER_10`](devices-and-capabilities.md#d3d12-heap-serialization-tier), discovered through [`D3D12_FEATURE_DATA_SERIALIZATION`](devices-and-capabilities.md#d3d12_feature_data_serialization).<!-- d3d12-review-inline:end:resource-operations:heap-serialization-gate:0:authored:opus-tier10-route --></ins>
+
+<a id="feedback-indices"></a>
 
 #### Transcode indexing and clear operations
 
@@ -2298,25 +3094,11 @@ For clearing, ClearUnorderedAccessViewUint is used. The four number values passe
 
 Sub-rectangle semantics are not supported, and are ignored when clearing feedback maps.
 
-<!-- d3d12-review-context:begin:resource-operations:feedback-api-contributions:7:modified:migration-4d878a93799530b6-0 -->
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2301:modified:offline -->To set specific feedback values, use [ResolveSubresourceRegion](#resolvesubresourceregion) with `D3D12_RESOLVE_MODE_ENCODE_SAMPLER_FEEDBACK`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2301:modified:offline --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
+#### Example: a non-power-of-two paired texture
 
-> **Remark about usage of clears.**
-> Applications desiring setting-of-specific-values to the feedback map should use the transcode API, as clearing is not the way to do this.
-
-<!-- d3d12-review-context:end:resource-operations:feedback-api-contributions:7:modified:migration-4d878a93799530b6-0 -->
-
-For copying, CopyResource is supported. <ins><!-- d3d12-review-inline:begin:resource-operations:feedback-api-contributions:8:modified:source-36ba9b6ff27ad307-0-0 -->CopyTextureRegion<!-- d3d12-review-inline:end:resource-operations:feedback-api-contributions:8:modified:source-36ba9b6ff27ad307-0-0 --></ins> is not permitted for feedback maps.
-
-#### Example of non-power-of-two feedback maps behavior
-
-This section describes transcoded feedback maps of non-power-of-two sizes, given the fact that mip regions are required to be a power-of-two and may not fit neatly along texel boundaries.
-
-To re-iterate the purpose of a *mip region*-- each texel in a feedback map can be thought of corresponding to a *mip region* of texels in the paired texture. For example, if the mip region is 4x4, each texel in the feedback map can be thought of corresponding to a 4x4 region in the paired texture- 16 pixels in total. The mip region describes the granularity of information stored in the feedback map. The D3D12 sampler feedback feature requires all mip regions to be powers of two.
-
-When the hardware is deciding where in the feedback map to write feedback, it needs to perform a co-ordinate mapping. That mapping is trivial for pow2, but requires some spelling-out for non-pow2.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2315:modified:offline -->Each texel of a decoded feedback map represents a mip region of the paired texture. Mip region dimensions must be powers of two. A 4×4 region covers 16 texels, but a texture dimension need not be a multiple of four.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2315:modified:offline --></ins>
 
 Consider a mip region size of 4x4, with a 15x15 paired texture that has two mips. For this, a 4x4 feedback map (in transcoded space) is used. Suppose the feedback map already had some data written to it:
 
@@ -2358,13 +3140,13 @@ void DiscardResource(
 
 #### Behavior
 
-Indicates that the contents of a resource don't need to be preserved. The function may re-initialize resource metadata in some cases.
+Indicates that the contents of a resource don't need to be preserved. <ins><!-- d3d12-review-inline:begin:resource-operations:command-tables:0:modified:discard-hint -->The implementation may ignore this hint.<!-- d3d12-review-inline:end:resource-operations:command-tables:0:modified:discard-hint --></ins> The function may re-initialize resource metadata in some cases.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:DiscardResource-integration:0:authored:migration-57448cb09223c8cb-0 -->Discard declares that prior contents need not be preserved. It is not a request to fill the resource with zero or the optimized clear value. Contents in a discarded region are undefined until written or initialized by an appropriate later operation. A null `pRegion` selects the whole resource. Otherwise `FirstSubresource` and `NumSubresources` select a contiguous, in-range subresource interval without integer overflow. A non-null region with `NumRects == 0` discards the complete selected subresources, not implicitly all subresources of the resource. A zero `NumSubresources` selects no subresources, subject to the rectangular-discard validity rules. A nonzero rectangle count requires the counted rectangle array.<!-- d3d12-review-inline:end:resource-operations:DiscardResource-integration:0:authored:migration-57448cb09223c8cb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2363:modified:offline -->Discard does not request a fill with zero or the optimized clear value. Contents in a discarded region are undefined until written or initialized by an appropriate later operation. See [feedback maps](#feedback-transcoding) for the special case of clearing a placed feedback map by discarding it.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2363:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:DiscardResource-integration:1:authored:migration-ffd418cf241c8e3f-0 -->The selected enhanced access follows the direct/compute and resource flag cases in the operation requirements: render target access/layout for render target resources, writable depth/stencil access/layout for depth/stencil resources, and unordered access for compute discard. [Barrier discard initialization](synchronization.md#enhanced-aliasing) is a separate mechanism with its own layout transition flexibility.<!-- d3d12-review-inline:end:resource-operations:DiscardResource-integration:1:authored:migration-ffd418cf241c8e3f-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:DiscardResource-integration:2:authored:migration-9a1f82e811ea496b-0 -->Rectangular discard supports buffer resources and 2D texture subresources. A buffer's width is measured in bytes. Its other dimensions retain the [one-dimensional buffer extent](resources.md#buffer-description). Rectangle bounds and the selected subresource interval must be valid. All selected subresources must have the same dimensions. If rectangles are supplied and the resource has more than one mip level, `NumSubresources` must be exactly one. This is a strict usage restriction, including when two array slices would have equal dimensions.<!-- d3d12-review-inline:end:resource-operations:DiscardResource-integration:2:authored:migration-9a1f82e811ea496b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-recheck-20261218:2367:modified:offline -->Rectangular discard supports buffer resources and 2D texture subresources. A buffer's width is measured in bytes. Its other dimensions retain the [one-dimensional buffer extent](resources.md#buffer-description). Rectangle bounds and the selected subresource interval must be valid. If rectangles are supplied, all selected subresources must have the same dimensions. If the resource also has multiple mip levels, `NumSubresources` must be one. This is a strict usage restriction, including when two array slices would have equal dimensions.<!-- d3d12-review-inline:end:resource-operations:operations-recheck-20261218:2367:modified:offline --></ins>
 
 #### Parameters
 
@@ -2374,7 +3156,7 @@ A pointer to the [ID3D12Resource](resources.md#resource-storage) interface for t
 
 [`pRegion`](#d3d12-discard-region)
 
-A pointer to a [D3D12_DISCARD_REGION](#d3d12-discard-region) structure that describes details for the discard-resource operation.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2377:modified:offline -->A null `pRegion` selects the whole resource. Otherwise the [discard region](#d3d12-discard-region) selects a contiguous, in-range interval of `NumSubresources` starting at `FirstSubresource`, without integer overflow. A zero `NumSubresources` selects no subresources, subject to the rectangular discard restrictions. With `NumRects == 0`, the method discards the complete selected subresources. A nonzero count requires that many rectangles in `pRects`.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2377:modified:offline --></ins>
 
 #### Return values
 
@@ -2389,10 +3171,8 @@ For [D3D12_COMMAND_LIST_TYPE_DIRECT](execution.md#command-list-types), the follo
 - When a resource has the [D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET](resources.md#d3d12-resource-flags) flag, **DiscardResource** must be called when the discarded subresource regions are in the [D3D12_RESOURCE_STATE_RENDER_TARGET](synchronization.md#d3d12-resource-states) resource barrier state.
 - <ins><!-- d3d12-review-inline:begin:resource-operations:DiscardResource-remarks:2 -->When a resource has the [D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL](resources.md#d3d12-resource-flags) flag, **DiscardResource** must be called when the discarded subresource regions are in the [D3D12_RESOURCE_STATE_DEPTH_WRITE](synchronization.md#d3d12-resource-states).<!-- d3d12-review-inline:end:resource-operations:DiscardResource-remarks:2 --></ins>
 
- For [D3D12_COMMAND_LIST_TYPE_COMPUTE](execution.md#command-list-types), the following rule applies:
+For [D3D12_COMMAND_LIST_TYPE_COMPUTE](execution.md#command-list-types), the following rule applies:
 - The resource must have the [D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS](resources.md#d3d12-resource-flags) flag, and **DiscardResource** must be called when the discarded subresource regions are in the [D3D12_RESOURCE_STATE_UNORDERED_ACCESS](synchronization.md#d3d12-resource-states) resource barrier state.
-
-**DiscardResource** is not supported on command lists with either [D3D12_COMMAND_LIST_TYPE_BUNDLE](execution.md#command-list-types) <ins><!-- d3d12-review-inline:begin:resource-operations:DiscardResource-remarks:3 -->or **D3D12\_COMMAND\_LIST\_TYPE\_COPY**<!-- d3d12-review-inline:end:resource-operations:DiscardResource-remarks:3 --></ins>.
 
 <a id="id3d12videodecodecommandlist-discardresource"></a>
 
@@ -2512,7 +3292,7 @@ Optional. Selects the rectangle/subresource range; null selects the whole resour
 
 ### D3D12_DISCARD_REGION
 
-#### Syntax
+#### Declaration
 
 ```cpp
 typedef struct D3D12_DISCARD_REGION {
@@ -2531,7 +3311,7 @@ The number of rectangles in the array that the **pRects** member specifies.
 
 `pRects`
 
-An array of **D3D12\_RECT** structures for the rectangles in the resource to discard. If **NULL**, [DiscardResource](#discardresource) <ins><!-- d3d12-review-inline:begin:resource-operations:type-discard-region:6 -->discards the entire selected subresource range.<!-- d3d12-review-inline:end:resource-operations:type-discard-region:6 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2534:modified:offline -->An array of `NumRects` [rectangles](rasterization.md#d3d12-rect). If `NumRects` is zero, `pRects` may be null and [DiscardResource](#discardresource) discards the entire selected subresource range. A nonzero count requires the array.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2534:modified:offline --></ins>
 
 `FirstSubresource`
 
@@ -2554,15 +3334,11 @@ If rectangles are supplied<ins><!-- d3d12-review-inline:begin:resource-operation
 On some GPUs with tile based deferred rendering (TBDR) architectures, binding RenderTargets that already have contents in them (from previous rendering) incurs a cost for having to
 copy the RenderTarget contents back into tile memory for rendering. If the application knows it is going to cover the entire surface anyway with new data, the copy is not needed.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:archive-discard-rationale-2:0 -->On TBDRs a copy from tile memory back out can sometimes also be avoided. For example if a Multisampled RTV is Resolve()'d and then Discard()ed, the implementation may be able
-to resolve as each tile is finished without having to write out the full multisampled tile data. Specifying Discard() right away rather than waiting to specify discard on binding the
-resource later requires less look-ahead for the driver to know what it can do.<!-- d3d12-review-inline:end:resource-operations:archive-discard-rationale-2:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2557:modified:offline -->A tile-based renderer can also avoid copying data out of tile memory. If the application resolves a multisampled render target and immediately discards it, the implementation may resolve each tile as it finishes without writing out the multisampled tile data. An immediate discard requires less driver look-ahead than a discard at the next binding.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2557:modified:offline --></ins>
 
 Multi-GPU systems can also benefit from discard semantics, such as in cases where separate frames are rendered on different GPUs, avoiding the need for cross-GPU data copies.
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:discard-initialize:0:authored:migration-90d81504c59681be-0 -->A full-resource/subresource discard can establish the initialization required for reused render target/depth-stencil storage under the [canonical aliasing initialization rules](synchronization.md#legacy-aliasing). It does not establish a particular pixel value. Rectangular discard does not promise initialization of untouched regions.<!-- d3d12-review-inline:end:resource-operations:discard-initialize:0:authored:migration-90d81504c59681be-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:discard-initialize:1:authored:migration-82c1d4716b4a8441-0 -->See [sampler feedback copy, clear and transcoding](#feedback-transcoding).<!-- d3d12-review-inline:end:resource-operations:discard-initialize:1:authored:migration-82c1d4716b4a8441-0 --></ins>
 
 <a id="driver-contract"></a>
 
@@ -2661,7 +3437,7 @@ typedef enum D3D12DDI_TILE_COPY_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ddi-layout-members:0:authored:migration-0847063399bc3de9-0 -->`D3D12DDIARG_PLACED_RESOURCE.Layout` selects the representation addressed by `pLayout` and must not be `D3D12DDI_RL_UNDEFINED`.<!-- d3d12-review-inline:end:resource-operations:ddi-layout-members:0:authored:migration-0847063399bc3de9-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-layout-members:1:authored:migration-aa85384ee7ef1433-0 -->For SELECT_SUBRESOURCE, placement `Offset` is a subresource index. For pitched-buffer layouts it is a byte offset. The physical pitched description supplies block dimensions and row/slice pitches. The virtual pitched form also supplies logical dimensions.<!-- d3d12-review-inline:end:resource-operations:ddi-layout-members:1:authored:migration-aa85384ee7ef1433-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:2664:modified:offline -->For `D3D12DDI_RL_SELECT_SUBRESOURCE`, placement `Offset` is a subresource index. For pitched buffer layouts it is a byte offset. The physical pitched description supplies block dimensions and row and slice pitches. The virtual pitched form also supplies logical dimensions. For buffer copies, `Dst` and `Src` pair driver buffer handles with byte offsets, and `SrcBytes` gives the byte count.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:2664:modified:offline --></ins>
 
 <a id="driver-callbacks"></a>
 
@@ -2677,26 +3453,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_COPYBUFFERREGION_0003 )(
     UINT64 SrcBytes );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_COPYBUFFERREGION_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`Dst`
-
-Destination driver buffer and byte offset.
-
-`Src`
-
-Source driver buffer and byte offset.
-
-`SrcBytes`
-
-Number of bytes to copy.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_COPYBUFFERREGION_0003:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_COPYTEXTUREREGION_0003
 
 ```cpp
@@ -2706,68 +3462,12 @@ typedef VOID ( APIENTRY* PFND3D12DDI_COPYTEXTUREREGION_0003 )(
     CONST D3D12DDIARG_BUFFER_PLACEMENT* pSrc, D3D12DDIARG_PLACED_RESOURCE SrcLayout, CONST D3D12DDI_BOX* pSrcBox );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_COPYTEXTUREREGION_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`pDst`
-
-Destination driver resource placement.
-
-`DstLayout`
-
-Destination resource layout and subresource placement.
-
-`DstX`
-
-Destination X coordinate.
-
-`DstY`
-
-Destination Y coordinate.
-
-`DstZ`
-
-Destination Z coordinate.
-
-`pSrc`
-
-Source driver resource placement.
-
-`SrcLayout`
-
-Source resource layout and subresource placement.
-
-`pSrcBox`
-
-Source region to copy.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_COPYTEXTUREREGION_0003:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_RESOURCECOPY
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCECOPY )(
     D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HRESOURCE DstResource, D3D12DDI_HRESOURCE SrcResource );
 ```
-
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCECOPY:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`DstResource`
-
-Driver resource handle.
-
-`SrcResource`
-
-Driver resource handle.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCECOPY:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_COPYTILES
 
@@ -2782,38 +3482,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_COPYTILES )(
     D3D12DDI_TILE_COPY_FLAGS Flags );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_COPYTILES:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`hResource`
-
-Driver resource handle.
-
-`pRegionStartCoord`
-
-Starting coordinate of the tiled-resource region.
-
-`pRegionSize`
-
-Extent of the tiled-resource region.
-
-`hBuffer`
-
-Driver resource handle.
-
-`BufferStartOffsetInBytes`
-
-Starting byte offset in `hBuffer`.
-
-`Flags`
-
-Tile copy direction and behavior flags.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_COPYTILES:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003
 
 ```cpp
@@ -2825,30 +3493,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003 )(
     CONST D3D12DDI_RECT* pRects );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`ViewCPUHandle`
-
-CPU descriptor handle of the view to clear.
-
-`Values`
-
-Four clear values.
-
-`NumRects`
-
-Number of rectangles in `pRects`.
-
-`pRects`
-
-Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003
 
 ```cpp
@@ -2859,38 +3503,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003 )(
     UINT NumRects,
     CONST D3D12DDI_RECT* pRects );
 ```
-
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`ViewCPUHandle`
-
-CPU descriptor handle of the view to clear.
-
-`ClearFlags`
-
-Selects the depth and stencil components to clear.
-
-`Depth`
-
-Depth clear value.
-
-`Stencil`
-
-Stencil clear value.
-
-`NumRects`
-
-Number of rectangles in `pRects`.
-
-`pRects`
-
-Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003
 
@@ -2905,38 +3517,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003 )(
     CONST D3D12DDI_RECT* pRects );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`ViewGPUHandleInCurrentHeap`
-
-GPU descriptor handle of the UAV in the current descriptor heap.
-
-`ViewCPUHandle`
-
-CPU descriptor handle of the view to clear.
-
-`hDrvResource`
-
-Driver resource handle.
-
-`Values`
-
-Four clear values.
-
-`NumRects`
-
-Number of rectangles in `pRects`.
-
-`pRects`
-
-Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003
 
 ```cpp
@@ -2950,72 +3530,12 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003 )(
     CONST D3D12DDI_RECT* pRects );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`ViewGPUHandleInCurrentHeap`
-
-GPU descriptor handle of the UAV in the current descriptor heap.
-
-`ViewCPUHandle`
-
-CPU descriptor handle of the view to clear.
-
-`hDrvResource`
-
-Driver resource handle.
-
-`Values`
-
-Four clear values.
-
-`NumRects`
-
-Number of rectangles in `pRects`.
-
-`pRects`
-
-Array of `NumRects` clear rectangles.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_RESOURCERESOLVESUBRESOURCE
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCERESOLVESUBRESOURCE )(
     D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HRESOURCE DstResource, UINT DstSubresource, D3D12DDI_HRESOURCE SrcResource, UINT SrcSubresource, DXGI_FORMAT Format );
 ```
-
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCE:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`DstResource`
-
-Driver resource handle.
-
-`DstSubresource`
-
-Destination subresource index.
-
-`SrcResource`
-
-Driver resource handle.
-
-`SrcSubresource`
-
-Source subresource index.
-
-`Format`
-
-Format for the resolve.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCE:0:authored:reference-completion --></ins>
 
 #### PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027
 
@@ -3034,50 +3554,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027 )(
 );
 ```
 
-
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`DstResource`
-
-Driver resource handle.
-
-`DstSubresource`
-
-Destination subresource index.
-
-`DstX`
-
-Destination X coordinate.
-
-`DstY`
-
-Destination Y coordinate.
-
-`SrcResource`
-
-Driver resource handle.
-
-`SrcSubresource`
-
-Source subresource index.
-
-`pSrcRect`
-
-Source rectangle to resolve.
-
-`Format`
-
-Format for the resolve.
-
-`ResolveMode`
-
-Subresource resolve mode.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_DISCARD_RESOURCE_0003
 
 ```cpp
@@ -3086,22 +3562,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DISCARD_RESOURCE_0003 )(
     D3D12DDI_HRESOURCE hDrvResource,
     CONST D3D12DDIARG_DISCARD_RESOURCE_0003* pRegion );
 ```
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resource-operations:ddi-parameters-PFND3D12DDI_DISCARD_RESOURCE_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`hDrvResource`
-
-Driver resource handle.
-
-`pRegion`
-
-Subresource interval and rectangles to discard.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_DISCARD_RESOURCE_0003:0:authored:reference-completion --></ins>
-
-
 
 <a id="ddi-writebufferimmediate"></a>
 
@@ -3131,7 +3591,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032 )(
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-write-driver-roles:0:authored:migration-131cc67af9261b13-0 -->The API `Dest` field is named `Dst` in the driver write record.<!-- d3d12-review-inline:end:resource-operations:ROF-write-driver-roles:0:authored:migration-131cc67af9261b13-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-write-driver-roles:1:authored:migration-efb7d38f2a0deab9-0 -->The driver consumes the parameter and mode arrays during recording. A null mode array selects DEFAULT for every entry.<!-- d3d12-review-inline:end:resource-operations:ROF-write-driver-roles:1:authored:migration-efb7d38f2a0deab9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:3134:modified:offline -->The driver consumes the parameter and mode arrays during recording.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:3134:modified:offline --></ins>
 
 ##### Parameters
 
@@ -3151,37 +3611,42 @@ Number of entries in `pParams`.
 
 [in, optional] Write modes corresponding to the `Count` entries in `pParams`.<!-- d3d12-review-inline:end:resource-operations:ddi-parameters-PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032:0:authored:reference-completion --></ins>
 
-
-
 <a id="driver-api-associations"></a>
 
 ### API associations and recording responsibilities
 
-<!-- d3d12-review-alert:begin:resource-operations:ROF-driver-associations:0:authored:migration-ff9ad8be201483d2-0 -->
+<!-- d3d12-review-alert:begin:resource-operations:operations-editorial-20261218:3160:authored:offline -->
 
 > [!WARNING]
 > **Authored synthesis - human review pending.**
 >
-> | Driver entry | Precise logical API contract |
-> |---|---|
-> | `PFND3D12DDI_COPYBUFFERREGION_0003` | [CopyBufferRegion](#copybufferregion) via `pfnCopyBufferRegion`; [atomic buffer copies](#atomic-copy-driver) via the distinct `pfnAtomicCopyBufferRegion` slot |
-> | `PFND3D12DDI_COPYTEXTUREREGION_0003` | [CopyTextureRegion](#copytextureregion) |
-> | `PFND3D12DDI_RESOURCECOPY` | [CopyResource](#copyresource) |
-> | `PFND3D12DDI_COPYTILES` | [CopyTiles](#copytiles) |
-> | `PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003` | [ClearRenderTargetView](#clearrendertargetview) |
-> | `PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003` | [ClearDepthStencilView](#cleardepthstencilview) |
-> | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003` | [ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint) |
-> | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003` | [ClearUnorderedAccessViewFloat](#clearunorderedaccessviewfloat) |
-> | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCE` | [ResolveSubresource](#resolvesubresource) |
-> | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027` | [ResolveSubresourceRegion](#resolvesubresourceregion) |
-> | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [DiscardResource](#discardresource); [decode](#id3d12videodecodecommandlist-discardresource), [process](#id3d12videoprocesscommandlist-discardresource), [encode](#id3d12videoencodecommandlist-discardresource) |
-> | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [WriteBufferImmediate](#id3d12graphicscommandlist2-writebufferimmediate); [decode](#id3d12videodecodecommandlist-writebufferimmediate), [process](#id3d12videoprocesscommandlist-writebufferimmediate), [encode](#id3d12videoencodecommandlist-writebufferimmediate) |
+> | Table | Slot | Signature | API operation |
+> |---|---|---|---|
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnCopyBufferRegion` | `PFND3D12DDI_COPYBUFFERREGION_0003` | [CopyBufferRegion](#copybufferregion) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnAtomicCopyBufferRegion` | `PFND3D12DDI_COPYBUFFERREGION_0003` | [AtomicCopyBufferUINT](#id3d12graphicscommandlist1-atomiccopybufferuint), [AtomicCopyBufferUINT64](#id3d12graphicscommandlist1-atomiccopybufferuint64) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnCopyTextureRegion` | `PFND3D12DDI_COPYTEXTUREREGION_0003` | [CopyTextureRegion](#copytextureregion) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnResourceCopy` | `PFND3D12DDI_RESOURCECOPY` | [CopyResource](#copyresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnCopyTiles` | `PFND3D12DDI_COPYTILES` | [CopyTiles](#copytiles) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearRenderTargetView` | `PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003` | [ClearRenderTargetView](#clearrendertargetview) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearDepthStencilView` | `PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003` | [ClearDepthStencilView](#cleardepthstencilview) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearUnorderedAccessViewUint` | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003` | [ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearUnorderedAccessViewFloat` | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003` | [ClearUnorderedAccessViewFloat](#clearunorderedaccessviewfloat) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnResourceResolveSubresource` | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCE` | [ResolveSubresource](#resolvesubresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnResourceResolveSubresourceRegion` | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027` | [ResolveSubresourceRegion](#resolvesubresourceregion) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [DiscardResource](#discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [decode DiscardResource](#id3d12videodecodecommandlist-discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [process DiscardResource](#id3d12videoprocesscommandlist-discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [encode DiscardResource](#id3d12videoencodecommandlist-discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [WriteBufferImmediate](#id3d12graphicscommandlist2-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [decode WriteBufferImmediate](#id3d12videodecodecommandlist-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [process WriteBufferImmediate](#id3d12videoprocesscommandlist-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [encode WriteBufferImmediate](#id3d12videoencodecommandlist-writebufferimmediate) |
 
-<!-- d3d12-review-alert:end:resource-operations:ROF-driver-associations:0:authored:migration-ff9ad8be201483d2-0 -->
+<!-- d3d12-review-alert:end:resource-operations:operations-editorial-20261218:3160:authored:offline -->
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-driver-roles:1:authored:migration-0d6a419f864f0b31-0 -->CPU layouts, boxes, rectangles and value arrays are borrowed for the DDI call. The driver copies any recording inputs it needs before returning.<!-- d3d12-review-inline:end:resource-operations:ROF-driver-roles:1:authored:migration-0d6a419f864f0b31-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-driver-roles:2:authored:migration-28950627536dff19-0 -->RTV and DSV clear values reach the ordinary DDIs after runtime [RTV](#clearrendertargetview) and [DSV](#cleardepthstencilview) normalization. UAV clear receives both driver descriptor handles and the driver resource handle.<!-- d3d12-review-inline:end:resource-operations:ROF-driver-roles:2:authored:migration-28950627536dff19-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:3184:modified:offline -->The runtime [normalizes the RTV and DSV clear values](#clear-regions) before passing them to the driver. For UAV clears, the runtime passes both driver descriptor handles and the driver resource handle.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:3184:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:hardware-responsibilities:0:authored:migration-fcaa14ece78d4b2a-0 -->The driver must not perform significant CPU work proportional to the size of the copied data.<!-- d3d12-review-inline:end:resource-operations:hardware-responsibilities:0:authored:migration-fcaa14ece78d4b2a-0 --></ins>
 
@@ -3197,7 +3662,7 @@ Driver support for unrestricted copy alignments is reported via `UnrestrictedBuf
 
 <a id="driver-availability-1"></a>
 
-Support for copying between textures whose dimensionality does not match will be implied by, and must be supported on, drivers that report DDI version 0091 or greater.
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:3200:modified:offline -->Drivers that report DDI version 0091 or greater must support copies between textures of different dimensions.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:3200:modified:offline --></ins>
 
 <a id="atomic-copy-driver"></a>
 <a id="current-driver-atomic-copy-association"></a>
@@ -3206,12 +3671,6 @@ Support for copying between textures whose dimensionality does not match will be
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:AC-driver:0:authored:migration-35040a16ff7060aa-0 -->`pfnAtomicCopyBufferRegion` shares `PFND3D12DDI_COPYBUFFERREGION_0003` with ordinary buffer copy. The runtime passes resource-relative placements and `SrcBytes` of 4 or 8. Dependency information is supplied through barriers, not additional copy arguments.<!-- d3d12-review-inline:end:resource-operations:AC-driver:0:authored:migration-35040a16ff7060aa-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-driver:1:authored:migration-ebf0f38145a0a6e9-0 -->On the enhanced barrier path, the runtime represents each dependency
-as a current [ranged acquire barrier](synchronization.md#enhanced-driver),
-followed by a source primary range acquire with `D3D12DDI_RANGED_BARRIER_FLAG_ATOMIC_COPY_0094`. It invokes
-the atomic copy slot, then emits a destination primary range release
-with `D3D12DDI_RANGED_BARRIER_FLAG_ATOMIC_COPY_0094`. Primary ranges use subresource 0 and [offset, offset +
-copied width); dependency ranges retain their selected resource,
-subresource and bounds.<!-- d3d12-review-inline:end:resource-operations:AC-driver:1:authored:migration-ebf0f38145a0a6e9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:3209:modified:offline -->On the enhanced barrier path, the runtime issues a [ranged acquire barrier](synchronization.md#enhanced-driver) for each dependency. It then acquires the primary source range with `D3D12DDI_RANGED_BARRIER_FLAG_ATOMIC_COPY_0094`, invokes the atomic copy slot and releases the primary destination range with the same flag. Each primary range uses subresource 0 and the half-open interval `[offset, offset + copied width)`. Dependency ranges retain their selected resource, subresource and bounds.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:3209:modified:offline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:AC-driver:2:authored:migration-4d2331a654d64a86-0 -->The atomic copy path also supports legacy barriers.<!-- d3d12-review-inline:end:resource-operations:AC-driver:2:authored:migration-4d2331a654d64a86-0 --></ins>

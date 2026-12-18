@@ -104,6 +104,25 @@ uint WaveGetLaneIndex()
 Returns the index of the current lane within the current wave. The result must
 be in the [0, WaveGetLaneCount) range.
 
+<a id="group-wave-queries"></a>
+
+#### GetGroupWaveIndex and GetGroupWaveCount
+
+```hlsl
+uint GetGroupWaveIndex();
+uint GetGroupWaveCount();
+```
+
+Devices that support SM6.10 or later must support both `GetGroupWaveIndex` and `GetGroupWaveCount`. Compute, mesh and amplification shaders can use these [wave operations](dxil.md#group-wave-queries) starting with SM6.10.
+
+`GetGroupWaveIndex` returns the unsigned index of the current wave within the thread group. The value is in `[0,N-1]`, where `N` is the result of `GetGroupWaveCount`. All lanes in a wave receive the same index.
+
+The implementation assigns wave indices while preserving the shader's wave and [quad layout requirements](compute.md#compute-quads). Dividing [`SV_GroupIndex`](compute.md#generated-identifiers) by `WaveGetLaneCount()` need not give the wave index.
+
+`GetGroupWaveCount` returns the unsigned number of waves executing the thread group. All threads in the group receive the same count. The count is at least `ceil(threadGroupSize / WaveGetLaneCount())`, where `threadGroupSize` is the number of threads in the group. An implementation may launch additional waves, which must be included in the count.
+
+The count remains consistent throughout the thread group's execution and is the same for all thread groups in a dispatch.
+
 <a id="wave-votes"></a>
 
 ### Wave votes
@@ -432,6 +451,16 @@ val0 \| val1 \| val2 ...
 ```
 
 val0 ^ val1 ^ val2 ...
+
+<a id="matrix-support"></a>
+
+## Linear algebra
+
+SM6.10 [linear algebra operations](dxil.md#linear-algebra-operations) act on thread-local values or on a matrix distributed across a wave or a thread group. Distributed matrices require a compute shader. The [matrix scope](dxil.md#linear-algebra-matrix-types) determines which threads must participate and which operations require uniform control flow.
+
+A shader using linear algebra requires [tier 1.0](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support). Its operand types, dimensions, execution scope and storage destinations must satisfy the [operation capabilities](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_matrix_operation_support) as well as the shader’s type rules. A matrix can be constructed without being used in a multiplication.
+
+For vector-matrix multiplication, the input interpretation comes from the vector element type, an explicit interpretation of packed data or the result of a [conversion](dxil.md#linalgconvert). See [conversion rules](dxil.md#linear-algebra-components) and [multiplication precision](dxil.md#linear-algebra-arithmetic).
 
 <a id="quad-operations"></a>
 

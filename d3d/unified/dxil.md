@@ -1874,7 +1874,7 @@ Precise behavior is represented in LLVM instructions: fadd, fsub, fmul, fdiv, fr
 | `frem` | [Floating-point remainder](numeric-and-data-rules.md#floating-point-remainder) |
 | `fcmp` | [Floating-point comparisons](numeric-and-data-rules.md#floating-point-comparisons) |
 
-The `fp32-denorm-mode` [function attribute](#function-attributes) selects the [FP32 denormal mode](numeric-and-data-rules.md#shader-denorm-mode) for `fadd`, `fsub`, `fmul` and `fdiv`.
+The `fp32-denorm-mode` [function attribute](#function-attributes) selects the [FP32 denormal mode](numeric-and-data-rules.md#shader-denorm-mode).
 
 With fast math enabled, the implementation may replace `src0 / src1` with `src0 * (1 / src1)`. Even with denormals preserved, the reciprocal of a nonzero denormal can overflow to signed infinity. Multiplying by that infinity gives NaN for a zero numerator and signed infinity for a finite nonzero numerator.
 
@@ -4181,9 +4181,7 @@ fields are selected with `extractvalue`.
 
 See [FP32 shader functions](numeric-and-data-rules.md#fp32-functions) for precision requirements and exceptional values. [Native 16-bit](numeric-and-data-rules.md#native16)
 and [double-precision](numeric-and-data-rules.md#numeric-3-1-4) operations use
-their type-specific numeric requirements. The
-[FP32 denormal mode](numeric-and-data-rules.md#shader-denorm-mode) controls
-add, subtract, multiply and divide. For other operations, see the [FP32 denormal rules](numeric-and-data-rules.md#numeric-3-1-3-2).
+their type-specific numeric requirements. For FP32 operations, see [Denormals and data movement](numeric-and-data-rules.md#shader-denorm-mode).
 
 See [numeric rules](numeric-and-data-rules.md#numeric-3-1), [integer operations](common-shader-internals.md#integer-instructions) and [rounding](common-shader-internals.md#float-rounding).
 
@@ -4943,16 +4941,13 @@ declare T @dx.op.tertiary.TY(
 
 ##### Parameters
 
-- `a`: first value for FMA, the first factor
-- `b`: second value for FMA, the second factor
-- `c`: third value for FMA, the addend
+- `a`: first factor
+- `b`: second factor
+- `c`: addend
 
 ##### Result
 
-The multiply-add result `a * b + c`.
-
-Floating point multiply & add. This operation is not required to be fused. For "precise" operations, the driver must make a consistent choice of fusing or not fusing at every instance of this instruction and cannot reassociate.
-FMad(a,b,c) = a * b + c
+The result is `a * b + c`. The implementation may round the product separately or fuse the multiplication and addition. For `precise` operations, the driver must make the same choice at every instance of this instruction and must not reassociate the operations. See [FP32 compound arithmetic](numeric-and-data-rules.md#compound-arithmetic).
 
 <a id="fma"></a>
 
@@ -4968,16 +4963,13 @@ declare T @dx.op.tertiary.TY(
 
 ##### Parameters
 
-- `a`: first value for FMA, the first factor
-- `b`: second value for FMA, the second factor
-- `c`: third value for FMA, the addend
+- `a`: first factor
+- `b`: second factor
+- `c`: addend
 
 ##### Result
 
-the double-precision fused multiply-addition of parameters a * b + c, accurate to 0.5 units of least precision (ULP)
-
-Fused multiply-add. This operation is only defined in double precision.
-Fma(a,b,c) = a * b + c
+The result is `a * b + c` in double precision, with a single rounding after the addition. The product is not rounded separately. The result must be accurate to 0.5 ULP.
 
 <a id="imad"></a>
 

@@ -225,8 +225,18 @@ typedef enum D3D12_STATE_SUBOBJECT_TYPE
     D3D12_STATE_SUBOBJECT_TYPE_VIEW_INSTANCING = 28, // D3D12_VIEW_INSTANCING_DESC
     D3D12_STATE_SUBOBJECT_TYPE_GENERIC_PROGRAM = 29, // D3D12_GENERIC_PROGRAM_DESC
     D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL2 = 30, // D3D12_DEPTH_STENCIL_DESC2
+    D3D12_STATE_SUBOBJECT_TYPE_PSDB = 43, // D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
 } D3D12_STATE_SUBOBJECT_TYPE;
 ```
+
+<ins><!-- d3d12-review-inline:begin:state-objects:psdb-621:0:authored:edit-46 -->`D3D12_STATE_SUBOBJECT_TYPE_PSDB` takes a
+[D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC](shader-delivery-and-caching.md#psdb-subobject).
+At most one non-null session may be specified for a creation or addition.
+The runtime ignores null sessions with `NONE` when counting them. This
+selection applies to the whole operation, including creation of a collection.
+It cannot be associated with individual exports or listed as a generic
+program subobject. The runtime consumes the selection rather than passing
+it as a driver subobject.<!-- d3d12-review-inline:end:state-objects:psdb-621:0:authored:edit-46 --></ins>
 
 Subobject <ins><!-- d3d12-review-inline:begin:state-objects:T-state_subobject_type:1:modified:source-bdd858ca8008e639-0-0 -->payloads for state object configuration and program definitions<!-- d3d12-review-inline:end:state-objects:T-state_subobject_type:1:modified:source-bdd858ca8008e639-0-0 --></ins>:
 
@@ -773,8 +783,14 @@ typedef enum D3D12_STATE_OBJECT_FLAGS
     D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS = 0x1,
     D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS = 0x2,
     D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS = 0x4,
+    D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_ALWAYS_BREAK = 0x80,
+    D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_FORCE_NOP = 0x100,
 } D3D12_STATE_OBJECT_FLAGS;
 ```
+
+<ins><!-- d3d12-review-inline:begin:state-objects:debugbreak-621:0:authored:config -->`D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_ALWAYS_BREAK` and `D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_FORCE_NOP` select the [shader debug break policy](diagnostics.md#shader-debug-breaks). The application must not specify both flags. The flags must agree across exports defined by the same description. Existing collections may use different policies. An addition may also use a different policy from the existing state object.<!-- d3d12-review-inline:end:state-objects:debugbreak-621:0:authored:config --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:debugbreak-621:0:authored:validation -->The application may specify a debug break flag in `D3D12_STATE_OBJECT_CONFIG` or a [`D3D12_PIPELINE_STATE_FLAGS`](pipeline-state.md#d3d12-pipeline-state-flags) subobject only if the device supports Shader Model 6.10 or later and reports at least one [debug break capability](diagnostics.md#d3d12_feature_data_debug_break). `CreateStateObject` and `AddToStateObject` reject unsupported flags or a mutually exclusive pair in either subobject with `E_INVALIDARG`.<!-- d3d12-review-inline:end:state-objects:debugbreak-621:0:authored:validation --></ins>
 
 <!-- d3d12-review-alert:begin:state-objects:T-state_object_flags:1:modified:migration-a8adc683adf13550-0 -->
 
@@ -1749,7 +1765,9 @@ typedef struct D3D12_GENERIC_PROGRAM_DESC
 
 See [D3D12_STATE_SUBOBJECT_TYPE](#d3d12_state_subobject_type).  There are also [defaults for subobjects missing from a generic program](#defaults-for-subobjects-missing-from-a-generic-program).
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-generic-subobjects:3 -->Subobjects not listed above, like **global root signatures** or **local root signatures**, are associated with shaders directly using subobject to export associations.  If any of these subobjects like local root signatures are associated with multiple shaders in a generic program, the subobjects must match for any shaders that use them.<!-- d3d12-review-inline:end:state-objects:C-generic-subobjects:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:C-generic-subobjects:3 -->The [PSDB subobject](shader-delivery-and-caching.md#psdb-subobject) applies to the whole creation operation. For subobjects not listed above that apply directly to shaders, like **global root signatures** or **local root signatures**, use subobject to export associations.  If any of these subobjects like local root signatures are associated with multiple shaders in a generic program, the subobjects must match for any shaders that use them.<!-- d3d12-review-inline:end:state-objects:C-generic-subobjects:3 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:debugbreak-621:0:authored:generic -->A generic program can select a [shader debug break policy](diagnostics.md#shader-debug-breaks) in `D3D12_STATE_SUBOBJECT_TYPE_FLAGS`. An explicit debug break flag takes precedence over the [state object configuration](#d3d12_state_object_config). If the `FLAGS` subobject is absent, the program uses the state object policy. A `FLAGS` subobject with `D3D12_PIPELINE_STATE_FLAG_NONE` specifies neither debug break flag.<!-- d3d12-review-inline:end:state-objects:debugbreak-621:0:authored:generic --></ins>
 
 <a id="defaults-for-subobjects-missing-from-a-generic-program"></a>
 
@@ -1896,6 +1914,14 @@ DEPTH_STENCIL_DESC2 default parameter values:
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-availability:2:authored:migration-0d224dbff6da2676-0 -->Applications can call device methods from multiple threads simultaneously. See [AddToStateObject](#addtostateobject). See [GetPipelineStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiesgetpipelinestacksize) and [SetPipelineStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize).<!-- d3d12-review-inline:end:state-objects:N-availability:2:authored:migration-0d224dbff6da2676-0 --></ins>
 
+<a id="matrix-exports"></a>
+
+### Linear algebra in library exports
+
+<ins><!-- d3d12-review-inline:begin:state-objects:matrix621:0:authored:rdat -->During creation and incremental addition, the runtime checks library exports for [linear algebra support](common-shader-internals.md#matrix-support). It reads operation requirements from the function properties in `RDAT`. It skips exports from fully self-contained collections. For an export with a known thread count, it includes the requirements of its resolved library dependencies in the same [wave size and operation checks](pipeline-state.md#matrix-validation).<!-- d3d12-review-inline:end:state-objects:matrix621:0:authored:rdat --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:matrix621:0:authored:defer -->When the thread count is unknown, validation defers the construction and matrix multiplication checks that depend on it. Invalid linear algebra records or unsupported operations detected by these checks cause device state object creation or addition to fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:state-objects:matrix621:0:authored:defer --></ins>
+
 <a id="createstateobject"></a>
 
 ### ID3D12Device5::CreateStateObject
@@ -1913,6 +1939,10 @@ HRESULT CreateStateObject(
 #### Behavior
 
 See <ins><!-- d3d12-review-inline:begin:state-objects:B-CreateStateObject:0:modified:source-4bff9e24e8aabd56-0-0 -->[Compilation and object model](#object-model)<!-- d3d12-review-inline:end:state-objects:B-CreateStateObject:0:modified:source-4bff9e24e8aabd56-0-0 --></ins>.
+
+<ins><!-- d3d12-review-inline:begin:state-objects:psdb-621:1:authored:edit-48 -->[PSDB selection](runtime-cache-discovery.md#psdb-selection) uses the new
+description and device default, not the session retained by an imported
+collection.<!-- d3d12-review-inline:end:state-objects:psdb-621:1:authored:edit-48 --></ins>
 
 #### Parameters
 
@@ -1957,6 +1987,10 @@ HRESULT AddToStateObject(
 #### Behavior
 
 Incrementally add to an existing state object.  This incurs lower CPU overhead than creating a state object from scratch that is a superset of an existing one (e.g. adding a few more shaders).
+
+<ins><!-- d3d12-review-inline:begin:state-objects:psdb-621:2:authored:edit-49 -->The new generation makes an independent
+[PSDB selection](runtime-cache-discovery.md#psdb-selection) using the
+addition's description. The base object's association remains unchanged.<!-- d3d12-review-inline:end:state-objects:psdb-621:2:authored:edit-49 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-D082-addition-gate:0:authored:migration-235bc764a6f858ad-0 -->`AddToStateObject` requires `D3D12_RAYTRACING_TIER_1_1` or higher for every call, including additions to generic program and work graph executable state objects. Calls below that tier fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:state-objects:N-D082-addition-gate:0:authored:migration-235bc764a6f858ad-0 --></ins>
 
@@ -2427,8 +2461,7 @@ void SetPipelineState1(
 
 #### Behavior
 
-Set a state object on the command list. Can be called from graphics or
-compute command lists and bundles.
+Set a state object on the command list.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:B-SetPipelineState1:1 -->This is an alternative to `SetPipelineState(ID3D12PipelineState*)`
 which is only defined for graphics and compute shaders. `SetPipelineState1` is only for setting raytracing pipeline state.<!-- d3d12-review-inline:end:state-objects:B-SetPipelineState1:1 --></ins>

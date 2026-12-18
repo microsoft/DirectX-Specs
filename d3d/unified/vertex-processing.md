@@ -151,7 +151,7 @@ typedef D3D_PRIMITIVE_TOPOLOGY D3D12_PRIMITIVE_TOPOLOGY;
 
 ## Recording requirements
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 -->The [input binding APIs](#input-binding-apis) and [direct draw APIs](#direct-draws) are supported on DIRECT and BUNDLE command lists, not COMPUTE or COPY command lists. Draws require a compatible graphics PSO, root signature and detailed topology. Bound resources must satisfy [recording/execution lifetime](execution.md#lifetime), [residency](resources.md#residency), and the applicable [legacy states](synchronization.md#legacy-resource-states) or [enhanced access rules](synchronization.md#barrier-access). Vertex buffer and index buffer reads have distinct access categories. Binding a view does not perform a transition.<!-- d3d12-review-inline:end:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 -->Draws require a compatible graphics PSO, root signature and detailed topology. Bound resources must satisfy [recording/execution lifetime](execution.md#lifetime), [residency](resources.md#residency), and the applicable [legacy states](synchronization.md#legacy-resource-states) or [enhanced access rules](synchronization.md#barrier-access). Vertex buffer and index buffer reads have distinct access categories. Binding a view does not perform a transition.<!-- d3d12-review-inline:end:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 --></ins>
 
 <a id="input-binding-apis"></a>
 

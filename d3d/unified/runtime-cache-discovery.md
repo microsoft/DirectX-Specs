@@ -15,7 +15,7 @@ This diagram demonstrates the interaction between the D3D12 runtime and D3DSCR A
 1. The game installer launches the game (after first running through the install/update workflow if applicable).
 2. The game runs, loads the D3D12 runtime and proceeds to create Pipeline State Objects (PSOs) or State Objects (SOs).
 3. The D3D12 runtime <ins><!-- d3d12-review-inline:begin:cache-discovery:workflow:2:modified:source-42de5aabdde0116e-0-0 -->uses D3DSCR to look up the current process's application registration by its executable path and discover the default component's PSDB path<!-- d3d12-review-inline:end:cache-discovery:workflow:2:modified:source-42de5aabdde0116e-0-0 --></ins> for the current <ins><!-- d3d12-review-inline:begin:cache-discovery:workflow:2:modified:source-42de5aabdde0116e-0-1 -->adapter family. See [Default component discovery](#default-discovery)<!-- d3d12-review-inline:end:cache-discovery:workflow:2:modified:source-42de5aabdde0116e-0-1 --></ins>.
-4. The D3D12 runtime will check for a matching pre-compiled shader in the PSDB to avoid runtime compilation.
+4. The D3D12 runtime <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:16:modified:edit-30 -->can use the [selected PSDB](#psdb-selection) to avoid runtime compilation<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:16:modified:edit-30 --></ins>.
 
 <a id="effective-identity"></a>
 
@@ -93,6 +93,101 @@ does not select a different registered component or promise rediscovery of an
 existing device's default PSDB. See
 [Control scope and failure ordering](shader-delivery-and-caching.md#cache-control-scope)
 for its per-device effects and shared cache clearing.<!-- d3d12-review-inline:end:cache-discovery:controls-and-legacy:0:authored:migration-6604279d6d9a5986-0 --></ins>
+
+<a id="psdb-selection"></a>
+
+## Selecting a PSDB for object creation
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:0:authored:edit-28 -->Before the first lookup, the runtime selects one precompiled session and
+its flags for the operation. It uses the first applicable choice:<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:0:authored:edit-28 --></ins>
+
+1. <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:1:authored:edit-28 -->A non-null [PSDB subobject](shader-delivery-and-caching.md#psdb-subobject)
+   in the pipeline state stream or state object description.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:1:authored:edit-28 --></ins>
+2. <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:2:authored:edit-28 -->The device's [explicit default](#set-default-psdb), initially unset.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:2:authored:edit-28 --></ins>
+3. <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:3:authored:edit-28 -->The session opened by [automatic discovery](#default-discovery).<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:3:authored:edit-28 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:4:authored:edit-28 -->If none applies, the precompiled slot is empty. A null subobject session
+with `NONE` follows the same rules as an omitted subobject. A miss or
+disabled session does not cause a search of another PSDB. The
+[writable cache](#compiled-value-lookup) remains a separate lookup slot.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:4:authored:edit-28 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:5:authored:edit-28 -->The selection applies to size queries, object code and metadata retrieval,
+including shader lookups and pipelines created internally for that operation.
+An operation retains its selected session while creation is in progress.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:5:authored:edit-28 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:6:authored:edit-28 -->With `NONE`, the created object retains the selected explicit session for
+its lifetime. With `CREATE_ONLY`, the object releases the association at
+the end of creation. Later lookups for an object without a retained explicit
+session use the automatically opened PSDB, if any. They do not consult
+the current explicit default.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:6:authored:edit-28 --></ins>
+
+<a id="set-default-psdb"></a>
+
+### ID3D12Device17::SetDefaultPrecompiledShaderCacheSession
+
+#### Declaration
+
+```cpp
+HRESULT SetDefaultPrecompiledShaderCacheSession(
+    ID3D12ShaderCacheSession1* pSession,
+    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS Flags
+);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:7:authored:edit-29 -->Sets or clears the default explicit PSDB for this device.
+The default does not affect another device,
+even when both devices use the same adapter or application identity.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:7:authored:edit-29 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:8:authored:edit-29 -->The device retains its current non-null explicit default until the default
+is replaced, cleared, or the device is destroyed, including when the default
+uses `CREATE_ONLY`. The application may release its own reference after this
+method returns successfully. Replacing or clearing the default releases the
+device's reference to the previous session. It leaves the references held
+by operations in progress and existing objects unchanged.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:8:authored:edit-29 --></ins>
+
+#### Parameters
+
+`pSession`
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:9:authored:edit-29 -->[in, optional] A session satisfying the [explicit session requirements](shader-delivery-and-caching.md#psdb-subobject).
+Null clears the override, even without explicit PSDB support or a configured
+application identity.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:9:authored:edit-29 --></ins>
+
+`Flags`
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:10:authored:edit-29 -->Use `NONE` when clearing. Otherwise specify `NONE` or `CREATE_ONLY` for the [association lifetime](#psdb-selection).<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:10:authored:edit-29 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:11:authored:edit-29 -->The method returns `S_OK` on success. Invalid flags, a null session with
+nonzero flags, or a non-null session without support or identity return
+`E_INVALIDARG`. Failure leaves the previous session and flags unchanged.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:11:authored:edit-29 --></ins>
+
+#### Concurrent creation and default changes
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:12:modified:edit-29 -->`SetDefaultPrecompiledShaderCacheSession` may be called concurrently with
+creation operations and with other calls to `SetDefaultPrecompiledShaderCacheSession`.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:12:modified:edit-29 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:13:modified:edit-29 -->Each successful setter call changes the device default session and its flags
+atomically with respect to [PSDB selection](#psdb-selection). Concurrent setter
+calls take effect in an order consistent with calls that do not overlap.
+A creation operation overlapping a setter may select the session and flags
+from before or after that change, but does not mix the two selections.
+This also applies when a setter changes only the flags for the same session.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:13:modified:edit-29 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:14:modified:edit-29 -->A creation operation begun after a successful setter returns observes that
+change, unless another setter has subsequently changed the default. An
+operation that has already selected a PSDB continues using that session
+and its selected flags for the duration of creation. These rules also apply
+to clearing the override with `nullptr` and to selecting an absent implicit
+default.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:14:modified:edit-29 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:15:modified:edit-29 -->The setter is not a completion barrier for creation operations. It may
+return while operations using the previous default remain in progress.
+Applications do not need to wait for those operations to finish before
+replacing or clearing the default.<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:15:modified:edit-29 --></ins>
 
 <a id="delivery-selection-and-reporting"></a>
 
@@ -182,7 +277,7 @@ CacheUnknown indicates that the driver did not try to lookup the created object 
 
 `DefaultPSDBRegistered`
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:DEL-I01-default-availability:0:authored:migration-c303adb94c42f324-0 -->`DefaultPSDBRegistered` indicates whether the device has a default PSDB available.
+<ins><!-- d3d12-review-inline:begin:cache-discovery:DEL-I01-default-availability:0:authored:migration-c303adb94c42f324-0 -->`DefaultPSDBRegistered` indicates whether the device has an automatically opened PSDB available. Setting or clearing an explicit default does not change this value.
 See [discovery](#default-discovery), [compatibility](#compatibility), and [opening requirements](#failure-and-lifetime).<!-- d3d12-review-inline:end:cache-discovery:DEL-I01-default-availability:0:authored:migration-c303adb94c42f324-0 --></ins>
 
 `PipelineStateObjectStatistics`
@@ -195,7 +290,7 @@ See [discovery](#default-discovery), [compatibility](#compatibility), and [openi
 
 #### Remarks
 
-When DefaultPSDBRegistered is TRUE, a "default" component is registered for the application through the D3DShaderCacheRegistration API.  Additionally, the driver supports Advanced Shader Delivery, and the PSDB matches the adapter family and the supported ABI range of the driver.
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:18:modified:edit-31 -->For a PSDB opened through [automatic discovery](#default-discovery), the registered `default` component supplies the path for the adapter family. The database must meet the [compatibility requirements](#compatibility).<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:18:modified:edit-31 --></ins>
 
 <a id="api-id3d12devicestatistics-getstateobjectstatistics"></a>
 
@@ -214,7 +309,7 @@ HRESULT GetStateObjectStatistics(
 #### Behavior
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:0:authored:migration-da449a563fda408d-0 -->Retrieves separate PSO and state object creation/cache counters and whether
-a default PSDB is registered.<!-- d3d12-review-inline:end:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:0:authored:migration-da449a563fda408d-0 --></ins>
+an automatically opened PSDB is available.<!-- d3d12-review-inline:end:cache-discovery:AB-id3d12devicestatistics-getstateobjectstatistics-contract:0:authored:migration-da449a563fda408d-0 --></ins>
 
 #### Parameters
 
@@ -235,6 +330,11 @@ Individual statistic counters are atomically updated, but each group of statisti
 ## Runtime shader cache DDI reference
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-ddi-intro:0:authored:migration-e0b707536f816949-0 -->Runtime shader cache callbacks run from driver to runtime. They use `D3D12DDI_FEATURE_0021_SHADERCACHING` and `D3D12DDI_TABLE_TYPE_0021_SHADERCACHE_CALLBACKS`.<!-- d3d12-review-inline:end:cache-discovery:lookup-ddi-intro:0:authored:migration-e0b707536f816949-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:psdb-621:17:authored:edit-32 -->On Windows, the runtime reports [explicit PSDB support](shader-delivery-and-caching.md#explicit-psdbs)
+for shader caching feature version `D3D12DDI_FEATURE_VERSION_SHADERCACHE_0114_0`
+or later. The typed get callback uses the
+[session selected for the operation](#compiled-value-lookup).<!-- d3d12-review-inline:end:runtime-cache-discovery:psdb-621:17:authored:edit-32 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-ddi-intro:1:authored:migration-2f8c2085eed29d47-0 -->The current interface uses `D3D12DDI_FEATURE_VERSION_SHADERCACHE_0118_0` (3), `D3D12DDI_SHADERCACHE_CALLBACKS_0118` and `D3D12DDI_SHADERCACHE_FUNCS_0118`.<!-- d3d12-review-inline:end:cache-discovery:lookup-ddi-intro:1:authored:migration-2f8c2085eed29d47-0 --></ins>
 
@@ -279,13 +379,13 @@ typedef HRESULT(APIENTRY CALLBACK *PFND3D12DDI_SHADERCACHESTOREVALUE_CB_0114)(
     _In_opt_ CONST D3D12DDI_SHADER_CACHE_VALUE* pCompilerMetadata);
 ```
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-parameters:0:authored:migration-24a94695cdbaf463-0 -->`hRTDevice` identifies the runtime device. A non-null `hRTObject.Handle` for get identifies a PSO (`D3D12DDI_HT_PIPELINE_STATE`) or SO (`D3D12DDI_HT_0054_STATE_OBJECT`) through `hRTObject.Type`. Other non-null get object types return `E_INVALIDARG`. A null get object handle uses device defaults. These are runtime object handles, not per-invocation compiler cache session handles. `pKey` and `KeyLen` describe the driver's compiled value key bytes. The driver supplies valid input storage for the synchronous callback; no database-owned value pointer is handed back.<!-- d3d12-review-inline:end:cache-discovery:lookup-parameters:0:authored:migration-24a94695cdbaf463-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-parameters:0:authored:migration-24a94695cdbaf463-0 -->`hRTDevice` identifies the runtime device. A non-null `hRTObject.Handle` for get identifies a PSO (`D3D12DDI_HT_PIPELINE_STATE`) or SO (`D3D12DDI_HT_0054_STATE_OBJECT`) through `hRTObject.Type`. Other non-null get object types return `E_INVALIDARG`. A null get object handle during a shader lookup uses the active [creation selection](#psdb-selection) on the calling thread. Outside that context the runtime uses the implicit device caches. These are runtime object handles, not per-invocation compiler cache session handles. `pKey` and `KeyLen` describe the driver's compiled value key bytes. The driver supplies valid input storage for the synchronous callback; no database-owned value pointer is handed back.<!-- d3d12-review-inline:end:cache-discovery:lookup-parameters:0:authored:migration-24a94695cdbaf463-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-buffers:0:authored:migration-c875658f57e89b3d-0 -->`pObjectCode` and `pCompilerMetadata` are independently optional get outputs. Each supplied output requests that value kind.<!-- d3d12-review-inline:end:cache-discovery:lookup-buffers:0:authored:migration-c875658f57e89b3d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-buffers:0:authored:migration-c875658f57e89b3d-0 -->`pObjectCode` and `pCompilerMetadata` are independently optional get outputs. When the driver supplies either output, the runtime looks up both object code and compiler metadata. It reports results only through the supplied outputs.<!-- d3d12-review-inline:end:cache-discovery:lookup-buffers:0:authored:migration-c875658f57e89b3d-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:E-get-probe:0:authored:opus-split -->With both absent, get performs the legacy untyped lookup without returning value bytes, not a typed any-kind existence query. In the registered read-only PSDB, this probes for object code presence: an entry containing only compiler metadata is a miss and allows the next eligible cache to be searched.<!-- d3d12-review-inline:end:runtime-cache-discovery:E-get-probe:0:authored:opus-split --></ins>
 
-<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:E-get-hit:0:authored:opus-split -->For each supplied output, `ValueSize` is the input capacity in bytes and the output stored size. A missing requested type has output size zero. When retrieving values, at least one requested kind must be found for a hit. Finding only an unrequested kind does not satisfy the lookup. A hit on any requested kind does not require all requested kinds to exist and does not assemble missing types from the next cache after a successful first-cache result.<!-- d3d12-review-inline:end:runtime-cache-discovery:E-get-hit:0:authored:opus-split --></ins>
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:E-get-hit:0:authored:opus-split -->For each supplied output, `ValueSize` is the input capacity in bytes and the output stored size. A missing requested type has output size zero. After a successful lookup, the runtime does not search the next cache for missing types.<!-- d3d12-review-inline:end:runtime-cache-discovery:E-get-hit:0:authored:opus-split --></ins>
 
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:E-get-buffer:0:authored:opus-split -->A nonzero capacity requires a valid `pValue` buffer. If a found value fits, the runtime copies it into that buffer. With zero capacity and no allocation callback, get reports the required size without copying bytes. With nonzero insufficient capacity, it reports `DXGI_ERROR_MORE_DATA` and the required size. It can still process the other requested type.<!-- d3d12-review-inline:end:runtime-cache-discovery:E-get-buffer:0:authored:opus-split --></ins>
 
@@ -446,9 +546,9 @@ For <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-ordinary-descript
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-contributors:0:authored:migration-2f12bd13a2dda840-0 -->This path contributes to [CreateGraphicsPipelineState](pipeline-state.md#id3d12device-creategraphicspipelinestate), [CreateComputePipelineState](pipeline-state.md#id3d12device-createcomputepipelinestate), [CreatePipelineState](pipeline-state.md#id3d12device2-createpipelinestate), [CreateStateObject](state-objects.md#createstateobject) and [AddToStateObject](state-objects.md#addtostateobject). The driver-derived compiled value key is not the application's SODB object key or compiler value group key. See [Output storage](compiler-invocation-and-cache-output.md#output-storage). One object can require several values, and a value can be shared by several objects.<!-- d3d12-review-inline:end:cache-discovery:lookup-contributors:0:authored:migration-2f12bd13a2dda840-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-routing:0:authored:migration-55ea859c75ce0f81-0 -->For ordinary creation's typed runtime lookup, the precompiled slot is the device's [opened registered PSDB](#default-discovery) and the dynamic slot is the device's default writable cache for the driver. `D3D12DDI_SHADER_CACHE_GET_VALUE_FLAG_STORED_VALUES_ONLY` excludes the precompiled slot. Otherwise the callback searches the precompiled slot before the dynamic slot, advancing only after `DXGI_ERROR_NOT_FOUND` or `D3DDDIERR_NOTAVAILABLE`. Only requested value kinds participate in value retrieval: an entry containing only an unrequested kind is a miss and allows the next eligible cache to be searched. Disabled sessions report unavailability. A buffer, allocation or other error is not a miss that automatically permits searching the next slot. This is callback routing, not precedence over a driver's internal cache, legacy cached PSO input or pipeline library reuse.<!-- d3d12-review-inline:end:cache-discovery:lookup-routing:0:authored:migration-55ea859c75ce0f81-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-routing:0:authored:migration-55ea859c75ce0f81-0 -->For ordinary creation's typed runtime lookup, the precompiled slot is the session from [PSDB selection](#psdb-selection) and the dynamic slot is the device's default writable cache for the driver. `D3D12DDI_SHADER_CACHE_GET_VALUE_FLAG_STORED_VALUES_ONLY` excludes the precompiled slot. Otherwise the callback searches the precompiled slot before the dynamic slot, advancing only after `DXGI_ERROR_NOT_FOUND` or `D3DDDIERR_NOTAVAILABLE`. Disabled sessions report unavailability. A buffer, allocation or other error is not a miss that automatically permits searching the next slot. This is callback routing, not precedence over a driver's internal cache, legacy cached PSO input or pipeline library reuse.<!-- d3d12-review-inline:end:cache-discovery:lookup-routing:0:authored:migration-55ea859c75ce0f81-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-store:0:authored:migration-5a7ff98460f5e8bc-0 -->For ordinary creation, the typed store callback writes to the device's default writable cache for the driver, not the registered read-only PSDB. `pObjectCode` is required. `pCompilerMetadata` is optional. A metadata-only store is invalid. Each supplied value descriptor must identify a non-null buffer containing a nonempty value. The key must identify a nonempty byte sequence, and key and value byte counts must not exceed `UINT_MAX` even though the DDI uses `SIZE_T`. With otherwise valid arguments and no selected session, get and store return `D3DDDIERR_NOTAVAILABLE`. Store can report unavailable storage before validating its inputs. A store is not a guarantee of later residency or a replacement for the [cache controls](shader-delivery-and-caching.md#cache-control-scope).<!-- d3d12-review-inline:end:cache-discovery:lookup-store:0:authored:migration-5a7ff98460f5e8bc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-store:0:authored:migration-5a7ff98460f5e8bc-0 -->For ordinary creation, the typed store callback writes to the device's default writable cache for the driver, not the precompiled slot, even when the selected session is writable. `pObjectCode` is required. `pCompilerMetadata` is optional. A metadata-only store is invalid. Each supplied value descriptor must identify a non-null buffer containing a nonempty value. The key must identify a nonempty byte sequence, and key and value byte counts must not exceed `UINT_MAX` even though the DDI uses `SIZE_T`. With otherwise valid arguments and no selected session, get and store return `D3DDDIERR_NOTAVAILABLE`. Store can report unavailable storage before validating its inputs. A store is not a guarantee of later residency or a replacement for the [cache controls](shader-delivery-and-caching.md#cache-control-scope).<!-- d3d12-review-inline:end:cache-discovery:lookup-store:0:authored:migration-5a7ff98460f5e8bc-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-outcome:0:authored:migration-319424ef36a4ee2d-0 -->A value lookup is not an object creation result. A PSDB miss can still be satisfied by a local cache, and a partial hit can supply one shader while other required values are absent. If the driver never calls the runtime cache callbacks, the runtime cannot infer a PSDB hit or miss from successful creation alone. Callback failures are returned to the driver. They are not a new application-visible cache mismatch result. The ordinary creation result depends on the remaining creation work and the driver's result, not solely on the cache result.<!-- d3d12-review-inline:end:cache-discovery:lookup-outcome:0:authored:migration-319424ef36a4ee2d-0 --></ins>
 
@@ -502,6 +602,10 @@ Runtime device callback context.
 `hRTObject`
 
 Runtime pipeline state or state object association for the cache operation.
+
+For shader lookups without an object handle, see
+[PSDB selection](#psdb-selection) and the
+[compiled value lookup order](#compiled-value-lookup).
 
 `pKey`
 

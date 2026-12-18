@@ -72,6 +72,7 @@ The runtime uses the following defaults when developers have not selected other 
 | GPU-based validation flags | `D3D12_GPU_BASED_VALIDATION_FLAGS_NONE` |
 | Automatic object naming | Disabled |
 | Force legacy barrier validation | Disabled |
+| [Driver-reported messages](#id3d12debug7-setenabledriverreportedmessages) | Disabled |
 
 Developers obtain [DRED settings](#dred-settings) through the same global or factory entry points. They can configure DRED and read DRED data without enabling the debug layer.
 
@@ -441,6 +442,30 @@ Set to `TRUE` to force the legacy validation path or `FALSE` to use the default 
 
 None.
 
+<a id="id3d12debug7-setenabledriverreportedmessages"></a>
+
+### ID3D12Debug7::SetEnableDriverReportedMessages
+
+#### Declaration
+
+```cpp
+void SetEnableDriverReportedMessages(BOOL Enable);
+```
+
+#### Behavior
+
+When the debug layer is enabled and the driver supports reporting messages, the runtime can forward driver messages to the device [information queue](#debug-messages). This option corresponds to `D3D12_DEVICE_FLAG_DRIVER_REPORTED_MESSAGES_ENABLED`.
+
+#### Parameters
+
+`Enable`
+
+Set to `TRUE` to request driver messages or `FALSE` to disable them. Configure this option before creating the device.
+
+#### Return values
+
+None.
+
 <a id="d3d12-gpu-based-validation-flags"></a>
 
 ### D3D12_GPU_BASED_VALIDATION_FLAGS
@@ -482,11 +507,143 @@ The debug layer patches shaders to add validation. The patched shaders inspect r
 
 The debug layer emulates COPY command lists with COMPUTE command lists so that it can execute validation shaders. The GPU may perform copies differently under this emulation. Applications receive the same copy results and still see COPY command lists, which the debug layer validates as such.
 
+For indirect `DispatchRays` commands, the device [shader table settings](#d3d12-debug-device-gpu-based-validation-shader-table-settings) control the space available to expand shader tables.
+
 #### Debug output
 
 The debug layer reports GPU-based validation errors after the GPU finishes work submitted through [ExecuteCommandLists](execution.md#execute-command-lists). Developers may receive these messages asynchronously with CPU validation messages. They can wait after submission to synchronize the debug output.
 
 The debug layer includes the shader location, current draw or dispatch count, and identities of related objects, such as the command list, queue, and pipeline state object, in its messages.
+
+<a id="shader-debug-breaks"></a>
+
+## Shader debug breaks
+
+By default, [`DebugBreak`](dxil.md#debugbreak) in a Shader Model 6.10 shader requests a break if debugging is enabled when the thread reaches the instruction. If debugging is disabled or the implementation does not support shader breaks, the instruction is a no-op. [`IsDebuggingEnabled`](dxil.md#isdebuggingenabled) reports the debugging state of the calling thread at the point of the call.
+
+The [pipeline state flags](pipeline-state.md#d3d12-pipeline-state-flags) and [state object flags](state-objects.md#d3d12_state_object_flags) select how shaders handle `DebugBreak`. `DEBUG_BREAK_ALWAYS_BREAK` requests a break even without an attached debugger. `DEBUG_BREAK_FORCE_NOP` makes the instruction a no-op even when debugging is enabled.
+
+When `LiveDebuggingSupported` is `TRUE`, the default policy notifies a registered live GPU debugger if one is attached when the thread reaches `DebugBreak`. Postmortem dump collection alone does not enable live debugging. WARP checks for a CPU debugger at the point of the break.
+
+The [info queue break settings](#id3d12infoqueue-setbreakonid) control breaks on debug messages, not shader instructions.
+
+<a id="d3d12_feature_data_debug_break"></a>
+
+### D3D12_FEATURE_DATA_DEBUG_BREAK
+
+Call [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) with `D3D12_FEATURE_DEBUG_BREAK` and `sizeof(D3D12_FEATURE_DATA_DEBUG_BREAK)`. The method returns `E_INVALIDARG` for an incorrect payload size. On success it writes the device capabilities and returns `S_OK`, even if all three fields are `FALSE`.
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_DEBUG_BREAK
+{
+    BOOL HaltSupported;
+    BOOL LiveDebuggingSupported;
+    BOOL CpuSupported;
+} D3D12_FEATURE_DATA_DEBUG_BREAK;
+```
+
+#### Members
+
+`HaltSupported`
+
+[out] `TRUE` if the device supports halting shader execution on the GPU for an unconditional break.
+
+`LiveDebuggingSupported`
+
+[out] `TRUE` if the device supports notifying a registered live GPU debugger.
+
+`CpuSupported`
+
+[out] `TRUE` if the device supports triggering a CPU breakpoint.
+
+<a id="user-defined-annotations"></a>
+
+## User-defined annotations
+
+Query the device for `ID3D12DeviceTools2` to control whether the runtime forwards [device child names](#id3d12object-setname), [command list annotations](#command-list-annotations) and [queue annotations](#queue-annotations) to the driver.
+
+<a id="d3d12_feature_data_user_defined_annotation"></a>
+
+### D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION
+
+Call [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) with `D3D12_FEATURE_USER_DEFINED_ANNOTATION` and `sizeof(D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION)`. The method returns `E_INVALIDARG` for an incorrect size. On success it writes the following results and returns `S_OK`.
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION
+{
+    BOOL Supported;
+} D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION;
+```
+
+#### Members
+
+`Supported`
+
+Output. `TRUE` if the driver supports user-defined annotations. The [current mode](#id3d12devicetools2-getuserdefinedannotationmode) is a separate device setting.
+
+<a id="d3d12_user_defined_annotation_mode"></a>
+
+### D3D12_USER_DEFINED_ANNOTATION_MODE
+
+```cpp
+typedef enum D3D12_USER_DEFINED_ANNOTATION_MODE
+{
+    D3D12_USER_DEFINED_ANNOTATION_MODE_RUNTIME_ONLY = 0,
+    D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL = 1,
+} D3D12_USER_DEFINED_ANNOTATION_MODE;
+```
+
+#### Constants
+
+`D3D12_USER_DEFINED_ANNOTATION_MODE_RUNTIME_ONLY`
+
+The runtime handles annotations without forwarding them to the driver. This is the default.
+
+`D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL`
+
+On supporting drivers, the runtime forwards markers, event boundaries and names for supported device children. The device itself does not forward its name.
+
+<a id="id3d12devicetools2-setuserdefinedannotationmode"></a>
+
+### ID3D12DeviceTools2::SetUserDefinedAnnotationMode
+
+#### Declaration
+
+```cpp
+HRESULT SetUserDefinedAnnotationMode(D3D12_USER_DEFINED_ANNOTATION_MODE mode);
+```
+
+#### Behavior
+
+The setting applies to subsequently created device children. Existing children retain the mode selected at their creation. Applications must synchronize calls to this method with device child creation.
+
+#### Parameters
+
+[`mode`](#d3d12_user_defined_annotation_mode)
+
+Input. The annotation mode to use. If `ForceDriverRetailAnnotations` was enabled in D3DConfig at device creation, the device keeps `D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL` regardless of the requested mode.
+
+#### Return values
+
+The method returns `S_OK` for a valid mode, even when the override prevents a change. It returns `E_INVALIDARG` for a mode above `D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL`.
+
+<a id="id3d12devicetools2-getuserdefinedannotationmode"></a>
+
+### ID3D12DeviceTools2::GetUserDefinedAnnotationMode
+
+#### Declaration
+
+```cpp
+D3D12_USER_DEFINED_ANNOTATION_MODE GetUserDefinedAnnotationMode();
+```
+
+#### Behavior
+
+The method queries the device setting for new device children.
+
+#### Return values
+
+The method returns the effective [annotation mode](#d3d12_user_defined_annotation_mode), including any D3DConfig override.
 
 <a id="object-names"></a>
 
@@ -520,7 +677,7 @@ This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#
 
 This method takes UNICODE names.
 
-Note that this is simply a convenience wrapper around [ID3D12Object::SetPrivateData](devices-and-capabilities.md#id3d12object-setprivatedata) with **WKPDID\_D3DDebugObjectNameW**. Therefore names which are set with `SetName` can be retrieved with [ID3D12Object::GetPrivateData](devices-and-capabilities.md#id3d12object-getprivatedata) with the same GUID. Additionally, D3D12 supports narrow strings for names, using the **WKPDID\_D3DDebugObjectName** GUID directly instead.
+`SetName` stores the name through [ID3D12Object::SetPrivateData](devices-and-capabilities.md#id3d12object-setprivatedata) with `WKPDID_D3DDebugObjectNameW`. For supported device children, it also forwards the name to the driver in [driver retail mode](#d3d12_user_defined_annotation_mode). Therefore names which are set with `SetName` can be retrieved with [ID3D12Object::GetPrivateData](devices-and-capabilities.md#id3d12object-getprivatedata) with the same GUID. Additionally, D3D12 supports narrow strings for names, using the **WKPDID\_D3DDebugObjectName** GUID directly instead.
 
 #### Ownership
 
@@ -970,6 +1127,323 @@ To mark the end of an instrumentation region at the current location within a D3
 #### Return values
 
 This method does not return a value.
+
+<a id="directx-dump-files"></a>
+
+## DirectX dump files
+
+When Windows notifies the runtime of a device error, the runtime can create a DirectX dump file for postmortem debugging. Query the device for `ID3D12DeviceDumpFile` to configure driver data, add application data and control local retention. Windows does not create DirectX dump files for 32-bit processes. On those processes, callback registration and local retention settings have no effect.
+
+<a id="d3d12_feature_data_dump_file"></a>
+
+### D3D12_FEATURE_DATA_DUMP_FILE
+
+Call [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) with `D3D12_FEATURE_DUMP_FILE` and `sizeof(D3D12_FEATURE_DATA_DUMP_FILE)`. The method returns `E_INVALIDARG` for an incorrect size. On success it writes the following results and returns `S_OK`.
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_DUMP_FILE
+{
+    BOOL SupportedByOS;
+    D3D12_DUMP_FILE_DRIVER_TIER DumpFileDriverTier;
+    UINT DumpFileDriverOptionsMask;
+} D3D12_FEATURE_DATA_DUMP_FILE;
+```
+
+#### Members
+
+`SupportedByOS`
+
+Output. `TRUE` if the operating system supports collecting process debug data for dump files.
+
+[`DumpFileDriverTier`](#d3d12_dump_file_driver_tier)
+
+Output. The level of driver support for collecting dump data.
+
+`DumpFileDriverOptionsMask`
+
+Output. Each set bit identifies a supported [driver option](#d3d12_dump_file_driver_options).
+
+<a id="d3d12_dump_file_driver_tier"></a>
+
+### D3D12_DUMP_FILE_DRIVER_TIER
+
+```cpp
+typedef enum D3D12_DUMP_FILE_DRIVER_TIER
+{
+    D3D12_DUMP_FILE_DRIVER_TIER_NOT_SUPPORTED = 0,
+    D3D12_DUMP_FILE_DRIVER_TIER_1 = 1,
+    D3D12_DUMP_FILE_DRIVER_TIER_2 = 2,
+} D3D12_DUMP_FILE_DRIVER_TIER;
+```
+
+#### Constants
+
+`D3D12_DUMP_FILE_DRIVER_TIER_NOT_SUPPORTED`
+
+Driver data collection is unavailable.
+
+`D3D12_DUMP_FILE_DRIVER_TIER_1`
+
+The only tracking overhead levels available at this tier are medium and high. Check `DumpFileDriverOptionsMask` for the supported levels.
+
+`D3D12_DUMP_FILE_DRIVER_TIER_2`
+
+The driver supports collection without tracking overhead and at least one additional option. Check `DumpFileDriverOptionsMask` for the individual options.
+
+<a id="d3d12_dump_file_driver_options"></a>
+
+### D3D12_DUMP_FILE_DRIVER_OPTIONS
+
+```cpp
+typedef enum D3D12_DUMP_FILE_DRIVER_OPTIONS
+{
+    D3D12_DUMP_FILE_DRIVER_OPTION_NO_OVERHEAD = 0x1,
+    D3D12_DUMP_FILE_DRIVER_OPTION_MEDIUM_OVERHEAD = 0x2,
+    D3D12_DUMP_FILE_DRIVER_OPTION_HIGH_OVERHEAD = 0x4,
+    D3D12_DUMP_FILE_DRIVER_OPTION_NO_DATA = 0x8,
+    D3D12_DUMP_FILE_DRIVER_OPTION_SHADER_REGISTERS = 0x10,
+    D3D12_DUMP_FILE_DRIVER_OPTION_RESOURCES = 0x20,
+    D3D12_DUMP_FILE_DRIVER_OPTION_EVENT_MARKERS = 0x40,
+} D3D12_DUMP_FILE_DRIVER_OPTIONS;
+```
+
+#### Constants
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_NO_OVERHEAD`
+
+Collect driver data without tracking overhead. This is the default request.
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_MEDIUM_OVERHEAD`
+
+Track driver-selected data with medium overhead.
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_HIGH_OVERHEAD`
+
+Track driver-selected data with high overhead.
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_NO_DATA`
+
+Disable driver data collection. The dump can still include runtime and application data.
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_SHADER_REGISTERS`
+
+Collect shader vector general purpose registers.
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_RESOURCES`
+
+Track resources and collect existing and recently deleted resources.
+
+`D3D12_DUMP_FILE_DRIVER_OPTION_EVENT_MARKERS`
+
+Track application and driver event markers.
+
+<a id="id3d12devicedumpfile-configuredumpfile"></a>
+
+### ID3D12DeviceDumpFile::ConfigureDumpFile
+
+#### Declaration
+
+```cpp
+HRESULT ConfigureDumpFile(D3D12_DUMP_FILE_DRIVER_OPTIONS driverOptions);
+```
+
+#### Behavior
+
+The method selects the data the driver tracks during execution and collects for the dump. The runtime records the new settings if the driver accepts them.
+
+#### Parameters
+
+[`driverOptions`](#d3d12_dump_file_driver_options)
+
+Input. Select supported options from the [driver options mask](#d3d12_feature_data_dump_file). When multiple overhead levels are selected, the highest takes effect. `D3D12_DUMP_FILE_DRIVER_OPTION_NO_DATA` requests no driver data.
+
+#### Return values
+
+The method returns `DXGI_ERROR_UNSUPPORTED` in a 32-bit Windows process. The debug layer returns `E_INVALIDARG` for an unsupported collection option or a combination of `D3D12_DUMP_FILE_DRIVER_OPTION_NO_DATA` with another flag. The runtime returns `E_FAIL` if the driver tier is `D3D12_DUMP_FILE_DRIVER_TIER_NOT_SUPPORTED`. Otherwise it returns the driver’s result. The debug layer reports a diagnostic for `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.
+
+<a id="id3d12devicedumpfile-setdumpfilecallbacks"></a>
+
+### ID3D12DeviceDumpFile::SetDumpFileCallbacks
+
+#### Declaration
+
+```cpp
+void SetDumpFileCallbacks(
+    D3D12_DUMPFILEBEGINCALLBACK pBeginCallback,
+    D3D12_DUMPFILEENDCALLBACK pEndCallback);
+```
+
+#### Behavior
+
+The method sets the application callbacks for dump creation. The callbacks may overlap final device destruction. Neither callback may acquire or release owning references to the device or call APIs that require the global runtime lock, such as device creation.
+
+#### Parameters
+
+[`pBeginCallback`](#d3d12_dumpfilebegincallback)
+
+Input. The function the runtime calls before creating the dump.
+
+[`pEndCallback`](#d3d12_dumpfileendcallback)
+
+Input. The function the runtime calls after the attempt, including when the begin callback declines creation.
+
+#### Return values
+
+None.
+
+<a id="d3d12_dumpfilebegincallback"></a>
+
+### D3D12_DUMPFILEBEGINCALLBACK
+
+#### Declaration
+
+```cpp
+typedef UINT (*D3D12_DUMPFILEBEGINCALLBACK)(UINT64 flags);
+```
+
+#### Behavior
+
+The callback may call [AddBlobToDumpFile](#id3d12devicedumpfile-addblobtodumpfile) without acquiring a device reference.
+
+#### Parameters
+
+`flags`
+
+Reserved. The runtime passes zero.
+
+#### Return values
+
+Return `1` to create the dump or `0` to skip it.
+
+<a id="d3d12_dumpfileendcallback"></a>
+
+### D3D12_DUMPFILEENDCALLBACK
+
+#### Declaration
+
+```cpp
+typedef void (*D3D12_DUMPFILEENDCALLBACK)(const wchar_t* pDumpPath);
+```
+
+#### Behavior
+
+The application can copy a successfully created file during this callback. Unless [local retention](#id3d12devicedumpfile-retaindumpfile) is enabled, the runtime attempts to delete the local file after the callback returns.
+
+#### Parameters
+
+`pDumpPath`
+
+The path to the completed file. The runtime passes a null pointer on failure and an empty string when the begin callback skips creation.
+
+#### Return values
+
+None.
+
+<a id="id3d12devicedumpfile-addblobtodumpfile"></a>
+
+### ID3D12DeviceDumpFile::AddBlobToDumpFile
+
+#### Declaration
+
+```cpp
+HRESULT AddBlobToDumpFile(void* pBlob, UINT sizeBytes, UINT64 metadata);
+```
+
+#### Behavior
+
+Applications must call this method only from the [begin callback](#d3d12_dumpfilebegincallback). Each successful call copies one blob and its metadata. The application can reuse the storage when the method returns.
+
+#### Parameters
+
+`pBlob`
+
+Input. A non-null pointer to the bytes to copy.
+
+`sizeBytes`
+
+Input. The number of bytes to copy. It must be greater than zero.
+
+`metadata`
+
+Input. An application-defined value associated with the blob.
+
+#### Return values
+
+The method returns `S_OK` after copying the data. It returns `DXGI_ERROR_UNSUPPORTED` in a 32-bit Windows process. On 64-bit Windows the runtime returns `E_FAIL` outside the begin callback. The debug layer validates the blob before this callback check. Without the debug layer the runtime validates it after the check. Validation returns `E_INVALIDARG` for a null pointer or zero size and `E_OUTOFMEMORY` if the aggregate blob size exceeds the storage limit.
+
+<a id="id3d12devicedumpfile-retaindumpfile"></a>
+
+### ID3D12DeviceDumpFile::RetainDumpFile
+
+#### Declaration
+
+```cpp
+void RetainDumpFile(BOOL retain);
+```
+
+#### Behavior
+
+The runtime reads the device’s local retention setting before calling the begin callback. Changes during a callback do not affect the current dump.
+
+#### Parameters
+
+`retain`
+
+Input. Set to `TRUE` to keep the local file after processing or `FALSE` to request deletion. Retention is off by default. D3DConfig can select the initial setting. The setting persists until changed or the device is destroyed.
+
+#### Return values
+
+None.
+
+<a id="d3d12_device_error_code"></a>
+
+### D3D12_DEVICE_ERROR_CODE
+
+```cpp
+typedef enum D3D12_DEVICE_ERROR_CODE
+{
+    D3D12_DEVICE_ERROR_NONE = 0,
+    D3D12_DEVICE_ERROR_DEVICE_HUNG = 7,
+    D3D12_DEVICE_ERROR_PAGE_FAULT = 9,
+    D3D12_DEVICE_ERROR_UNKNOWN = 0x88000000,
+} D3D12_DEVICE_ERROR_CODE;
+```
+
+#### Constants
+
+`D3D12_DEVICE_ERROR_NONE`
+
+No device error has been recorded.
+
+`D3D12_DEVICE_ERROR_DEVICE_HUNG`
+
+The device hung.
+
+`D3D12_DEVICE_ERROR_PAGE_FAULT`
+
+A GPU page fault occurred.
+
+`D3D12_DEVICE_ERROR_UNKNOWN`
+
+The error has no more specific classification.
+
+<a id="id3d12devicedumpfile-getdeviceerrorcode"></a>
+
+### ID3D12DeviceDumpFile::GetDeviceErrorCode
+
+#### Declaration
+
+```cpp
+D3D12_DEVICE_ERROR_CODE GetDeviceErrorCode();
+```
+
+#### Behavior
+
+The runtime records the device error category when processing an operating system notification, before attempting to create a dump. For the device removal `HRESULT`, see [device removal status](#device-removal).
+
+#### Return values
+
+The method returns the recorded [device error code](#d3d12_device_error_code). The initial value is `D3D12_DEVICE_ERROR_NONE`.
 
 <a id="dred"></a>
 
@@ -3160,7 +3634,8 @@ typedef enum D3D12_DEBUG_DEVICE_PARAMETER_TYPE
     D3D12_DEBUG_DEVICE_PARAMETER_FEATURE_FLAGS,
     D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS,
     D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR,
-    D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE
+    D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE,
+    D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS
 } D3D12_DEBUG_DEVICE_PARAMETER_TYPE;
 ```
 
@@ -3170,6 +3645,7 @@ typedef enum D3D12_DEBUG_DEVICE_PARAMETER_TYPE
 | `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS](#d3d12-debug-device-gpu-based-validation-settings) structure. |
 | `D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR](#d3d12-debug-device-gpu-slowdown-performance-factor) structure. |
 | `D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE` | Indicates *pData* points to a [D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE](#d3d12-debug-device-bytecode-validation-mode) value. |
+| `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS` | `pData` points to a [`D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS`](#d3d12-debug-device-gpu-based-validation-shader-table-settings) value. |
 
 <a id="d3d12-debug-command-list-parameter-type"></a>
 
@@ -3190,9 +3666,10 @@ typedef enum D3D12_DEBUG_COMMAND_LIST_PARAMETER_TYPE
 | Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS`, `sizeof(D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SETTINGS)` (12 bytes) |
 | Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_SLOWDOWN_PERFORMANCE_FACTOR` | `D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR`, `sizeof(D3D12_DEBUG_DEVICE_GPU_SLOWDOWN_PERFORMANCE_FACTOR)` (4 bytes) |
 | Device: `D3D12_DEBUG_DEVICE_PARAMETER_BYTECODE_VALIDATION_MODE` | `D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE`, `sizeof(D3D12_DEBUG_DEVICE_BYTECODE_VALIDATION_MODE)` (4 bytes) |
+| Device: `D3D12_DEBUG_DEVICE_PARAMETER_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS` | `D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS`, `sizeof(D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS)` (8 bytes) |
 | Command list: `D3D12_DEBUG_COMMAND_LIST_PARAMETER_GPU_BASED_VALIDATION_SETTINGS` | `D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS`, `sizeof(D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS)` (4 bytes) |
 
-All four device selectors and the command list selector support both setting and getting: the setter copies the complete input payload and the getter must copy the complete current payload to application memory. `pData` must point to readable input storage for a setter or writable output storage for a getter, for the duration of the call. The layer does not retain the application's payload pointer. `DataSize` must equal the selected payload size, not merely be large enough.
+All five device selectors and the command list selector support both setting and getting: the setter copies the complete input payload and the getter must copy the complete current payload to application memory. `pData` must point to readable input storage for a setter or writable output storage for a getter, for the duration of the call. The layer does not retain the application's payload pointer. `DataSize` must equal the selected payload size, not merely be large enough.
 
 A null output/zero-size call is not a supported size query. An unrecognized selector or an incorrect `DataSize`, whether too small or too large, returns `E_INVALIDARG`. A successful operation returns `S_OK`. No failure-output initialization is promised. Device settings affect the associated device, not other devices or process-global startup configuration. Command list settings affect the associated recording and are restored to defaults by `Reset`.
 
@@ -3249,6 +3726,23 @@ Point to an object using this structure with the *pData* member of [ID3D12DebugD
 Individual command lists can override the default shader patch mode using [ID3D12DebugCommandList1::SetDebugParameter](#id3d12debugcommandlist1-setdebugparameter).
 
 `MaxMessagesPerCommandList` limits the GPU-based validation log for each command list. It is independent of the [info queue message count limit](#id3d12infoqueue-setmessagecountlimit).
+
+#### D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS
+
+<a id="d3d12-debug-device-gpu-based-validation-shader-table-settings"></a>
+
+```cpp
+typedef struct D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS
+{
+    UINT64 ShaderTableExpansionBytesPerIndirectDispatchRays;
+} D3D12_DEBUG_DEVICE_GPU_BASED_VALIDATION_SHADER_TABLE_SETTINGS;
+```
+
+##### Members
+
+`ShaderTableExpansionBytesPerIndirectDispatchRays`
+
+The number of bytes that [GPU-based validation](#gpu-based-validation) budgets for shader table expansion per indirect `DispatchRays` command. The initial value is zero, which selects 20 MiB per command. For `ExecuteIndirect`, the layer multiplies the per-command budget by `MaxCommandCount` to determine the total capacity.
 
 #### D3D12_DEBUG_COMMAND_LIST_GPU_BASED_VALIDATION_SETTINGS
 
@@ -4193,6 +4687,48 @@ Queries that configuration's stricter-validation compatibility setting.
 #### Return values
 
 Returns BOOL for the configured setting.
+
+<a id="manual-write-notifications"></a>
+
+## Manual write notifications
+
+An application can report CPU writes to a capture tool instead of relying on automatic write tracking. When the tool reports [manual write tracking support](resources.md#manual-write-tracking), the application can set `D3D12_HEAP_FLAG_TOOLS_USE_MANUAL_WRITE_TRACKING` on a committed resource or on the heap for placed resources.
+
+The application calls `QueryInterface` on the mappable resource to obtain `ID3D12ManualWriteTrackingResource`. PIX exposes the interface for resources created with the flag or placed on a heap created with the flag. The query fails if no tool provides the interface.
+
+<a id="id3d12manualwritetrackingresource-trackwrite"></a>
+
+### ID3D12ManualWriteTrackingResource::TrackWrite
+
+#### Declaration
+
+```cpp
+void TrackWrite(
+    UINT Subresource,
+    const D3D12_RANGE* pWrittenRange);
+```
+
+#### Behavior
+
+`ID3D12ManualWriteTrackingResource::TrackWrite` notifies the tool of the region the CPU has modified.
+
+The application must call `TrackWrite` after modifying the resource on the CPU but before any call to [ExecuteCommandLists](execution.md#execute-command-lists) with command lists that depend on the resource modifications. The application may report regions it has not modified. This does not affect capture correctness, but it may increase capture time.
+
+For PIX, applications do not need to call `TrackWrite` for modifications made via [WriteToSubresource](resources.md#resource-write-to-subresource), because PIX can determine the modifications from the parameters to `WriteToSubresource`. Other tools may require notification.
+
+The D3D12 debug layer does not validate `ID3D12ManualWriteTrackingResource::TrackWrite`. Tools provide their own validation.
+
+#### Parameters
+
+`Subresource`
+
+Specifies the index of the subresource.
+
+[`pWrittenRange`](resources.md#cpu-range)
+
+[in, optional] A pointer to a `D3D12_RANGE` structure that describes the range of memory to track. `Begin` is inclusive and `End` is exclusive.
+
+The offsets are in bytes relative to `Subresource`. A null `pWrittenRange` notifies the tool that the CPU might have modified the entire specified subresource. For capture, PIX treats the whole resource as written in this case. It is valid to pass a range where `End` is less than or equal to `Begin`. This means the CPU wrote no data.
 
 <a id="sharing-contract-notifications"></a>
 

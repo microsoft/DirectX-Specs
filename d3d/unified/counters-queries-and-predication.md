@@ -165,7 +165,9 @@ GPU resolution writes consecutive records beginning at an eight-byte-aligned des
 | VIDEO_DECODE | TIMESTAMP, VIDEO_DECODE_STATISTICS |
 | VIDEO_PROCESS, VIDEO_ENCODE | TIMESTAMP |
 
-A CPU-resolve heap cannot use this GPU operation.
+A CPU-resolve heap cannot be used with GPU `ResolveQueryData`.
+
+[ResolveQueryDataAsync](#resolvequerydataasync) supports the DIRECT, COMPUTE and COPY rows on devices with [asynchronous command support](resource-operations.md#d3d12_feature_data_async_commands).
 
 <a id="query-lifecycle"></a>
 
@@ -197,7 +199,7 @@ The application must order query element reuse after any resolution that still n
 
 ### Resource access
 
-With legacy resource states, GPU query result destinations require `D3D12_RESOURCE_STATE_COPY_DEST`, and predicate reads require `D3D12_RESOURCE_STATE_PREDICATION`, an alias of `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT`. Enhanced barriers use the corresponding [COPY_DEST and PREDICATION access scopes](synchronization.md#barrier-access) and [synchronization scopes](synchronization.md#barrier-sync). A GPU resolve destination cannot be in an UPLOAD heap. Opaque query production followed by resolution on the same queue is ordered by the query commands themselves; no application resource barrier on the opaque query heap is required.
+With legacy resource states, destinations of GPU `ResolveQueryData` require `D3D12_RESOURCE_STATE_COPY_DEST`, and predicate reads require `D3D12_RESOURCE_STATE_PREDICATION`, an alias of `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT`. Enhanced barriers use the corresponding [COPY_DEST and PREDICATION access scopes](synchronization.md#barrier-access) and [synchronization scopes](synchronization.md#barrier-sync). A GPU `ResolveQueryData` destination cannot be in an UPLOAD heap. On the same queue, the query commands order GPU `ResolveQueryData` after query production. No application resource barrier on the opaque query heap is required for this ordering.
 
 <a id="occlusion"></a>
 
@@ -702,6 +704,59 @@ Extracts data from a query.
 `AlignedDestinationBufferOffset`
 
 [in] Specifies an alignment offset into the destination buffer. Must be a multiple of 8 bytes.
+
+#### Return values
+
+None
+
+<a id="resolvequerydataasync"></a>
+
+### ID3D12GraphicsCommandList12::ResolveQueryDataAsync
+
+#### Declaration
+
+```cpp
+void ResolveQueryDataAsync(
+    ID3D12QueryHeap* pQueryHeap,
+    D3D12_QUERY_TYPE Type,
+    UINT StartIndex,
+    UINT NumQueries,
+    ID3D12Resource* pDestBuffer,
+    UINT64 DestOffset
+    );
+```
+
+#### Behavior
+
+Writes consecutive [query results](#result-layout) to a buffer. The application must use the [asynchronous command](resource-operations.md#async-recording) copy scope and destination access to synchronize dependent buffer operations. The DIRECT, COMPUTE and COPY rows of [GPU resolution support](#gpu-resolve-support) apply. The runtime records `E_INVALIDARG` for a mismatched heap or query type, a query range that exceeds the heap, a destination range that exceeds the buffer, or a misaligned offset. See [Close](execution.md#close).
+
+An active [predicate](#predication-operation-matrix) does not suppress this command.
+
+#### Parameters
+
+[`pQueryHeap`](#query-heaps)
+
+[in] Heap containing the issued queries to resolve. Its node mask must be compatible with the command list.
+
+[`Type`](#d3d12_query_type)
+
+[in] Specifies the type of query. It must match the heap.
+
+`StartIndex`
+
+[in] Specifies an index of the first query to resolve.
+
+`NumQueries`
+
+[in] Specifies the number of queries to resolve. The entire range must fit in the heap.
+
+[`pDestBuffer`](resources.md#resource-storage)
+
+[in] Destination buffer. It must contain the complete output range. The Agility SDK 1.621 runtime records `E_INVALIDARG` if the buffer resides on a `D3D12_HEAP_TYPE_UPLOAD` heap.
+
+`DestOffset`
+
+[in] Byte offset to the start of the resolved data in the destination buffer. Must be 8-byte aligned.
 
 #### Return values
 
@@ -1304,7 +1359,7 @@ Predication state changes themselves are not suppressed by the old predicate.
 
 ### Predicate state, access and protected resources
 
-DIRECT, COMPUTE and video command lists support `SetPredication`. COPY and BUNDLE command lists do not. Direct/compute/video recordings begin with predication disabled. Reset/ClearState restore disabled state. Bundles inherit the direct list predicate but cannot set it. Executing the bundle is not itself skipped, and its state changes still occur. See [query command list state](command-list-state.md#queries).
+DIRECT, COMPUTE and video command lists support `SetPredication`. COPY and BUNDLE command lists do not. Direct/compute/video recordings begin with predication disabled. Reset/ClearState restore disabled state. Bundles inherit the direct list predicate but cannot set it. See [query command list state](command-list-state.md#queries).
 
 When `pBuffer` is null, `AlignedBufferOffset` must be zero and `Operation` must be `D3D12_PREDICATION_OP_EQUAL_ZERO`. A non-null predicate source is an unprotected buffer with an eight-byte-aligned, in-bounds eight-byte range. All 64 bits participate. Writing the predicate value and sampling it require [resource access synchronization](synchronization.md#barrier-access). The application must keep the predicate buffer alive and resident through execution. Commands subject to predication must be valid and receive the same recording validation as other commands. Predication is not supported with operations on [protected resources](../ProtectedResources.md#predication-not-supported).
 
@@ -1456,93 +1511,48 @@ None
 
 ### Operation matrix
 
-A predicated method's work is skipped when the sampled predicate selects SKIP. An unpredicated method is not skipped by the predicate. A wrapper method is not skipped as a whole. Its qualification identifies how the work it contains or generates interacts with the predicate. For a conditional method, the selected algorithm or extension defines the predicate behavior. An unsupported method has no supported use on its command list type.
+When the sampled predicate selects `SKIP`, the GPU skips the work marked ✅. The predicate does not suppress operations marked —. These rules apply wherever the [command list type](execution.md#command-list-type-compatibility) supports the operation and a [predicate is active](#predicate-state).
 
-| Declaring method | Predicate effect | Qualification |
-|---|---|---|
-| [`ID3D12CommandListFenceBarriers::SignalBarrier`](synchronization.md#signal-barrier) | unpredicated | On the independently supported list types. |
-| [`ID3D12CommandListFenceBarriers::WaitBarrier`](synchronization.md#wait-barrier) | unpredicated | On the independently supported list types. |
-| [`ID3D12GraphicsCommandList10::DispatchGraph`](work-graphs.md#dispatchgraph) | predicated | DIRECT/COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList10::SetProgram`](state-objects.md#setprogram) | unpredicated | Program selection and optional work graph backing memory initialization. |
-| [`ID3D12GraphicsCommandList1::AtomicCopyBufferUINT`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint) | predicated | Predication applies on DIRECT/COMPUTE. COPY does not support predicate selection. |
-| [`ID3D12GraphicsCommandList1::AtomicCopyBufferUINT64`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint64) | predicated | Predication applies on DIRECT/COMPUTE. COPY does not support predicate selection. |
-| [`ID3D12GraphicsCommandList1::ResolveSubresourceRegion`](resource-operations.md#resolvesubresourceregion) | predicated | DIRECT. |
-| [`ID3D12GraphicsCommandList2::WriteBufferImmediate`](resource-operations.md#id3d12graphicscommandlist2-writebufferimmediate) | predicated | On permitted list types. COPY has no supported predicate selection. |
-| [`ID3D12GraphicsCommandList4::BeginRenderPass`](output-merger.md#beginrenderpass) | wrapper | DIRECT. Translated beginning access CLEAR work honors the predicate; binding/barrier/boundary effects remain independent. |
-| [`ID3D12GraphicsCommandList4::BuildRaytracingAccelerationStructure`](acceleration-structures.md#buildraytracingaccelerationstructure) | unpredicated | DIRECT/COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList4::CopyRaytracingAccelerationStructure`](acceleration-structures.md#copyraytracingaccelerationstructure) | unpredicated | DIRECT/COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList4::DispatchRays`](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays) | predicated | DIRECT/COMPUTE. BUNDLE only when that operation independently permits it. |
-| [`ID3D12GraphicsCommandList4::EmitRaytracingAccelerationStructurePostbuildInfo`](acceleration-structures.md#emitraytracingaccelerationstructurepostbuildinfo) | unpredicated | DIRECT/COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList4::EndRenderPass`](output-merger.md#endrenderpass) | wrapper | DIRECT. Translated ending access RESOLVE work honors the predicate; boundary/synchronization effects remain independent. |
-| [`ID3D12GraphicsCommandList4::ExecuteMetaCommand`](meta-commands.md#executemetacommand) | conditional | DIRECT/COMPUTE; not BUNDLE. Execution predicate behavior is defined by the selected algorithm; state-damage flags do not specify it. |
-| [`ID3D12GraphicsCommandList4::InitializeMetaCommand`](meta-commands.md#initializemetacommand) | unpredicated | DIRECT/COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList6::DispatchMesh`](amplification-and-mesh-shaders.md#dispatchmesh) | predicated | DIRECT; permitted BUNDLE operations use the inherited predicate. |
-| [`ID3D12GraphicsCommandList7::Barrier`](synchronization.md#enhanced-barrier) | unpredicated | On the independently supported list types. |
-| [`ID3D12GraphicsCommandList::BeginQuery`](#graphics-beginquery) | unpredicated | Only the query/list/heap combinations in the support tables. |
-| [`ID3D12GraphicsCommandList::ClearDepthStencilView`](resource-operations.md#cleardepthstencilview) | predicated | DIRECT. |
-| [`ID3D12GraphicsCommandList::ClearRenderTargetView`](resource-operations.md#clearrendertargetview) | predicated | DIRECT. |
-| [`ID3D12GraphicsCommandList::ClearUnorderedAccessViewFloat`](resource-operations.md#clearunorderedaccessviewfloat) | predicated | DIRECT or COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList::ClearUnorderedAccessViewUint`](resource-operations.md#clearunorderedaccessviewuint) | predicated | DIRECT or COMPUTE; not BUNDLE. |
-| [`ID3D12GraphicsCommandList::Close`](execution.md#close) | wrapper | recording; CPU query fallback flush when applicable. |
-| [`ID3D12GraphicsCommandList::CopyBufferRegion`](resource-operations.md#copybufferregion) | predicated | Predication applies on DIRECT/COMPUTE. COPY does not support predicate selection. |
-| [`ID3D12GraphicsCommandList::CopyResource`](resource-operations.md#copyresource) | predicated | Predication applies on DIRECT/COMPUTE. COPY does not support predicate selection. |
-| [`ID3D12GraphicsCommandList::CopyTextureRegion`](resource-operations.md#copytextureregion) | predicated | Predication applies on DIRECT/COMPUTE. COPY does not support predicate selection. |
-| [`ID3D12GraphicsCommandList::CopyTiles`](resource-operations.md#copytiles) | predicated | Permitted copy operation contexts; predicate state availability separate. |
-| [`ID3D12GraphicsCommandList::DiscardResource`](resource-operations.md#discardresource) | unpredicated | Discard is a hint; no conditional preservation of resource contents is guaranteed. An implementation may ignore the hint. |
-| [`ID3D12GraphicsCommandList::Dispatch`](compute.md#dispatch) | predicated | DIRECT/COMPUTE. BUNDLE only when that operation independently permits it. |
-| [`ID3D12GraphicsCommandList::DrawIndexedInstanced`](vertex-processing.md#drawindexedinstanced) | predicated | DIRECT; permitted BUNDLE operations use the inherited predicate. |
-| [`ID3D12GraphicsCommandList::DrawInstanced`](vertex-processing.md#drawinstanced) | predicated | DIRECT; permitted BUNDLE operations use the inherited predicate. |
-| [`ID3D12GraphicsCommandList::EndQuery`](#graphics-endquery) | unpredicated | Only the query/list/heap combinations in the support tables. |
-| [`ID3D12GraphicsCommandList::ExecuteBundle`](execution.md#executebundle) | wrapper | DIRECT executes BUNDLE. |
-| [`ID3D12GraphicsCommandList::ExecuteIndirect`](indirect-execution.md#recording-contexts) | wrapper | DIRECT/COMPUTE; restricted BUNDLE; signature-dependent. Eligible generated GPU work honors the predicate; required post-call state cleanup still occurs. |
-| [`ID3D12GraphicsCommandList::ResolveQueryData`](#graphics-resolvequerydata) | unpredicated | Only the query/list/heap combinations in the GPU resolution support table. |
-| [`ID3D12GraphicsCommandList::ResolveSubresource`](resource-operations.md#resolvesubresource) | predicated | DIRECT. |
-| [`ID3D12GraphicsCommandList::ResourceBarrier`](synchronization.md#legacy-resource-barrier) | unpredicated | On the independently supported list types. |
-| [`ID3D12VideoDecodeCommandList1::DecodeFrame1`](video-decode.md#decode-frame1) | predicated | VIDEO_DECODE; versioned decode operation. |
-| [`ID3D12VideoDecodeCommandList2::ExecuteExtensionCommand`](video-extension-commands.md#videodecodecommandlist2-executeextensioncommand) | conditional | VIDEO_DECODE. Predicate behavior is defined by the extension; no API-wide guarantee. |
-| [`ID3D12VideoDecodeCommandList2::InitializeExtensionCommand`](video-extension-commands.md#videodecodecommandlist2-initializeextensioncommand) | conditional | VIDEO_DECODE. Predicate behavior is defined by the extension; no API-wide guarantee. |
-| [`ID3D12VideoDecodeCommandList3::Barrier`](synchronization.md#decode-enhanced-barrier) | unpredicated | video decode. |
-| [`ID3D12VideoDecodeCommandList::BeginQuery`](#videodecode-beginquery) | unsupported | VIDEO_DECODE supports only end-only timestamp/decode statistics query types. |
-| [`ID3D12VideoDecodeCommandList::Close`](video-decode.md#decode-close) | wrapper | recording; CPU query fallback flush when applicable. |
-| [`ID3D12VideoDecodeCommandList::DecodeFrame`](video-decode.md#decode-frame) | predicated | VIDEO_DECODE. |
-| [`ID3D12VideoDecodeCommandList::DiscardResource`](resource-operations.md#id3d12videodecodecommandlist-discardresource) | unpredicated | Discard is a hint; no conditional preservation of resource contents is guaranteed. An implementation may ignore the hint. |
-| [`ID3D12VideoDecodeCommandList::EndQuery`](#videodecode-endquery) | unpredicated | VIDEO_DECODE timestamp or decode statistics. |
-| [`ID3D12VideoDecodeCommandList::ResolveQueryData`](#videodecode-resolvequerydata) | unpredicated | Only the query/list/heap combinations in the GPU resolution support table. |
-| [`ID3D12VideoDecodeCommandList::ResourceBarrier`](synchronization.md#decode-resource-barrier) | unpredicated | video decode. |
-| [`ID3D12VideoDecodeCommandList::WriteBufferImmediate`](resource-operations.md#id3d12videodecodecommandlist-writebufferimmediate) | predicated | On permitted list types. COPY has no supported predicate selection. |
-| [`ID3D12VideoEncodeCommandList1::ExecuteExtensionCommand`](video-extension-commands.md#videoencodecommandlist1-executeextensioncommand) | conditional | VIDEO_ENCODE. Predicate behavior is defined by the extension; no API-wide guarantee. |
-| [`ID3D12VideoEncodeCommandList1::InitializeExtensionCommand`](video-extension-commands.md#videoencodecommandlist1-initializeextensioncommand) | conditional | VIDEO_ENCODE. Predicate behavior is defined by the extension; no API-wide guarantee. |
-| [`ID3D12VideoEncodeCommandList2::EncodeFrame`](video-encoding.md#id3d12videoencodecommandlist2--encodeframe) | predicated | VIDEO_ENCODE; codec/support requirements separate. |
-| [`ID3D12VideoEncodeCommandList2::ResolveEncoderOutputMetadata`](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata) | predicated | VIDEO_ENCODE; metadata resolution operation. |
-| [`ID3D12VideoEncodeCommandList3::Barrier`](synchronization.md#encode-enhanced-barrier) | unpredicated | video encode. |
-| [`ID3D12VideoEncodeCommandList4::EncodeFrame1`](video-encoding.md#id3d12videoencodecommandlist4--encodeframe1) | predicated | VIDEO_ENCODE; supported codec/argument/conversion paths only. |
-| [`ID3D12VideoEncodeCommandList4::ResolveEncoderOutputMetadata1`](video-encoding.md#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1) | predicated | VIDEO_ENCODE; supported codec/argument/conversion paths only. |
-| [`ID3D12VideoEncodeCommandList4::ResolveInputParamLayout`](video-encoding.md#id3d12videoencodecommandlist4--resolveinputparamlayout) | predicated | VIDEO_ENCODE; supported codec/argument/conversion paths only. |
-| [`ID3D12VideoEncodeCommandList::BeginQuery`](#videoencode-beginquery) | unsupported | VIDEO_ENCODE supports timestamp only. |
-| [`ID3D12VideoEncodeCommandList::Close`](video-motion-estimation.md#encode-close) | wrapper | recording; CPU query fallback flush when applicable. |
-| [`ID3D12VideoEncodeCommandList::DiscardResource`](resource-operations.md#id3d12videoencodecommandlist-discardresource) | unpredicated | Discard is a hint; no conditional preservation of resource contents is guaranteed. An implementation may ignore the hint. |
-| [`ID3D12VideoEncodeCommandList::EndQuery`](#videoencode-endquery) | unpredicated | VIDEO_ENCODE timestamp. |
-| [`ID3D12VideoEncodeCommandList::EstimateMotion`](video-motion-estimation.md#motion-estimate) | predicated | VIDEO_ENCODE; motion estimation support. |
-| [`ID3D12VideoEncodeCommandList::ResolveMotionVectorHeap`](video-motion-estimation.md#motion-resolve) | predicated | VIDEO_ENCODE; motion estimation support. |
-| [`ID3D12VideoEncodeCommandList::ResolveQueryData`](#videoencode-resolvequerydata) | unpredicated | Only the query/list/heap combinations in the GPU resolution support table. |
-| [`ID3D12VideoEncodeCommandList::ResourceBarrier`](synchronization.md#encode-resource-barrier) | unpredicated | video encode. |
-| [`ID3D12VideoEncodeCommandList::WriteBufferImmediate`](resource-operations.md#id3d12videoencodecommandlist-writebufferimmediate) | predicated | On permitted list types. COPY has no supported predicate selection. |
-| [`ID3D12VideoProcessCommandList1::ProcessFrames1`](video-processing.md#process-frames1) | predicated | VIDEO_PROCESS; versioned process operation. |
-| [`ID3D12VideoProcessCommandList2::ExecuteExtensionCommand`](video-extension-commands.md#videoprocesscommandlist2-executeextensioncommand) | conditional | VIDEO_PROCESS. Predicate behavior is defined by the extension; no API-wide guarantee. |
-| [`ID3D12VideoProcessCommandList2::InitializeExtensionCommand`](video-extension-commands.md#videoprocesscommandlist2-initializeextensioncommand) | conditional | VIDEO_PROCESS. Predicate behavior is defined by the extension; no API-wide guarantee. |
-| [`ID3D12VideoProcessCommandList3::Barrier`](synchronization.md#process-enhanced-barrier) | unpredicated | video process. |
-| [`ID3D12VideoProcessCommandList::BeginQuery`](#videoprocess-beginquery) | unsupported | VIDEO_PROCESS supports timestamp only. |
-| [`ID3D12VideoProcessCommandList::Close`](video-processing.md#process-close) | wrapper | recording; CPU query fallback flush when applicable. |
-| [`ID3D12VideoProcessCommandList::DiscardResource`](resource-operations.md#id3d12videoprocesscommandlist-discardresource) | unpredicated | Discard is a hint; no conditional preservation of resource contents is guaranteed. An implementation may ignore the hint. |
-| [`ID3D12VideoProcessCommandList::EndQuery`](#videoprocess-endquery) | unpredicated | VIDEO_PROCESS timestamp. |
-| [`ID3D12VideoProcessCommandList::ProcessFrames`](video-processing.md#process-frames) | predicated | VIDEO_PROCESS. |
-| [`ID3D12VideoProcessCommandList::ResolveQueryData`](#videoprocess-resolvequerydata) | unpredicated | Only the query/list/heap combinations in the GPU resolution support table. |
-| [`ID3D12VideoProcessCommandList::ResourceBarrier`](synchronization.md#process-resource-barrier) | unpredicated | video process. |
-| [`ID3D12VideoProcessCommandList::WriteBufferImmediate`](resource-operations.md#id3d12videoprocesscommandlist-writebufferimmediate) | predicated | On permitted list types. COPY has no supported predicate selection. |
+Predication does not suppress state changes, annotations or recording operations. It also does not suppress work graph backing memory initialization by `SetProgram` or the query resolves the runtime inserts at [`Close`](execution.md#close) for [CPU query fallback](#fallback-mechanism).
 
-State/recording/annotation methods do not acquire a blanket skip condition from an active predicate. State methods that also schedule maintenance work are classified in the table. Query Begin/End and result resolution are not predicated. Wrappers and their generated work must be distinguished: ExecuteBundle preserves state execution while eligible bundle work uses the inherited predicate. ExecuteIndirect-generated eligible actions honor predication while required state cleanup remains independent.
+| Operation | Methods | Predicated |
+| --- | --- | :---: |
+| Drawing | [`DrawInstanced`](vertex-processing.md#drawinstanced), [`DrawIndexedInstanced`](vertex-processing.md#drawindexedinstanced) | ✅ |
+| Dispatch | [`Dispatch`](compute.md#dispatch), [`DispatchMesh`](amplification-and-mesh-shaders.md#dispatchmesh), [`DispatchRays`](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays), [`DispatchGraph`](work-graphs.md#id3d12graphicscommandlist10dispatchgraph) | ✅ |
+| Buffer copies | [`CopyBufferRegion`](resource-operations.md#copybufferregion), [`CopyBufferRegions`](resource-operations.md#copybufferregions), [`AtomicCopyBufferUINT`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint), [`AtomicCopyBufferUINT64`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint64) | ✅ |
+| Texture copies | [`CopyTextureRegion`](resource-operations.md#copytextureregion), [`CopyTextureRegions`](resource-operations.md#copytextureregions) | ✅ |
+| Resource and tile copies | [`CopyResource`](resource-operations.md#copyresource), [`CopyResources`](resource-operations.md#copyresources), [`CopyTiles`](resource-operations.md#copytiles), [`CopyTilesAsync`](resource-operations.md#copytilesasync) | ✅ |
+| Buffer writes | [`WriteBufferImmediate`](resource-operations.md#id3d12graphicscommandlist2-writebufferimmediate), [`FillBuffers`](resource-operations.md#fillbuffers) | ✅ |
+| Render target clears | [`ClearRenderTargetView`](resource-operations.md#clearrendertargetview), [`ClearBoundRenderTargetViews`](resource-operations.md#clearboundrendertargetviews) | ✅ |
+| Depth/stencil clears | [`ClearDepthStencilView`](resource-operations.md#cleardepthstencilview), [`ClearBoundDepthStencilView`](resource-operations.md#clearbounddepthstencilview) | ✅ |
+| UAV clears | [`ClearUnorderedAccessViewFloat`](resource-operations.md#clearunorderedaccessviewfloat), [`ClearUnorderedAccessViewUint`](resource-operations.md#clearunorderedaccessviewuint) | ✅ |
+| Texture clears | [`ClearTextureSubresources`](resource-operations.md#cleartexturesubresources) | ✅ |
+| Resource resolves | [`ResolveSubresource`](resource-operations.md#resolvesubresource), [`ResolveSubresourceRegion`](resource-operations.md#resolvesubresourceregion), [`ResolveSubresourceRegionAsync`](resource-operations.md#resolvesubresourceregionasync) | ✅ |
+| Video decoding | [`DecodeFrame`](video-decode.md#decode-frame), [`DecodeFrame1`](video-decode.md#decode-frame1) | ✅ |
+| Video processing | [`ProcessFrames`](video-processing.md#process-frames), [`ProcessFrames1`](video-processing.md#process-frames1) | ✅ |
+| Motion estimation | [`EstimateMotion`](video-motion-estimation.md#motion-estimate), [`ResolveMotionVectorHeap`](video-motion-estimation.md#motion-resolve) | ✅ |
+| Video encoding | [`EncodeFrame`](video-encoding.md#id3d12videoencodecommandlist2--encodeframe), [`EncodeFrame1`](video-encoding.md#id3d12videoencodecommandlist4--encodeframe1) | ✅ |
+| Encoder metadata and layout | [`ResolveEncoderOutputMetadata`](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata), [`ResolveEncoderOutputMetadata1`](video-encoding.md#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1), [`ResolveInputParamLayout`](video-encoding.md#id3d12videoencodecommandlist4--resolveinputparamlayout) | ✅ |
+| Program selection | [`SetProgram`](state-objects.md#setprogram) | — |
+| Acceleration structures | [`BuildRaytracingAccelerationStructure`](acceleration-structures.md#buildraytracingaccelerationstructure), [`CopyRaytracingAccelerationStructure`](acceleration-structures.md#copyraytracingaccelerationstructure), [`EmitRaytracingAccelerationStructurePostbuildInfo`](acceleration-structures.md#emitraytracingaccelerationstructurepostbuildinfo) | — |
+| Meta command initialization | [`InitializeMetaCommand`](meta-commands.md#initializemetacommand) | — |
+| Queries | [`BeginQuery`](#graphics-beginquery), [`EndQuery`](#graphics-endquery), [`ResolveQueryData`](#graphics-resolvequerydata), [`ResolveQueryDataAsync`](#resolvequerydataasync) | — |
+| Barriers | [`ResourceBarrier`](synchronization.md#legacy-resource-barrier), [`Barrier`](synchronization.md#enhanced-barrier), [`SignalBarrier`](synchronization.md#signal-barrier), [`WaitBarrier`](synchronization.md#wait-barrier) | — |
+| Discard | [`DiscardResource`](resource-operations.md#discardresource) | — |
 
-For render passes translated into ordinary clear/resolve operations, beginning access CLEAR and ending access RESOLVE honor the predicate through those operations. Bindings, barriers and pass boundaries are not themselves skipped. Resuming does not repeat the beginning clear; suspending does not perform ending resolves. See [render pass access declarations](output-merger.md#render-pass-access). The CLEAR/RESOLVE rule does not assign a blanket conditional behavior to every implicit load, store or discard.
+#### Commands that execute other work
+
+[`ExecuteBundle`](execution.md#executebundle) executes the bundle even when the predicate selects `SKIP`. The inherited predicate applies to individual commands in the bundle.
+
+[`ExecuteIndirect`](indirect-execution.md#executeindirect) applies predication to the generated draws and dispatches. The required [state cleanup](indirect-execution.md#state-effects-predication-and-statistics) still occurs.
+
+When the runtime translates [`BeginRenderPass`](output-merger.md#beginrenderpass) or [`EndRenderPass`](output-merger.md#endrenderpass) into ordinary clear or resolve commands, the predicate applies to the beginning clear or ending resolve. It does not suppress bindings, barriers or pass boundaries. [Resuming a pass](output-merger.md#render-pass-access) does not repeat the beginning clear. Suspending a pass does not perform ending resolves.
+
+#### Algorithm and extension rules
+
+The selected algorithm defines how [`ExecuteMetaCommand`](meta-commands.md#executemetacommand) responds to predication. Its state damage flags do not specify this behavior.
+
+The video extension defines how `InitializeExtensionCommand` and `ExecuteExtensionCommand` respond to predication. See the [video command list methods](execution.md#video-list-types).
 
 <a id="query-driver"></a>
 

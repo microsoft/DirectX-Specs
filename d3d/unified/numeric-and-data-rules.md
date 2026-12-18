@@ -1,6 +1,6 @@
 # Numeric and data rules
 
-<ins><!-- d3d12-review-inline:begin:numeric-and-data-rules:introduction:0:authored:model -->A value can have different representations in storage and during computation. For example, reading an 8-bit unsigned normalized component converts the stored integer to a floating-point value between 0 and 1. The conversion rules determine the value supplied to the operation. The arithmetic rules determine the precision of the result.<!-- d3d12-review-inline:end:numeric-and-data-rules:introduction:0:authored:model --></ins>
+A value can have different representations in storage and during computation. For example, reading an 8-bit unsigned normalized component converts the stored integer to a floating-point value between 0 and 1. The conversion rules determine the value supplied to the operation. The arithmetic rules determine the precision of the result.
 
 <a id="numeric-3-1"></a>
 
@@ -10,10 +10,10 @@
 
 ### Overview
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.1:0 -->Direct3D supports several different floating point representations for storage. Floating point computations in Shader programs and fixed function operations such as texture filtering or RenderTarget blending
-follow the rules in this section for the floating point representation they use.<!-- d3d12-review-inline:end:numeric-rules:L-3.1.1:0 --></ins>
+Direct3D supports several different floating point representations for storage. Floating point computations in Shader programs and fixed function operations such as texture filtering or RenderTarget blending
+follow the rules in this section for the floating point representation they use.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:operations -->Operation-specific precision and conversion rules apply to [texture filtering](common-shader-internals.md#archive-7-18-16-2), [interpolator setup](rasterization.md#interpolator-precision), [depth clamping](output-merger.md#depth-clamp), [blending precision](output-merger.md#blending-precision), and [clear conversion](resource-operations.md#clear-conversion).<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:operations --></ins>
+Operation-specific precision and conversion rules apply to [texture filtering](common-shader-internals.md#archive-7-18-16-2), [interpolator setup](rasterization.md#interpolator-precision), [depth clamping](output-merger.md#depth-clamp), [blending precision](output-merger.md#blending-precision), and [clear conversion](resource-operations.md#clear-conversion).
 
 <a id="numeric-3-1-2"></a>
 
@@ -22,19 +22,19 @@ follow the rules in this section for the floating point representation they use.
 One ULP is the smallest representable delta from one value in a numeric representation to an adjacent value. The absolute magnitude of this delta varies with the magnitude of the number in
 the case of a floating point number. If, hypothetically, the result of an arithmetic operation were allowed to have a tolerance 1 ULP from the infinitely
 precise result, this would allow an implementation that always truncated its result (without rounding), resulting in an error of at most one unit in the last (least significant) place in the
-number representation. <ins><!-- d3d12-review-inline:begin:numeric-rules:independent-20261217:0:modified:ulp -->At the midpoint between two adjacent representable values, both endpoints meet the 0.5 ULP bound. Round to nearest even resolves this tie by choosing the endpoint with an even least significant bit.<!-- d3d12-review-inline:end:numeric-rules:independent-20261217:0:modified:ulp --></ins>
+number representation. At the midpoint between two adjacent representable values, both endpoints meet the 0.5 ULP bound. Round to nearest even resolves this tie by choosing the endpoint with an even least significant bit.
 
 <a id="floating-point-comparisons"></a>
 
 ### Floating-point comparisons
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:comparisons -->A comparison is unordered if either operand is NaN. Otherwise it is ordered. The ordered predicates `==`, `<`, `<=`, `>` and `>=` are false for unordered operands. The unordered not-equal predicate `!=` is true for unordered operands. Positive and negative zero compare equal.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:comparisons --></ins>
+A comparison is unordered if either operand is NaN. Otherwise it is ordered. The ordered predicates `==`, `<`, `<=`, `>` and `>=` are false for unordered operands. The unordered not-equal predicate `!=` is true for unordered operands. Positive and negative zero compare equal.
 
 <a id="floating-point-remainder"></a>
 
 ### Floating-point remainder
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:remainder -->Floating-point remainder has the sign of the dividend. For example, the remainder of `-5.0` divided by `2.0` is `-1.0`.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:remainder --></ins>
+Floating-point remainder has the sign of the dividend. For example, the remainder of `-5.0` divided by `2.0` is `-1.0`.
 
 <a id="numeric-3-1-3"></a>
 
@@ -46,11 +46,11 @@ number representation. <ins><!-- d3d12-review-inline:begin:numeric-rules:indepen
 
 #### FP32 rules and IEEE-754
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:ieee -->Where IEEE-754 offers choices, some of the following rules select a single option. Refer to IEEE-754 for topics not mentioned.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:ieee --></ins>
+Where IEEE-754 offers choices, some of the following rules select a single option. Refer to IEEE-754 for topics not mentioned.
 
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:independent-20261217:0:modified:fp32-rounding -->FP32 addition, subtraction and multiplication use round to nearest even. The result must be within 0.5 [ULP](#numeric-3-1-2) of the infinitely precise result.<!-- d3d12-review-inline:end:numeric-rules:independent-20261217:0:modified:fp32-rounding --></ins>
+- FP32 addition, subtraction and multiplication use round to nearest even. The result must be within 0.5 [ULP](#numeric-3-1-2) of the infinitely precise result.
 - There is no support for floating point exceptions, status bits or traps.
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.3.2:0:modified:section-nan-output -->Unless otherwise specified for the operation, a NaN input produces a NaN output. The exact bit pattern<!-- d3d12-review-inline:end:numeric-rules:L-3.1.3.2:0:modified:section-nan-output --></ins>
+- Unless otherwise specified for the operation, a NaN input produces a NaN output. The exact bit pattern
   of the NaN is not required to stay the same (unless the operation is a raw "mov" instruction which
   does not alter data at all.)
 - The arithmetic rules in D3D10+ do not make any distinctions between "quiet" and "signaling" NaN values (QNaN vs SNaN). All "NaN" values are handled the same way.
@@ -79,91 +79,71 @@ number representation. <ins><!-- d3d12-review-inline:begin:numeric-rules:indepen
 
 #### Additional FP32 requirements
 
+<a id="shader-denorm-mode"></a>
+
 ##### Denormals and data movement
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:denorm -->For Shader Model 6.2 and later, the [shader denormal mode](#shader-denorm-mode) controls FP32 add, subtract, multiply and divide. For those four operations, the mode takes precedence over the flush-to-zero requirements below. Other operations, including data movement, min/max, fixed-function operations and [format conversions](#numeric-3-2-2), follow their separately specified rules.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:denorm --></ins>
+The FP32 denormal mode determines how shader arithmetic treats denormal inputs and results and how comparisons treat denormal operands.
 
-- Denorms MUST be flushed to sign-preserved zero on input and output of any floating point mathematical operation.
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:movement -->An exception to the requirement to flush denorms
-  is that any I/O or data movement operation that does not manipulate the data,
-  such as using the [ld](dxbc.md#inst_LD) instruction to access Resource data, or executing a mov instruction or
-  a conditional move/swap instruction (excluding min or max instructions), must not alter data at all (so a denorm remains denorm).
-  Multiplying a number by 1.0f is an arithmetic operation, not a move. The arithmetic denormal rules apply.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:movement --></ins>
-- Floating point values provided to hardware through states, such as Viewport MinDepth/MaxDepth, BorderColor
-  values etc., may be provided as denorm values and may or may not be flushed before use by the hardware.
-- min or max operations must flush denorms for comparison, but the result may or may not be denorm flushed.
+
+Before Shader Model 6.2, FP32 shader arithmetic must flush denormal inputs and results to zero of the same sign. Starting with Shader Model 6.2, the compiler’s `-denorm` option selects the mode. DXIL records it in the [`fp32-denorm-mode` function attribute](dxil.md#function-attributes). The compiler defaults to `any`.
+
+| Mode | FP32 shader behavior |
+| --- | --- |
+| `preserve` | Operations must use the denormal input value and preserve denormal results. |
+| `ftz` | Operations must replace denormal inputs and results with zero of the same sign. |
+| `any` | The implementation may preserve or flush denormal inputs and results. |
+
+For example, let `d` be the smallest positive FP32 denormal. With `preserve`, `d + d` produces `2 * d`. With `ftz`, it produces `+0`.
+
+[Minimum and maximum](#fp32-minimum-maximum) have a special rule for the selected operand when the comparison flushes denormals.
+
+Native FP16 and FP64 arithmetic must preserve denormals in all three modes. The option does not change the minimum-precision model.
+
+
+
+Data movement that performs no conversion must preserve the bits of the value in every mode. Examples include a [load](dxbc.md#inst_LD) without conversion, a move, a conditional move and a conditional swap. Multiplication by `1.0f` is arithmetic, so the denormal mode applies.
+
+Fixed-function FP32 arithmetic flushes denormal inputs and results to zero of the same sign unless the operation specifies otherwise. Hardware may preserve or flush denormals supplied through state, such as viewport depth bounds or a sampler border color. [Format conversions](#numeric-3-2-2) follow their own rules.
+
 
 ##### Signed zero and arithmetic identities
 
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:zero -->An IEEE 754R rule is that min(-0,+0) == min(+0,-0) == -0,
+- An IEEE 754R rule is that min(-0,+0) == min(+0,-0) == -0,
   and max(-0,+0) == max(+0,-0) == +0, which honor the sign, in contrast
   to the comparison rules for signed zero (stated in [FP32 rules and IEEE-754](#numeric-3-1-3-1)). Direct3D recommends the
   IEEE 754R behavior here, but it will not be enforced. It is permissible
   for the result of comparing zeros to be dependent on the order of parameters,
-  using a comparison that ignores the signs.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:zero --></ins>
-- x\*1.0f must always result in x (except denorm flushed).
-- x/1.0f must always result in x (except denorm flushed).
-- x +/- 0.0f must always result in x (except denorm flushed). But -0 + 0 = +0.
+  using a comparison that ignores the signs.
+- Apply the [FP32 denormal rules](#shader-denorm-mode) to the inputs and results of `x * 1.0f`, `x / 1.0f`, `x + 0.0f` and `x - 0.0f`. Subject to those rules, each operation returns `x`, except that `-0 + 0` returns `+0`.
 
-##### Fused operations
+<a id="compound-arithmetic"></a>
 
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:fused -->Fused operations (such as mad, dp3) must produce results that are no less accurate
-  than the worst possible serial ordering of evaluation of the unfused expansion of the operation.
-  Note that the definition of the worst possible ordering, for the purpose of tolerance,
-  is not a fixed definition for a given fused operation; it depends on the particular values of
-  the inputs. The individual steps in the unfused expansion must adhere to 0.5 ULP tolerance (except in cases
-  where instructions in Direct3D are called out with a relaxed tolerance, the relaxed tolerance is allowed).<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:fused --></ins>
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:intermediates -->A corollary of the tolerance for fused operations is that leeway is provided for<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:intermediates --></ins>
-  intermediate operations overflowing or underflowing. Implementations may either saturate to
-  the appropriate extreme representable value for the output format during intermediate
-  operations that go outside the input/output number format range, or implementations may
-  maintain extra intermediate precision (possibly arriving at an output result that
-  falls back into correct, representable form).
-- Fused operations must adhere to the NaN rules defined for non-fused operations, with behavior
-  that matches that of executing any one of the possible combinations of multiple non-fused operations
-  that constitute the fused operation.
+##### Instructions that combine arithmetic operations
 
-##### Reciprocal, square root and division accuracy
+A single shader instruction can specify several arithmetic operations. For example, [`mad`](dxbc.md#inst_MAD) and [`FMad`](dxil.md#fmad) specify a multiplication followed by an addition. The implementation may round the product before adding or evaluate the multiply-add with a single rounding. A fused multiply-add, such as the double-precision [`Fma`](dxil.md#fma), rounds only the final result.
 
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.3.2:0:occurrence:e4828759c81d-14 -->sqrt and rcp have 1 ULP tolerance. The shader reciprocal and reciprocal square-root instructions,<!-- d3d12-review-inline:end:numeric-rules:L-3.1.3.2:0:occurrence:e4828759c81d-14 --></ins>
-  [rcp and rsq](#fp32-roots-reciprocals), have their own separate relaxed precision requirement.
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:division -->Divide operations may be implemented as x\*(1.0f/y), although implementing
-  divide directly as x/y is permitted. If the two-step method, x\*(1.0f/y), is chosen by
-  the implementation, the multiply and the divide must each independently operate at
-  the Direct3D 32-bit floating point precision level (accuracy to 0.5 ULP for multiply, 1.0 ULP for reciprocal). If x/y is implemented
-  directly, results must be of greater or equal accuracy than a two-step method.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:division --></ins>
+For an instruction such as multiply-add or a dot product ([`dp3`](dxbc.md#inst_DP3) or [`Dot3`](dxil.md#dot3)), the result must be at least as accurate as the least accurate permitted serial evaluation of its component operations for the given inputs. Each step of that reference evaluation has a tolerance of 0.5 ULP unless the operation specifies a relaxed tolerance.
 
-<a id="shader-denorm-mode"></a>
+If an intermediate result overflows or underflows, the implementation may saturate it to the appropriate extreme representable value of the output format or retain extra intermediate precision. With extra precision, the final result can fall back within the representable range.
 
-#### Shader FP32 denormal mode
+NaN behavior must match a permitted serial evaluation of the component operations.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:W-denorm-mode:0 -->Shader Model 6.2 and later support the `-denorm` command line option<!-- d3d12-review-inline:end:numeric-rules:W-denorm-mode:0 --></ins> to specify behaviors for 32-bit floating point denormal numbers.
+<a id="fp32-division-accuracy"></a>
 
-Available values for this option are "preserve", "ftz", and "any". These options <ins><!-- d3d12-review-inline:begin:numeric-rules:W-denorm-mode:1:modified:source-c38c03b6b17da058-0-0 -->are<!-- d3d12-review-inline:end:numeric-rules:W-denorm-mode:1:modified:source-c38c03b6b17da058-0-0 --></ins> represented as function attributes in DXIL.
+##### Division accuracy
 
-Affected instructions for this mode are basic arithmetic operations (add, subtract, multiply, and divide).
-
-Note that fp16/fp64 need to preserve denorms regardless of this option.
-
-| -denorm \<value\> | function attribute | behavior |
-| --- | --- | --- |
-| preserve | "fp32-denorm-mode"="preserve" | denorm input/output should be preserved |
-| ftz | "fp32-denorm-mode"="ftz" | denorm input/output should be flushed to zero |
-| any | "fp32-denorm-mode"="any" | any behavior is allowed |
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-denorm-default:0:authored:migration-56fc4b8344d05f7b-0 -->The compiler's `-denorm` option defaults to `any`. The option does not change the minimum-precision model.<!-- d3d12-review-inline:end:numeric-rules:N-denorm-default:0:authored:migration-56fc4b8344d05f7b-0 --></ins>
+An implementation may compute `x / y` in two steps as `x * (1 / y)`. The reciprocal step must be accurate to 1 ULP and the multiplication to 0.5 ULP. A direct division must be at least as accurate as this two-step calculation. The [standalone shader reciprocal instruction](#fp32-roots-reciprocals) has a separate relative error bound.
 
 <a id="fp32-results"></a>
 
 #### FP32 arithmetic results
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:input-classes -->FP32 addition, subtraction, multiplication and division flush denormal inputs and results to zero of the same sign unless the [shader denormal mode](#shader-denorm-mode) specifies otherwise. With `preserve`, use the denormal value. For example, for a positive denormal `d`, `d + d` gives `+0` with `ftz` and `2 * d` with `preserve`.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:input-classes --></ins>
+For subtraction, negate the second operand and apply the addition rules. Adding opposite infinities produces NaN. Adding zeros of opposite signs produces `+0` in either operand order. Adding two negative zeros produces `-0`.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:add-sub -->For subtraction, negate the second operand and apply the addition rules. Adding opposite infinities produces NaN. Adding zeros of opposite signs produces `+0` in either operand order. Adding two negative zeros produces `-0`.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:add-sub --></ins>
+For multiplication and division, the sign bit of a non-NaN result is the exclusive OR of the operand sign bits, including for zero and infinity. Zero times infinity, zero divided by zero and infinity divided by infinity produce NaN. A finite value divided by infinity gives signed zero. A nonzero finite value divided by zero gives signed infinity.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:mul-div -->For multiplication and division, the sign bit of a non-NaN result is the exclusive OR of the operand sign bits, including for zero and infinity. Zero times infinity, zero divided by zero and infinity divided by infinity produce NaN. A finite value divided by infinity gives signed zero. A nonzero finite value divided by zero gives signed infinity.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:mul-div --></ins>
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:tables -->The tables below show the flush-to-zero cases, assuming no overflow or underflow. Rows select `src0` and columns select `src1`. `F` denotes a finite normal number. Where a table lists `1.0` separately, use its specific row or column.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:tables --></ins>
+The tables below show the flush-to-zero cases, assuming no overflow or underflow. Rows select `src0` and columns select `src1`. `F` denotes a finite normal number. Where a table lists `1.0` separately, use its specific row or column.
 
 <a id="fp32-addition"></a>
 
@@ -203,7 +183,7 @@ Note that fp16/fp64 need to preserve denorms regardless of this option.
 
 ##### Division
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:reciprocal -->Division may use `a / b` or `a * (1 / b)` subject to the [division accuracy requirements](#numeric-3-1-3-2). For a large finite divisor (magnitude greater than approximately `8.5070592e+37`), the reciprocal can be denormal. Flushing that reciprocal to signed zero can change the result shown below. For example, dividing infinity by such a divisor can produce NaN instead of signed infinity.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:reciprocal --></ins>
+Division may use `a / b` or `a * (1 / b)` subject to the [division accuracy requirements](#fp32-division-accuracy). For a large finite divisor (magnitude greater than approximately `8.5070592e+37`), the reciprocal can be denormal. Flushing that reciprocal to signed zero can change the result shown below. For example, dividing infinity by such a divisor can produce NaN instead of signed infinity.
 
 | **src0    src1->** | **-inf** | **-F** | **-1.0** | **-denorm** | **-0** | **+0** | **+denorm** | **+1.0** | **+F** | **+inf** | **NaN** |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -221,13 +201,13 @@ Note that fp16/fp64 need to preserve denorms regardless of this option.
 
 #### FP32 shader functions
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:notation -->The tables give FP32 results by input class, assuming no overflow or underflow. `F` denotes a finite value. Where zero and denormal inputs have separate columns, use those columns in preference to the finite range.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:notation --></ins>
+The tables assume no overflow or underflow. Their denormal columns show the flush-to-zero cases. When the [FP32 denormal mode](#shader-denorm-mode) preserves a denormal input, use its actual value and the operation’s accuracy requirements. `F` denotes a finite value.
 
 <a id="fp32-trigonometric"></a>
 
 ##### Sine, cosine and tangent
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:angles -->Angles are in radians. Sine, cosine and tangent accept any IEEE 32-bit floating-point value. For sine and cosine, the maximum absolute error is 0.0008 in the interval from `-100*Pi` to `+100*Pi`.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:angles --></ins>
+Angles are in radians. Sine, cosine and tangent accept any IEEE 32-bit floating-point value. For sine and cosine, the maximum absolute error is 0.0008 in the interval from `-100*Pi` to `+100*Pi`.
 
 | Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -266,7 +246,7 @@ The input to arccosine and arcsine should be in the range `[-1, 1]`.
 
 The maximum relative error for the base-2 exponential is 2<sup>-21</sup>.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:log-error -->For the base-2 logarithm, the maximum absolute error is 2<sup>-21</sup> for inputs in `[0.5, 2]`. For positive inputs outside that interval, the maximum relative error is 2<sup>-21</sup>.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:log-error --></ins>
+For the base-2 logarithm, the maximum absolute error is 2<sup>-21</sup> for inputs in `[0.5, 2]`. For positive inputs outside that interval, the maximum relative error is 2<sup>-21</sup>.
 
 | Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -277,7 +257,7 @@ The maximum relative error for the base-2 exponential is 2<sup>-21</sup>.
 
 ##### Square root, reciprocal square root and reciprocal
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:roots -->The square root has a tolerance of 1 ULP. The shader reciprocal and reciprocal square root each have a maximum relative error of 2<sup>-21</sup>.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:roots --></ins>
+The square root has a tolerance of 1 ULP. The shader reciprocal and reciprocal square root each have a maximum relative error of 2<sup>-21</sup>.
 
 | Operation | -inf | -F | -denorm | -0 | +0 | +denorm | +F | +inf | NaN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -289,7 +269,7 @@ The maximum relative error for the base-2 exponential is 2<sup>-21</sup>.
 
 ##### Integral rounding and fractional part
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:rounding -->Integral rounding returns a floating-point value. Rounding to nearest resolves a tie by choosing the even integer. Rounding toward negative infinity gives the floor. Rounding toward positive infinity gives the ceiling. Rounding toward zero discards the fractional part.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:rounding --></ins>
+Integral rounding returns a floating-point value. Rounding to nearest resolves a tie by choosing the even integer. Rounding toward negative infinity gives the floor. Rounding toward positive infinity gives the ceiling. Rounding toward zero discards the fractional part.
 
 The fractional part of `x` is `x - floor(x)`.
 
@@ -302,9 +282,9 @@ The fractional part of `x` is `x - floor(x)`.
 
 ##### Minimum and maximum
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:minmax -->For non-NaN operands, the minimum selects `a` if `a < b` and `b` otherwise. The maximum selects `a` if `a >= b` and `b` otherwise. The two comparisons select different operands on a tie, subject to the [signed-zero rules](#numeric-3-1-3-2).<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:minmax --></ins>
+For non-NaN operands, the minimum selects `a` if `a < b` and `b` otherwise. The maximum selects `a` if `a >= b` and `b` otherwise. The two comparisons select different operands on a tie, subject to the [signed-zero rules](#numeric-3-1-3-2).
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-functions:0:authored:selection -->If one operand is NaN, the result is the other operand. If both are NaN, the result is any NaN. The comparison flushes denormals to zero of the same sign. If the selected operand is denormal, the result may preserve it or flush it to signed zero.<!-- d3d12-review-inline:end:numeric-rules:fp-functions:0:authored:selection --></ins>
+If one operand is NaN, the result is the other operand. If both are NaN, the result is any NaN. With `preserve`, minimum and maximum compare denormals at their actual values and preserve a selected denormal. With `ftz` or before Shader Model 6.2, the comparison flushes denormals to signed zero, but the result may retain the selected operand’s original bits or flush it to signed zero.
 
 | Minimum (`a` by row, `b` by column) | -inf | F | +inf | NaN |
 | --- | --- | --- | --- | --- |
@@ -324,12 +304,7 @@ The fractional part of `x` is `x - floor(x)`.
 
 ### 64-bit (Double Precision) Floating Point
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.4:1:modified:migration-fee2611c789b43ef-0 -->Double-precision shader operations require [`D3D12_FEATURE_DATA_D3D12_OPTIONS::DoublePrecisionFloatShaderOps`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options).<!-- d3d12-review-inline:end:numeric-rules:L-3.1.4:1:modified:migration-fee2611c789b43ef-0 --></ins>
-
-<!-- d3d12-review-context:begin:numeric-rules:double-operation-set:0:authored:local-contract -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
+Double-precision shader operations require [`D3D12_FEATURE_DATA_D3D12_OPTIONS::DoublePrecisionFloatShaderOps`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options).
 
 Double-precision floating-point support is optional. When supported, all of the following operations are required:
 
@@ -337,8 +312,6 @@ Double-precision floating-point support is optional. When supported, all of the 
 - Equality, inequality, less-than and greater-than-or-equal comparisons.
 - Data moves and conditional selection.
 - Conversions in both directions between double precision and each of single-precision floating point, signed 32-bit integers and unsigned 32-bit integers.
-
-<!-- d3d12-review-context:end:numeric-rules:double-operation-set:0:authored:local-contract -->
 
 When supported, double-precision instructions match IEEE 754R behavior requirements (with the exception of double precision reciprocal which
 is permitted 1.0 ULP tolerance and the exact result if representable).
@@ -349,7 +322,7 @@ Support for generation of denormalized values is required for double-precision d
 
 #### FP64 arithmetic results
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:fp-arithmetic:0:authored:double-division -->Double-precision division must be accurate to 0.5 ULP.<!-- d3d12-review-inline:end:numeric-rules:fp-arithmetic:0:authored:double-division --></ins>
+Double-precision division must be accurate to 0.5 ULP.
 
 The following tables show the results for addition and multiplication, assuming neither overflow nor underflow occurs. `F` means a finite real number.
 
@@ -387,7 +360,7 @@ The following tables show the results for addition and multiplication, assuming 
 
 ### 16-bit Floating Point
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:binary16 -->Several resource formats in Direct3D contain 16-bit representations of floating point numbers.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:binary16 --></ins>
+Several resource formats in Direct3D contain 16-bit representations of floating point numbers.
 
 Format:
 
@@ -395,7 +368,7 @@ Format:
 - 5 bits of biased exponent, (e)
 - 10 bits of fraction, (f), with an additional hidden bit
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.5:3 -->A float16 value, v, made from this format takes the following meaning:<!-- d3d12-review-inline:end:numeric-rules:L-3.1.5:3 --></ins>
+A float16 value, v, made from this format takes the following meaning:
 
 - (a) if e == 31 and f != 0, then v is NaN regardless of s
 - (b) if e == 31 and f == 0, then v = (-1)<sup>s</sup>\*infinity (signed infinity)
@@ -403,36 +376,34 @@ Format:
 - (d) if e == 0 and f != 0, then v = (-1)<sup>s</sup>\*2<sup>(e-14)</sup>\*(0.f) (denormalized numbers)
 - (e) if e == 0 and f == 0, then v = (-1)<sup>s</sup>\*0 (signed zero)
 
-32-bit floating point rules also hold for 16-bit floating point numbers, adjusted for <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.5:5:modified:migration-5028d7f3caf8da2f-0 -->the specified bit layout<!-- d3d12-review-inline:end:numeric-rules:L-3.1.5:5:modified:migration-5028d7f3caf8da2f-0 --></ins>.
+32-bit floating point rules also hold for 16-bit floating point numbers, adjusted for the specified bit layout.
 
 The exceptions are:
 
-- Precision: Unfused operations on 16-bit floating point numbers must produce a result that is the nearest representable value to
+- Precision: Individual arithmetic operations on 16-bit floating point numbers must produce a result that is the nearest representable value to
   an infinitely precise result (round to nearest even, per IEEE-754, applied to 16-bit values). Anywhere in the
-  [32-bit floating point rules](#numeric-3-1-3) where 1 ULP tolerance is stated, the same rules apply for unfused float16 arithmetic, but with the 1 ULP tightened to 0.5 ULP.
-  For fused float16 operations, the rules are the same as fused
-  operations are described in the [32-bit floating point rules](#numeric-3-1-3), but with 1 ULP replaced with [0.6](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT16_FUSED_TOLERANCE_IN_ULP "D3D11_FLOAT16_FUSED_TOLERANCE_IN_ULP") ULP.
+  [32-bit floating point rules](#numeric-3-1-3) where 1 ULP tolerance is stated, the same rules apply for individual float16 operations, but with the 1 ULP tightened to 0.5 ULP.
 - Denorms: 16-bit floating point numbers must preserve denorms.
 
 <a id="native16"></a>
 
 #### Native 16-bit shader execution
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-native-mode:0:authored:migration-e33d7ae8b7f87317-0 -->Native `float16_t` shader execution and binary16 resource storage both use the [16-bit representation](#numeric-3-1-5). Native 16-bit scalar types require Shader Model 6.2 or later, HLSL 2018 or later and `-enable-16bit-types`. Their device gate is [`D3D12_FEATURE_DATA_D3D12_OPTIONS4::Native16BitShaderOpsSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options4). In this mode `half` maps to `float16_t`, and 16-bit minimum-precision names map to their exact-width types.<!-- d3d12-review-inline:end:numeric-rules:N-native-mode:0:authored:migration-e33d7ae8b7f87317-0 --></ins> <ins><!-- d3d12-review-inline:begin:numeric-rules:N-integer-availability:0:authored:migration-f3a8c516d60e4c03-0 -->The native mode also enables `int16_t` and `uint16_t`.<!-- d3d12-review-inline:end:numeric-rules:N-integer-availability:0:authored:migration-f3a8c516d60e4c03-0 --></ins>
+Native `float16_t` shader execution and binary16 resource storage both use the [16-bit representation](#numeric-3-1-5). Native 16-bit scalar types require Shader Model 6.2 or later, HLSL 2018 or later and `-enable-16bit-types`. Their device gate is [`D3D12_FEATURE_DATA_D3D12_OPTIONS4::Native16BitShaderOpsSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options4). In this mode `half` maps to `float16_t`, and 16-bit minimum-precision names map to their exact-width types. The native mode also enables `int16_t` and `uint16_t`.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-native-required:0:modified:sm69-required -->Shader Model 6.9 requires native 16-bit shader operations.<!-- d3d12-review-inline:end:numeric-rules:N-native-required:0:modified:sm69-required --></ins>
+Shader Model 6.9 requires native 16-bit shader operations.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-native-mode:0:authored:migration-a18ee15f4c40151b-0 -->Without this native mode, minimum-precision names use the [minimum-precision model](common-shader-internals.md#minimum-precision), and `half` maps to 32-bit `float`.<!-- d3d12-review-inline:end:numeric-rules:N-native-mode:0:authored:migration-a18ee15f4c40151b-0 --></ins>
+Without this native mode, minimum-precision names use the [minimum-precision model](common-shader-internals.md#minimum-precision), and `half` maps to 32-bit `float`.
 
-All intrinsics and arithmetic operations that <ins><!-- d3d12-review-inline:begin:numeric-rules:W-native-arithmetic:0:modified:source-b43f68920bed54a5-0-0 -->support min16float/min16int also<!-- d3d12-review-inline:end:numeric-rules:W-native-arithmetic:0:modified:source-b43f68920bed54a5-0-0 --></ins> support float16/int16 types. For float16 operations, denormal numbers must be preserved.
+All intrinsics and arithmetic operations that support min16float/min16int also support float16/int16 types. For float16 operations, denormal numbers must be preserved.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-native-numeric:0:authored:migration-c3c70195bed3f2b9-0 -->Native FP16 arithmetic follows the [16-bit floating-point requirements](#numeric-3-1-5), not the [lowered minimum-precision float16 allowances](common-shader-internals.md#archive-7-20-2-2-1).<!-- d3d12-review-inline:end:numeric-rules:N-native-numeric:0:authored:migration-c3c70195bed3f2b9-0 --></ins>
+Native FP16 arithmetic follows the [16-bit floating-point requirements](#numeric-3-1-5), not the [lowered minimum-precision float16 allowances](common-shader-internals.md#archive-7-20-2-2-1).
 
 <a id="numeric-3-1-6"></a>
 
 ### 11-bit and 10-bit Floating Point
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:channels -->A single resource format in Direct3D, [`DXGI_FORMAT_R11G11B10_FLOAT`](#numeric-19-3-3), contains 11-bit and 10-bit representations of floating point numbers.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:channels --></ins>
+A single resource format in Direct3D, [`DXGI_FORMAT_R11G11B10_FLOAT`](#numeric-19-3-3), contains 11-bit and 10-bit representations of floating point numbers.
 
 Format:
 
@@ -440,15 +411,15 @@ Format:
 - 5 bits of biased exponent. (e)
 - 6 bits of fraction for an 11-bit format, 5 bits of fraction for a 10-bit format, with an additional hidden bit. (f)
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.6:3 -->A float11/float10 value, v, made from this format takes the following meaning:<!-- d3d12-review-inline:end:numeric-rules:L-3.1.6:3 --></ins>
+A float11/float10 value, v, made from this format takes the following meaning:
 
 - (a) if e == 31 and f != 0, then v is NaN
 - (b) if e == 31 and f == 0, then v = +infinity
 - (c) if 0 < e < 31, then v = 2<sup>(e-15)</sup>\*(1.f)
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.6:4:occurrence:fac4b6d8139d-1 -->(d) if e == 0 and f != 0, then v = 2<sup>(e-14)</sup>\*(0.f) (denormalized numbers)<!-- d3d12-review-inline:end:numeric-rules:L-3.1.6:4:occurrence:fac4b6d8139d-1 --></ins>
+- (d) if e == 0 and f != 0, then v = 2<sup>(e-14)</sup>\*(0.f) (denormalized numbers)
 - (e) if e == 0 and f == 0, then v = 0 (zero)
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.1.6:5 -->32-bit floating point rules also hold for 11-bit and 10-bit floating point numbers, adjusted for the specified bit layout.<!-- d3d12-review-inline:end:numeric-rules:L-3.1.6:5 --></ins>
+32-bit floating point rules also hold for 11-bit and 10-bit floating point numbers, adjusted for the specified bit layout.
 
 The exceptions are:
 
@@ -463,9 +434,25 @@ The exceptions are:
 
 #### float11/float10 Floating Point Format: DXGI_FORMAT_R11G11B10_FLOAT
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:packed -->The [11-bit and 10-bit representations](#numeric-3-1-6) form the three independent, reduced-mantissa floating point channels of `DXGI_FORMAT_R11G11B10_FLOAT`.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:packed --></ins>
+The [11-bit and 10-bit representations](#numeric-3-1-6) form the three independent, reduced-mantissa floating point channels of `DXGI_FORMAT_R11G11B10_FLOAT`.
 
 ![](../archive/images/d3d11/D3D11_3_R11G11B10_FLOAT.png)
+
+<a id="numeric-19-3-2"></a>
+
+### Shared Exponent Floating Point (RGBE)
+
+[`DXGI_FORMAT_R9G9B9E5_SHAREDEXP`](formats.md#shared-exponent-support) uses one exponent for all three color channels. In contrast, each channel of [`DXGI_FORMAT_R11G11B10_FLOAT`](#numeric-19-3-3) has its own exponent. In RGBE, a large value in one channel can limit the precision available to the other two.
+
+![](../archive/images/d3d11/D3D11_3_RGBE.png)
+
+Each channel has an unsigned 9-bit fraction (`frac`) with no implied leading 1. The shared 5-bit exponent (`e`) has a bias of 15. The value of each channel is:
+
+v = (0.frac)\*2<sup>(e-15)</sup>
+
+The maximum channel value is 0.111111111<sub>2</sub> \* 2<sup>(31-15)</sup> = 65408. RGBE has no encodings for NaN or infinity. Every RGBE channel value is exactly representable in [16-bit floating point](#numeric-3-1-5), even when the encoded RGBE exponent is 31.
+
+Conversions: [RGBE to FLOAT](#numeric-19-3-2-1) and [FLOAT to RGBE](#numeric-19-3-2-2).
 
 <a id="numeric-3-2"></a>
 
@@ -475,7 +462,7 @@ The exceptions are:
 
 ### Overview
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:conversion -->Format conversions and shader instructions have distinct conversion rules. For example, integer `trunc` discards high-order bits, `zext` zero-extends and `sext` sign-extends in [DXIL core operations](dxil.md#operations-via-instructions), whereas the [integer format width conversions](#numeric-3-2-3-9) through [narrowing and signedness conversions](#numeric-3-2-3-13) specify their own extension and clamping.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:conversion --></ins>
+Format conversions and shader instructions have distinct conversion rules. For example, integer `trunc` discards high-order bits, `zext` zero-extends and `sext` sign-extends in [DXIL core operations](dxil.md#operations-via-instructions), whereas the [integer format width conversions](#numeric-3-2-3-9) through [narrowing and signedness conversions](#numeric-3-2-3-13) specify their own extension and clamping.
 
 <a id="numeric-19-1-2"></a>
 
@@ -494,22 +481,15 @@ it (i.e. blending disabled when rasterizing) except perhaps conversion to the ou
 Other examples of operations on read or write that qualify in this path are:
 
 - blending disabled
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:independent-20261217:0:modified:identity-blend -->blending enabled when the source values for all written components remain unchanged by the blend. The [blend equation](output-merger.md#blend-factors) includes the destination term for addition and subtraction. Even a zero weight can propagate a NaN under the [blending precision rules](output-merger.md#blending-precision).<!-- d3d12-review-inline:end:numeric-rules:independent-20261217:0:modified:identity-blend --></ins>
+- blending enabled when the source values for all written components remain unchanged by the blend. The [blend equation](output-merger.md#blend-factors) includes the destination term for addition and subtraction. Even a zero weight can propagate a NaN under the [blending precision rules](output-merger.md#blending-precision).
 - point sampled texture read
 - filtered texture read with texture coordinates precisely on a texel (weighted 1, with any other texels weighted 0)
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.1.2:4 -->Direct3D requires that for the path described, if the output data format is the same as the original input format, then the input and the
-output data must be identical in memory.<!-- d3d12-review-inline:end:numeric-rules:L-19.1.2:4 --></ins>
-
-<!-- d3d12-review-context:begin:numeric-rules:L-19.1.2:4:authored:BC-I05-point-flush-scope -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
+Direct3D requires that for the path described, if the output data format is the same as the original input format, then the input and the
+output data must be identical in memory.
 
 > [!NOTE]
 > [FP32 point sampling](common-shader-internals.md#point-sample-float32) may flush denormals. A read that performs that permitted flush is not a no-transformation round-trip path.
-
-<!-- d3d12-review-context:end:numeric-rules:L-19.1.2:4:authored:BC-I05-point-flush-scope -->
 
 <a id="numeric-19-1-2-1"></a>
 
@@ -579,9 +559,59 @@ including to/from non-floating point representations, the following rules apply.
 
 #### Native and packed FP16 conversions
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:independent-20261217:0:authored:casts -->Native DXIL [`FPTrunc` and `FPExt`](dxil.md#operations-via-instructions) convert between floating-point types. In contrast, DXIL [`LegacyF32ToF16`](dxil.md#legacyf32tof16) and DXBC [`f32tof16`](dxbc.md#inst_F32TOF16) put the FP16 encoding in bits 0–15 and clear bits 16–31. DXIL [`LegacyF16ToF32`](dxil.md#legacyf16tof32) and DXBC [`f16tof32`](dxbc.md#inst_F16TOF32) convert the FP16 encoding in bits 0–15 to FP32.<!-- d3d12-review-inline:end:numeric-rules:independent-20261217:0:authored:casts --></ins>
+Native DXIL [`FPTrunc` and `FPExt`](dxil.md#operations-via-instructions) convert between floating-point types. In contrast, DXIL [`LegacyF32ToF16`](dxil.md#legacyf32tof16) and DXBC [`f32tof16`](dxbc.md#inst_F32TOF16) put the FP16 encoding in bits 0–15 and clear bits 16–31. DXIL [`LegacyF16ToF32`](dxil.md#legacyf16tof32) and DXBC [`f16tof32`](dxbc.md#inst_F16TOF32) convert the FP16 encoding in bits 0–15 to FP32.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-native-explicit-cast:0:authored:migration-74ee87d7b2be2776-0 -->Explicit casts from FP32 to native FP16 use round-to-zero (RTZ). Finite values outside the FP16 range produce the appropriately signed maximum finite FP16 value (`+65504` or `-65504`), not infinity.<!-- d3d12-review-inline:end:numeric-rules:N-native-explicit-cast:0:authored:migration-74ee87d7b2be2776-0 --></ins>
+Explicit casts from FP32 to native FP16 use round-to-zero (RTZ). Finite values outside the FP16 range produce the appropriately signed maximum finite FP16 value (`+65504` or `-65504`), not infinity.
+
+<a id="numeric-19-3-2-1"></a>
+
+#### RGBE -> FLOAT Conversion
+
+```
+float scale = 2^((float)E[31:27] - 15)
+float r = (float)(0.R[8:0])*scale
+float g = (float)(0.G[17:9])*scale
+float b = (float)(0.B[26:18])*scale
+float a = 1.0f
+
+Example: 32-bit value 0x999320c8
+R = 011001000 = 0.390625f
+G = 110010000 = 0.78125f
+B = 001100100 = 0.1953125f
+E = 10011 = 19.f
+
+scale = 2^(19 - 15) = 16.f
+
+Resulting rgba vector:
+r = 0.390625*16 = 6.25
+g = 0.78125*16 = 12.5
+b = 0.1953125*16 = 3.125
+a = 1.0
+```
+
+<a id="numeric-19-3-2-2"></a>
+
+#### FLOAT -> RGBE Conversion
+
+The following algorithm is used to convert from floating point to [RGBE](#numeric-19-3-2):
+
+```
+    sharedExponent =  max(redExponent, greenExponent, blueExponent); [note, these are treated as unbiased]
+
+    foreach component {R,G,B}:
+
+        convert fraction to 9 bits
+        output fraction = (converted fraction) >> (sharedExponent - componentExponent)
+
+        bias exponent (add 15) and store
+```
+
+- it is required that the exponent of the most significant channel be chosen as
+  the shared exponent to ensure proper and consistent mapping of the color space.
+- conversion from 32-bit and 16-bit floating point formats should be done with nearest
+  even. Round to nearest is allowed
+- There is no sign bit. All negative numbers must clamp to zero.
+- values outside of the representable range (including INF) must saturate to RGBE range.
 
 <a id="numeric-3-2-3"></a>
 
@@ -593,39 +623,30 @@ including to/from non-floating point representations, the following rules apply.
 
 The following set of terms is used to characterize various integer format conversions.
 
-<!-- d3d12-review-alert:begin:numeric-rules:L-3.2.3.1:1:modified:migration-092fb17c934b3993-0 -->
+| Term | Definition |
+| --- | --- |
+| SNORM | Signed normalized integer, meaning that for an n-bit 2's complement number, the maximum value means 1.0f (e.g. the 5-bit value 01111 maps to 1.0f), and the minimum value means -1.0f (e.g. the 5-bit value 10000 maps to -1.0f). In addition, the second-minimum number maps to -1.0f (e.g. the 5-bit value 10001 maps to -1.0f). There are thus two integer representations for -1.0f. There is a single representation for 0.0f, and a single representation for 1.0f. This results in a set of integer representations for evenly spaced floating point values in the range (-1.0f...0.0f), and also a complementary set of representations for numbers in the range (0.0f...1.0f) |
+| UNORM | Unsigned normalized integer, meaning that for an n-bit number, all 0's means 0.0f, and all 1's means 1.0f. A sequence of evenly spaced floating point values from 0.0f to 1.0f are represented. e.g. a 2-bit UNORM represents 0.0f, 1/3, 2/3, and 1.0f. |
+| SINT | Signed integer. 2's complement integer. e.g. a 3-bit SINT represents the integral values -4, -3, -2, -1, 0, 1, 2, 3. |
+| UINT | Unsigned integer. e.g. a 3-bit UINT represents the integral values 0, 1, 2, 3, 4, 5, 6, 7 |
+| FLOAT | A floating-point value in any of the representations defined by Direct3D. |
+| SRGB | Similar to UNORM, in that for an n-bit number, all 0's means 0.0f and all 1's means 1.0f. However unlike UNORM, with SRGB the sequence of unsigned integer encodings between all 0's to all 1's represent a nonlinear progression in the floating point interpretation of the numbers, between 0.0f to 1.0f. Roughly, if this nonlinear progression, SRGB, is displayed as a sequence of colors, it would appear as a linear ramp of luminosity levels to an "average" observer, under "average" viewing conditions, on an "average" display. For complete detail, refer to the SRGB color standard, IEC 61966-2-1, at IEC (International Electrotechnical Commission) |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Term | Definition |
-> | --- | --- |
-> | SNORM | Signed normalized integer, meaning that for an n-bit 2's complement number, the maximum value means 1.0f (e.g. the 5-bit value 01111 maps to 1.0f), and the minimum value means -1.0f (e.g. the 5-bit value 10000 maps to -1.0f). In addition, the second-minimum number maps to -1.0f (e.g. the 5-bit value 10001 maps to -1.0f). There are thus two integer representations for -1.0f. There is a single representation for 0.0f, and a single representation for 1.0f. This results in a set of integer representations for evenly spaced floating point values in the range (-1.0f...0.0f), and also a complementary set of representations for numbers in the range (0.0f...1.0f) |
-> | UNORM | Unsigned normalized integer, meaning that for an n-bit number, all 0's means 0.0f, and all 1's means 1.0f. A sequence of evenly spaced floating point values from 0.0f to 1.0f are represented. e.g. a 2-bit UNORM represents 0.0f, 1/3, 2/3, and 1.0f. |
-> | SINT | Signed integer. 2's complement integer. e.g. a 3-bit SINT represents the integral values -4, -3, -2, -1, 0, 1, 2, 3. |
-> | UINT | Unsigned integer. e.g. a 3-bit UINT represents the integral values 0, 1, 2, 3, 4, 5, 6, 7 |
-> | FLOAT | A floating-point value in any of the representations defined by Direct3D. |
-> | SRGB | Similar to UNORM, in that for an n-bit number, all 0's means 0.0f and all 1's means 1.0f. However unlike UNORM, with SRGB the sequence of unsigned integer encodings between all 0's to all 1's represent a nonlinear progression in the floating point interpretation of the numbers, between 0.0f to 1.0f. Roughly, if this nonlinear progression, SRGB, is displayed as a sequence of colors, it would appear as a linear ramp of luminosity levels to an "average" observer, under "average" viewing conditions, on an "average" display. For complete detail, refer to the SRGB color standard, IEC 61966-2-1, at IEC (International Electrotechnical Commission) |
-
-<!-- d3d12-review-alert:end:numeric-rules:L-3.2.3.1:1:modified:migration-092fb17c934b3993-0 -->
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:terms -->As [format name modifiers](formats.md#modifiers), these terms describe both the [layout of data in memory](formats.md#interpretation) and the conversion to perform in the transport path (potentially including filtering) between memory and a pipeline unit such as a shader.<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:terms --></ins>
+As [format name modifiers](formats.md#modifiers), these terms describe both the [layout of data in memory](formats.md#interpretation) and the conversion to perform in the transport path (potentially including filtering) between memory and a pipeline unit such as a shader.
 
 <a id="numeric-3-2-3-2"></a>
 
 #### Integer Conversion Precision
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.3.2:0 -->Unless otherwise specified for specific cases, all conversions to/from integer representations to float representations described
-in this section must be done exactly. Where float arithmetic is involved, FULL IEEE-754 precision is required (1/2 [ULP](#numeric-3-1-2) of the infinitely precise result),
-which is stricter than the general Direct3D [Floating Point Rules](#numeric-3-1).<!-- d3d12-review-inline:end:numeric-rules:L-3.2.3.2:0 --></ins>
+Unless otherwise specified, conversions between integer and floating-point representations must be exact. Floating-point arithmetic used in these conversions must produce results within 0.5 [ULP](#numeric-3-1-2) of the infinitely precise result.
 
 <a id="integer-output-tolerance"></a>
 
 ##### FLOAT to SNORM, UNORM and SRGB
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:editorial-20261217:0:modified:tolerance -->The conversions from FLOAT to [SNORM](#numeric-3-2-3-4), [UNORM](#numeric-3-2-3-6) and [SRGB](#numeric-3-2-3-8) permit a tolerance of [0.6f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT32_TO_INTEGER_TOLERANCE_IN_ULP "D3D11_FLOAT32_TO_INTEGER_TOLERANCE_IN_ULP") [ULP](#numeric-3-1-2) (on the integer side).<!-- d3d12-review-inline:end:numeric-rules:editorial-20261217:0:modified:tolerance --></ins>
-This means that after converting from float to integer scale, any value within [0.6f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT32_TO_INTEGER_TOLERANCE_IN_ULP "D3D11_FLOAT32_TO_INTEGER_TOLERANCE_IN_ULP") [ULP](#numeric-3-1-2)
-of a representable target format value is permitted to map to that value. <ins><!-- d3d12-review-inline:begin:numeric-rules:independent-20261217:0:modified:monotonic -->The conversion is nondecreasing across the range. Every representable output value is attainable. The [round-trip requirement](#numeric-19-1-2) excludes the [extra SNORM encoding](#numeric-19-1-2-1) of `-1.0f`.<!-- d3d12-review-inline:end:numeric-rules:independent-20261217:0:modified:monotonic --></ins>
+The conversions from FLOAT to [SNORM](#numeric-3-2-3-4), [UNORM](#numeric-3-2-3-6) and [SRGB](#numeric-3-2-3-8) permit a tolerance of 0.6f [ULP](#numeric-3-1-2) (on the integer side).
+This means that after converting from float to integer scale, any value within 0.6f [ULP](#numeric-3-1-2)
+of a representable target format value is permitted to map to that value. The conversion is nondecreasing across the range. Every representable output value is attainable. The [round-trip requirement](#numeric-19-1-2) excludes the [extra SNORM encoding](#numeric-19-1-2-1) of `-1.0f`.
 
 Requiring exact (1/2 ULP) conversion precision is acknowledged to be too expensive.
 
@@ -682,13 +703,13 @@ The following is the ideal SRGB to FLOAT conversion.
 
 - Take the starting n-bit value, convert it to a float (0.0f, 1.0f, 2.0f, etc.); call this c.
 - c = c \* (1.0f / (2<sup>n</sup>-1))
-- If (c <= [0.04045f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_SRGB_TO_FLOAT_THRESHOLD "D3D11_SRGB_TO_FLOAT_THRESHOLD")) then: result = c / [12.92f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_SRGB_TO_FLOAT_DENOMINATOR_1 "D3D11_SRGB_TO_FLOAT_DENOMINATOR_1"), else: result = ((c + [0.055f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_SRGB_TO_FLOAT_OFFSET "D3D11_SRGB_TO_FLOAT_OFFSET"))/[1.055f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_SRGB_TO_FLOAT_DENOMINATOR_2 "D3D11_SRGB_TO_FLOAT_DENOMINATOR_2"))<sup>[2.4f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_SRGB_TO_FLOAT_EXPONENT "D3D11_SRGB_TO_FLOAT_EXPONENT")</sup>
+- If (c <= 0.04045f) then: result = c / 12.92f, else: result = ((c + 0.055f)/1.055f)<sup>2.4f</sup>
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.3.7:2 -->This conversion is permitted a tolerance of [0.5f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_SRGB_TO_FLOAT_TOLERANCE_IN_ULP "D3D11_SRGB_TO_FLOAT_TOLERANCE_IN_ULP") [ULP](#numeric-3-1-2) (on the SRGB side).
+This conversion is permitted a tolerance of 0.5f [ULP](#numeric-3-1-2) (on the SRGB side).
 The procedure for measuring this tolerance, given that it is relative to the SRGB side even though the result is a FLOAT, is to convert the
 result back into SRGB space using the ideal FLOAT -> SRGB conversion specified in [FLOAT -> SRGB](#numeric-3-2-3-8), but WITHOUT the rounding to integer, and
 taking the floating point difference versus the original SRGB value to yield the error. There are a couple of exceptions to this
-tolerance, where exact conversion is required: 0.0f and 1.0f (the ends) must be exactly achievable.<!-- d3d12-review-inline:end:numeric-rules:L-3.2.3.7:2 --></ins>
+tolerance, where exact conversion is required: 0.0f and 1.0f (the ends) must be exactly achievable.
 
 <a id="numeric-3-2-3-8"></a>
 
@@ -701,7 +722,7 @@ Assuming the target SRGB color component has n bits:
 - Suppose the starting value is c
 - If c is NaN, the result is 0
 - If c > 1.0f, including INF, it is clamped to 1.0f. If c < 0.0f, including -INF, it is clamped to 0.0f.
-- If (c <= [0.0031308f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT_TO_SRGB_THRESHOLD "D3D11_FLOAT_TO_SRGB_THRESHOLD")) then: c = [12.92f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT_TO_SRGB_SCALE_1 "D3D11_FLOAT_TO_SRGB_SCALE_1") \* c, else: c = [1.055f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT_TO_SRGB_SCALE_2 "D3D11_FLOAT_TO_SRGB_SCALE_2") \* c<sup>([1.0f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT_TO_SRGB_EXPONENT_NUMERATOR "D3D11_FLOAT_TO_SRGB_EXPONENT_NUMERATOR")/[2.4f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT_TO_SRGB_EXPONENT_DENOMINATOR "D3D11_FLOAT_TO_SRGB_EXPONENT_DENOMINATOR"))</sup> - [0.055f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT_TO_SRGB_OFFSET "D3D11_FLOAT_TO_SRGB_OFFSET")
+- If (c <= 0.0031308f) then: c = 12.92f \* c, else: c = 1.055f \* c<sup>(1.0f/2.4f)</sup> - 0.055f
 - Convert from float scale to integer scale: c = c \* (2<sup>n</sup>-1).
 - Convert to [integer](#integer-output-tolerance):
   - c = c + 0.5f.
@@ -745,7 +766,7 @@ the starting value is simply clamped to the range of the target format.
 
 ### Fixed Point Integers
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.4:0 -->Fixed point integers are simply integers of some bit size that have an implicit decimal point
+Fixed point integers are simply integers of some bit size that have an implicit decimal point
 at a fixed location. The ubiquitous "integer" data type is a special case of a fixed point
 integer with the decimal at the end of the number. Fixed point number representations are
 characterized as: i.f, where i is the number of integer bits and f is the number of
@@ -754,7 +775,7 @@ at least as defined here (though it can be defined equally for unsigned integers
 part is stored in unsigned form. The fractional part always
 represents the positive fraction between the two nearest integral values, starting from
 the most negative. Exact details of fixed point representation, and mechanics of conversion
-from floating point numbers are provided in [Fixed-point conversions](#numeric-3-2-4-1).<!-- d3d12-review-inline:end:numeric-rules:L-3.2.4:0 --></ins>
+from floating point numbers are provided in [Fixed-point conversions](#numeric-3-2-4-1).
 
 Addition and subtraction operations on fixed point numbers are performed simply using standard
 integer arithmetic, without any consideration for where the implied decimal lies. Adding
@@ -763,7 +784,7 @@ the least significant end of the number. Other operations such as multiplication
 well simply using integer arithmetic, provided the effect on the fixed decimal is accounted for.
 For example, multiplying two 16.8 integers using an integer multiply produces a 32.16 result.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.4:2 -->Fixed point integer representations are used in a couple of places in Direct3D:<!-- d3d12-review-inline:end:numeric-rules:L-3.2.4:2 --></ins>
+Fixed point integer representations are used in a couple of places in Direct3D:
 
 - Post-clipped vertex positions in the rasterizer are snapped to fixed point, to uniformly
   distribute precision across the RenderTarget area. Many rasterizer operations, including
@@ -788,21 +809,19 @@ where i is the number of (signed) integer bits and f is the number of fractional
 - If n >= FixedMax, result = FixedMax\*2<sup>f</sup>; if n <= FixedMin, result = FixedMin\*2<sup>f</sup>
 - Else compute n\*2<sup>f</sup> and convert to integer.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.4.1:2:modified:migration-c9d1898767d909be-0 -->The fixed-point integer result has a single zero encoding.<!-- d3d12-review-inline:end:numeric-rules:L-3.2.4.1:2:modified:migration-c9d1898767d909be-0 --></ins>
+The fixed-point integer result has a single zero encoding.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.4.1:3 -->Direct3D implementations are permitted [0.6f](../archive/D3D11_3_FunctionalSpec.htm#D3D11_FLOAT32_TO_INTEGER_TOLERANCE_IN_ULP "D3D11_FLOAT32_TO_INTEGER_TOLERANCE_IN_ULP")
-[ULP](#numeric-3-1-2) tolerance in the integer result vs. the infinitely precise value n\*2<sup>f</sup> after the last step.<!-- d3d12-review-inline:end:numeric-rules:L-3.2.4.1:3 --></ins>
+Direct3D implementations are permitted 0.6f
+[ULP](#numeric-3-1-2) tolerance in the integer result vs. the infinitely precise value n\*2<sup>f</sup> after the last step.
 
 Specific choices of bit allocations for fixed point integers are listed in the places in the
 specification where they are used.
 
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-3.2.4.1:4 -->The diagram depicts the ideal/reference float to fixed conversion
+The diagram depicts the ideal/reference float to fixed conversion
 (including round-to-nearest-even), yielding 1/2 ULP accuracy to an infinitely precise result,
-which is more accurate than required by the specified tolerance.<!-- d3d12-review-inline:end:numeric-rules:L-3.2.4.1:4 --></ins>
+which is more accurate than required by the specified tolerance.
 
-![](../archive/images/d3d11/D3D11_3_FixedPoint.png)
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:N-fixed-figure-correction:0:authored:migration-33fed5de3e18203b-0 -->**Diagram arithmetic note:** The diagram's final integer and fractional fields denote `-8192 + 0.3671875 = -8191.6328125`. The printed `-8192.3671875` is not their decimal numerical value. The diagram's nearest-even construction is a reference result, not a tightening of the permitted 0.6 ULP tolerance.<!-- d3d12-review-inline:end:numeric-rules:N-fixed-figure-correction:0:authored:migration-33fed5de3e18203b-0 --></ins>
+![Converting FP32 input 0xc5fffd0c to 16.8 fixed point gives -8192 + 94/256 = -8191.6328125.](images/float-to-fixed-point.png)
 
 <a id="numeric-3-2-4-2"></a>
 
@@ -831,81 +850,3 @@ One final note on round-trip conversion. Observe that when the float32 number -2
 to fixed-point, it becomes -3 +0.25, that is, the integer part is negative but the fixed point part,
 considered by itself, is positive. When that is converted back to float32, it becomes -2.75 again,
 since floating point stores negative numbers in sign-magnitude form, instead of in two's complement form.
-
-<a id="numeric-19-3-2"></a>
-
-### RGBE Floating Point Format: DXGI_FORMAT_R9G9B9E5_SHAREDEXP
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2:0 -->![](../archive/images/d3d11/D3D11_3_RGBE.png)<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2:0 --></ins>
-
-A color is represented by 3 mantissas and an exponent as follows:
-
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2:2:occurrence:82647e66bb72-0 -->Three 9-bit fields representing the fractional component (frac) of each channel, with no implied 1 before the decimal<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2:2:occurrence:82647e66bb72-0 --></ins>
-- a 5-bit exponent (e), with bias 15, similar to the normalized exponent in [16-bit floating point](#numeric-3-1-5)
-- There are no INF's or NAN's in this format.
-
-For each component in {R,G,B}, the value "v" of the component is:
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2:4 -->v = (0.frac)\*2<sup>(e-15)</sup><!-- d3d12-review-inline:end:numeric-rules:L-19.3.2:4 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2:5 -->`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target and UAV availability is defined by [optional shared exponent format support](formats.md#shared-exponent-support).<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2:5 --></ins>
-
-<a id="numeric-19-3-2-1"></a>
-
-#### RGBE -> FLOAT Conversion
-
-```
-float scale = 2^((float)E[31:27] - 15)
-float r = (float)(0.R[8:0])*scale
-float g = (float)(0.G[17:9])*scale
-float b = (float)(0.B[26:18])*scale
-float a = 1.0f
-
-Example: 32-bit value 0x999320c8
-R = 011001000 = 0.390625f
-G = 110010000 = 0.78125f
-B = 001100100 = 0.1953125f
-E = 10011 = 19.f
-
-scale = 2^(19 - 15) = 16.f
-
-Resulting rgba vector:
-r = 0.390625*16 = 6.25
-g = 0.78125*16 = 12.5
-b = 0.1953125*16 = 3.125
-a = 1.0
-```
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.1:1 -->Due to the lack of an implied 1, all RGBE colors can be represented by legal 16-bit floating point numbers. In particular,
-values with an encoded exponent of 31 may not be treated as INF or NAN.<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.1:1 --></ins>
-
-<a id="numeric-19-3-2-2"></a>
-
-#### FLOAT -> RGBE Conversion
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:0 -->The following algorithm is used to convert from floating point to RGBE:<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:1 -->**Historical note (D3D11.3):** This conversion to RGBE was never performed in D3D11.3 (i.e. hardware). In that specification, this conversion was listed merely for completeness and might be used by a software encoder. Current render target/UAV availability is defined by [shared exponent format support](formats.md#shared-exponent-support).<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:1 --></ins>
-
-```
-    sharedExponent =  max(redExponent, greenExponent, blueExponent); [note, these are treated as unbiased]
-
-    foreach component {R,G,B}:
-
-        convert fraction to 9 bits
-        output fraction = (converted fraction) >> (sharedExponent - componentExponent)
-
-        bias exponent (add 15) and store
-```
-
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:3:occurrence:483f9eecbc1f-0 -->it is required that the exponent of the most significant channel be chosen as<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:3:occurrence:483f9eecbc1f-0 --></ins>
-  the shared exponent to ensure proper and consistent mapping of the color space.
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:3:occurrence:3221ffb28e0c-1 -->conversion from 32-bit and 16-bit floating point formats should be done with nearest<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:3:occurrence:3221ffb28e0c-1 --></ins>
-  even. Round to nearest is allowed
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:3:occurrence:15ac8a51a66a-2 -->since the exponent bias is 15, and since there is no implied 1<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:3:occurrence:15ac8a51a66a-2 --></ins>
-  to the left of the decimal point, we have MAXFLOAT defined as follows:
-
-  - <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:3:occurrence:3b9a9023d0a4-3 -->0.111111111\*(2<sup>(31-15)</sup>) = 65408<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:3:occurrence:3b9a9023d0a4-3 --></ins>
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:3:occurrence:5b2444bae0e3-4 -->there are no NAN's or INF's in this format.<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:3:occurrence:5b2444bae0e3-4 --></ins>
-- There is no sign bit. All negative numbers must clamp to zero.
-- <ins><!-- d3d12-review-inline:begin:numeric-rules:L-19.3.2.2:3:occurrence:0cfd7fbd4fbd-6 -->values outside of the representable range (including INF) must saturate to RGBE range.<!-- d3d12-review-inline:end:numeric-rules:L-19.3.2.2:3:occurrence:0cfd7fbd4fbd-6 --></ins>

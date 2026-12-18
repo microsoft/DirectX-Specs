@@ -446,7 +446,7 @@ None. The command list reports recording errors through [`Close`](execution.md#c
 
 ### Recording contexts
 
-`ExecuteIndirect` is recorded on DIRECT or COMPUTE command lists, with the restricted BUNDLE form below. It is not supported on COPY or video command lists. A COMPUTE list accepts the compute work types `DISPATCH` and supported `DISPATCH_RAYS`, not graphics draw or mesh work. DIRECT lists require the pipeline appropriate to the signature's final command.
+A COMPUTE list accepts the compute work types `DISPATCH` and supported `DISPATCH_RAYS`, not graphics draw or mesh work. DIRECT lists require the pipeline appropriate to the signature's final command.
 
 The executing command list must be compatible with the command signature’s [`NodeMask`](#command-signature-desc).
 
