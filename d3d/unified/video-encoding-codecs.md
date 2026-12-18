@@ -10,13 +10,17 @@
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 -->These tables give the expected header values for H.264 and for HEVC Main/Main10 4:2:0 on the legacy reference list path. The HEVC VPS/SPS/PPS tables do not describe the higher-profile or HEVC2 path. Their enum-to-header arithmetic must not be extended to higher profiles. See [HEVC higher-profile configuration](#family-hevc-422-444) and [HEVC2 complete temporary reference lists](#family-hevc-referencelistextension). <!-- d3d12-review-inline:end:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:E-header-arithmetic:0:authored:opus-split -->These tables are header coding expectations, not an instruction to treat API enum ordinals as codec syntax. In header formulas, `minCuSize`, `maxCuSize`, `minTuSize` and `maxTuSize` denote the pixel dimensions represented by the selected CU/TU enums, not their ordinal values. <!-- d3d12-review-inline:end:video-encoding-codecs:E-header-arithmetic:0:authored:opus-split --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:0:modified:revision -->In header formulas, `minCuSize`, `maxCuSize`, `minTuSize` and `maxTuSize` denote the pixel dimensions represented by the selected CU/TU enums, not their ordinal values.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:0:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:E-codec-confirmation:0:authored:opus-split -->Support for `pic_order_cnt_type` 1 is not established. The source GOP description permits types 0 through 2, but the H.264 SPS table below permits only 0 and 2. Codec confirmation is also pending for temporal layer reference restrictions, the strict versus inclusive slice count boundary, the omitted chroma depth and intra-transform table entries, H.264 cropping-direction details and the HEVC loop filter flag polarity.<!-- d3d12-review-inline:end:video-encoding-codecs:E-codec-confirmation:0:authored:opus-split --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:1:modified:revision -->For [fixed slice counts](video-encoding-controls.md#source-s01-126), whether the requested count may equal `MaxSubregionsNumber` remains unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:1:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:15:authored:revision -->The [lower-layer reference restriction](video-encoding-controls.md#source-s01-124) for legacy H.264 and HEVC picture controls remains unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:15:authored:revision --></ins>
 
 <a id="source-s01-102"></a>
 
 ### Level_idc mappings for H264
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:2:authored:revision -->The Level 1b signaling shown here has not been confirmed for every profile.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:2:authored:revision --></ins>
 
 | D3D12 Level | Expected level_idc | Notes |
 |--------|------------|------------|
@@ -47,76 +51,64 @@
 
 ### H264 Sequence Parameter Set expected values
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S01-103:0:modified:migration-2acbb2697d075ccb-0 -->
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:3:authored:revision -->Support for `pic_order_cnt_type` 1 is not established. The GOP description permits types 0 through 2, but the SPS table permits only 0 and 2. The cropping directions also remain unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:3:authored:revision --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Syntax element | Expected default value | Notes |
-> |--------|------------|------------|
-> | profile_idc | 77 (Main), 100 (High), or 110 (High 10), not the API enum ordinal | None |
-> | constraint_set0_flag | 0 | None |
-> | constraint_set1_flag | 0 | None |
-> | constraint_set2_flag | 0 | None |
-> | constraint_set3_flag | 0 | 1 if using D3D12_VIDEO_ENCODER_LEVELS_H264_1b |
-> | constraint_set4_flag | 0 | None |
-> | constraint_set5_flag | 0 | None |
-> | reserved_zero_2bits | 0 | None |
-> | level_idc | Please see table above for H264 levels | None |
-> | seq_parameter_set_id | User specific | None |
-> | chroma_format_idc | 1 | For usage with P010 or NV12 YUV 4.2.0 formats only |
-> | bit_depth_luma_minus8 | 0 for NV12, 2 for P010 | None |
-> | qpprime_y_zero_transform_bypass_flag | 0 | None |
-> | seq_scaling_matrix_present_flag | 0 | None |
-> | log2_max_frame_num_minus4 | Same as in D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264 | None |
-> | pic_order_cnt_type | Same as in D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264 | Only modes 0 and 2 supported in this API |
-> | log2_max_pic_order_cnt_lsb_minus4 | Same as in D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264 | Only if pic_order_cnt_type == 0 |
-> | max_num_ref_frames | Max number of reference pictures used in encode session | None |
-> | gaps_in_frame_num_value_allowed_flag | 0 | Unless app coding headers for multiple temporal layers. |
-> | pic_width_in_mbs_minus1 | `std::ceil(sequenceTargetResolution.Width / 16.0) - 1;` | None |
-> | pic_height_in_map_units_minus1 | `std::ceil(sequenceTargetResolution.Height / 16.0) - 1;` | None |
-> | frame_mbs_only_flag | 1 | No interlace support |
-> | direct_8x8_inference_flag | 1 | None |
-> | frame_cropping_flag | 0 or 1 depending on encode resolution being 16 aligned or not | None |
-> | frame_cropping_rect_left_offset | 0 | Only if frame_cropping_flag = 1 |
-> | frame_cropping_rect_right_offset | ((pic_width_in_mbs_minus1+1) * 16 - sequenceTargetResolution.Width) / 2 | Only if frame_cropping_flag = 1 |
-> | frame_cropping_rect_top_offset | ((pic_height_in_map_units_minus1+1) * 16 - sequenceTargetResolution.Height) / 2 | Only if frame_cropping_flag = 1 |
-> | frame_cropping_rect_bottom_offset | 0 | Only if frame_cropping_flag = 1 |
-> | vui_paramenters_present_flag | 0 | None |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S01-103:0:modified:migration-2acbb2697d075ccb-0 -->
+| Syntax element | Expected default value | Notes |
+|--------|------------|------------|
+| profile_idc | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:4:modified:revision -->77 (Main), 100 (High), or 110 (High 10), not the API enum ordinal<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:4:modified:revision --></ins> | None |
+| constraint_set0_flag | 0 | None |
+| constraint_set1_flag | 0 | None |
+| constraint_set2_flag | 0 | None |
+| constraint_set3_flag | 0 | 1 if using D3D12_VIDEO_ENCODER_LEVELS_H264_1b |
+| constraint_set4_flag | 0 | None |
+| constraint_set5_flag | 0 | None |
+| reserved_zero_2bits | 0 | None |
+| level_idc | [H.264 level mapping](#source-s01-102) | None |
+| seq_parameter_set_id | User specific | None |
+| chroma_format_idc | 1 | For usage with P010 or NV12 YUV 4:2:0 formats only |
+| bit_depth_luma_minus8 | 0 for NV12, 2 for P010 | None |
+| qpprime_y_zero_transform_bypass_flag | 0 | None |
+| seq_scaling_matrix_present_flag | 0 | None |
+| log2_max_frame_num_minus4 | Same as in D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264 | None |
+| pic_order_cnt_type | Same as in D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264 | Only modes 0 and 2 supported in this API |
+| log2_max_pic_order_cnt_lsb_minus4 | Same as in D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264 | Only if pic_order_cnt_type == 0 |
+| max_num_ref_frames | Max number of reference pictures used in encode session | None |
+| gaps_in_frame_num_value_allowed_flag | 0 | Unless app coding headers for multiple temporal layers. |
+| pic_width_in_mbs_minus1 | `std::ceil(sequenceTargetResolution.Width / 16.0) - 1;` | None |
+| pic_height_in_map_units_minus1 | `std::ceil(sequenceTargetResolution.Height / 16.0) - 1;` | None |
+| frame_mbs_only_flag | 1 | No interlace support |
+| direct_8x8_inference_flag | 1 | None |
+| frame_cropping_flag | 0 or 1 depending on encode resolution being 16 aligned or not | None |
+| frame_cropping_rect_left_offset | 0 | Only if frame_cropping_flag = 1 |
+| frame_cropping_rect_right_offset | ((pic_width_in_mbs_minus1+1) * 16 - sequenceTargetResolution.Width) / 2 | Only if frame_cropping_flag = 1 |
+| frame_cropping_rect_top_offset | ((pic_height_in_map_units_minus1+1) * 16 - sequenceTargetResolution.Height) / 2 | Only if frame_cropping_flag = 1 |
+| frame_cropping_rect_bottom_offset | 0 | Only if frame_cropping_flag = 1 |
+| vui_parameters_present_flag | 0 | None |
 
 <a id="source-s01-104"></a>
 
 ### H264 Picture Parameter Set expected values
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S01-104:0:modified:migration-2415c16507c2ef83-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Syntax element | Expected default value | Notes |
-> |--------|------------|------------|
-> | pic_parameter_set_id | User specific | None |
-> | seq_parameter_set_id | User specific | None |
-> | entropy_coding_mode_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_ENABLE_CABAC_ENCODING | None |
-> | pic_order_present_flag | 0 | Only support for pic_cnt_type = 0, 2 |
-> | num_slice_groups_minus1 | 0 | None |
-> | num_ref_idx_l0_active_minus1 | `std::max(static_cast<INT>(pictureControl.List0ReferenceFramesCount) - 1, 0)` | None |
-> | num_ref_idx_l1_active_minus1 | `std::max(static_cast<INT>(pictureControl.List1ReferenceFramesCount) - 1, 0)` | None |
-> | weighted_pred_flag | 0 | None |
-> | weighted_bipred_idc | 0 | None |
-> | pic_init_qp_minus26 | 0 | None |
-> | pic_init_qs_minus26 | 0 | None |
-> | chroma_qp_index_offset | 0 | None |
-> | deblocking_filter_control_present_flag | 1 | None |
-> | constrained_intra_pred_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_USE_CONSTRAINED_INTRAPREDICTION | None |
-> | redundant_pic_cnt_present_flag | 0 | None |
-> | transform_8x8_mode_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_USE_ADAPTIVE_8x8_TRANSFORM | Only if using High profiles |
-> | pic_scaling_matrix_present_flag | 0 | None |
-> | second_chroma_qp_index_offset | 0 | None |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S01-104:0:modified:migration-2415c16507c2ef83-0 -->
+| Syntax element | Expected default value | Notes |
+|--------|------------|------------|
+| pic_parameter_set_id | User specific | None |
+| seq_parameter_set_id | User specific | None |
+| entropy_coding_mode_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_ENABLE_CABAC_ENCODING | None |
+| pic_order_present_flag | 0 | Only support for pic_order_cnt_type = 0, 2 |
+| num_slice_groups_minus1 | 0 | None |
+| num_ref_idx_l0_active_minus1 | `std::max(static_cast<INT>(pictureControl.List0ReferenceFramesCount) - 1, 0)` | None |
+| num_ref_idx_l1_active_minus1 | `std::max(static_cast<INT>(pictureControl.List1ReferenceFramesCount) - 1, 0)` | None |
+| weighted_pred_flag | 0 | None |
+| weighted_bipred_idc | 0 | None |
+| pic_init_qp_minus26 | 0 | None |
+| pic_init_qs_minus26 | 0 | None |
+| chroma_qp_index_offset | 0 | None |
+| deblocking_filter_control_present_flag | 1 | None |
+| constrained_intra_pred_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_USE_CONSTRAINED_INTRAPREDICTION | None |
+| redundant_pic_cnt_present_flag | 0 | None |
+| transform_8x8_mode_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_USE_ADAPTIVE_8x8_TRANSFORM | Only if using High profiles |
+| pic_scaling_matrix_present_flag | 0 | None |
+| second_chroma_qp_index_offset | 0 | None |
 
 ---
 
@@ -124,67 +116,55 @@
 
 ### Level_idc mappings for HEVC
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S01-106:0:modified:migration-6132e47f13cf4c51-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | D3D12 Level | Expected general_level_idc | Notes |
-> |--------|------------|------------|
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_1` | 30 | Corresponds to 3 * enum level 2 digit suffix (10) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_2` | 60 | Corresponds to 3 * enum level 2 digit suffix (20) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_21` | 63 | Corresponds to 3 * enum level 2 digit suffix (21) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_3` | 90 | Corresponds to 3 * enum level 2 digit suffix (30) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_31` | 93 | Corresponds to 3 * enum level 2 digit suffix (31) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_4` | 120 | Corresponds to 3 * enum level 2 digit suffix (40) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_41` | 123 | Corresponds to 3 * enum level 2 digit suffix (41) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_5` | 150 | Corresponds to 3 * enum level 2 digit suffix (50) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_51` | 153 | Corresponds to 3 * enum level 2 digit suffix (51) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_52` | 156 | Corresponds to 3 * enum level 2 digit suffix (52) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_6` | 180 | Corresponds to 3 * enum level 2 digit suffix (60) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_61` | 183 | Corresponds to 3 * enum level 2 digit suffix (61) |
-> | `D3D12_VIDEO_ENCODER_LEVELS_HEVC_62` | 186 | Corresponds to 3 * enum level 2 digit suffix (62) |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S01-106:0:modified:migration-6132e47f13cf4c51-0 -->
+| D3D12 Level | Expected general_level_idc | Notes |
+|--------|------------|------------|
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_1` | 30 | Corresponds to 3 * enum level 2 digit suffix (10) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_2` | 60 | Corresponds to 3 * enum level 2 digit suffix (20) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_21` | 63 | Corresponds to 3 * enum level 2 digit suffix (21) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_3` | 90 | Corresponds to 3 * enum level 2 digit suffix (30) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_31` | 93 | Corresponds to 3 * enum level 2 digit suffix (31) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_4` | 120 | Corresponds to 3 * enum level 2 digit suffix (40) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_41` | 123 | Corresponds to 3 * enum level 2 digit suffix (41) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_5` | 150 | Corresponds to 3 * enum level 2 digit suffix (50) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_51` | 153 | Corresponds to 3 * enum level 2 digit suffix (51) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_52` | 156 | Corresponds to 3 * enum level 2 digit suffix (52) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_6` | 180 | Corresponds to 3 * enum level 2 digit suffix (60) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_61` | 183 | Corresponds to 3 * enum level 2 digit suffix (61) |
+| `D3D12_VIDEO_ENCODER_LEVELS_HEVC_62` | 186 | Corresponds to 3 * enum level 2 digit suffix (62) |
 
 <a id="source-s01-107"></a>
 
 ### HEVC Video Parameter Set expected values
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S01-107:0:modified:migration-2a54bf9f388b5346-0 -->
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:5:modified:revision -->The VPS and SPS defaults apply to a single base layer. For multilayer temporal SVC, the application must code both parameter sets consistently with the configured temporal layer count and layer IDs. The exact temporal and layer ID field mappings and the index of `general_profile_compatibility_flag` remain unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:5:modified:revision --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Syntax element | Expected default value | Notes |
-> |--------|------------|------------|
-> | vps_video_parameter_set_id | User specific | None |
-> | vps_base_layer_internal_flag | 1 | None |
-> | vps_base_layer_available_flag | 1 | None |
-> | vps_max_layers_minus1 | 0 | None |
-> | vps_max_sub_layers_minus1 | 0 | None |
-> | vps_temporal_id_nesting_flag | 1 | None |
-> | vps_reserved_ffff_16bits | 0xFFFF | None |
-> | general_profile_space | 0 | None |
-> | general_tier_flag | 1 for High tier, 0 for Main tier | None |
-> | general_profile_idc | D3D12_VIDEO_ENCODER_PROFILE_HEVC enum value + 1 | None |
-> | general_profile_compatibility_flag[general_profile_space] | 1 | None |
-> | general_progressive_source_flag |1 | None |
-> | general_interlaced_source_flag | 0 | None |
-> | general_non_packed_constraint_flag | 1 | None |
-> | general_frame_only_constraint_flag | 1 | None |
-> | general_reserved_zero_44bits | 44 bit zeroes | None |
-> | general_level_idc | Please see table above | None |
-> | vps_sub_layer_ordering_info_present_flag | 0 | None |
-> | vps_max_dec_pic_buffering_minus1[0] | `(MaxReferenceFramesInDPB/*previous reference frames*/ + 1 /*additional current frame recon pic*/) - 1/**minus1 for header*/;` | None |
-> | vps_max_num_reorder_pics[0] | 0 if no B frames. vps_max_dec_pic_buffering_minus1 otherwise. | None |
-> | vps_max_latency_increase_plus1[0] | 1 | None |
-> | vps_max_layer_id | 0 | None |
-> | vps_num_layer_sets_minus1 | 0 | None |
-> | vps_timing_info_present_flag | 0 | None |
-> | vps_extension_flag | 0 | None |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S01-107:0:modified:migration-2a54bf9f388b5346-0 -->
+| Syntax element | Expected default value | Notes |
+|--------|------------|------------|
+| vps_video_parameter_set_id | User specific | None |
+| vps_base_layer_internal_flag | 1 | None |
+| vps_base_layer_available_flag | 1 | None |
+| vps_max_layers_minus1 | 0 | None |
+| vps_max_sub_layers_minus1 | 0 | None |
+| vps_temporal_id_nesting_flag | 1 | None |
+| vps_reserved_ffff_16bits | 0xFFFF | None |
+| general_profile_space | 0 | None |
+| general_tier_flag | 1 for High tier, 0 for Main tier | None |
+| general_profile_idc | D3D12_VIDEO_ENCODER_PROFILE_HEVC enum value + 1 | None |
+| general_profile_compatibility_flag[general_profile_space] | 1 | None |
+| general_progressive_source_flag |1 | None |
+| general_interlaced_source_flag | 0 | None |
+| general_non_packed_constraint_flag | 1 | None |
+| general_frame_only_constraint_flag | 1 | None |
+| general_reserved_zero_44bits | 44 bit zeroes | None |
+| general_level_idc | [HEVC level mapping](#source-s01-106) | None |
+| vps_sub_layer_ordering_info_present_flag | 0 | None |
+| vps_max_dec_pic_buffering_minus1[0] | `(MaxReferenceFramesInDPB/*previous reference frames*/ + 1 /*additional current frame recon pic*/) - 1/**minus1 for header*/;` | None |
+| vps_max_num_reorder_pics[0] | 0 if no B frames. vps_max_dec_pic_buffering_minus1 otherwise. | None |
+| vps_max_latency_increase_plus1[0] | 1 | None |
+| vps_max_layer_id | 0 | None |
+| vps_num_layer_sets_minus1 | 0 | None |
+| vps_timing_info_present_flag | 0 | None |
+| vps_extension_flag | 0 | None |
 
 ---
 
@@ -192,10 +172,10 @@
 
 ### HEVC Sequence Parameter Set expected values
 
-<!-- d3d12-review-context:begin:video-encoding-codecs:S01-108:0:modified:migration-e6da4ba01aa83def-0 -->
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:6:authored:revision -->Values for chroma bit depth and intra-transform hierarchy depth are unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:6:authored:revision --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
+
+
 
 | Syntax element | Expected default value | Notes |
 |--------|------------|------------|
@@ -211,15 +191,15 @@
 | general_non_packed_constraint_flag | 1 | None |
 | general_frame_only_constraint_flag | 1 | None |
 | general_reserved_zero_44bits | 44 bit zeroes | None |
-| general_level_idc | Please see table above | None |
-| chroma_format_idc | 1 | 4.2.0 for NV12 and P010 |
-| pic_width_in_luma_samples | `std::ceil(sequenceTargetResolution.Width / SubregionBlockPixelsSize) * SubregionBlockPixelsSize` | Use current frame resolution for D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize  |
-| pic_height_in_luma_samples | `std::ceil(sequenceTargetResolution.Height / SubregionBlockPixelsSize) * SubregionBlockPixelsSize` | Use current frame resolution for D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize |
+| general_level_idc | [HEVC level mapping](#source-s01-106) | None |
+| chroma_format_idc | 1 | 4:2:0 for NV12 and P010 |
+| pic_width_in_luma_samples | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:8:modified:revision -->`std::ceil(static_cast<double>(sequenceTargetResolution.Width) / SubregionBlockPixelsSize) * SubregionBlockPixelsSize`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:8:modified:revision --></ins> | Use current frame resolution for D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize  |
+| pic_height_in_luma_samples | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:9:modified:revision -->`std::ceil(static_cast<double>(sequenceTargetResolution.Height) / SubregionBlockPixelsSize) * SubregionBlockPixelsSize`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:9:modified:revision --></ins> | Use current frame resolution for D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize |
 | conformance_window_flag | 0 if resolution is aligned to SubregionBlockPixelsSize, 1 otherwise | None |
-| conf_win_left_offset | 0 | Only if conformance_windows_flag = 1 |
-| conf_win_right_offset | (sps.pic_width_in_luma_samples - encodeResolution.Width) >> 1 | Only if conformance_windows_flag = 1 |
-| conf_win_top_offset | 0 | Only if conformance_windows_flag = 1 |
-| conf_win_bottom_offset | (sps.pic_height_in_luma_samples - encodeResolution.Height) >> 1 | Only if conformance_windows_flag = 1 |
+| conf_win_left_offset | 0 | Only if conformance_window_flag = 1 |
+| conf_win_right_offset | (sps.pic_width_in_luma_samples - encodeResolution.Width) >> 1 | Only if conformance_window_flag = 1 |
+| conf_win_top_offset | 0 | Only if conformance_window_flag = 1 |
+| conf_win_bottom_offset | (sps.pic_height_in_luma_samples - encodeResolution.Height) >> 1 | Only if conformance_window_flag = 1 |
 | bit_depth_luma_minus8 | 0 for NV12, 2 for P010 | None |
 | log2_max_pic_order_cnt_lsb_minus4 | Based on D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_HEVC | None |
 | sps_sub_layer_ordering_info_present_flag | Same as in associated VPS | None |
@@ -243,56 +223,47 @@
 | vui_parameters_present_flag | 0 | None |
 | sps_extension_flag | 0 | None |
 
-> Note: When operating with temporal SVC layers the VPS/SPS must be authored by the app so that VPS fields (e.g `vps_max_layers_minus1`, `vps_max_layer_id`, etc) and SPS fields (e.g `sps_max_sub_layers_minus1`, etc) reflect the configured temporal layer count and layer ids. The VPS/SPS expectations above apply to a single base layer case; for multi‑layer temporal SVC the VPS/SPS coded by the app must be consistent with the requested temporal layer configuration.
-
-<!-- d3d12-review-context:end:video-encoding-codecs:S01-108:0:modified:migration-e6da4ba01aa83def-0 -->
-
 <a id="source-s01-109"></a>
 
 ### HEVC Picture Parameter Set expected values
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S01-109:0:modified:migration-2786d5d3d16f7964-0 -->
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:7:authored:revision -->The polarity of the mapping from `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_DISABLE_LOOP_FILTER_ACROSS_SLICES` to `pps_loop_filter_across_slices_enabled_flag` is unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:7:authored:revision --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Syntax element | Expected default value | Notes |
-> |--------|------------|------------|
-> | pps_pic_parameter_set_id | User specific | None |
-> | pps_seq_parameter_set_id | User specific | None |
-> | dependent_slice_segments_enabled_flag | 0 | None |
-> | output_flag_present_flag | 0 | None |
-> | num_extra_slice_header_bits | 0 | None |
-> | sign_data_hiding_enabled_flag | 0 | None |
-> | cabac_init_present_flag | 1 | None |
-> | num_ref_idx_lx_default_active_minus1[0] | `std::max(static_cast<INT>(pictureControl.List0ReferenceFramesCount) - 1, 0)` | None |
-> | num_ref_idx_lx_default_active_minus1[1] | `std::max(static_cast<INT>(pictureControl.List1ReferenceFramesCount) - 1, 0)` | None |
-> | init_qp_minus26 | 0 | None |
-> | constrained_intra_pred_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_USE_CONSTRAINED_INTRAPREDICTION | None |
-> | transform_skip_enabled_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_ENABLE_TRANSFORM_SKIPPING | None |
-> | cu_qp_delta_enabled_flag | 1 | None |
-> | diff_cu_qp_delta_depth | 0 | None |
-> | pps_cb_qp_offset | 0 | None |
-> | pps_cr_qp_offset | 0 | None |
-> | pps_slice_chroma_qp_offsets_present_flag | 1 | None |
-> | weighted_pred_flag | 0 | No support for weighted prediction in the API |
-> | weighted_bipred_flag | 0 | No support for weighted prediction in the API |
-> | transquant_bypass_enabled_flag | 0 | None |
-> | tiles_enabled_flag | 0 | None |
-> | entropy_coding_sync_enabled_flag | 0 | None |
-> | pps_loop_filter_across_slices_enabled_flag  | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_DISABLE_LOOP_FILTER_ACROSS_SLICES | None |
-> | deblocking_filter_control_present_flag | 1 | None |
-> | deblocking_filter_override_enabled_flag | 0 | None |
-> | pps_deblocking_filter_disabled_flag | 0 | None |
-> | pps_beta_offset_div2 | 0 | None |
-> | pps_tc_offset_div2 | 0 | None |
-> | pps_scaling_list_data_present_flag | 0 | None |
-> | lists_modification_present_flag | 1 if sending down D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC lists modifications. Otherwise set as 0. | None |
-> | log2_parallel_merge_level_minus2 | 0 | None |
-> | slice_segment_header_extension_present_flag | 0 | None |
-> | pps_extension_flag | 0 | None |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S01-109:0:modified:migration-2786d5d3d16f7964-0 -->
+| Syntax element | Expected default value | Notes |
+|--------|------------|------------|
+| pps_pic_parameter_set_id | User specific | None |
+| pps_seq_parameter_set_id | User specific | None |
+| dependent_slice_segments_enabled_flag | 0 | None |
+| output_flag_present_flag | 0 | None |
+| num_extra_slice_header_bits | 0 | None |
+| sign_data_hiding_enabled_flag | 0 | None |
+| cabac_init_present_flag | 1 | None |
+| num_ref_idx_lx_default_active_minus1[0] | `std::max(static_cast<INT>(pictureControl.List0ReferenceFramesCount) - 1, 0)` | None |
+| num_ref_idx_lx_default_active_minus1[1] | `std::max(static_cast<INT>(pictureControl.List1ReferenceFramesCount) - 1, 0)` | None |
+| init_qp_minus26 | 0 | None |
+| constrained_intra_pred_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_USE_CONSTRAINED_INTRAPREDICTION | None |
+| transform_skip_enabled_flag | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_ENABLE_TRANSFORM_SKIPPING | None |
+| cu_qp_delta_enabled_flag | 1 | None |
+| diff_cu_qp_delta_depth | 0 | None |
+| pps_cb_qp_offset | 0 | None |
+| pps_cr_qp_offset | 0 | None |
+| pps_slice_chroma_qp_offsets_present_flag | 1 | None |
+| weighted_pred_flag | 0 | No support for weighted prediction in the API |
+| weighted_bipred_flag | 0 | No support for weighted prediction in the API |
+| transquant_bypass_enabled_flag | 0 | None |
+| tiles_enabled_flag | 0 | None |
+| entropy_coding_sync_enabled_flag | 0 | None |
+| pps_loop_filter_across_slices_enabled_flag  | Based on D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_DISABLE_LOOP_FILTER_ACROSS_SLICES | None |
+| deblocking_filter_control_present_flag | 1 | None |
+| deblocking_filter_override_enabled_flag | 0 | None |
+| pps_deblocking_filter_disabled_flag | 0 | None |
+| pps_beta_offset_div2 | 0 | None |
+| pps_tc_offset_div2 | 0 | None |
+| pps_scaling_list_data_present_flag | 0 | None |
+| lists_modification_present_flag | 1 if sending down D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC lists modifications. Otherwise set as 0. | None |
+| log2_parallel_merge_level_minus2 | 0 | None |
+| slice_segment_header_extension_present_flag | 0 | None |
+| pps_extension_flag | 0 | None |
 
 <a id="source-s01-111"></a>
 
@@ -316,7 +287,7 @@ B-Frame. Allows references to both past and future (in display order) frames.
 
 `D3D12_VIDEO_ENCODER_FRAME_TYPE_H264_IDR_FRAME`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:weekend-h264-idr-spelling:0 -->Instantaneous<!-- d3d12-review-inline:end:video-encoding-codecs:weekend-h264-idr-spelling:0 --></ins> decode refresh frame. Special type of I-frame where no frame after it can reference any frame before it.
+Instantaneous decode refresh frame. Special type of I-frame where no frame after it can reference any frame before it.
 
 <a id="source-s01-112"></a>
 
@@ -360,14 +331,13 @@ Defines the set of flags for the codec-specific picture control properties.
 
 #### Constants
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-113:3:modified:source-d957e801b3991493-0-0 -->`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_FLAG_NONE`<!-- d3d12-review-inline:end:video-encoding-codecs:S01-113:3:modified:source-d957e801b3991493-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_FLAG_NONE`
 
 No flags
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-113:5:modified:source-f3a9363412c1f71c-0-0 -->`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_FLAG_REQUEST_INTRA_CONSTRAINED_SLICES`<!-- d3d12-review-inline:end:video-encoding-codecs:S01-113:5:modified:source-f3a9363412c1f71c-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_FLAG_REQUEST_INTRA_CONSTRAINED_SLICES`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-113:6 -->Requests slice constrained encoding for this frame, in which every slice in a frame is encoded independently from other slices in the same frame. Please check for support in
-D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_H264_FLAG_INTRA_SLICE_CONSTRAINED_ENCODING_SUPPORT. This mode restricts the motion vector search range to the region box of the current slice (eg. can’t use motion vectors outside the slice boundary).<!-- d3d12-review-inline:end:video-encoding-codecs:S01-113:6 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:10:modified:revision -->Requests independent encoding of each slice in the frame. This requires `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_H264_FLAG_INTRA_SLICE_CONSTRAINED_ENCODING_SUPPORT` and the encoder configuration flag [`D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_ALLOW_REQUEST_INTRA_CONSTRAINED_SLICES`](video-encoding-controls.md#source-s01-056). This mode restricts the motion vector search range to the region of the current slice.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:10:modified:revision --></ins>
 
 `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_FLAG_REQUEST_NUM_REF_IDX_ACTIVE_OVERRIDE_FLAG_SLICE`
 
@@ -381,7 +351,7 @@ In this case the app can reuse the PPS coded for previous frames and avoid a new
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-114:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_REFERENCE_PICTURE_MARKING_OPERATION`](video-encoding-types.md#d3d12-video-encoder-picture-control-codec-data-h264-reference-picture-marking-operation).<!-- d3d12-review-inline:end:video-encoding-codecs:S01-114:0 --></ins>
 
-Describes changes in the reference pictures as memory operations as a tuple of an operation identificator and associated parameters needed for the operation.
+Describes changes in the reference pictures as memory operations as a tuple of an operation identifier and associated parameters needed for the operation.
 
 Please refer to H264 specification for more details: section 8.2.5.4 "Adaptive memory control decoded reference picture marking process".
 
@@ -421,12 +391,12 @@ The value minus 1 specifies the maximum value of long-term frame index allowed f
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-114:16 -->The variable MaxLongTermFrameIdx is derived as follows:<!-- d3d12-review-inline:end:video-encoding-codecs:S01-114:16 --></ins>
 
-        – If max_long_term_frame_idx_plus1 is equal to 0, MaxLongTermFrameIdx is set equal to "no long-term frame indices".
-        – Otherwise (max_long_term_frame_idx_plus1 is greater than 0), MaxLongTermFrameIdx is set equal to max_long_term_frame_idx_plus1 − 1.
+- If max_long_term_frame_idx_plus1 is equal to 0, MaxLongTermFrameIdx is set equal to "no long-term frame indices".
+- Otherwise (max_long_term_frame_idx_plus1 is greater than 0), MaxLongTermFrameIdx is set equal to max_long_term_frame_idx_plus1 − 1.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-114:18 -->The operation of marking the current frame as a **short** term reference is given by a flag present in the *D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264_FLAGS* structure with its corresponding PictureOrderCountNumber and FrameDecodingOrderNumber values indicated in the associated picture control structure.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-114:18 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:12:modified:revision -->To mark the current frame as a short-term reference, the application sets [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAG_USED_AS_REFERENCE_PICTURE`](video-encoding-controls.md#source-s01-123) in `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.Flags` and supplies `PictureOrderCountNumber` and `FrameDecodingOrderNumber` in the H.264 picture control structure.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:12:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-114:19 -->The variable max_num_ref_frames is indicated in this API by the maximum DPB capacity reported.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-114:19 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:13:modified:revision -->The [SPS](#source-s01-103) specifies `max_num_ref_frames` for the session. Its relationship to the [per-command limit on distinct references](video-encoding-controls.md#source-s01-051) is unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:13:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-114:20 -->Note that for marking an IDR frame as long term reference, the explicit mechanism is to mark it as short term reference first, by setting D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAG_USED_AS_REFERENCE_PICTURE when calling EncodeFrame for such IDR frame, and later promoting it to be a long term reference frame using memory management operation '3' Mark a short-term reference picture as "used for long-term reference" and assign a long-term frame index to it.
 Alternatively, if encoding an IDR frame and setting adaptive_ref_pic_marking_mode_flag = 1, the driver will assume that the client is attempting to set the H264 slice header long_term_reference_flag and will do so in the output bitstream for such EncodeFrame call.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-114:20 --></ins>
@@ -459,7 +429,7 @@ Specifies the long-term picture number of the picture being moved to the current
 
 Describes the picture level control elements for the associated *EncodeFrame* command.
 
-Please note that if the current frame is marked as a reference picture, the output must contain the reconstructed picture along with the bitstream for the host to place it in future commands in the reconstructed pictures reference list. Please note that there might be limitations for some frame types to be marked as references, please check support before setting those values.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:14:modified:revision -->See the [common reference picture flag](video-encoding-controls.md#source-s01-123) for frame type restrictions and the reconstructed picture output requirement.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:14:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-116:13 -->The H.264 deblocking setting is [`D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264.DisableDeblockingFilterConfig`](video-encoding-controls.md#source-s01-057), with allowed modes reported in [`D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_H264.DisableDeblockingFilterSupportedModes`](video-encoding-controls.md#source-s01-043).<!-- d3d12-review-inline:end:video-encoding-codecs:S01-116:13 --></ins>
 
@@ -510,15 +480,15 @@ Number of past frame references to be used for this frame. This value should be 
 
 `pList0ReferenceFrames`
 
-List of past frame reference frames to be used for this frame. Each integer value in this array indices into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
+List of past frame reference frames to be used for this frame. Each integer value in this array indexes into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
 
 `List1ReferenceFramesCount`
 
 Number of future frame references to be used for this frame. This value should be coherent with what was exposed in <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-116:26:modified:source-76e951c7264257ed-0-0 -->D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_H264<!-- d3d12-review-inline:end:video-encoding-codecs:S01-116:26:modified:source-76e951c7264257ed-0-0 --></ins>.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-116:27 -->`pList1ReferenceFrames`<!-- d3d12-review-inline:end:video-encoding-codecs:S01-116:27 --></ins>
+`pList1ReferenceFrames`
 
-List of future frame reference frames to be used for this frame. Each integer value in this array indices into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
+List of future frame reference frames to be used for this frame. Each integer value in this array indexes into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
 
 `ReferenceFramesReconPictureDescriptorsCount`
 
@@ -526,9 +496,9 @@ Number of entries in pReferenceFramesReconPictureDescriptors.
 
 `pReferenceFramesReconPictureDescriptors`
 
-Describes the current state of the DPB buffer kept in D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. The L0/L1 lists indices map from past/future references into this descriptors array.
+Describes the current state of the DPB buffer kept in D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. The L0/L1 list indices map from past/future references into this descriptor array.
 
-This array of descriptors, in turn, maps a reference picture for this frame into a resource index in the reconstructed pictures array D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. Aditionally, for each reference picture it indicates the encode and display order number and whether it is a long term reference.
+This array of descriptors, in turn, maps a reference picture for this frame into a resource index in the reconstructed pictures array D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. Additionally, for each reference picture it indicates the encode and display order number and whether it is a long term reference.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-116:34 -->The size of this array always matches D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames.NumTexture2Ds for the associated EncodeFrame command.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-116:34 --></ins>
 
@@ -553,8 +523,6 @@ Requires that **adaptive_ref_pic_marking_mode_flag** is set to 1.
 
 List of *RefPicMarkingOperationsCommandsCount* reference pictures marking operations associated with the current frame.
 
-#### Remarks
-
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-116:45 -->The operations described by this list need to be reflected in the DPB descriptors accordingly during the encoding session.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-116:45 --></ins>
 
 `List0RefPicModificationsCount`
@@ -575,7 +543,7 @@ Contains List1RefPicModificationsCount modification commands for L1 list.
 
 `QPMapValuesCount`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-116:55 -->Contains the number of elements in `pRateControlQPMap`. This should match the number of coding blocks in the frame, rounding up the frame resolution to the closest aligned values.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-116:55 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:17:modified:revision -->When the application uses the [CPU map](video-encoding-controls.md#source-s07-039), `QPMapValuesCount` specifies the number of elements in `pRateControlQPMap`. This should match the number of coding blocks in the frame, rounding up the frame resolution to the closest aligned values.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:17:modified:revision --></ins>
 
 `pRateControlQPMap`
 
@@ -606,14 +574,12 @@ B-Frame. Allows references to both past and future (in display order) frames.
 
 `D3D12_VIDEO_ENCODER_FRAME_TYPE_HEVC_IDR_FRAME`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:weekend-hevc-idr-spelling:0 -->Instantaneous<!-- d3d12-review-inline:end:video-encoding-codecs:weekend-hevc-idr-spelling:0 --></ins> decode refresh frame. Special type of I-frame where no frame after it can reference any frame before it.
+Instantaneous decode refresh frame. Special type of I-frame where no frame after it can reference any frame before it.
 
 > Note: Please see below the expected HEVC header frame type for each of the defined frames.
 
-<!-- d3d12-review-context:begin:video-encoding-codecs:S01-117:11:modified:migration-58bc505e962b35b0-0 -->
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
+
 
 | Syntax element | Expected default value |
 |--------|------------|
@@ -625,8 +591,6 @@ B-Frame. Allows references to both past and future (in display order) frames.
 > Note for D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_P_FRAMES_IMPLEMENTED_AS_LOW_DELAY_B_FRAMES:
 > If bit set, informs the user that when encoding frames with type D3D12_VIDEO_ENCODER_FRAME_TYPE_HEVC_P_FRAME, they will be written as low delay B-Frames in the compressed bitstream. If bit off, informs P frames will be written in the compressed bitstream.
 > Note: When operating under this mode, it is the user's responsibility to code the correct frame type in _AUD_NUT_ and other parts of the HEVC bitstream, taking into account that P frames will be treated as generalized B frames with only references to past frames in POC order.
-
-<!-- d3d12-review-context:end:video-encoding-codecs:S01-117:11:modified:migration-58bc505e962b35b0-0 -->
 
 <a id="source-s01-118"></a>
 
@@ -666,14 +630,13 @@ Defines the set of flags for the codec-specific picture control properties.
 
 #### Constants
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-119:3:modified:source-d957e801b3991493-0-0 -->`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_NONE`<!-- d3d12-review-inline:end:video-encoding-codecs:S01-119:3:modified:source-d957e801b3991493-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_NONE`
 
 No flags
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-119:5:modified:source-a09e6528bef6b109-0-0 -->`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_REQUEST_INTRA_CONSTRAINED_SLICES`<!-- d3d12-review-inline:end:video-encoding-codecs:S01-119:5:modified:source-a09e6528bef6b109-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_REQUEST_INTRA_CONSTRAINED_SLICES`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-119:6 -->Requests slice constrained encoding for this frame, in which every slice in a frame is encoded independently from other slices in the same frame. Please check for support in
-D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_INTRA_SLICE_CONSTRAINED_ENCODING_SUPPORT. This mode restricts the motion vector search range to the region box of the current slice (eg. can’t use motion vectors outside the slice boundary).<!-- d3d12-review-inline:end:video-encoding-codecs:S01-119:6 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:11:modified:revision -->Requests independent encoding of each slice in the frame. This requires `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG_INTRA_SLICE_CONSTRAINED_ENCODING_SUPPORT` and the encoder configuration flag [`D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_ALLOW_REQUEST_INTRA_CONSTRAINED_SLICES`](video-encoding-controls.md#source-s01-058). This mode restricts the motion vector search range to the region of the current slice.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:11:modified:revision --></ins>
 
 `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_REQUEST_NUM_REF_IDX_ACTIVE_OVERRIDE_FLAG_SLICE`
 
@@ -717,7 +680,7 @@ Number of past frame references to be used for this frame. This value should be 
 
 `pList0ReferenceFrames`
 
-List of past frame reference frames to be used for this frame. Each integer value in this array indices into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
+List of past frame reference frames to be used for this frame. Each integer value in this array indexes into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
 
 `List1ReferenceFramesCount`
 
@@ -725,7 +688,7 @@ Number of future frame references to be used for this frame. This value should b
 
 `pList1ReferenceFrames`
 
-List of future frame reference frames to be used for this frame. Each integer value in this array indices into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
+List of future frame reference frames to be used for this frame. Each integer value in this array indexes into pReferenceFramesReconPictureDescriptors to reference pictures kept in the DPB.
 
 `ReferenceFramesReconPictureDescriptorsCount`
 
@@ -733,9 +696,9 @@ Number of entries in pReferenceFramesReconPictureDescriptors.
 
 `pReferenceFramesReconPictureDescriptors`
 
-Describes the current state of the DPB buffer kept in D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. The L0/L1 lists indices map from past/future references into this descriptors array.
+Describes the current state of the DPB buffer kept in D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. The L0/L1 list indices map from past/future references into this descriptor array.
 
-This array of descriptors, in turn, maps a reference picture for this frame into a resource index in the reconstructed pictures array D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. Aditionally, for each reference picture it indicates the encode and display order number and whether it is a long term reference.
+This array of descriptors, in turn, maps a reference picture for this frame into a resource index in the reconstructed pictures array D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:16:modified:revision -->For each reference picture it indicates display order and whether the picture is a long-term reference.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:16:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-120:26 -->The size of this array always matches D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames.NumTexture2Ds for the associated EncodeFrame command.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-120:26 --></ins>
 
@@ -757,7 +720,7 @@ Contains List1RefPicModificationsCount modification commands for L1 list.
 
 `QPMapValuesCount`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-120:36 -->Contains the number of elements in `pRateControlQPMap`. This should match the number of coding blocks in the frame, rounding up the frame resolution to the closest aligned values.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-120:36 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:18:modified:revision -->When the application uses the [CPU map](video-encoding-controls.md#source-s07-039), `QPMapValuesCount` specifies the number of elements in `pRateControlQPMap`. This should match the number of coding blocks in the frame, rounding up the frame resolution to the closest aligned values.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:18:modified:revision --></ins>
 
 `pRateControlQPMap`
 
@@ -777,8 +740,8 @@ The QP map dimensions can be calculated using the current resolution and D3D12_F
 
 ### D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-121:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA`](video-encoding-types.md#d3d12-video-encoder-picture-control-codec-data).
-#### Remarks<!-- d3d12-review-inline:end:video-encoding-codecs:S01-121:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-121:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA`](video-encoding-types.md#d3d12-video-encoder-picture-control-codec-data).<!-- d3d12-review-inline:end:video-encoding-codecs:S01-121:0 --></ins>
+#### Remarks
 
 1. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S01-121:1 -->There is no support for slice level picture reference lists reordering.<!-- d3d12-review-inline:end:video-encoding-codecs:S01-121:1 --></ins>
 2. There is no support for weighted inter-prediction.
@@ -787,7 +750,7 @@ The QP map dimensions can be calculated using the current resolution and D3D12_F
 
 ## HEVC higher-profile configuration
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-HEVC_422_444:0:authored:migration-b1120cc32a9caaa5-0 -->Higher HEVC profiles are available only when the codec, profile, format and combined configuration are reported as supported. The legacy Main/Main10 header tables do not define the higher-profile header syntax.<!-- d3d12-review-inline:end:video-encoding-codecs:qualification-HEVC_422_444:0:authored:migration-b1120cc32a9caaa5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:21:modified:revision -->Higher HEVC profiles are available only when the codec, profile, format and combined configuration are reported as supported.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:21:modified:revision --></ins>
 
 <a id="source-s03-004"></a>
 
@@ -823,7 +786,7 @@ The `DXGI_FORMAT`s are consistent with the HEVC DXVA decode counterpart spec. Th
 Reports HW capabilities for HEVC.
 
 Flags ending in `_SUPPORT` indicate the driver optionally supports setting this flag in the bitstream headers and encoder params.
-Flags ending in `_REQUIRED` indicate the driver requires setting this flag in the bitstream headers and encoder params as mandatory. Note that required flags implies the support flag is also reported.
+Flags ending in `_REQUIRED` indicate the driver requires setting this flag in the bitstream headers and encoder params as mandatory. Note that required flags imply the support flag is also reported.
 
 <a id="source-s03-007"></a>
 
@@ -831,10 +794,13 @@ Flags ending in `_REQUIRED` indicate the driver requires setting this flag in th
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-007:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC1`](video-encoding-types.md#d3d12-video-encoder-codec-configuration-support-hevc1).<!-- d3d12-review-inline:end:video-encoding-codecs:S03-007:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-007:1 -->`D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC` expects `MinLumaCodingUnitSize`, `MaxLumaCodingUnitSize`, `MinLumaTransformUnitSize`, `MaxLumaTransformUnitSize`, `max_transform_hierarchy_depth_inter`, `max_transform_hierarchy_depth_intra` as inputs from the app to the driver, which will then return the result in `SupportFlags` and `D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT.IsSupported`<!-- d3d12-review-inline:end:video-encoding-codecs:S03-007:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:22:authored:revision -->The [codec configuration support query](video-encoding-controls.md#source-s01-049) uses this payload for higher HEVC profiles.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:22:authored:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-007:2 -->The additional flags in `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS` and `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS1` are outputs from the driver.
-When the driver indicated support or requirement for a given coding tool flag, the following additional parameters, also driver outputs, indicate the configuration restrictions for using the associated flag coding feature when encoding a frame.<!-- d3d12-review-inline:end:video-encoding-codecs:S03-007:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:23:modified:revision -->The application supplies `MinLumaCodingUnitSize`, `MaxLumaCodingUnitSize`, `MinLumaTransformUnitSize`, `MaxLumaTransformUnitSize`, `max_transform_hierarchy_depth_inter` and `max_transform_hierarchy_depth_intra`. The driver reports `SupportFlags`, `SupportFlags1` and the query result `IsSupported`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:23:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:24:modified:revision -->For each supported or required coding tool, the driver must set the bit for each allowed value in the corresponding mask. The application must check that the bit is set before selecting the value. The bit index is `value` for the scalar masks and `value + 12` for each entry in `allowed_cb_qp_offset_list_values` and `allowed_cr_qp_offset_list_values`. Each array has six entries. How the allowed-length mask determines the array indices remains unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:24:modified:revision --></ins>
+
+#### Members
 
 `allowed_diff_cu_chroma_qp_offset_depth_values`
 
@@ -842,27 +808,11 @@ Driver output. A bitmask indicating which values are allowed to be configured wh
 
 Codec valid range for support for `diff_cu_chroma_qp_offset_depth` is [0, 3].
 
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_diff_cu_chroma_qp_offset_depth_values |= (1 << value)
-
-Apps wanting to set `value` in `diff_cu_chroma_qp_offset_depth`, must validate support by checking:
-
-    ((allowed_diff_cu_chroma_qp_offset_depth_values & (1 << value)) != 0)
-
 `allowed_log2_sao_offset_scale_luma_values`
 
 Driver output. A bitmask indicating which values are allowed to be configured when encoding with `log2_sao_offset_scale_luma`.
 
 Codec valid range for support for `log2_sao_offset_scale_luma` is [0, 6].
-
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_log2_sao_offset_scale_luma_values |= (1 << value)
-
-Apps wanting to set `value` in `log2_sao_offset_scale_luma`, must validate support by checking:
-
-    ((allowed_log2_sao_offset_scale_luma_values & (1 << value)) != 0)
 
 `allowed_log2_sao_offset_scale_chroma_values`
 
@@ -870,27 +820,11 @@ Driver output. A bitmask indicating which values are allowed to be configured wh
 
 Codec valid range for support for `log2_sao_offset_scale_chroma` is [0, 6].
 
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_log2_sao_offset_scale_chroma_values |= (1 << value)
-
-Apps wanting to set `value` in `log2_sao_offset_scale_chroma`, must validate support by checking:
-
-    ((allowed_log2_sao_offset_scale_chroma_values & (1 << value)) != 0)
-
 `allowed_log2_max_transform_skip_block_size_minus2_values`
 
 Driver output. A bitmask indicating which values are allowed to be configured when encoding with `log2_max_transform_skip_block_size_minus2`.
 
 Codec valid range for support for `log2_max_transform_skip_block_size_minus2` is [0, 3].
-
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_log2_max_transform_skip_block_size_minus2_values |= (1 << value)
-
-Apps wanting to set `value` in `log2_max_transform_skip_block_size_minus2`, must validate support by checking:
-
-    ((allowed_log2_max_transform_skip_block_size_minus2_values & (1 << value)) != 0)
 
 `allowed_chroma_qp_offset_list_len_minus1_values`
 
@@ -898,43 +832,17 @@ Driver output. A bitmask indicating which values are allowed to be configured wh
 
 Codec valid range for support for `chroma_qp_offset_list_len_minus1` is [0, 5].
 
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_chroma_qp_offset_list_len_minus1_values |= (1 << value)
-
-Apps wanting to set `value` in `chroma_qp_offset_list_len_minus1`, must validate support by checking:
-
-    ((allowed_chroma_qp_offset_list_len_minus1_values & (1 << value)) != 0)
-
 `allowed_cb_qp_offset_list_values`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-007:39 -->Driver output. A bitmask indicating which values are allowed to be configured when encoding with `cb_qp_offset_list`.
-The array has six entries. For an entry selected by the codec's chroma QP list configuration, the driver reports the allowed signed values. How array indices are derived from the allowed-length mask is pending codec confirmation.<!-- d3d12-review-inline:end:video-encoding-codecs:S03-007:39 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:25:modified:revision -->Driver output. A bitmask indicating which values are allowed to be configured when encoding with `cb_qp_offset_list`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:25:modified:revision --></ins>
 
 Codec valid range for support for `cb_qp_offset_list[index]` is [-12, 12].
 
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_cb_qp_offset_list_values[index] |= (1 << (value + 12))
-
-Apps wanting to set `value` in `cb_qp_offset_list[index]`, must validate support by checking:
-
-    ((allowed_cb_qp_offset_list_values[index] & (1 << (value + 12))) != 0)
-
 `allowed_cr_qp_offset_list_values`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-007:46 -->Driver output. A bitmask indicating which values are allowed to be configured when encoding with `cr_qp_offset_list`.
-The array has six entries. For an entry selected by the codec's chroma QP list configuration, the driver reports the allowed signed values. How array indices are derived from the allowed-length mask is pending codec confirmation.<!-- d3d12-review-inline:end:video-encoding-codecs:S03-007:46 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:26:modified:revision -->Driver output. A bitmask indicating which values are allowed to be configured when encoding with `cr_qp_offset_list`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:26:modified:revision --></ins>
 
 Codec valid range for support for `cr_qp_offset_list[index]` is [-12, 12].
-
-For driver to indicate that `value` is supported, it must set the following in the reported bitmask.
-
-    allowed_cr_qp_offset_list_values[index] |= (1 << (value + 12))
-
-Apps wanting to set `value` in `cr_qp_offset_list[index]`, must validate support by checking:
-
-    ((allowed_cr_qp_offset_list_values[index] & (1 << (value + 12))) != 0)
 
 <a id="source-s03-008"></a>
 
@@ -970,7 +878,7 @@ Also, the coded <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-01
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-011:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1`](video-encoding-types.md#d3d12-video-encoder-picture-control-codec-data-hevc1).<!-- d3d12-review-inline:end:video-encoding-codecs:S03-011:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-011:1 -->The additional parameters must conform the codec spec, the flags in `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS` and `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS1` as well as any driver cap limitations exposed by `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC1`.<!-- d3d12-review-inline:end:video-encoding-codecs:S03-011:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:27:modified:revision -->The additional parameters must conform to the codec spec, the flags in `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS` and `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS1` as well as any driver cap limitations exposed by `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC1`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:27:modified:revision --></ins>
 
 <!-- d3d12-review-context:begin:video-encoding-codecs:S03-011:2 -->
 
@@ -987,15 +895,13 @@ Also, the coded <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-01
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-012:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA`](video-encoding-types.md#d3d12-video-encoder-picture-control-codec-data).<!-- d3d12-review-inline:end:video-encoding-codecs:S03-012:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-012:1 -->For the higher HEVC profiles, the app must ensure support by calling `D3D12_FEATURE_VIDEO_ENCODER_PROFILE_LEVEL` first and then use `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1` which contains the additional parameters to use the associated profile features.<!-- d3d12-review-inline:end:video-encoding-codecs:S03-012:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:28:modified:revision -->On the original `EncodeFrame` path, Main/Main10 use [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC`](#source-s01-120). For higher profiles the application must first query `D3D12_FEATURE_VIDEO_ENCODER_PROFILE_LEVEL` and then use [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1`](#source-s03-011).<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:28:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-012:2 -->On the original picture control path, Main/Main10 use `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC`; the higher profiles use HEVC1. The version-1 picture control union for `ID3D12VideoEncodeCommandList4::EncodeFrame1` selects HEVC2 for HEVC, including both 4:2:0 and 4:2:2/4:4:4 profiles. The original `EncodeFrame` picture control path is supported, with its API and DDI behavior unchanged by HEVC2.<!-- d3d12-review-inline:end:video-encoding-codecs:S03-012:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:29:modified:revision -->The version-1 picture control union for `ID3D12VideoEncodeCommandList4::EncodeFrame1` selects [HEVC2](#family-hevc-referencelistextension) for HEVC, including both 4:2:0 and 4:2:2/4:4:4 profiles. The original `EncodeFrame` picture control path is supported, with its API and DDI behavior unchanged by HEVC2.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:29:modified:revision --></ins>
 
 <a id="family-hevc-referencelistextension"></a>
 
 ## HEVC2 complete temporary reference lists
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-HEVC_ReferenceListExtension:0:authored:migration-baa643c38958d5c2-0 -->This section applies only to HEVC2 through the version-1 picture control path. HEVC/HEVC1 and H.264 use the list count interpretation in [H.264 and legacy HEVC headers and picture controls](#family-h264-hevc). The limits on active reference lists apply to `num_ref_idx_lx_active_minus1 + 1`, not to the length of the complete `RefPicListTempX` list. Evidence status: the bounded recording wrapper shows a legacy-driver conversion, not universal hardware support for every HEVC2 list.<!-- d3d12-review-inline:end:video-encoding-codecs:qualification-HEVC_ReferenceListExtension:0:authored:migration-baa643c38958d5c2-0 --></ins>
 
 <a id="source-s09-000"></a>
 
@@ -1003,11 +909,11 @@ Also, the coded <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S03-01
 
 ### HEVC2 reference list overview
 
-In some complex reference picture usage scenarios, the <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-0 -->legacy HEVC/HEVC1 [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc)<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-0 --></ins> API doesn't expose the necessary information to the driver to code reference information in the bitstream accurately. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-1 -->On that legacy path, the application<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-1 --></ins> sends `pList0ReferenceFrames` and <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-2 -->`pList1ReferenceFrames`<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-2 --></ins> corresponding to `RefPicListTemp0` and `RefPicListTemp1` from the HEVC standard, but capping the `List0ReferenceFramesCount` and `List1ReferenceFramesCount` corresponding array lengths to the driver reported limits `MaxLXReferencesForY` in `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC`. There is also an assumption that <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-3 -->`num_ref_idx_l0_active_minus1 + 1` and `num_ref_idx_l1_active_minus1 + 1`<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:1:modified:source-b9a71191d6f15975-0-3 --></ins> correspond to `List0ReferenceFramesCount` and `List1ReferenceFramesCount` respectively.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:30:modified:revision -->On the original [HEVC](#source-s01-120) and [HEVC1](#source-s03-011) path, the application caps each temporary reference list at the driver limit for the frame type. `List0ReferenceFramesCount` and `List1ReferenceFramesCount` give the corresponding active counts.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:30:modified:revision --></ins>
 
-The <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:2:modified:source-266d5cf581e8ef4a-0-0 -->HEVC2 picture parameters extend the existing HEVC picture parameters `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC` and `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1` from [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc) and [D3D12_Video_Encoding_HEVC_422_444](video-encoding-codecs.md#family-hevc-422-444) to extend the information the app passes the driver to solve this<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:2:modified:source-266d5cf581e8ef4a-0-0 --></ins> limitation. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:2:modified:source-266d5cf581e8ef4a-0-1 -->The<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:2:modified:source-266d5cf581e8ef4a-0-1 --></ins> structure `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2` can be used for 420 profiles as well as for 422/444 HEVC profiles.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:31:modified:revision -->With HEVC2 on the `EncodeFrame1` path, the application supplies the complete temporary lists and separate active counts. The driver limits apply to the active counts. Support for every combination of temporary lists is not established.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:31:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:3 -->These HEVC2 rules apply only to HEVC, and only when using the version-1 picture control path with `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2`. They do not apply to H.264. On the original picture control path, the HEVC API and DDI interfaces are unchanged, and the driver should apply the HEVC rules in [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc) on that path.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-000:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:32:modified:revision -->On the original path the driver should apply the [HEVC picture control rules](#source-s01-120).<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:32:modified:revision --></ins>
 
 <a id="source-s09-004"></a>
 
@@ -1017,17 +923,15 @@ The <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:2:modified
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:1 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2`](video-encoding-types.md#d3d12-video-encoder-picture-control-codec-data-hevc2).<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:2 -->Unlike HEVC1, HEVC2 carries explicit `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` values for the active-list counts.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:2 --></ins>
-
 #### Remarks
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4:modified:opus-compact-388da05758b3 -->`pReferenceFramesReconPictureDescriptors` is defined as in [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc). It includes the complete DPB snapshot from the app to the driver, including frames not used in the current frame. The app can send up to 16 entries here (up to 15 refs + curr pic). The current picture entry can be ignored by the driver if not needed.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4:modified:opus-compact-388da05758b3 --></ins>
+1. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:33:modified:revision -->`pReferenceFramesReconPictureDescriptors` is defined as in [HEVC picture controls](#source-s01-120). It includes the complete DPB snapshot from the app to the driver, including frames not used in the current frame. The app can send up to 16 entries here (up to 15 refs + curr pic). The current picture entry can be ignored by the driver if not needed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:33:modified:revision --></ins>
 
-2.	<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4:modified:opus-compact-d986abc98bb8 -->`pList0ReferenceFrames` corresponds to `RefPicListTemp0` (as per HEVC codec standard). The app must build and pass the *complete* list built as per HEVC codec standard by extracting `RefPicSetStCurrBefore`, `RefPicSetStCurrAfter` and `RefPicSetLtCurr` from `pReferenceFramesReconPictureDescriptors`. On the legacy HEVC/HEVC1 path defined in [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc), the app generates this list from the RPS in the same way as `RefPicListTemp0`, but caps it to the `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC.MaxL0ReferencesForP` or `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC.MaxL0ReferencesForB` length before passing it in the picture params to the driver.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4:modified:opus-compact-d986abc98bb8 --></ins>
+2.	<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:34:modified:revision -->`pList0ReferenceFrames` corresponds to `RefPicListTemp0` (as per HEVC codec standard). The app must build and pass the *complete* list built as per HEVC codec standard by extracting `RefPicSetStCurrBefore`, `RefPicSetStCurrAfter` and `RefPicSetLtCurr` from `pReferenceFramesReconPictureDescriptors`. On the legacy HEVC/HEVC1 path defined in [HEVC picture controls](#source-s01-120), the app generates this list from the RPS in the same way as `RefPicListTemp0`, but caps it to the `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC.MaxL0ReferencesForP` or `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC.MaxL0ReferencesForB` length before passing it in the picture params to the driver.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:34:modified:revision --></ins>
 
     > Note that `pps_curr_pic_ref_enabled_flag` will always be false (since `pps_scc_extension` is not supported in D3D12), so `RefPicListTemp0` will not have the current pic.
 
-3.	<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4:modified:opus-compact-0bf8189daf9c -->`pList1ReferenceFrames` corresponds to `RefPicListTemp1` (as per HEVC codec standard). The app must build and pass the *complete* list built as per HEVC codec standard by extracting `RefPicSetStCurrAfter`, `RefPicSetStCurrBefore` and `RefPicSetLtCurr` from `pReferenceFramesReconPictureDescriptors`. On the legacy HEVC/HEVC1 path defined in [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc), the app generates this list from the RPS in the same way as `RefPicListTemp1`, but caps it to the `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC.MaxL1ReferencesForB` length before passing it in the picture params to the driver.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4:modified:opus-compact-0bf8189daf9c --></ins>
+3.	<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:35:modified:revision -->`pList1ReferenceFrames` corresponds to `RefPicListTemp1` (as per HEVC codec standard). The app must build and pass the *complete* list built as per HEVC codec standard by extracting `RefPicSetStCurrAfter`, `RefPicSetStCurrBefore` and `RefPicSetLtCurr` from `pReferenceFramesReconPictureDescriptors`. On the legacy HEVC/HEVC1 path defined in [HEVC picture controls](#source-s01-120), the app generates this list from the RPS in the same way as `RefPicListTemp1`, but caps it to the `D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC.MaxL1ReferencesForB` length before passing it in the picture params to the driver.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:35:modified:revision --></ins>
 
     > Note that `pps_curr_pic_ref_enabled_flag` will always be false (since `pps_scc_extension` is not supported in D3D12), so <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:weekend-hevc-list1-note:0 -->`RefPicListTemp1`<!-- d3d12-review-inline:end:video-encoding-codecs:weekend-hevc-list1-note:0 --></ins> will not have the current pic.
 
@@ -1039,13 +943,11 @@ The <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-000:2:modified
 
 7. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4 -->Using `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_REQUEST_NUM_REF_IDX_ACTIVE_OVERRIDE_FLAG_SLICE` uses the `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` params instead of `List0ReferenceFramesCount`/`List1ReferenceFramesCount` respectively.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:5 -->The other members of `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2` are defined as in [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc) and [D3D12_Video_Encoding_HEVC_422_444](video-encoding-codecs.md#family-hevc-422-444).<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:5 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:36:modified:revision -->The other members of `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2` are defined as in [HEVC picture controls](#source-s01-120) and [HEVC1 picture controls](#source-s03-011).<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:36:modified:revision --></ins>
 
 <a id="source-s09-006"></a>
 
 ### Interpretation of D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-006:0 -->This interpretation applies only when using the version-1 picture control path with `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2`. On the original picture control path, the driver should apply the HEVC rules in [D3D12_Video_Encoding_H264_HEVC](video-encoding-codecs.md#family-h264-hevc).<!-- d3d12-review-inline:end:video-encoding-codecs:S09-006:0 --></ins>
 
 <!-- d3d12-review-context:begin:video-encoding-codecs:S09-006:1 -->
 
@@ -1076,40 +978,42 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 ### Reference picture list constraints
 
-<!-- d3d12-review-context:begin:video-encoding-codecs:requirements-20261218:0:modified:active-lists -->
-The number of distinct pictures in the union of the two active reference lists must not exceed `MaxDPBCapacity`. For HEVC2, the runtime applies this limit to the final `RefPicList0` and `RefPicList1` after construction from the complete temporary lists. For HEVC and HEVC1, the supplied `pList0ReferenceFrames` and `pList1ReferenceFrames` are the active lists, and their lengths give the active counts.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:37:modified:revision -->The number of distinct pictures in the union of the two reference lists must not exceed `MaxDPBCapacity`. For HEVC2, the runtime checks the union of the final `RefPicList0` and `RefPicList1`. For HEVC and HEVC1, the runtime checks the union of the supplied `pList0ReferenceFrames` and `pList1ReferenceFrames`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:37:modified:revision --></ins>
 
-The runtime checks that the number of distinct pictures in the union of the supplied `pList0ReferenceFrames` and `pList1ReferenceFrames` equals the number of entries in `pReferenceFramesReconPictureDescriptors` with `IsRefUsedByCurrentPic` set to `true`. The temporary lists are built from `RefPicSetStCurrBefore`, `RefPicSetStCurrAfter` and `RefPicSetLtCurr`.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:38:modified:revision -->The runtime checks that the number of distinct pictures in the union of the supplied `pList0ReferenceFrames` and `pList1ReferenceFrames` equals the number of entries in `pReferenceFramesReconPictureDescriptors` with `IsRefUsedByCurrentPic` set to `true`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:38:modified:revision --></ins>
 
-For HEVC2 P frames, `num_ref_idx_l0_active_minus1` must be nonnegative. For HEVC2 B frames, both `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` must be nonnegative. For each applicable list, the active count must fit in the temporary list. If the application supplies list modifications, it must supply one per active entry.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:39:modified:revision -->For HEVC2 P frames, `num_ref_idx_l0_active_minus1` must be nonnegative. For HEVC2 B frames, both `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` must be nonnegative. For each applicable list, the active count must not exceed either the [driver limit for the frame type](#source-s09-006) or the temporary list length. If the application supplies list modifications, it must supply one per active entry.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:39:modified:revision --></ins>
 
-| List | Active count | Maximum active count | Modification count (zero or the active count) |
+| <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:40:authored:revision -->List<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:40:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:41:authored:revision -->Active count<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:41:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:42:authored:revision -->Temporary list length<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:42:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:43:authored:revision -->Modification count (zero or the active count)<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:43:authored:revision --></ins> |
 | --- | --- | --- | --- |
-| L0 | `num_ref_idx_l0_active_minus1 + 1` | `List0ReferenceFramesCount` | `List0RefPicModificationsCount` |
-| L1 | `num_ref_idx_l1_active_minus1 + 1` | `List1ReferenceFramesCount` | `List1RefPicModificationsCount` |
-<!-- d3d12-review-context:end:video-encoding-codecs:requirements-20261218:0:modified:active-lists -->
+| <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:44:authored:revision -->L0<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:44:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:45:authored:revision -->`num_ref_idx_l0_active_minus1 + 1`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:45:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:46:authored:revision -->`List0ReferenceFramesCount`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:46:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:47:authored:revision -->`List0RefPicModificationsCount`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:47:authored:revision --></ins> |
+| <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:48:authored:revision -->L1<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:48:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:49:authored:revision -->`num_ref_idx_l1_active_minus1 + 1`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:49:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:50:authored:revision -->`List1ReferenceFramesCount`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:50:authored:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:51:authored:revision -->`List1RefPicModificationsCount`<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:51:authored:revision --></ins> |
 
 <a id="family-av1"></a>
 
 ## AV1 capabilities, picture controls and post-encode records
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-AV1:0:authored:migration-7d3e4d20782e3edc-0 -->`ReferenceIndices` has exactly seven elements. The DPB descriptor array has exactly eight. The seven reference type entries use indices [0..6]; their values select DPB slots [0..7]. Codec confirmation is pending for the `obu_extension_flag` inference, the Altref and Altref2 ordering of `ReferenceIndices` entries 5 and 6 and of `PrimaryRefFrame` values 5 and 6, and the source wording that contrasts the eight-slot DPB with the compact resource count.<!-- d3d12-review-inline:end:video-encoding-codecs:qualification-AV1:0:authored:migration-7d3e4d20782e3edc-0 --></ins>
+<a id="source-s02-053"></a>
+
+### Driver/host header coding responsibilities
+
+Given an encoded frame with K tiles, the driver will write the K **decode_tile()** AV1 syntax elements in the compressed bitstream, corresponding to the requested tiles in EncodeFrame arguments.
+
+The API Client then builds the tile_group_obu() AV1 syntax elements with tile_start_and_end_present_flag/tg_start/tg_end elements to arrange the tiles into tile groups as desired with the condition that the tiles are placed sequentially. The tile_size_minus_1 element is coded from the related tile D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA information and decode_tile() elements are copied from the compressed bitstream buffer. Finally, each tile_group_obu() is wrapped around open_bitstream_unit() elements of type OBU_TILE_GROUP and prepended with an OBU_FRAME_HEADER, or in case of a single tile group an OBU_FRAME type can be used.
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:66:authored:revision -->In [subregion notification mode](video-encoding-controls.md#source-s04-015), the resolved buffer contains no per-tile metadata. The application obtains the tile sizes from the subregion outputs.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:66:authored:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-053:2 -->The application codes OBU extension and temporal/spatial layer syntax consistently with the configured layers.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-053:2 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:67:authored:revision -->The exact inference of `obu_extension_flag` remains unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:67:authored:revision --></ins>
+
+The EncodeFrame submissions are in encode order, like the other codecs implemented in D3D12 Encode API.
 
 <a id="source-s02-009"></a>
 
 ### D3D12_FEATURE_VIDEO
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-009:0 -->Encoding feature selectors and fixed query payloads are listed in the [encoding query reference](video-encoding-controls.md#encoding-query-selectors).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-009:0 --></ins>
-
-#### <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-009:1 -->Members<!-- d3d12-review-inline:end:video-encoding-codecs:S02-009:1 --></ins>
-
-`D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG`
-
-Used with struct D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG.
-
-`D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1`
-
-Used with struct D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.
 
 <a id="source-s02-011"></a>
 
@@ -1124,6 +1028,8 @@ Driver uses `D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT` to report optionally
 When a format is supported, the API Client sets accordingly the related AV1 syntax elements based on the `DXGI_FORMAT` used: `color_config()`, `high_bitdepth`, `twelve_bit`, `mono_chrome`, `subsampling_x`, `subsampling_y`, etc.
 
 The `DXGI_FORMAT`s are consistent with the AV1 DXVA decode counterpart spec.
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:52:authored:revision -->The format lists describe driver input support. Whether the coded chroma formats are cumulative across profiles is unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:52:authored:revision --></ins>
 
 - `D3D12_VIDEO_ENCODER_AV1_PROFILE_MAIN` allows driver reporting support for:
     - `DXGI_FORMAT_NV12` for 8-bit YUV 4:2:0
@@ -1147,8 +1053,6 @@ The `DXGI_FORMAT`s are consistent with the AV1 DXVA decode counterpart spec.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-012:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_DESC`](video-encoding-types.md#d3d12-video-encoder-profile-desc).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-012:0 --></ins>
 
-Generic structure for codec profiles.
-
 <a id="source-s02-017"></a>
 
 ### D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE
@@ -1161,13 +1065,13 @@ Generic structure for codec profiles.
 
 Allows the driver to *uniformly* partition the frame into a grid with only input from the API Client being number of rows and columns. Driver will return the heights and widths of each cell in the partitioned grid after the execution of the EncodeFrame command in resolved metadata buffer.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-017:4 -->For the AV1 codec, This corresponds to the AV1 spec syntax uniform_tile_spacing_flag equal to 1, when using D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_UNIFORM_GRID_PARTITION, tiles are uniformly partitioned except the right and bottom edges. When the dimensions cannot be partitioned exactly, the last tile can have smaller size.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-017:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:53:modified:revision -->For AV1, `uniform_tile_spacing_flag` is 1. Tiles are uniformly partitioned except at the right and bottom edges, where the last tile can be smaller if the dimensions do not divide evenly.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:53:modified:revision --></ins>
 
 `D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_CONFIGURABLE_GRID_PARTITION`
 
 Allows the API Client to *fully* customize a grid partition of the frame. API Client will pass a list of rows and columns along with the heights and widths of each cell in the partitioned grid in the EncodeFrame command and they have to be honored exactly.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-017:7 -->For the AV1 codec, this corresponds to uniform_tile_spacing_flag equal to 0 means that the tile sizes are coded.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-017:7 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:54:modified:revision -->For AV1, `uniform_tile_spacing_flag` is 0 and the tile sizes are coded.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:54:modified:revision --></ins>
 
 #### Remarks
 
@@ -1256,7 +1160,7 @@ Driver will write the segment map in the compressed bitstream.
 
 `D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_CUSTOM_SEGMENTATION`
 
-Indicates if the driver supports the API Client passing customized segmentation segmentation_params() as well as the segment map and driver will honor exactly.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:100:modified:revision -->Indicates whether the driver supports application-supplied `segmentation_params()` and a segment map and honors them exactly.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:100:modified:revision --></ins>
 
 `D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_LOOP_FILTER_DELTAS`
 
@@ -1377,8 +1281,6 @@ Used to code AV1 element syntax _context_update_tile_id_ in _tile_info()_.
 
 Related to D3D12_VIDEO_ENCODER_AV1_COMP_PREDICTION_TYPE values.
 
-#### Remarks
-
 * When API Client selects D3D12_VIDEO_ENCODER_AV1_COMP_PREDICTION_TYPE_COMPOUND_REFERENCE and this flag is set, the driver will return D3D12_VIDEO_ENCODER_AV1_COMP_PREDICTION_TYPE in post encode values. The returned value must be used to code reference_select = 0 (SINGLE) or reference_select = 1 (COMPOUND) syntax accordingly.
 * When API Client selects <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-031:20:modified:source-35015aa9ae920066-0-0 -->D3D12_VIDEO_ENCODER_AV1_COMP_PREDICTION_TYPE_SINGLE_REFERENCE<!-- d3d12-review-inline:end:video-encoding-codecs:S02-031:20:modified:source-35015aa9ae920066-0-0 --></ins> and this flag is set, the driver will return <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-031:20:modified:source-35015aa9ae920066-0-1 -->D3D12_VIDEO_ENCODER_AV1_COMP_PREDICTION_TYPE_SINGLE_REFERENCE<!-- d3d12-review-inline:end:video-encoding-codecs:S02-031:20:modified:source-35015aa9ae920066-0-1 --></ins> and reference_select must be coded as 0 (SINGLE).
 
@@ -1389,7 +1291,7 @@ Used to code AV1 element syntax _primary_ref_frame_ in _uncompressed_header()_.
 
 `D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES_FLAG_REFERENCE_INDICES`
 
-When the flag is reported by the driver, the driver may reorder/remap (but not change the number of references) of the D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES.ReferenceIndices array output, based on the user input D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA.ReferenceIndices. Otherwise, driver must copy each array entry of this post encode output parameter as-is from D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA.ReferenceIndices.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:55:modified:revision -->When the driver reports this flag, it may reorder or remap the input `ReferenceIndices` in `D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES.ReferenceIndices` without changing the number of references. Otherwise, the driver must copy every input entry unchanged.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:55:modified:revision --></ins>
 
 API Client will write the picture header *ref_frame_idx* AV1 syntax from this output parameter.
 
@@ -1398,6 +1300,8 @@ API Client will write the picture header *ref_frame_idx* AV1 syntax from this ou
 ### D3D12_VIDEO_ENCODER_AV1_CODEC_CONFIGURATION_SUPPORT
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-032:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_AV1_CODEC_CONFIGURATION_SUPPORT`](video-encoding-types.md#d3d12-video-encoder-av1-codec-configuration-support).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-032:0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:56:authored:revision -->The [codec configuration support query](video-encoding-controls.md#source-s01-049) uses this structure for AV1.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:56:authored:revision --></ins>
 
 #### Members
 
@@ -1418,6 +1322,7 @@ Output parameter. Indicates which values can be selected on input parameters of 
 Output parameter. Indicates which values can be selected as input parameters for *FrameRestorationType* and *LoopRestorationPixelSize* in *D3D12_VIDEO_ENCODER_AV1_RESTORATION_CONFIG*.
 
 The first array indexing corresponds to the restoration filter type:
+
 | Index i in SupportedRestorationParams[i][j] | Filter type |
 |--------------|-------------|
 | 0 | SWITCHABLE |
@@ -1427,6 +1332,7 @@ The first array indexing corresponds to the restoration filter type:
 *Note the indexing of the filter types corresponds to D3D12_VIDEO_ENCODER_AV1_RESTORATION_TYPE **minus 1** (skipping D3D12_VIDEO_ENCODER_AV1_RESTORATION_TYPE_DISABLED)*.
 
 The second array indexing corresponds to the planes:
+
 | Index j in SupportedRestorationParams[i][j] | Plane |
 |--------------|-------------|
 | 0 | Y plane |
@@ -1460,12 +1366,12 @@ Specifies for which AV1 encoding features, the underlying encoder is able to ove
 `MaxTemporalLayers`
 
 Specifies the maximum number of temporal layers that can be supported.
-The reported values must be in the range [1..MaxTemporalIdSupported + 1]. A reported value 1, there is no temporal scalability support.
+The reported values must be in the range [1..MaxTemporalIdSupported + 1]. A reported value of 1 indicates no temporal scalability support.
 
 `MaxSpatialLayers`
 
 Specifies the maximum number of spatial layers that can be supported.
-The reported values must be in the range [1..MaxSpatialIdSupported + 1]. A reported value 1, there is no spatial scalability support.
+The reported values must be in the range [1..MaxSpatialIdSupported + 1]. A reported value of 1 indicates no spatial scalability support.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-032:28 -->`MaxTemporalIdSupported` and `MaxSpatialIdSupported` denote the corresponding codec-standard layer ID limits, not API fields or public constants.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-032:28 --></ins>
 
@@ -1491,6 +1397,8 @@ Indicates that the mode info for inter blocks contains the syntax element comp_m
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-037:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_AV1_PICTURE_CONTROL_SUPPORT`](video-encoding-types.md#d3d12-video-encoder-codec-av1-picture-control-support).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-037:0 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:57:authored:revision -->The [codec picture control support query](video-encoding-controls.md#source-s01-053) uses this structure for AV1.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:57:authored:revision --></ins>
+
 #### Members
 
 `PredictionMode`
@@ -1499,7 +1407,7 @@ Input param. The requested prediction mode to be used. The driver must return th
 
 `MaxUniqueReferencesPerFrame`
 
-Output param. Indicates how many unique reference frames in the DPB can be selected at the same time for a given frame from any of the reference types (LAST, ..., ALTREF, etc) in the picture control parameters from the DPB that the API Client manages. In other words, the maximum number distinct (and with ReconstructedPictureResourceIndex != 0xFF) entries in D3D12_VIDEO_ENCODE_REFERENCE_FRAMES.ppTexture2Ds[ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].ReconstructedPictureResourceIndex] for i in [0..<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-037:5:modified:source-caf4293b23223a62-0-0 -->6<!-- d3d12-review-inline:end:video-encoding-codecs:S02-037:5:modified:source-caf4293b23223a62-0-0 --></ins>].
+Output param. Indicates how many unique reference frames in the DPB can be selected at the same time for a given frame from any of the reference types (LAST, ..., ALTREF, etc) in the picture control parameters from the DPB that the API Client manages. In other words, the maximum number of distinct (and with ReconstructedPictureResourceIndex != 0xFF) entries in D3D12_VIDEO_ENCODE_REFERENCE_FRAMES.ppTexture2Ds[ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].ReconstructedPictureResourceIndex] for i in [0..<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-037:5:modified:source-caf4293b23223a62-0-0 -->6<!-- d3d12-review-inline:end:video-encoding-codecs:S02-037:5:modified:source-caf4293b23223a62-0-0 --></ins>].
 
 `SupportedFrameTypes`
 
@@ -1559,11 +1467,11 @@ When this flag is set, indicates that the number of tile columns requested is no
 
 `D3D12_VIDEO_ENCODER_AV1_FRAME_SUBREGION_LAYOUT_CONFIG_VALIDATION_FLAG_WIDTH`
 
-When this flag is set, indicates that one or more tiles widths in the requested configuration is not supported.
+This flag indicates that one or more tile widths in the requested configuration are not supported.
 
 `D3D12_VIDEO_ENCODER_AV1_FRAME_SUBREGION_LAYOUT_CONFIG_VALIDATION_FLAG_AREA`
 
-When this flag is set, indicates that one or more tiles areas in the requested configuration is not supported.
+This flag indicates that one or more tile areas in the requested configuration are not supported.
 
 `D3D12_VIDEO_ENCODER_AV1_FRAME_SUBREGION_LAYOUT_CONFIG_VALIDATION_FLAG_TOTAL_TILES`
 
@@ -1574,6 +1482,8 @@ When this flag is set, indicates that the total number of tiles in the requested
 ### D3D12_VIDEO_ENCODER_AV1_FRAME_SUBREGION_LAYOUT_CONFIG_SUPPORT
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-041:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_AV1_FRAME_SUBREGION_LAYOUT_CONFIG_SUPPORT`](video-encoding-types.md#d3d12-video-encoder-av1-frame-subregion-layout-config-support).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-041:0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:58:authored:revision -->The [frame subregion layout configuration query](#source-s02-043) uses this structure for AV1.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:58:authored:revision --></ins>
 
 #### Members
 
@@ -1624,8 +1534,7 @@ Output parameter. Maximum dimension of any tile, in superblock units.
 
 `TileSizeBytesMinus1`
 
-Output parameter. Specifies the number of bytes needed to code each tile size. Related to the driver writing the D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA.bSize elements in the resolved metadata.
-The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in frame_header_obu/uncompressed_header/tile_info when writing the frame header OBU, and when writing *le(TileSizeBytes)* **tile_size_minus_1** in **tile_group_obu()**.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:59:modified:revision -->Output parameter. The number of bytes used to code a tile size, minus one. The application writes this value to `tile_size_bytes_minus_1` in `tile_info()`. It uses `TileSizeBytesMinus1 + 1` bytes to code `tile_size_minus_1` in `tile_group_obu()`. See the [AV1 resolved layout](#source-s02-077) for the payload size calculation.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:59:modified:revision --></ins>
 
 <a id="source-s02-043"></a>
 
@@ -1635,10 +1544,6 @@ The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-043:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG`](video-encoding-types.md#d3d12-feature-data-video-encoder-frame-subregion-layout-config).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-043:0 --></ins>
 
-#### Remarks
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-043:2 -->At the moment, this support query is only supported for input Codec == D3D12_VIDEO_ENCODER_CODEC_AV1, as it can only be compiled with CodecSupport.pAV1Support pointer of type D3D12_VIDEO_ENCODER_AV1_FRAME_SUBREGION_LAYOUT_CONFIG_SUPPORT.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-043:2 --></ins>
-
 #### Members
 
 `NodeIndex`
@@ -1647,7 +1552,7 @@ The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in
 
 `Codec`
 
-[in] Desired codec to check support for.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:60:modified:revision -->[in] Must be `D3D12_VIDEO_ENCODER_CODEC_AV1`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:60:modified:revision --></ins>
 
 `Profile`
 
@@ -1667,7 +1572,7 @@ The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in
 
 `CodecSupport`
 
-[in, out] Indicates the codec specific input/output arguments for this cap.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:61:modified:revision -->[in, out] `pAV1Support` points to the [AV1 layout configuration support structure](#source-s02-041).<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:61:modified:revision --></ins>
 
 `IsSupported`
 
@@ -1677,15 +1582,13 @@ The API Client will write **tile_size_bytes_minus_1 = (TileSizeBytesMinus1)** in
 
 ### D3D12_VIDEO_ENCODER_VALIDATION_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-045:0 -->`D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED` reports invalid subregion configuration in SUPPORT1 and SUPPORT2.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-045:0 --></ins>
-
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-045:1 -->Released declaration: [`D3D12_VIDEO_ENCODER_VALIDATION_FLAGS`](video-encoding-types.md#d3d12-video-encoder-validation-flags).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-045:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-045:2 -->`Constants`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-045:2 --></ins>
+#### Constants
 
 `D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED`
 
-When using D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1, indicates the subregions configuration passed was not valid. Please use D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG for more information. D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.MaxSubregionsNumber and D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize still must be reported when driver issues no support result in D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:62:modified:revision -->Reports invalid subregion configuration in `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1` and `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`. See the [layout configuration query](#source-s02-043) for details. When reporting no support in `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`, the driver must still report `MaxSubregionsNumber` and `SubregionBlockPixelsSize` in `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:62:modified:revision --></ins>
 
 <a id="source-s02-046"></a>
 
@@ -1693,13 +1596,13 @@ When using D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1, indicates the subregions c
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-codecs:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:0 -->Extends on the previous D3D12_FEATURE_VIDEO_ENCODER_SUPPORT query, adding additional parameters at the bottom of the associated data structure. This query can be used with all H264, HEVC and AV1 codecs and must behave exactly as D3D12_FEATURE_VIDEO_ENCODER_SUPPORT semantics.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:63:modified:revision -->This query extends the [encoder support query](video-encoding-controls.md#source-s01-068) with additional fields. It supports H.264, HEVC and AV1 and must follow the same support query semantics.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:63:modified:revision --></ins>
 
-Please note the previous D3D12_FEATURE_VIDEO_ENCODER_SUPPORT **will not work for AV1 codec** as *Codec* input, and attempting to call it for AV1 will still return S_OK with **ValidationFlags=D3D12_VIDEO_ENCODER_VALIDATION_FLAG_CODEC_NOT_SUPPORTED** and print a debug layer message indicating to instead use the new D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1 instead.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:64:modified:revision -->If the application specifies AV1 with `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT`, `CheckFeatureSupport` returns `S_OK` and sets `ValidationFlags` to `D3D12_VIDEO_ENCODER_VALIDATION_FLAG_CODEC_NOT_SUPPORTED`. The debug layer directs the application to use `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:64:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:2 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](video-encoding-types.md#d3d12-feature-data-video-encoder-support1).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:2 --></ins>
 
-#### <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:3 -->Members<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:3 --></ins>
+#### Members
 
 `NodeIndex`
 
@@ -1779,7 +1682,7 @@ Please note the previous D3D12_FEATURE_VIDEO_ENCODER_SUPPORT **will not work for
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-047:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-047:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-047:1:modified:source-3a72988c693ca002-0-0 -->The following member semantics apply to AV1<!-- d3d12-review-inline:end:video-encoding-codecs:S02-047:1:modified:source-3a72988c693ca002-0-0 --></ins>.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:65:modified:revision -->For AV1, the following members describe the per-resolution results in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.pResolutionDependentSupport`](#source-s02-046).<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:65:modified:revision --></ins>
 
 #### Members
 
@@ -1807,23 +1710,11 @@ This is a hint to the driver of the GOP being used for rate control purposes onl
 
 `IntraDistance`
 
-Indicates the distance between intra-only frames (or key frames) in the video sequence, or the number of pictures on a sequence of inter-frame pictures. If set to 0, only the first frame will be an key-frame.
+Indicates the distance between intra-only frames (or key frames) in the video sequence, or the number of pictures on a sequence of inter-frame pictures. If set to 0, only the first frame will be a key frame.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-048:5:modified:source-7f6970e78956086a-0-0 -->`InterFramePeriod`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-048:5:modified:source-7f6970e78956086a-0-0 --></ins>
+`InterFramePeriod`
 
 Indicates the period for inter-frames to be inserted within the inter frame structure. Note that if *IntraDistance* is set to 0 for infinite inter frame structure, this value must be greater than zero.
-
-<a id="source-s02-053"></a>
-
-### Driver/host header coding responsibilities
-
-Given an encoded frame with K tiles, the driver will write the K **decode_tile()** AV1 syntax elements in the compressed bitstream, corresponding to the requested tiles in EncodeFrame arguments.
-
-The API Client then builds the tile_group_obu() AV1 syntax elements with tile_start_and_end_present_flag/tg_start/tg_end elements to arrange the tiles into tile groups as desired with the condition that the tiles are placed sequentially. The tile_size_minus_1 element is coded from the related tile D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA information and decode_tile() elements are copied from the compressed bitstream buffer. Finally, each tile_group_obu() is wrapped around open_bitstream_unit() elements of type OBU_TILE_GROUP and prepended with an OBU_FRAME_HEADER, or in case of a single tile group an OBU_FRAME type can be used.
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-053:2 -->The application codes OBU extension and temporal/spatial layer syntax consistently with the configured layers.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-053:2 --></ins>
-
-The EncodeFrame submissions are in encode order, like the other codecs implemented in D3D12 Encode API.
 
 <a id="source-s02-054"></a>
 
@@ -1832,7 +1723,7 @@ The EncodeFrame submissions are in encode order, like the other codecs implement
 If D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RESOLUTION_RECONFIGURATION_AVAILABLE is reported by the driver, this still only applies to resolution changes **on a key frame**.
 
 The active sequence header must have the max_frame_*_minus_1
-syntax set to the max resolution present in the associated *ID3D12VideoEncoderHeap* being used, and different frames using resolutions also present in the associated *ID3D12VideoEncoderHeap* can use th AV1 syntax _frame_size_override_flag_ in frame_size() to convey change of resolution.
+syntax set to the max resolution present in the associated *ID3D12VideoEncoderHeap* being used, and different frames using resolutions also present in the associated *ID3D12VideoEncoderHeap* can use the AV1 syntax _frame_size_override_flag_ in frame_size() to convey change of resolution.
 
 If D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_FLAG_SWITCH_FRAME is supported, the reference frames must point to higher or equal resolution than the current switch frame being encoded and the different resolutions must be all present in the associated *ID3D12VideoEncoderHeap* being used.
 
@@ -1842,7 +1733,7 @@ Similarly, if spatial scalability is supported, the different resolutions of the
 
 ### Rate control notes
 
-The accepted range for D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR.ConstantQualityTarget is [0..63]. The lowest the value, the highest the quality.
+The accepted range for D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR.ConstantQualityTarget is [0..63]. The lower the value, the higher the quality.
 
 In general, `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAILABLE` applies to the quality vs speed tweaking and the following RC parameters of the different RC modes: QP in constant QP, bitrates and quality levels in CBR, VBR and QVBR. Driver can return `D3D12_VIDEO_ENCODER_ENCODE_ERROR_FLAG_RECONFIGURATION_REQUEST_NOT_SUPPORTED` in `D3D12_VIDEO_ENCODER_OUTPUT_METADATA.EncodeErrorFlags` for other unsupported RC params reconfiguration.
 
@@ -1905,7 +1796,7 @@ Defines the set of flags for the codec-specific picture control properties.
 
 #### Constants
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-059:3:modified:source-d957e801b3991493-0-0 -->`D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_NONE`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-059:3:modified:source-d957e801b3991493-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_NONE`
 
 No flags
 
@@ -1997,7 +1888,7 @@ Accepts a bit mask combination of values from D3D12_VIDEO_ENCODER_AV1_SEGMENTATI
 
 `FeatureValue`
 
-For the enabled bit flags features in EnabledFeatures, the array FeatureValue is indexed by D3D12_VIDEO_ENCODER_AV1_SEGMENTATION_MODE - 1 for it's associated feature value.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:68:modified:revision -->For each enabled feature with `D3D12_VIDEO_ENCODER_AV1_SEGMENTATION_MODE` value `mode` from 1 through 8, `FeatureValue[mode - 1]` gives its value.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:68:modified:revision --></ins>
 
 <a id="source-s02-062"></a>
 
@@ -2007,9 +1898,11 @@ For the enabled bit flags features in EnabledFeatures, the array FeatureValue is
 
 Related to AV1 syntax segmentation_params()
 
+#### Members
+
 `NumSegments`
 
-When using D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_ENABLE_FRAME_SEGMENTATION_AUTO and the driver writes it back on post encode values, NumSegments = 0 indicated that segmentation_enabled must be 0 in the frame header. Otherwise, the API client codes segmentation_params() in the frame header accordingly with the other parameters in this structure.
+When using D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_ENABLE_FRAME_SEGMENTATION_AUTO and the driver writes it back on post encode values, `NumSegments = 0` indicates that segmentation_enabled must be 0 in the frame header. Otherwise, the API client codes segmentation_params() in the frame header accordingly with the other parameters in this structure.
 
 When using D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_ENABLE_FRAME_SEGMENTATION_CUSTOM, indicates the input number of segments.
 
@@ -2110,48 +2003,8 @@ Related to AV1 syntax delta_lf_params()
 
 #### Remarks
 
-* AV1 syntax separate_uv_delta_q will be coded as 1 always
-* AV1 syntax diff_uv_delta can be inferred from below if U and V AC/DC components are the same.
-
-#### Members
-
-`BaseQIndex`
-
-Related to AV1 syntax in quantization_params().
-
-`YDCDeltaQ`
-
-Related to AV1 syntax in quantization_params().
-
-`UDCDeltaQ`
-
-Related to AV1 syntax in quantization_params().
-
-`UACDeltaQ`
-
-Related to AV1 syntax in quantization_params().
-
-`VDCDeltaQ`
-
-Related to AV1 syntax in quantization_params().
-
-`VACDeltaQ`
-
-Related to AV1 syntax in quantization_params().
-
-`UsingQMatrix`
-
-Related to AV1 syntax in quantization_params().
-
-`QMY`
-
-Related to AV1 syntax in quantization_params().
-
-`QMU`
-
-Related to AV1 syntax in quantization_params().
-
-`QMV`
+* <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:69:modified:revision -->When `separate_uv_delta_q` is coded, its value is 1. Its applicability to monochrome is unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:69:modified:revision --></ins>
+* <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:70:modified:revision -->`diff_uv_delta` can be inferred by comparing the U and V AC and DC components.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:70:modified:revision --></ins>
 
 Related to AV1 syntax in quantization_params().
 
@@ -2159,14 +2012,7 @@ Related to AV1 syntax in quantization_params().
 
 ### D3D12_VIDEO_ENCODER_CODEC_AV1_QUANTIZATION_DELTA_CONFIG
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-067:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_AV1_QUANTIZATION_DELTA_CONFIG`](video-encoding-types.md#d3d12-video-encoder-codec-av1-quantization-delta-config).
-#### Members<!-- d3d12-review-inline:end:video-encoding-codecs:S02-067:0 --></ins>
-
-`DeltaQPresent`
-
-Related to AV1 syntax in delta_q_params().
-
-`DeltaQRes`
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-067:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_AV1_QUANTIZATION_DELTA_CONFIG`](video-encoding-types.md#d3d12-video-encoder-codec-av1-quantization-delta-config).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-067:0 --></ins>
 
 Related to AV1 syntax in delta_q_params().
 
@@ -2176,30 +2022,6 @@ Related to AV1 syntax in delta_q_params().
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-068:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_AV1_CDEF_CONFIG`](video-encoding-types.md#d3d12-video-encoder-av1-cdef-config).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-068:0 --></ins>
 
-#### Members
-
-`CdefBits`
-
-Related to AV1 syntax in cdef_params().
-
-`CdefDampingMinus3`
-
-Related to AV1 syntax in cdef_params().
-
-`CdefYPriStrength`
-
-Related to AV1 syntax in cdef_params().
-
-`CdefUVPriStrength`
-
-Related to AV1 syntax in cdef_params().
-
-`CdefYSecStrength`
-
-Related to AV1 syntax in cdef_params().
-
-`CdefUVSecStrength`
-
 Related to AV1 syntax in cdef_params().
 
 <a id="source-s02-069"></a>
@@ -2207,12 +2029,6 @@ Related to AV1 syntax in cdef_params().
 ### D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA`](video-encoding-types.md#d3d12-video-encoder-av1-picture-control-codec-data).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:0 --></ins>
-
-#### Constants
-
-*<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:2:modified:source-8ea1c1737970ae74-0-0 -->Minimum enabled super-resolution denominator (9)<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:2:modified:source-8ea1c1737970ae74-0-0 --></ins>*
-
-As defined by the AV1 codec standard. Associated to SuperResDenominator param below.
 
 #### Members
 
@@ -2229,7 +2045,7 @@ Sets the picture type. See D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE values.
 Specifies whether single or compound prediction is used for the given frame.
 Related to AV1 syntax _reference_select_.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:11:authored:migration-79f90658389dd15b-0 -->`TxMode`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:11:authored:migration-79f90658389dd15b-0 --></ins>
+`TxMode`
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:12:authored:migration-a5573c6448032412-0 -->Selects a transform mode reported in [`SupportedTxModes`](#source-s02-032) for the current `FrameType`.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:12:authored:migration-a5573c6448032412-0 --></ins>
 
@@ -2243,7 +2059,7 @@ Indicates the restoration config to be used.
 
 `SuperResDenominator`
 
-Indicates the configuration for super resolution. Has to be greater or equal than <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:18:modified:source-01f4abb14b39062f-0-0 -->9<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:18:modified:source-01f4abb14b39062f-0-0 --></ins> when super resolution is enabled.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:101:modified:revision -->When super resolution is enabled, `SuperResDenominator` must be at least<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:101:modified:revision --></ins> <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:18:modified:source-01f4abb14b39062f-0-0 -->9<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:18:modified:source-01f4abb14b39062f-0-0 --></ins>.
 
 `OrderHint`
 
@@ -2255,7 +2071,7 @@ The unique picture index for this frame that will be used to uniquely identify i
 
 API Client should initialize this value at 0 for the first *D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_KEY_FRAME* and increment it by one on each subsequent frame until the next *D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_KEY_FRAME*, when it should be reset to zero and follow the same process.
 
-Note: OrderHint cannot be used for this purpose as it has a max range of [0..2^(OrderHintBitsMinus1+1)], which can wrap around and not work as unique identifier of the frames and their references.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:71:modified:revision -->The coded `order_hint` can wrap around at the [configured bit width](#source-s02-039), so it cannot uniquely identify reference pictures.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:71:modified:revision --></ins>
 
 `TemporalLayerIndexPlus1`
 
@@ -2269,11 +2085,13 @@ This value must be within the range [0..D3D12_VIDEO_ENCODER_AV1_CODEC_CONFIGURAT
 
 `ReferenceFramesReconPictureDescriptors`
 
-Describes the current state snapshot of the **complete** (ie. including frames that are not used by current frame but used by future frames, etc) DPB buffer kept in D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. The reference indices (ie. last, altref, etc) map from past/future references into this descriptors array. The AV1 codec allows up to 8 references in the DPB.
+Describes the current state snapshot of the **complete** (ie. including frames that are not used by current frame but used by future frames, etc) DPB buffer kept in D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames. The reference indices (ie. last, altref, etc) map from past/future references into this descriptor array. The AV1 codec allows up to 8 references in the DPB.
 
 This array of descriptors, in turn, maps a reference picture for this frame into a resource index in the reconstructed pictures array D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC.ReferenceFrames.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:32 -->The descriptor array has eight slots. The compact resource array's `NumTexture2Ds` follows the complete-DPB management rules; it is not the fixed descriptor array length.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:32 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:72:authored:revision -->The relationship between the eight DPB slots and the compact resource count remains subject to codec confirmation.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:72:authored:revision --></ins>
 
 `ReferenceIndices`
 
@@ -2281,44 +2099,30 @@ Corresponds to the *ref_frame_idx[i]* AV1 syntax. For a reference type *i*, Refe
 
 The i-th entry of ReferenceIndices[] corresponds to each reference type as follows:
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S02-069:36:modified:migration-81e3ef8053bbd5f9-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Index i | Reference type | ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]] |
-> |-----------|------------|------------|
-> | 0 | Last | DPB Descriptor for Last |
-> | 1 | Last2 | DPB Descriptor for Last2 |
-> | 2 | Last3 | DPB Descriptor for Last3 |
-> | 3 | Golden | DPB Descriptor for Golden |
-> | 4 | Bwdref | DPB Descriptor for Bwdref |
-> | 5 | Source mapping withheld pending codec review | Source mapping withheld pending codec review |
-> | 6 | Source mapping withheld pending codec review | Source mapping withheld pending codec review |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S02-069:36:modified:migration-81e3ef8053bbd5f9-0 -->
+| Index i | Reference type | ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]] |
+|-----------|------------|------------|
+| 0 | Last | DPB Descriptor for Last |
+| 1 | Last2 | DPB Descriptor for Last2 |
+| 2 | Last3 | DPB Descriptor for Last3 |
+| 3 | Golden | DPB Descriptor for Golden |
+| 4 | Bwdref | DPB Descriptor for Bwdref |
+| 5 | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:73:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:73:modified:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:74:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:74:modified:revision --></ins> |
+| 6 | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:75:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:75:modified:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:76:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:76:modified:revision --></ins> |
 
 `PrimaryRefFrame`
 
-Corresponds to the AV1 element syntax _primary_ref_frame_ in _uncompressed_header()_. Specifies which reference frame contains the CDF values and other state that must be loaded at the start of the frame. The allowed range is [0..7] and the values corresponds as follows:
+Corresponds to the AV1 element syntax _primary_ref_frame_ in _uncompressed_header()_. Specifies which reference frame contains the CDF values and other state that must be loaded at the start of the frame. The allowed range is [0..7] and the values correspond as follows:
 
-<!-- d3d12-review-alert:begin:video-encoding-codecs:S02-069:39:modified:migration-33e803518ad7d352-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | PrimaryRefFrame value | AV1 syntax value (primary_ref_frame) | Reference frame selected |
-> |--------|------------|------------|
-> | 0 | 0 | Last |
-> | 1 | 1 | Last2 |
-> | 2 | 2 | Last3 |
-> | 3 | 3 | Golden |
-> | 4 | 4 | Bwdref |
-> | 5 | Source mapping withheld pending codec review | Source mapping withheld pending codec review |
-> | 6 | Source mapping withheld pending codec review | Source mapping withheld pending codec review |
-> | 7 | 7 (PRIMARY_REF_NONE) | None |
-
-<!-- d3d12-review-alert:end:video-encoding-codecs:S02-069:39:modified:migration-33e803518ad7d352-0 -->
+| PrimaryRefFrame value | AV1 syntax value (primary_ref_frame) | Reference frame selected |
+|--------|------------|------------|
+| 0 | 0 | Last |
+| 1 | 1 | Last2 |
+| 2 | 2 | Last3 |
+| 3 | 3 | Golden |
+| 4 | 4 | Bwdref |
+| 5 | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:77:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:77:modified:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:78:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:78:modified:revision --></ins> |
+| 6 | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:79:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:79:modified:revision --></ins> | <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:80:modified:revision -->Source mapping withheld pending codec review<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:80:modified:revision --></ins> |
+| 7 | 7 (PRIMARY_REF_NONE) | None |
 
 `RefreshFrameFlags`
 
@@ -2326,7 +2130,7 @@ Corresponds to the *refresh_frame_flags* AV1 syntax element.
 
 `QPMapValuesCount`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:43 -->Contains the number of elements in `pRateControlQPMap`. This must match the number of coding blocks in the frame, rounding up the frame resolution to the closest aligned values.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:43 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:19:modified:revision -->When the application uses the [CPU map](video-encoding-controls.md#source-s07-039), `QPMapValuesCount` specifies the number of elements in `pRateControlQPMap`. This must match the number of coding blocks in the frame, rounding up the frame resolution to the closest aligned values.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:19:modified:revision --></ins>
 
 `LoopFilter`
 
@@ -2358,16 +2162,14 @@ The range for Delta QP values is [-255;255].
 
 Only used when D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_ENABLE_FRAME_SEGMENTATION_CUSTOM is set for current frame.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:58:modified:source-bfbc77920086dd45-0-0 -->`CustomSegmentsMap`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:58:modified:source-bfbc77920086dd45-0-0 --></ins>
+`CustomSegmentsMap`
 
 Only used when D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_ENABLE_FRAME_SEGMENTATION_CUSTOM is set for current frame.
 Segment map to be used if CustomSegmentation.UpdateMap is set. Otherwise, the segment map is inherited from ref frame.
 
-#### Remarks
+#### DPB management
 
-*DPB Management expectations*
-
-The following is the contract the API client and the driver must conform to when using this API:
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:81:authored:revision -->Whether switch frames impose additional constraints on `PrimaryRefFrame` and `RefreshFrameFlags` remains unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:81:authored:revision --></ins>
 
 1. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-069:63 -->When encoding D3D12_VIDEO_ENCODER_AV1_FRAME_TYPE_KEY_FRAME:<!-- d3d12-review-inline:end:video-encoding-codecs:S02-069:63 --></ins>
 
@@ -2398,18 +2200,16 @@ The following is the contract the API client and the driver must conform to when
         - If a (non key frame) picture won't be marked with D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAG_USED_AS_REFERENCE_PICTURE, their RefreshFrameFlags must be zero to indicate this.
 
     - The values in the seven *ReferenceIndices* entries (indices [0..6]) are within [0..7] and point to DPB slots in *ReferenceFramesReconPictureDescriptors*.
-        - The values of the seven ReferenceIndices entries (indices [0..6]) must match exactly what the API client codes in the picture header for *ref_frame_idx*.
+        - <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:82:modified:revision -->The application must code `ref_frame_idx` from the [post-encode `ReferenceIndices`](#source-s02-073). These match the input entries unless the driver reorders or remaps them.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:82:modified:revision --></ins>
         - As per AV1 syntax definition of *ref_frame_idx* there is **no requirement** that the array entry values must be unique.
-        - If ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].
-        ReconstructedPictureResourceIndex == 255
+        - If `ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].ReconstructedPictureResourceIndex` == 255
             - This indicates the reference picture i-th won't be used for the current frame and must be ignored.
-        - Otherwise (Valid ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].
-        ReconstructedPictureResourceIndex)
+        - Otherwise (Valid `ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].ReconstructedPictureResourceIndex`)
             - This indicates the reference i-th will point to the DPB slot *ReferenceIndices[i]* and the reconstructed picture to be used is **D3D12_VIDEO_ENCODE_REFERENCE_FRAMES.ppTexture2Ds[ReferenceFramesReconPictureDescriptors[ReferenceIndices[i]].ReconstructedPictureResourceIndex]**
 
     - D3D12_VIDEO_ENCODE_REFERENCE_FRAMES will be filled as:
 
-        - NumTexture2Ds = {number of **unique** values of *ReferenceFramesReconPictureDescriptors.ReconstructedPictureResourceIndex[j] != 255* for j in {0..7} }
+        - <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:83:modified:revision -->`NumTexture2Ds` is the number of distinct values of `ReferenceFramesReconPictureDescriptors[j].ReconstructedPictureResourceIndex` for `j` from 0 through 7, excluding 255.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:83:modified:revision --></ins>
 
         - ppTexture2Ds = { compact array (no null entries) containing the reconstructed picture from the previously encoded frames that will be used as references }
 
@@ -2427,11 +2227,11 @@ The following is the contract the API client and the driver must conform to when
 
     - D3D12_VIDEO_ENCODE_REFERENCE_FRAMES contains the DPB snapshot and will be filled as:
 
-        - NumTexture2Ds = {number of **unique** values of *ReferenceFramesReconPictureDescriptors.ReconstructedPictureResourceIndex[j] != 255* for j in {0..7} }
+        - <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:84:modified:revision -->`NumTexture2Ds` is the number of distinct values of `ReferenceFramesReconPictureDescriptors[j].ReconstructedPictureResourceIndex` for `j` from 0 through 7, excluding 255.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:84:modified:revision --></ins>
 
-        - ppTexture2Ds = { compact array (no null entries) containing the reconstructed picture from the previously encoded frames referred to by ReferenceFramesReconPictureDescriptors.ReconstructedPictureResourceIndex[j] for j in {0..7} }
+        - ppTexture2Ds = { compact array (no null entries) containing the reconstructed picture from the previously encoded frames referred to by <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:85:modified:revision -->ReferenceFramesReconPictureDescriptors[j].ReconstructedPictureResourceIndex<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:85:modified:revision --></ins> for j in {0..7} }
 
-        - [Texture Array mode only] pSubresources = { compact array (no null entries) containing the subresource index of the texture array from the previously encoded frames referred to by ReferenceFramesReconPictureDescriptors.ReconstructedPictureResourceIndex[j] for j in {0..7} }
+        - [Texture Array mode only] pSubresources = { compact array (no null entries) containing the subresource index of the texture array from the previously encoded frames referred to by <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:86:modified:revision -->ReferenceFramesReconPictureDescriptors[j].ReconstructedPictureResourceIndex<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:86:modified:revision --></ins> for j in {0..7} }
 
 <a id="source-s02-071"></a>
 
@@ -2439,28 +2239,23 @@ The following is the contract the API client and the driver must conform to when
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-071:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES`](video-encoding-types.md#d3d12-video-encoder-av1-picture-control-subregions-layout-data-tiles).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-071:0 --></ins>
 
-#### Remarks
+For D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_CONFIGURABLE_GRID_PARTITION:
 
-This operates in different ways using different D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE configurations.
+* <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:87:modified:revision -->Input parameters: RowCount, ColCount, RowHeights, ColWidths within the reported tile caps. The integer values must match the AV1 codec standard expectations.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:87:modified:revision --></ins>
+* <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:89:modified:revision -->The driver honors and copies the supplied row and column counts, heights and widths exactly after `EncodeFrame` execution.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:89:modified:revision --></ins>
 
-For D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_CONFIGURABLE_GRID_PARTITION,
+For D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_UNIFORM_GRID_PARTITION:
 
-* Input parameters: RowCount, ColCount, RowHeights, ColWidths within the reported tile caps. The integer values must match the AV1 codec standard expectations (ie. power of two, etc).
-* Driver honors exactly and copies the exact same structure after EncodeFrame execution.
-
-For D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_UNIFORM_GRID_PARTITION
-* Input parameters: RowCount, ColCount. The integer values must match the AV1 codec standard expectations (ie. power of two, etc).
+* <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:88:modified:revision -->Input parameters: RowCount, ColCount. The integer values must match the AV1 codec standard expectations.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:88:modified:revision --></ins>
 * Driver copies RowCount/ColCount as passed by API Client, and returns also RowHeights, ColWidths after EncodeFrame execution.
-
-For ContextUpdateTileId, is an input parameter from the API Client corresponding to the frame header context_update_tile_id AV1 syntax and if D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES_FLAG_CONTEXT_UPDATE_TILE_ID was reported then the driver is able to overwrite the API client input after EncodeFrame execution, otherwise must be copied by the driver from the input to the post encode values.
 
 #### Constants
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-071:7:modified:source-559d86d2d573cc8f-0-0 -->`D3D12_VIDEO_ENCODER_AV1_MAX_TILE_ROWS`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-071:7:modified:source-559d86d2d573cc8f-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_AV1_MAX_TILE_ROWS`
 
 As defined in the AV1 codec standard.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-071:9:modified:source-2b0f3f3fa05efc26-0-0 -->`D3D12_VIDEO_ENCODER_AV1_MAX_TILE_COLS`<!-- d3d12-review-inline:end:video-encoding-codecs:S02-071:9:modified:source-2b0f3f3fa05efc26-0-0 --></ins>
+`D3D12_VIDEO_ENCODER_AV1_MAX_TILE_COLS`
 
 As defined in the AV1 codec standard.
 
@@ -2484,14 +2279,13 @@ Widths of tile cols.
 
 `ContextUpdateTileId`
 
-Related to AV1 syntax context_update_tile_id.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:90:modified:revision -->Input. Specifies `context_update_tile_id` in the AV1 frame header. In either grid mode the driver may override this value after `EncodeFrame` execution if it reported `D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES_FLAG_CONTEXT_UPDATE_TILE_ID`. Otherwise, it must copy the input to the post-encode values.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:90:modified:revision --></ins>
 
 #### Remarks
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-071:23 -->Please check the limitations for tile configuration returned in D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG for AV1 codec.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-071:23 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:91:modified:revision -->See the [AV1 layout configuration query](#source-s02-043) for tile limits.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:91:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-071:24 -->For the width and height parameter lists, please make sure they fall under the codec standard defined dimension limitations specified above. The units of these arrays are measured in block of size D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize. For example if RowHeights[0] = 2 and SubregionBlockPixelsSize = 64,
-    then the RowHeightInPixels[0] = RowHeights[0] * SubregionBlockPixelsSize = 2 * 64 = 128.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-071:24 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:92:modified:revision -->The widths and heights must meet the AV1 dimension limits. Their unit is a block of `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.SubregionBlockPixelsSize` pixels. For example, if `RowHeights[0]` is 2 and `SubregionBlockPixelsSize` is 64, the first row is 128 pixels high.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:92:modified:revision --></ins>
 
 <a id="source-s02-073"></a>
 
@@ -2539,7 +2333,7 @@ This operates in different modes depending the segmentation mode selected.
     * Driver will calculate and write the read_segment_id() map information directly in the compressed bitstream
 * D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_FLAG_ENABLE_FRAME_SEGMENTATION_CUSTOM is on for current frame
     * Driver will copy here the SegmentationConfig sent by the API Client in the encode frame parameters for API Client to code the segmentation_params() syntax in the frame header.
-    * Driver will copy the read_segment_id() map sent by the API Client in the encode frame parameters directly in the compressed bitstream
+    * <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:93:modified:revision -->When `CustomSegmentation.UpdateMap` is set, the driver copies the supplied `read_segment_id()` map directly into the compressed bitstream. Otherwise, the map is inherited from the reference frame.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:93:modified:revision --></ins>
 * Otherwise (both segmentation modes are off)
     * Driver should write all zeroes
     * API Client will write segmentation_enabled = 0 accordingly in the segmentation_params() section of the frame header
@@ -2552,29 +2346,21 @@ When used together with D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_AUTO_SEGMENTATION, 
 
 `ReferenceIndices`
 
-When the flag is reported, the driver may reorder/remap (but not change the number of references) the ReferenceIndices array, based on the user input D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA.ReferenceIndices. Otherwise, driver must copy each array entry of this parameter as-is from D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA.ReferenceIndices.
-
-API Client will write the picture header *ref_frame_idx* AV1 syntax from this output parameter.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:94:modified:revision -->See [`D3D12_VIDEO_ENCODER_AV1_POST_ENCODE_VALUES_FLAG_REFERENCE_INDICES`](#source-s02-031) for the remapping, copy and `ref_frame_idx` coding rules.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:94:modified:revision --></ins>
 
 <a id="source-s02-074"></a>
 
-### Metadata resolution requirements
+## Metadata resolution requirements
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-074:0 -->Declaring API: [`ID3D12VideoEncodeCommandList2::ResolveEncoderOutputMetadata`](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-074:0 --></ins>
 
-Resolves the output metadata to a readable format.
-
-#### Remarks
-
-- <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-074:3:occurrence:e3a838df8281-0 -->The API Client must interpret the contents of the resolved output buffer as a memory blob that contains the data as specified in the buffer layout defined for ResolveEncoderOutputMetadata below. All the information in the layout is positioned in memory contiguously. API Client will parse accordingly depending on the value of D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS.EncoderCodec.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-074:3:occurrence:e3a838df8281-0 --></ins>
-- <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-074:3:modified:opus-compact-0ccc72eaa1be -->For D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS.EncoderCodec equal to H264/HEVC, the resolved buffer uses the H264/HEVC layout below, which matches the layout defined for [`ResolveEncoderOutputMetadata`](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-074:3:modified:opus-compact-0ccc72eaa1be --></ins>
-- <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-074:3:occurrence:a1faec7b448a-1 -->For D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS.EncoderCodec == D3D12_VIDEO_ENCODER_CODEC_AV1, the AV1 resolved buffer layout follows.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-074:3:occurrence:a1faec7b448a-1 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:95:modified:revision -->The application must parse the contiguous records in the resolved buffer according to `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS.EncoderCodec`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:95:modified:revision --></ins>
 
 <a id="source-s02-075"></a>
 
 ### Resolved buffer layouts for ResolveEncoderOutputMetadata
 
-Please refer to [D3D12_Video_Encoding_Stats_Metadata](video-encoding-controls.md#family-stats-metadata) for additional resolved metadata layout data.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:96:modified:revision -->See [additional statistics](video-encoding-controls.md#family-stats-metadata) for the separate statistics layouts.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:96:modified:revision --></ins>
 
 <a id="source-s02-076"></a>
 
@@ -2582,7 +2368,7 @@ Please refer to [D3D12_Video_Encoding_Stats_Metadata](video-encoding-controls.md
 
 - <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-076:0 -->The H264/HEVC memory layout is:<!-- d3d12-review-inline:end:video-encoding-codecs:S02-076:0 --></ins>
     - D3D12_VIDEO_ENCODER_OUTPUT_METADATA structure
-    - WrittenSubregionsCount elements of type D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA indicating each tile in the same order they're written in the compressed output bitstream.
+    - WrittenSubregionsCount elements of type D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA indicating <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:97:modified:revision -->each slice<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:97:modified:revision --></ins> in the same order they're written in the compressed output bitstream.
 
 - The maximum size of the resolved metadata buffer can be inferred by the H264/HEVC layout for ResolveEncoderOutputMetadata.
 

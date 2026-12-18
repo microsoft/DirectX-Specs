@@ -8,7 +8,7 @@
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 -->Raytracing pipeline state objects require device raytracing support. On a device that reports `D3D12_RAYTRACING_TIER_NOT_SUPPORTED`, creating raytracing-related objects is not supported. Using raytracing command list APIs on such a device has undefined behavior. See [Raytracing tiers](devices-and-capabilities.md#raytracing-tiers).<!-- d3d12-review-inline:end:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-availability:1:authored:migration-5f1beaf12eee9eda-0 -->Work graph support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS21::WorkGraphsTier`. Node shaders use [shader target lib_6_8 or higher](work-graphs.md#shader-target).<!-- d3d12-review-inline:end:state-objects:N-availability:1:authored:migration-5f1beaf12eee9eda-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:11:modified:edit-0 -->Work graph support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS21::WorkGraphsTier`. Node shaders use [shader target](work-graphs.md#shader-target) `lib_6_8` or `lib_6_9`.<!-- d3d12-review-inline:end:state-objects:destination:11:modified:edit-0 --></ins>
 
 <a id="d3d12_work_graphs_tier"></a>
 
@@ -24,17 +24,10 @@ typedef enum D3D12_WORK_GRAPHS_TIER {
 Level of work graphs support on the device. Queried via
 [CheckFeatureSupport()](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
 
-<!-- d3d12-review-alert:begin:state-objects:T-work_graphs_tier:2:modified:migration-494273ff8f94e955-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Value                               | Definition
-> -----                               | ----------
-> `D3D12_WORK_GRAPHS_TIER_NOT_SUPPORTED` | No support for work graphs on the device. Attempts to create any work graphs related object will fail and using work graphs related APIs on command lists results in undefined behavior.
-> `D3D12_WORK_GRAPHS_TIER_1_0` | The device supports work graphs tier 1.0.
-
-<!-- d3d12-review-alert:end:state-objects:T-work_graphs_tier:2:modified:migration-494273ff8f94e955-0 -->
+Value                               | Definition
+-----                               | ----------
+`D3D12_WORK_GRAPHS_TIER_NOT_SUPPORTED` | No support for work graphs on the device. Attempts to create any work graphs related object will fail and using work graphs related APIs on command lists results in undefined behavior.
+`D3D12_WORK_GRAPHS_TIER_1_0` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:30:modified:edit-1 -->The device supports work graphs tier 1.0.<!-- d3d12-review-inline:end:state-objects:destination:30:modified:edit-1 --></ins>
 
 <a id="object-model"></a>
 
@@ -76,10 +69,7 @@ exports. This enables, for example, multiple local root signatures to be
 present in a state object simultaneously, each associated with different
 shader exports. See [Subobject association behavior](#subobject-association-behavior), [D3D12_SUBOBJECT_TO_EXPORTS_ASSOCIATION](#d3d12_subobject_to_exports_association), and [D3D12_DXIL_SUBOBJECT_TO_EXPORTS_ASSOCIATION](#d3d12_dxil_subobject_to_exports_association).
 
-The <ins><!-- d3d12-review-inline:begin:state-objects:C-subobjects:2:modified:source-d966aa70a0f8fd17-0-0 -->subobject types used here are<!-- d3d12-review-inline:end:state-objects:C-subobjects:2:modified:source-d966aa70a0f8fd17-0-0 --></ins> defined in
-[D3D12_STATE_SUBOBJECT_TYPE](#d3d12_state_subobject_type).
-
-<ins><!-- d3d12-review-inline:begin:state-objects:N-identity:0:authored:migration-66ac83106daab00b-0 -->`ID3D12StateObject` derives from `ID3D12Pageable`. A state object also exposes `ID3D12StateObjectProperties`, which derives from `IUnknown`, and `ID3D12StateObjectProperties1`, which provides `GetProgramIdentifier`.<!-- d3d12-review-inline:end:state-objects:N-identity:0:authored:migration-66ac83106daab00b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:75:modified:edit-2 -->`ID3D12StateObject` derives from `ID3D12Pageable`. A state object also exposes `ID3D12StateObjectProperties`, which derives from `IUnknown`, and `ID3D12StateObjectProperties1`, which provides [GetProgramIdentifier](#getprogramidentifier). `ID3D12StateObjectProperties2` extends `ID3D12StateObjectProperties1` with [global root signature retrieval](#global-root-signature-retrieval) for programs and shader exports.<!-- d3d12-review-inline:end:state-objects:destination:75:modified:edit-2 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-identity:1:authored:migration-e955b65ae21d50f3-0 -->The application must keep the state object alive for recorded and in-flight GPU work that uses it, following [execution lifetime](execution.md#lifetime). State objects are not direct application residency targets; [residency](resources.md#residency) distinguishes runtime-managed object storage from application resources referenced by GPU addresses.<!-- d3d12-review-inline:end:state-objects:N-identity:1:authored:migration-e955b65ae21d50f3-0 --></ins>
 
@@ -88,17 +78,13 @@ The <ins><!-- d3d12-review-inline:begin:state-objects:C-subobjects:2:modified:so
 DXIL libraries, compiled offline before state object creation, can also
 define many of the same kinds of subobjects that can be directly defined
 in state objects. The DXIL/HLSL versions of subobjects are defined
-[here](#subobject-definitions).
+[in DXIL subobject definitions](#subobject-definitions).
 
 The reason that subobjects can be defined either in DXIL libraries or in
 state objects is to give the application the choice about how much state
 authoring to do offline (DXIL libraries) vs at runtime (state objects).
 
-Shaders are **not** considered a subobject, so while they are present in
-DXIL libraries, they can't be directly passed into state objects.
-Instead, the way to get shaders into a state object is to put the
-containing DXIL library into the state object, as a DXIL library
-subobject, including the requested shader entrypoint names to include.
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:90:modified:edit-3 -->A shader is not itself a subobject. The [DXIL library subobject](#d3d12_dxil_library_desc) supplies either a DXIL library or a non-library shader.<!-- d3d12-review-inline:end:state-objects:destination:90:modified:edit-3 --></ins>
 
 <a id="program"></a>
 
@@ -106,7 +92,7 @@ subobject, including the requested shader entrypoint names to include.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:C-program:0:modified:source-1ae2828551210777-0-0 -->A "program" encapsulates pipeline state, such as a VS+PS pipeline (along with other relevant state like rasterizer state), or<!-- d3d12-review-inline:end:state-objects:C-program:0:modified:source-1ae2828551210777-0-0 --></ins> a standalone compute shader.  The list of program types can be seen [here](#d3d12_program_type).
 
-<ins><!-- d3d12-review-inline:begin:state-objects:W-program-container:0 -->State objects define a collection of code and configuration data.<!-- d3d12-review-inline:end:state-objects:W-program-container:0 --></ins>  <ins><!-- d3d12-review-inline:begin:state-objects:C-program:1 -->This container format supports<!-- d3d12-review-inline:end:state-objects:C-program:1 --></ins> having multiple "programs" defined in a single object, such as multiple permutations of VS+PS graphics pipelines defined in one state object.  <ins><!-- d3d12-review-inline:begin:state-objects:C-program:1:modified:raytracing-exception -->The exception<!-- d3d12-review-inline:end:state-objects:C-program:1:modified:raytracing-exception --></ins> is raytracing pipelines, which must be standalone, not mixed with other programs in one state object, for simplicity.  Each individual program is something that can be bound as a unit on the GPU for execution.
+<ins><!-- d3d12-review-inline:begin:state-objects:C-program:1 -->A state object can contain<!-- d3d12-review-inline:end:state-objects:C-program:1 --></ins> multiple programs, such as multiple permutations of VS+PS graphics pipelines defined in one state object.  <ins><!-- d3d12-review-inline:begin:state-objects:C-program:1:modified:raytracing-exception -->The exception<!-- d3d12-review-inline:end:state-objects:C-program:1:modified:raytracing-exception --></ins> is raytracing pipelines, which must be standalone, not mixed with other programs in one state object, for simplicity.  Each individual program is something that can be bound as a unit on the GPU for execution.
 
 <!-- d3d12-review-alert:begin:state-objects:E-programs-pipeline-state-objects:0:modified:editorial-pass -->
 
@@ -138,9 +124,9 @@ typedef struct D3D12_STATE_OBJECT_DESC
 
 Member                               | Definition
 ------                               | ----------
-`D3D12_STATE_OBJECT_TYPE Type`       | See [D3D12_STATE_OBJECT_TYPE](#d3d12_state_object_type).
-`UINT NumSubobjects`                 | Size of pSubobjects array.
-<ins><!-- d3d12-review-inline:begin:state-objects:T-state_object_desc:1:modified:source-5a988a1511dbb8b4-0-0 -->`const D3D12_STATE_SUBOBJECT* pSubobjects` | Array of subobject definitions. See [D3D12_STATE_SUBOBJECT](#d3d12_state_subobject).<!-- d3d12-review-inline:end:state-objects:T-state_object_desc:1:modified:source-5a988a1511dbb8b4-0-0 --></ins>
+`Type` | See [D3D12_STATE_OBJECT_TYPE](#d3d12_state_object_type).
+`NumSubobjects` | Size of `pSubobjects` array.
+`pSubobjects` | [in] Array of subobject definitions. See [D3D12_STATE_SUBOBJECT](#d3d12_state_subobject).
 
 <a id="d3d12_state_object_type"></a>
 
@@ -155,18 +141,11 @@ typedef enum D3D12_STATE_OBJECT_TYPE
 } D3D12_STATE_OBJECT_TYPE;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-state_object_type:1:modified:migration-bbb243986f543328-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Value                               | Definition
-> ---------                           | ----------
-> `D3D12_STATE_OBJECT_TYPE_COLLECTION` | Collection state object.  This can hold individual shaders but not generic program or work graph definitions.
-> `D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE` | Standalone raytracing pipeline. Raytracing pipelines can only be defined here, and not in `EXECUTABLE` state objects below.
-> `D3D12_STATE_OBJECT_TYPE_EXECUTABLE` | State object that holds one or more [programs](#program).  This could hold zero or more work graphs, as well as zero or more compute, graphics and mesh shading programs.  Raytracing pipelines are not supported here (though using `RayQuery` in non-raytracing shader stages is fine).
-
-<!-- d3d12-review-alert:end:state-objects:T-state_object_type:1:modified:migration-bbb243986f543328-0 -->
+Value                               | Definition
+---------                           | ----------
+`D3D12_STATE_OBJECT_TYPE_COLLECTION` | Collection state object.  This can hold individual shaders but not generic program or work graph definitions.
+`D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:147:modified:edit-4 -->Standalone raytracing pipeline. Raytracing pipelines can only be defined here, and not in `EXECUTABLE` state objects.<!-- d3d12-review-inline:end:state-objects:destination:147:modified:edit-4 --></ins>
+`D3D12_STATE_OBJECT_TYPE_EXECUTABLE` | State object that holds one or more [programs](#program).  This could hold zero or more work graphs, as well as zero or more compute, graphics and mesh shading programs.  Raytracing pipelines are not supported here (though using `RayQuery` in non-raytracing shader stages is fine).
 
 <a id="d3d12_state_subobject"></a>
 
@@ -182,10 +161,10 @@ typedef struct D3D12_STATE_SUBOBJECT
 
 Subobject within a state object description.
 
-Parameter                           | Definition
+Member                           | Definition
 ---------                           | ----------
-`D3D12_STATE_SUBOBJECT_TYPE Type`   | See [D3D12_STATE_SUBOBJECT_TYPE](#d3d12_state_subobject_type).
-`const void* pDesc`                 | Pointer to state object description of the specified type.
+`Type` | See [D3D12_STATE_SUBOBJECT_TYPE](#d3d12_state_subobject_type).
+`pDesc` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:167:modified:edit-5 -->Pointer to the subobject description selected by `Type`.<!-- d3d12-review-inline:end:state-objects:destination:167:modified:edit-5 --></ins>
 
 <a id="d3d12_state_subobject_type"></a>
 
@@ -225,6 +204,10 @@ typedef enum D3D12_STATE_SUBOBJECT_TYPE
     D3D12_STATE_SUBOBJECT_TYPE_VIEW_INSTANCING = 28, // D3D12_VIEW_INSTANCING_DESC
     D3D12_STATE_SUBOBJECT_TYPE_GENERIC_PROGRAM = 29, // D3D12_GENERIC_PROGRAM_DESC
     D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL2 = 30, // D3D12_DEPTH_STENCIL_DESC2
+    D3D12_STATE_SUBOBJECT_TYPE_GLOBAL_SERIALIZED_ROOT_SIGNATURE = 31, // D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE
+    D3D12_STATE_SUBOBJECT_TYPE_LOCAL_SERIALIZED_ROOT_SIGNATURE = 32, // D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE
+    D3D12_STATE_SUBOBJECT_TYPE_COMPILER_EXISTING_COLLECTION = 33, // D3D12_COMPILER_EXISTING_COLLECTION_DESC
+    D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY = 36, // D3D12_EXISTING_COLLECTION_BY_KEY_DESC
     D3D12_STATE_SUBOBJECT_TYPE_PSDB = 43, // D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
 } D3D12_STATE_SUBOBJECT_TYPE;
 ```
@@ -238,51 +221,43 @@ It cannot be associated with individual exports or listed as a generic
 program subobject. The runtime consumes the selection rather than passing
 it as a driver subobject.<!-- d3d12-review-inline:end:state-objects:psdb-621:0:authored:edit-46 --></ins>
 
-Subobject <ins><!-- d3d12-review-inline:begin:state-objects:T-state_subobject_type:1:modified:source-bdd858ca8008e639-0-0 -->payloads for state object configuration and program definitions<!-- d3d12-review-inline:end:state-objects:T-state_subobject_type:1:modified:source-bdd858ca8008e639-0-0 --></ins>:
-
-<!-- d3d12-review-alert:begin:state-objects:T-state_subobject_type:2:modified:migration-3ebf1caa0dfccd96-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Value                           | Definition
-> ---------                       | ----------
-> `D3D12_STATE_SUBOBJECT_TYPE_STATE_OBJECT_CONFIG` | State object config subobject. See [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config).
-> `D3D12_STATE_SUBOBJECT_TYPE_WORK_GRAPH` | Work graph definition subobject. See [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).
-> `D3D12_STATE_SUBOBJECT_TYPE_GENERIC_PROGRAM` | Generic program definition subobject. See [D3D12_GENERIC_PROGRAM_DESC](#d3d12_generic_program_desc).
-
-<!-- d3d12-review-alert:end:state-objects:T-state_subobject_type:2:modified:migration-3ebf1caa0dfccd96-0 -->
-
-To use any of the <ins><!-- d3d12-review-inline:begin:state-objects:T-state_subobject_type:3:modified:source-5035aa51a3b229ac-0-0 -->subobjects<!-- d3d12-review-inline:end:state-objects:T-state_subobject_type:3:modified:source-5035aa51a3b229ac-0-0 --></ins> below, directly list them in a generic program description, as opposed to using subobject associations.  See [D3D12_GENERIC_PROGRAM_DESC](#d3d12_generic_program_desc), which also lists defaults for any of these subobjects that aren't specified.
-
-<!-- d3d12-review-alert:begin:state-objects:T-state_subobject_type:4 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Subobject | Payload | Default if missing
-> --- | --- | ---
-> `D3D12_STATE_SUBOBJECT_TYPE_STREAM_OUTPUT` | `D3D12_STREAM_OUTPUT_DESC` | [Stream output](#missing-stream_output)
-> `D3D12_STATE_SUBOBJECT_TYPE_BLEND` | `D3D12_BLEND_DESC` | [Blend](#missing-blend)
-> `D3D12_STATE_SUBOBJECT_TYPE_SAMPLE_MASK` | `UINT` | [Sample mask](#missing-sample_mask)
-> `D3D12_STATE_SUBOBJECT_TYPE_RASTERIZER` | `D3D12_RASTERIZER_DESC2` | [Rasterizer](#missing-rasterizer)
-> `D3D12_STATE_SUBOBJECT_TYPE_INPUT_LAYOUT` | `D3D12_INPUT_LAYOUT_DESC` | [Input layout](#missing-input_layout)
-> `D3D12_STATE_SUBOBJECT_TYPE_IB_STRIP_CUT_VALUE` | `D3D12_INDEX_BUFFER_STRIP_CUT_VALUE` | [Index buffer strip cut value](#missing-index_buffer_strip_cut_value)
-> `D3D12_STATE_SUBOBJECT_TYPE_PRIMITIVE_TOPOLOGY` | `D3D12_PRIMITIVE_TOPOLOGY_TYPE` | [Primitive topology](#missing-primitive_topology)
-> `D3D12_STATE_SUBOBJECT_TYPE_RENDER_TARGET_FORMATS` | `D3D12_RT_FORMAT_ARRAY` | [Render target formats](#missing-render_target_formats)
-> `D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL_FORMAT` | `DXGI_FORMAT` | [Depth stencil format](#missing-depth_stencil_format)
-> `D3D12_STATE_SUBOBJECT_TYPE_SAMPLE_DESC` | `DXGI_SAMPLE_DESC` | [Sample description](#missing-sample_desc)
-> `D3D12_STATE_SUBOBJECT_TYPE_FLAGS` | `D3D12_PIPELINE_STATE_FLAGS` | [Flags](#missing-flags)
-> `D3D12_STATE_SUBOBJECT_TYPE_VIEW_INSTANCING` | `D3D12_VIEW_INSTANCING_DESC` | [View instancing](#missing-view_instancing)
-> `D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL` | `D3D12_DEPTH_STENCIL_DESC` | [Depth stencil](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
-> `D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL1` | `D3D12_DEPTH_STENCIL_DESC1` | [Depth stencil](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
-> `D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL2` | `D3D12_DEPTH_STENCIL_DESC2` | [Depth stencil](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
-
-<!-- d3d12-review-alert:end:state-objects:T-state_subobject_type:4 -->
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:248:authored:edit-10 -->The serialized root signature payloads are [D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE](state-object-databases-and-identity.md#d3d12_global_serialized_root_signature) and [D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE](state-object-databases-and-identity.md#d3d12_local_serialized_root_signature).<!-- d3d12-review-inline:end:state-objects:destination:248:authored:edit-10 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:D121-stored-state-object-inputs:0:authored:migration-17844a5fe2477793-0 -->`D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY` is a storage-only [database input form](state-object-databases-and-identity.md#storage-only-forms). It is not valid input to device `CreateStateObject`.<!-- d3d12-review-inline:end:state-objects:D121-stored-state-object-inputs:0:authored:migration-17844a5fe2477793-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:D131-compiler-state-object-inputs:0:authored:migration-c67f9937119c8513-0 -->Offline compilation uses [D3D12_COMPILER_EXISTING_COLLECTION_DESC](compiler-invocation-and-cache-output.md#d3d12_compiler_existing_collection_desc) with `D3D12_STATE_SUBOBJECT_TYPE_COMPILER_EXISTING_COLLECTION`, rather than a device collection or database key. A compiler collection is not valid input to device state object creation.<!-- d3d12-review-inline:end:state-objects:D131-compiler-state-object-inputs:0:authored:migration-c67f9937119c8513-0 --></ins>
+
+Subobject <ins><!-- d3d12-review-inline:begin:state-objects:T-state_subobject_type:1:modified:source-bdd858ca8008e639-0-0 -->payloads for state object configuration and program definitions<!-- d3d12-review-inline:end:state-objects:T-state_subobject_type:1:modified:source-bdd858ca8008e639-0-0 --></ins>:
+
+Value                           | Definition
+---------                       | ----------
+`D3D12_STATE_SUBOBJECT_TYPE_STATE_OBJECT_CONFIG` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:224:modified:edit-6 -->State object config subobject. See [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config).<!-- d3d12-review-inline:end:state-objects:destination:224:modified:edit-6 --></ins>
+`D3D12_STATE_SUBOBJECT_TYPE_WORK_GRAPH` | Work graph definition subobject. See [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).
+`D3D12_STATE_SUBOBJECT_TYPE_GENERIC_PROGRAM` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:226:modified:edit-7 -->Generic program definition subobject. See [D3D12_GENERIC_PROGRAM_DESC](#d3d12_generic_program_desc).<!-- d3d12-review-inline:end:state-objects:destination:226:modified:edit-7 --></ins>
+
+<a id="subobjects-that-can-be-listed-in-a-generic-program"></a>
+
+#### Subobjects that can be listed in a generic program
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:228:modified:edit-8 -->List these subobjects directly in [D3D12_GENERIC_PROGRAM_DESC](#d3d12_generic_program_desc) rather than using subobject associations.<!-- d3d12-review-inline:end:state-objects:destination:228:modified:edit-8 --></ins>
+
+Subobject | Payload | Default if missing
+--- | --- | ---
+`D3D12_STATE_SUBOBJECT_TYPE_STREAM_OUTPUT` | `D3D12_STREAM_OUTPUT_DESC` | [Stream output](#missing-stream_output)
+`D3D12_STATE_SUBOBJECT_TYPE_BLEND` | `D3D12_BLEND_DESC` | [Blend](#missing-blend)
+`D3D12_STATE_SUBOBJECT_TYPE_SAMPLE_MASK` | `UINT` | [Sample mask](#missing-sample_mask)
+`D3D12_STATE_SUBOBJECT_TYPE_RASTERIZER` | `D3D12_RASTERIZER_DESC2` | [Rasterizer](#missing-rasterizer)
+`D3D12_STATE_SUBOBJECT_TYPE_INPUT_LAYOUT` | `D3D12_INPUT_LAYOUT_DESC` | [Input layout](#missing-input_layout)
+`D3D12_STATE_SUBOBJECT_TYPE_IB_STRIP_CUT_VALUE` | `D3D12_INDEX_BUFFER_STRIP_CUT_VALUE` | [Index buffer strip cut value](#missing-ib_strip_cut_value)
+`D3D12_STATE_SUBOBJECT_TYPE_PRIMITIVE_TOPOLOGY` | `D3D12_PRIMITIVE_TOPOLOGY_TYPE` | [Primitive topology](#missing-primitive_topology)
+`D3D12_STATE_SUBOBJECT_TYPE_RENDER_TARGET_FORMATS` | `D3D12_RT_FORMAT_ARRAY` | [Render target formats](#missing-render_target_formats)
+`D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL_FORMAT` | `DXGI_FORMAT` | [Depth stencil format](#missing-depth_stencil_format)
+`D3D12_STATE_SUBOBJECT_TYPE_SAMPLE_DESC` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:241:modified:edit-9 -->`DXGI_SAMPLE_DESC`<!-- d3d12-review-inline:end:state-objects:destination:241:modified:edit-9 --></ins> | [Sample description](#missing-sample_desc)
+`D3D12_STATE_SUBOBJECT_TYPE_FLAGS` | `D3D12_PIPELINE_STATE_FLAGS` | [Flags](#missing-flags)
+`D3D12_STATE_SUBOBJECT_TYPE_VIEW_INSTANCING` | `D3D12_VIEW_INSTANCING_DESC` | [View instancing](#missing-view_instancing)
+`D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL` | `D3D12_DEPTH_STENCIL_DESC` | [Depth stencil](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
+`D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL1` | `D3D12_DEPTH_STENCIL_DESC1` | [Depth stencil](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
+`D3D12_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL2` | `D3D12_DEPTH_STENCIL_DESC2` | [Depth stencil](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
 
 <a id="raytracing-pipeline-state-object"></a>
 
@@ -310,29 +285,18 @@ An RTPSO can be thought of as an *executable* state object.
 
 ## Collections
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-collection:0 -->Another state object [type](#d3d12_state_object_type) is
-`D3D12_STATE_OBJECT_TYPE_COLLECTION`, or collection for short. A
-collection can contain any amount of subobjects, without needing to define a complete executable program. Not all dependencies the included subobjects have must be
-resolved in the same collection. Even if dependencies are locally
-defined, the set of subobjects doesn't have to be the complete set of
-state that will eventually be used on the GPU. For instance, a
-collection may not include all shaders needed to raytrace a scene,
-though it could.<!-- d3d12-review-inline:end:state-objects:C-collection:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:271:modified:edit-11 -->A collection (`D3D12_STATE_OBJECT_TYPE_COLLECTION`) can contain subobjects without defining a complete executable program. For example, it need not include all shaders needed to raytrace a scene.<!-- d3d12-review-inline:end:state-objects:destination:271:modified:edit-11 --></ins>
 
 The purpose of a collection is to allow an application to pass an
 arbitrarily large or small collection of state to drivers to compile at
 once (e.g. on a given thread).
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-collection:2 -->If too little configuration information is provided in the subobjects in
-a collection, the driver cannot compile anything,
-and would be left with simply storing the subobjects.  This situation isn't allowed by
-default: collection creation will fail.  The collection can opt out of needing all
-dependencies to be resolvable, causing the driver to defer compilation, by setting the `D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS` flag in [D3D12_STATE_OBJECT_FLAGS](#d3d12_state_object_flags).<!-- d3d12-review-inline:end:state-objects:C-collection:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:284:modified:edit-12 -->By default, all dependencies of the collection’s exports must be resolved locally or collection creation fails. A collection can defer compilation by setting [`D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS`](#d3d12_state_object_flags).<!-- d3d12-review-inline:end:state-objects:destination:284:modified:edit-12 --></ins>
 
 A collection must meet the following requirements for the driver to be able to compile it immediately:
 - library functions called by shaders must have code definitions
 - resource bindings referenced by shaders must have local and/or global root signature subobjects defining the bindings
-- raytracing shaders must have a [D3D12_RAYTRACING_SHADER_CONFIG](#d3d12_raytracing_shader_config) and a [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config) subobject
+- raytracing shaders must have a [D3D12_RAYTRACING_SHADER_CONFIG](#d3d12_raytracing_shader_config) and <ins><!-- d3d12-review-inline:begin:state-objects:destination:293:modified:edit-13 -->either [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config) or, where supported, [D3D12_RAYTRACING_PIPELINE_CONFIG1](#d3d12_raytracing_pipeline_config1)<!-- d3d12-review-inline:end:state-objects:destination:293:modified:edit-13 --></ins>
 
 The parts of the above list that involve subobject associations are discussed further at [subobject association requirements](#subobject-association-requirements).
 
@@ -365,14 +329,13 @@ of its DXIL Libraries directly into the creation of an RTPSO. An extreme
 case of this would be an application baking all of its shader assets
 (and other necessary subobjects like root signatures) in a single DXIL
 Library (e.g. one binary file), loading this into memory and passing it
-directly into the creation of an RTPSO. The driver would have to compile
-all of the shaders at once on one thread.
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:326:modified:edit-14 -->directly into the creation of an RTPSO. The application submits all the shaders in one call.<!-- d3d12-review-inline:end:state-objects:destination:326:modified:edit-14 --></ins>
 
 <a id="dxil-libraries-and-state-objects-example"></a>
 
 ### DXIL libraries and state objects example
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-collections-figure:0 -->![librariesAndCollections](../images/raytracing/librariesAndCollections.png)<!-- d3d12-review-inline:end:state-objects:C-collections-figure:0 --></ins>
+![librariesAndCollections](../images/raytracing/librariesAndCollections.png)
 
 <a id="libraries"></a>
 
@@ -393,9 +356,9 @@ typedef struct D3D12_DXIL_LIBRARY_DESC
 
 Member                              | Definition
 ---------                           | ----------
-`D3D12_SHADER_BYTECODE DXILLibrary` | Shader to include in the state object. Supported shaders include vs\_, ps\_ ...etc must be compiled with target 6.0 or higher. Library shaders must have been compiled with library target 6.3 or higher. It is fine to specify the same shader multiple times either in the same state object / collection or across multiple, as long as the names exported each time don't conflict in a given state object.
-`UINT NumExports` | Size of pExports array. If 0, everything gets exported from the Shader. For non-library shaders the shader entrypoint is the only thing that can be exported.
-<ins><!-- d3d12-review-inline:begin:state-objects:T-dxil_library_desc:1:modified:source-5a2276107881ba50-0-0 -->`const D3D12_EXPORT_DESC* pExports` | Optional exports array. See [D3D12_EXPORT_DESC](#d3d12_export_desc).<!-- d3d12-review-inline:end:state-objects:T-dxil_library_desc:1:modified:source-5a2276107881ba50-0-0 --></ins>
+`DXILLibrary` | Shader to include in the state object. <ins><!-- d3d12-review-inline:begin:state-objects:destination:354:modified:edit-15 -->Non-library shaders such as `vs_*` and `ps_*` must be compiled with target 6.0 or higher.<!-- d3d12-review-inline:end:state-objects:destination:354:modified:edit-15 --></ins> Library shaders must have been compiled with library target 6.3 or higher. It is fine to specify the same shader multiple times either in the same state object / collection or across multiple, as long as the names exported each time don't conflict in a given state object.
+`NumExports` | Size of `pExports` array. If 0, everything gets exported from the Shader. For non-library shaders the shader entrypoint is the only thing that can be exported.
+`pExports` | [in] Optional exports array. See [D3D12_EXPORT_DESC](#d3d12_export_desc).
 
 <a id="d3d12_export_desc"></a>
 
@@ -410,21 +373,11 @@ typedef struct D3D12_EXPORT_DESC
 } D3D12_EXPORT_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-export_desc:1:modified:migration-0934a73d895585e8-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `LPCWSTR Name` | Name to be exported. If the name refers to a function that is overloaded, a mangled version of the name (function parameter information encoded in name string) can be provided to disambiguate which overload to use. The mangled name for a function can be retrieved from HLSL compiler reflection. If `ExportToRename` field is non-null, `Name` refers to the new name to use for it when exported. In this case `Name` must be an unmangled name, whereas `ExportToRename` can be either a mangled or unmangled name. A given internal name may be exported multiple times with different renames (and/or not renamed). Shader entrypoints (as opposed to non-entry library functions) always use unmangled names. Thus for generic programs only unmangled names apply. For [generic programs](#generic-programs): As a convenience, when there is only one export available in the library, `Name` can be set to "\*" to refer to that one export without having to know its name. If the lib has multiple exports, specifying "\*" for `Name` is invalid. If doing a rename, this "\*" option applies to the `ExportToRename` field instead, as the Name field becomes the new name. For non-lib shaders compiled with older compilers (older than version 1.8), the shader name isn't visible to the runtime, so a rename must be done with the "*" option. Doing so would then work fine with both old and new compilers equivalently.
-> `LPCWSTR ExportToRename` | If non-null, this is the name of an export to use but then rename when exported. Described further above.
-> `D3D12_EXPORT_FLAGS Flags` | Flags to apply to the export.
-
-<!-- d3d12-review-alert:end:state-objects:T-export_desc:1:modified:migration-0934a73d895585e8-0 -->
-
-Note for driver authors:
-<ins><!-- d3d12-review-inline:begin:state-objects:W-export-DDI-name:0:modified:unsupported-null-clause -->In the DDI version of this struct, drivers are always given a non-null `Name`.<!-- d3d12-review-inline:end:state-objects:W-export-DDI-name:0:modified:unsupported-null-clause --></ins> In particular when it is non-lib shader bytecode, which by definition only has one entrypoint in it, the driver must always use the `Name` specified at the DDI to refer to the entrypoint, regardless of what the name in the bytecode is, and `ExportToRename` can be ignored.
+Member                              | Definition
+---------                           | ----------
+`Name` | Name to be exported. If the name refers to a function that is overloaded, a mangled version of the name (function parameter information encoded in name string) can be provided to disambiguate which overload to use. The mangled name for a function can be retrieved from HLSL compiler reflection. If `ExportToRename` field is non-null, `Name` refers to the new name to use for it when exported. In this case `Name` must be an unmangled name, whereas `ExportToRename` can be either a mangled or unmangled name. A given internal name may be exported multiple times with different renames (and/or not renamed). Shader entrypoints (as opposed to non-entry library functions) always use unmangled names. Thus for generic programs only unmangled names apply. <ins><!-- d3d12-review-inline:begin:state-objects:destination:373:modified:edit-16 -->For [generic programs](#generic-programs):<!-- d3d12-review-inline:end:state-objects:destination:373:modified:edit-16 --></ins> As a convenience, when there is only one export available in the library, `Name` can be set to "\*" to refer to that one export without having to know its name. If the lib has multiple exports, specifying "\*" for `Name` is invalid. If doing a rename, this "\*" option applies to the `ExportToRename` field instead, as the Name field becomes the new name. For non-lib shaders compiled with older compilers (older than version 1.8), the shader name isn't visible to the runtime, so a rename must be done with the "*" option. Doing so would then work fine with both old and new compilers equivalently.
+`ExportToRename` | [in, optional] If non-null, this is the name of an export to use but then rename when exported. Described further above.
+`Flags` | Flags to apply to the export.
 
 <a id="d3d12_export_flags"></a>
 
@@ -452,40 +405,22 @@ typedef struct D3D12_EXISTING_COLLECTION_DESC
 } D3D12_EXISTING_COLLECTION_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-existing_collection_desc:1:modified:migration-82cf4e4b9fce24cb-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `ID3D12StateObject* pExistingCollection` | [Collection](#collection-state-object) to include in state object. Enclosing state object holds a reference on the existing collection.
-> `UINT NumExports` | Size of pExports array. If 0, all of the collection's exports get exported.
-> `const D3D12_EXPORT_DESC* pExports` | Optional exports array. See [D3D12_EXPORT_DESC](#d3d12_export_desc).
-
-<!-- d3d12-review-alert:end:state-objects:T-existing_collection_desc:1:modified:migration-82cf4e4b9fce24cb-0 -->
+Member                              | Definition
+---------                           | ----------
+`pExistingCollection` | [Collection](#collection-state-object) to include in state object. Enclosing state object holds a reference on the existing collection.
+`NumExports` | Size of `pExports` array. If 0, all of the collection's exports get exported.
+`pExports` | [in] Optional exports array. See [D3D12_EXPORT_DESC](#d3d12_export_desc).
 
 <a id="subobject-association-behavior"></a>
 
 ## Subobject associations
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-associations:0 -->[Compilation and object model](#object-model) introduced `D3D12_STATE_SUBOBJECT_TYPE_SUBOBJECT_TO_EXPORTS_ASSOCIATION`, which associates another subobject with a set of shader exports.<!-- d3d12-review-inline:end:state-objects:C-associations:0 --></ins>
-
-This section describes how subobjects (like root signatures) get
-associated with shaders in DXIL libraries and state objects. This
-includes the way default associations (intended for convenience) and
-explicit association work. Also covered is how DXIL subobject
-associations can be overridden when an app includes a DXIL library in a
-state object.
-
----
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:416:modified:edit-17 -->A [subobject association](#association-descriptors) specifies which shader exports use a given subobject. A DXIL library can refer to subobjects or exports that are not yet defined. A collection may defer resolution only as permitted by its [dependency flags](#d3d12_state_object_flags). Executable state objects must resolve all references.<!-- d3d12-review-inline:end:state-objects:destination:416:modified:edit-17 --></ins>
 
 ### Default associations
 
 Default associations serve as a convenience for the common case where a
 given subobject (like a root signature) will be used with many shaders.
-
----
 
 #### Terminology
 
@@ -503,11 +438,9 @@ visibility where a set of shaders can be found:
 A given scope can **contain** other inner scopes, or outer scopes can
 **enclose** it.
 
----
-
 #### Declaring a default association
 
-There are two ways <ins><!-- d3d12-review-inline:begin:state-objects:C-associations:12:authored:source-67d461e260d07561-0-0 -->to <!-- d3d12-review-inline:end:state-objects:C-associations:12:authored:source-67d461e260d07561-0-0 --></ins>declare a default association for a subobject to a
+There are two ways to declare a default association for a subobject to a
 set of shaders:
 
 1. <ins><!-- d3d12-review-inline:begin:state-objects:C-associations:13 -->Declare a subobject in a given scope with no explicit associations<!-- d3d12-review-inline:end:state-objects:C-associations:13 --></ins>
@@ -517,13 +450,7 @@ set of shaders:
    contained scopes, it doesn't affect that locally this subobject is a candidate
    for a default association.
 
-2. Define an association with an empty export list.  The subobject
-   specified may or may not be in the current scope.  The subobject
-   specified can also be unresolved (not defined in current, containing
-   or enclosed scopes), unless the state object being defined is
-   executable, e.g. RTPSO.
-
----
+2. Define an association with an empty export list. The subobject specified may or may not be in the current scope.
 
 #### Behavior of a default association
 
@@ -535,8 +462,6 @@ association with another subobject of the same type already.  There is
 one exception, where default association can **override** an existing
 association on an export, described later.
 
----
-
 ### Explicit associations
 
 Explicit associations associate a given subobject to a specific nonempty
@@ -544,17 +469,6 @@ list of exports.
 
 The subobject being associated (e.g. root signature) and/or the listed
 exports can be in any scope in the object.
-
-<!-- d3d12-review-alert:begin:state-objects:E-explicit-associations-visibility:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> In addition, neither the subobject being associated nor the listed exports have to be visible yet (they may be unresolved references), unless the state object is executable, e.g. RTPSO.
-
-<!-- d3d12-review-alert:end:state-objects:E-explicit-associations-visibility:0:modified:editorial-pass -->
-
----
 
 ### Multiple associations of a subobject
 
@@ -572,11 +486,9 @@ shaders a subobject may be relevant to).
 
 <!-- d3d12-review-alert:end:state-objects:E-multiple-associations-broadcast:0:modified:editorial-pass -->
 
----
+### Conflicting <ins><!-- d3d12-review-inline:begin:state-objects:C-associations:28:modified:source-f85e1cbdb3b3231d-0-0 -->subobject<!-- d3d12-review-inline:end:state-objects:C-associations:28:modified:source-f85e1cbdb3b3231d-0-0 --></ins> associations
 
-### Conflicting subobject associations
-
-If there are multiple explicit <ins><!-- d3d12-review-inline:begin:state-objects:C-associations:28:modified:source-f85e1cbdb3b3231d-0-0 -->subobject<!-- d3d12-review-inline:end:state-objects:C-associations:28:modified:source-f85e1cbdb3b3231d-0-0 --></ins> associations (with different
+If there are <ins><!-- d3d12-review-inline:begin:state-objects:destination:509:modified:edit-18 -->multiple explicit associations of the same subobject type<!-- d3d12-review-inline:end:state-objects:destination:509:modified:edit-18 --></ins> (with different
 subobject definitions) that map to a given shader export, this is a
 conflict. If a conflict is discovered during DXIL library creation,
 library creation will fail. Otherwise if a conflict is discovered during
@@ -591,34 +503,27 @@ definition, explicit associations can reach anywhere in a state object
 There is one exception where a conflict doesn't cause a failure and
 instead there is a precedence order that causes an override:
 
----
-
 #### Exception: overriding DXIL library associations
 
 Subobject associations (default or explicit) declared directly in state
 objects that target an export in a directly included DXIL library cause
-any other association to that export that was defined in any DXIL
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:530:modified:edit-19 -->any other association of the same subobject type<!-- d3d12-review-inline:end:state-objects:destination:530:modified:edit-19 --></ins> to that export that was defined in any DXIL
 library (same or other library) to no longer apply to that export. And
 as a result, the subobject association declared directly in the state
 object "wins" and overrides the DXIL based association. This includes
 associations defined at state object scope via either
 [D3D12_SUBOBJECT_TO_EXPORTS_ASSOCIATION](#d3d12_subobject_to_exports_association) (association at state object
-scope for a subobject also defined at state object scope) or
+scope <ins><!-- d3d12-review-inline:begin:state-objects:C-associations:33:modified:source-06deebfc5748fb02-0-0 -->for a subobject<!-- d3d12-review-inline:end:state-objects:C-associations:33:modified:source-06deebfc5748fb02-0-0 --></ins> also defined at state object scope) or
 [D3D12_DXIL_SUBOBJECT_TO_EXPORTS_ASSOCIATION](#d3d12_dxil_subobject_to_exports_association) (association at state
-object scope <ins><!-- d3d12-review-inline:begin:state-objects:C-associations:33:modified:source-06deebfc5748fb02-0-0 -->for a subobject<!-- d3d12-review-inline:end:state-objects:C-associations:33:modified:source-06deebfc5748fb02-0-0 --></ins> defined in a DXIL library).
+object scope for a subobject defined in a DXIL library).
 
 Associations declared in state objects do not override any existing
 associations in contained collections (including DXIL libraries the
 contained collections may have).
 
-The subobject being associated can be unresolved unless the state object
-is RTPSO (executable).
-
 > The reason overriding is only defined for DXIL libraries directly passed into a given state object's creation is the following. Drivers never have to worry about compiling code that came from a DXIL library during state object creation only to have to recompile later because multiple subobject overrides happened. e.g. creating a collection that overrides associations in a DXIL library then creating an RTPSO that includes the collection and tries to override an association again is invalid (the second association becomes conflicting and state object creation fails).
 >
 > The value in supporting overriding of subobject associations is to give programmatic code (i.e. performing state object creation) one chance to override what is in a static DXIL library, without having to patch the DXIL library itself.
-
----
 
 ### Subobject associations for hit groups
 
@@ -635,13 +540,11 @@ association, the associations for all component shaders must match. So
 different component shaders can't use different local root signatures,
 for instance.
 
----
-
 <a id="default-resolution"></a>
 
 ### Default-candidate and library resolution
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-D081-resolution:0:authored:migration-a087787f6108e9fc-0 -->For each associatable subobject type in a scope, an explicit association with an empty export list takes precedence over implicit default candidates. Otherwise, an implicit default exists only when the unassociated candidates have one unique definition. Identical duplicate definitions count as one. Multiple distinct candidate definitions supply no implicit default. Multiple distinct candidates do not by themselves cause creation to fail. A required association that is missing can cause creation to fail.<!-- d3d12-review-inline:end:state-objects:N-D081-resolution:0:authored:migration-a087787f6108e9fc-0 --></ins>
+For each associatable subobject type in a scope, <ins><!-- d3d12-review-inline:begin:state-objects:destination:574:modified:edit-20 -->an explicitly declared default (an association with an empty export list)<!-- d3d12-review-inline:end:state-objects:destination:574:modified:edit-20 --></ins> takes precedence over implicit default candidates. Otherwise, an implicit default exists only when the unassociated candidates have one unique definition. Identical duplicate definitions count as one. Multiple distinct candidate definitions supply no implicit default. Multiple distinct candidates do not by themselves cause creation to fail. A required association that is missing can cause creation to fail.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-D081-resolution:1:authored:migration-7cddd7b245c0c8e5-0 -->Apply state object associations and the rules for overriding associations in directly included DXIL libraries first. If an export remains unassociated for a relevant type, resolve applicable explicit library associations targeting it: their definitions must agree, and conflicting definitions cause creation to fail. If there are no such explicit library associations, use the default of the export's originating DXIL library. Do not search unrelated peer libraries for a default. This does not permit overriding an existing association in a contained collection.<!-- d3d12-review-inline:end:state-objects:N-D081-resolution:1:authored:migration-7cddd7b245c0c8e5-0 --></ins>
 
@@ -659,16 +562,16 @@ the subobject must match that of other shaders.
 The "Match scope" column describes what set of shader code the matching
 requirement applies to.
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-association-applicability:0:authored:migration-1bf20f4474f853a0-0 -->The raytracing shader config and raytracing pipeline config rows apply to raytracing state objects. For work graph node shaders and generic program shaders, the applicable root signature, node mask and state object config rows apply.<!-- d3d12-review-inline:end:state-objects:N-association-applicability:0:authored:migration-1bf20f4474f853a0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-association-applicability:0:authored:migration-1bf20f4474f853a0-0 -->The raytracing shader config and raytracing pipeline config rows apply to raytracing state objects. For work graph node shaders and generic program shaders, the applicable root signature, node mask and state object config rows apply.<!-- d3d12-review-inline:end:state-objects:N-association-applicability:0:authored:migration-1bf20f4474f853a0-0 --></ins> <ins><!-- d3d12-review-inline:begin:state-objects:destination:592:authored:edit-21 -->A [collection](#collection-state-object) that allows unresolved dependencies may defer the required raytracing associations until it is included in an executable state object.<!-- d3d12-review-inline:end:state-objects:destination:592:authored:edit-21 --></ins>
 
 | Subobject type                                                  | Match rule                                   | Match scope                                                                                                                                                          |
 | --------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Raytracing shader config](#d3d12_raytracing_shader_config)     | Required & matching for all exports          | Full state object. More discussion at [D3D12_RAYTRACING_SHADER_CONFIG](#d3d12_raytracing_shader_config).                                                          |
-| [Raytracing pipeline config](#d3d12_raytracing_pipeline_config1) | Required & matching for all exports          | Full state object. More discussion at [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config), [D3D12_RAYTRACING_PIPELINE_CONFIG1](#d3d12_raytracing_pipeline_config1).                                                      |
-| [Global root signature](#d3d12_global_root_signature)           | Optional, if present must match shader entry | Call graph reachable from shader entry. More discussion at [D3D12_GLOBAL_ROOT_SIGNATURE](#d3d12_global_root_signature).                                           |
-| [Local root signature](#d3d12_local_root_signature)            | Optional, if present must match shader entry | Call graph reachable from shader entry (not including calls through shader tables). More discussion at [D3D12_LOCAL_ROOT_SIGNATURE](#d3d12_local_root_signature). |
-| [Node mask](#d3d12_node_mask)                                  | Optional, if present match for all exports   | Full state object. More discussion at [D3D12_NODE_MASK](#d3d12_node_mask).                                                                                        |
-| [State object config](#d3d12_state_object_config)               | Optional, if present match for all exports   | Local state object only, doesn't need to match contained state objects. More discussion at [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config). |
+| [Raytracing shader config](#d3d12_raytracing_shader_config)     | Required & matching for all exports          | Full state object. |
+| [Raytracing pipeline config](#d3d12_raytracing_pipeline_config) or [config1](#d3d12_raytracing_pipeline_config1) | Required & matching for all exports          | Full state object. |
+| [Global root signature](#d3d12_global_root_signature)           | Optional, if present must match shader entry | Call graph reachable from shader entry. |
+| [Local root signature](#d3d12_local_root_signature)            | Optional, if present must match shader entry | Call graph reachable from shader entry (not including calls through shader tables). |
+| [Node mask](#d3d12_node_mask)                                  | Optional, if present match for all exports   | Full state object. |
+| [State object config](#d3d12_state_object_config)               | Optional, if present match for all exports   | <ins><!-- d3d12-review-inline:begin:state-objects:destination:601:modified:edit-22 -->Local state object only, subject to the [collection import rule for additions](#d3d12_state_object_flags).<!-- d3d12-review-inline:end:state-objects:destination:601:modified:edit-22 --></ins> |
 
 <a id="association-descriptors"></a>
 
@@ -695,18 +598,11 @@ necessarily have to be present in the current state object (or one that
 has been seen yet) -- to be resolved later, e.g. on RTPSO creation. See
 [Subobject association behavior](#subobject-association-behavior) for detail.
 
-<!-- d3d12-review-alert:begin:state-objects:T-subobject_to_exports_association:2:modified:migration-217e7ccf05359f5b-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `const D3D12_STATE_SUBOBJECT* pSubobjectToAssociate` | Pointer to subobject in current state object to define an association to.
-> `UINT NumExports` | Size of export array. If 0, this is being explicitly defined as a default association. See [Subobject association behavior](#subobject-association-behavior).<br><br>Another way to define a default association is to omit this subobject association for that subobject completely.
-> `LPCWSTR* pExports` |Exports to associate subobject with.
-
-<!-- d3d12-review-alert:end:state-objects:T-subobject_to_exports_association:2:modified:migration-217e7ccf05359f5b-0 -->
+Member                              | Definition
+---------                           | ----------
+`pSubobjectToAssociate` | Pointer to subobject in current state object to define an association to.
+`NumExports` | Size of export array. If 0, this is being explicitly defined as a default association. <ins><!-- d3d12-review-inline:begin:state-objects:destination:631:modified:edit-23 -->For omitted associations, see [default-candidate resolution](#default-resolution).<!-- d3d12-review-inline:end:state-objects:destination:631:modified:edit-23 --></ins>
+`pExports` | [in] Exports to associate subobject with.
 
 <a id="d3d12_dxil_subobject_to_exports_association"></a>
 
@@ -724,18 +620,11 @@ typedef struct D3D12_DXIL_SUBOBJECT_TO_EXPORTS_ASSOCIATION
 Associates a subobject defined in a DXIL library (not necessarily one
 that has been seen yet) with shader exports. See [Subobject association behavior](#subobject-association-behavior).
 
-<!-- d3d12-review-alert:begin:state-objects:T-dxil_subobject_to_exports_association:2:modified:migration-c1f220afc3293b12-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `LPCWSTR SubobjectToAssociate` | Name of subobject defined in a DXIL library.
-> `UINT NumExports` | Size of export array. If 0, this is being explicitly defined as a default association. See [Subobject association behavior](#subobject-association-behavior).<br><br>Another way to define a default association is to omit this subobject association for that subobject completely.
-> `LPCWSTR* pExports` | Exports to associate subobject with.
-
-<!-- d3d12-review-alert:end:state-objects:T-dxil_subobject_to_exports_association:2:modified:migration-c1f220afc3293b12-0 -->
+Member                              | Definition
+---------                           | ----------
+`SubobjectToAssociate` | Name of subobject defined in a DXIL library.
+`NumExports` | Size of export array. If 0, this is being explicitly defined as a default association. <ins><!-- d3d12-review-inline:begin:state-objects:destination:653:modified:edit-24 -->For omitted associations, see [default-candidate resolution](#default-resolution).<!-- d3d12-review-inline:end:state-objects:destination:653:modified:edit-24 --></ins>
+`pExports` | [in] Exports to associate subobject with.
 
 <a id="configuration"></a>
 
@@ -752,16 +641,7 @@ typedef struct D3D12_STATE_OBJECT_CONFIG
 } D3D12_STATE_OBJECT_CONFIG;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-state_object_config:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-state_object_config:0:modified:editorial-pass -->
-
-This subobject defines general properties of a state object. The
+This [subobject](#subobject-association-requirements) defines general properties of a state object. The
 presence of this subobject in a state object is **optional**. If
 present, all exports defined by that state object description must be associated with the
 same subobject (or one with a matching definition). This consistency
@@ -770,7 +650,7 @@ in a larger state object, with the exception of the presence of the `D3D12_STATE
 
 Member                              | Definition
 ---------                           | ----------
-`D3D12_STATE_OBJECT_FLAGS Flags`    | See [D3D12_STATE_OBJECT_FLAGS](#d3d12_state_object_flags).
+`Flags` | See [D3D12_STATE_OBJECT_FLAGS](#d3d12_state_object_flags).
 
 <a id="d3d12_state_object_flags"></a>
 
@@ -792,18 +672,11 @@ typedef enum D3D12_STATE_OBJECT_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:state-objects:debugbreak-621:0:authored:validation -->The application may specify a debug break flag in `D3D12_STATE_OBJECT_CONFIG` or a [`D3D12_PIPELINE_STATE_FLAGS`](pipeline-state.md#d3d12-pipeline-state-flags) subobject only if the device supports Shader Model 6.10 or later and reports at least one [debug break capability](diagnostics.md#d3d12_feature_data_debug_break). `CreateStateObject` and `AddToStateObject` reject unsupported flags or a mutually exclusive pair in either subobject with `E_INVALIDARG`.<!-- d3d12-review-inline:end:state-objects:debugbreak-621:0:authored:validation --></ins>
 
-<!-- d3d12-review-alert:begin:state-objects:T-state_object_flags:1:modified:migration-a8adc683adf13550-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Value                               | Definition
-> ---------                           | ----------
-> `D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>The exports from this collection are allowed to have unresolved references (dependencies) that would have to be resolved (defined) when the collection is included in a containing state object (e.g. RTPSO). This includes depending on externally defined subobject associations to associate an external subobject (e.g. root signature) to a local export.<br><br>In the absence of this flag (**default**), all exports in this collection must have their dependencies fully locally resolved, including any necessary subobject associations being defined locally. Advanced implementations/drivers will have enough information to compile the code in the collection and not need to keep around any uncompiled code (unless the `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` flag is set). As a result, when the collection is used in a containing state object (e.g. RTPSO), the driver needs to do minimal work, ideally a "cheap" link at most.<br><br>For raytracing pipeline additions, even with this flag there is never visibility of code across separate state object definitions that are combined incrementally via the [AddToStateObject()](#addtostateobject) API.
-> `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>If a collection is included in another state object (e.g. RTPSO), allow shaders / functions in the rest of the containing state object to depend on (e.g. call) exports from this collection.<br><br> In the absence of this flag (default), exports from this collection cannot be directly referenced by other parts of containing state objects (e.g. RTPSO). This can reduce memory footprint for the collection slightly since drivers don't need to keep uncompiled code in the collection on the off chance that it may get called by some external function that would then compile all the code together. That said, if not all necessary subobject associations have been locally defined for code in this collection, the driver may not be able to compile shader code yet and may still need to keep uncompiled code around.<br><br>A subobject association defined externally that associates an external subobject to a local export does not count as an external dependency on a local definition, so the presence or absence of this flag does not affect whether the association is allowed or not. On the other hand if the current collection defines a subobject association for a locally defined subobject to an external export (e.g. shader), that counts as an external dependency on a local definition, so this flag must be set.<br><br>Also, regardless of the presence or absence of this flag, shader entrypoints (such as hit groups or miss shaders) in the collection are visible as entrypoints to a containing state object (e.g. RTPSO) if exported by it. In the case of an RTPSO, the exported entrypoints can be used in shader tables for raytracing.<br><br>For raytracing pipeline additions, even with this flag there is never visibility of code across separate state object definitions that are combined incrementally via the [AddToStateObject()](#addtostateobject) API.
-> `D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS` |  The presence of this flag in an executable state object, e.g. raytracing pipeline, allows the state object to be passed into [AddToStateObject()](#addtostateobject) calls, either as the original state object, or the portion being added.<br><br>The presence of this flag in a collection state object means the collection can be imported by executable state objects (e.g. raytracing pipelines) regardless of whether they have also set this flag.  The absence of this flag in a collection state object means the collection can only be imported by executable state objects that also do not set this flag.
-
-<!-- d3d12-review-alert:end:state-objects:T-state_object_flags:1:modified:migration-a8adc683adf13550-0 -->
+Value                               | Definition
+---------                           | ----------
+`D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>The exports from this collection are allowed to have unresolved references (dependencies) that would have to be resolved (defined) when the collection is included in a containing state object (e.g. RTPSO). This includes depending on externally defined subobject associations to associate an external subobject (e.g. root signature) to a local export.<br><br>In the absence of this flag (**default**), all exports in this collection must have their dependencies fully locally resolved, including any necessary subobject associations being defined locally. Advanced implementations/drivers will have enough information to compile the code in the collection and not need to keep around any uncompiled code (unless the `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` flag is set). As a result, when the collection is used in a containing state object (e.g. RTPSO), the driver needs to do minimal work, ideally a "cheap" link at most.
+`D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>If a collection is included in another state object (e.g. RTPSO), allow shaders / functions in the rest of the containing state object to depend on (e.g. call) exports from this collection.<br><br> In the absence of this flag (default), exports from this collection cannot be directly referenced by other parts of containing state objects (e.g. RTPSO). This can reduce memory footprint for the collection slightly since drivers don't need to keep uncompiled code in the collection on the off chance that it may get called by some external function that would then compile all the code together. That said, if not all necessary subobject associations have been locally defined for code in this collection, the driver may not be able to compile shader code yet and may still need to keep uncompiled code around.<br><br>A subobject association defined externally that associates an external subobject to a local export does not count as an external dependency on a local definition, so the presence or absence of this flag does not affect whether the association is allowed or not. On the other hand if the current collection defines a subobject association for a locally defined subobject to an external export (e.g. shader), that counts as an external dependency on a local definition, so this flag must be set.<br><br>Also, regardless of the presence or absence of this flag, shader entrypoints (such as hit groups or miss shaders) in the collection are visible as entrypoints to a containing state object (e.g. RTPSO) if exported by it. In the case of an RTPSO, the exported entrypoints can be used in shader tables for raytracing.
+`D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS` |  The presence of this flag in an executable state object, e.g. raytracing pipeline, allows the state object to be passed into [AddToStateObject()](#addtostateobject) calls, either as the original state object, or the portion being added.<br><br>The presence of this flag in a collection state object means the collection can be imported by executable state objects (e.g. raytracing pipelines) regardless of whether they have also set this flag.  The absence of this flag in a collection state object means the collection can only be imported by executable state objects that also do not set this flag.
 
 <a id="root-binding"></a>
 <a id="d3d12_global_root_signature"></a>
@@ -817,16 +690,7 @@ typedef struct D3D12_GLOBAL_ROOT_SIGNATURE
 } D3D12_GLOBAL_ROOT_SIGNATURE;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-global_root_signature:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-global_root_signature:0:modified:editorial-pass -->
-
-This subobject defines a global root signature that will be used with
+This [subobject](#subobject-association-requirements) defines a global root signature that will be used with
 associated shaders. The presence of this subobject in a state object is
 **optional**. The combination of global and/or local root signatures
 associated with any given shader function must define all resource
@@ -850,7 +714,7 @@ different global root signatures.
 
 Member                              | Definition
 ---------                           | ----------
-`ID3D12RootSignature* pGlobalRootSignature` | Root signature that will function as a global root signature. State object holds a reference.
+`pGlobalRootSignature` | Root signature that will function as a global root signature. State object holds a reference.
 
 <a id="d3d12_local_root_signature"></a>
 
@@ -863,16 +727,7 @@ typedef struct D3D12_LOCAL_ROOT_SIGNATURE
 } D3D12_LOCAL_ROOT_SIGNATURE;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-local_root_signature:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-local_root_signature:0:modified:editorial-pass -->
-
-This subobject defines a local root signature that will be used with
+This [subobject](#subobject-association-requirements) defines a local root signature that will be used with
 associated shaders. The presence of this subobject in a state object is
 **optional**. The combination of global and/or local root signatures
 associated with any given shader function must define all resource
@@ -891,7 +746,7 @@ will be in different shader records.
 
 Member                              | Definition
 ---------                           | ----------
-`ID3D12RootSignature* pLocalRootSignature` | Root signature that will function as a local root signature. State object holds a reference.
+`pLocalRootSignature` | Root signature that will function as a local root signature. State object holds a reference.
 
 <a id="d3d12_node_mask"></a>
 
@@ -904,16 +759,7 @@ typedef struct D3D12_NODE_MASK
 } D3D12_NODE_MASK;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-node_mask:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-node_mask:0:modified:editorial-pass -->
-
-The node mask subobject identifies which GPU nodes the state object
+The [node mask subobject](#subobject-association-requirements) identifies which GPU nodes the state object
 applies to. It is optional; in its absence the state object applies to
 all available nodes. If a node mask subobject has been associated with
 any part of a state object, a node mask association must be made to all
@@ -939,20 +785,13 @@ typedef struct D3D12_HIT_GROUP_DESC
 } D3D12_HIT_GROUP_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-hit_group_desc:1:modified:migration-9e3d84023932acc6-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `LPCWSTR HitGroupExport` | Name to give to hit group.
-> `D3D12_HIT_GROUP_TYPE Type` | See [D3D12_HIT_GROUP_TYPE](#d3d12_hit_group_type).
-> `LPCWSTR AnyHitShaderImport` | Optional name of anyhit shader. Can be used with all hit group types.
-> `LPCWSTR ClosestHitShaderImport` | Optional name of closesthit shader. Can be used with all hit group types.
-> `LPCWSTR IntersectionShaderImport` | Optional name of intersection shader. Can only be used with hit groups of type procedural primitive.
-
-<!-- d3d12-review-alert:end:state-objects:T-hit_group_desc:1:modified:migration-9e3d84023932acc6-0 -->
+Member                              | Definition
+---------                           | ----------
+`HitGroupExport` | Name to give to hit group.
+`Type` | See [D3D12_HIT_GROUP_TYPE](#d3d12_hit_group_type).
+`AnyHitShaderImport` | [in] Optional name of anyhit shader. Can be used with all hit group types.
+`ClosestHitShaderImport` | [in] Optional name of closesthit shader. Can be used with all hit group types.
+`IntersectionShaderImport` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:829:modified:edit-25 -->[in, optional] Name of the intersection shader. Required for procedural primitives and forbidden for triangles.<!-- d3d12-review-inline:end:state-objects:destination:829:modified:edit-25 --></ins>
 
 <a id="d3d12_hit_group_type"></a>
 
@@ -982,31 +821,15 @@ typedef struct D3D12_RAYTRACING_SHADER_CONFIG
 } D3D12_RAYTRACING_SHADER_CONFIG;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-raytracing_shader_config:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-raytracing_shader_config:0:modified:editorial-pass -->
-
-A raytracing pipeline needs one raytracing shader configuration. If
+A raytracing pipeline needs one [raytracing shader configuration](#subobject-association-requirements). If
 multiple shader configurations are present (such as one in each
 [collection](#collection-state-object) to enable independent driver compilation for each one) they
 must all match when combined into a raytracing pipeline.
 
-<!-- d3d12-review-alert:begin:state-objects:T-raytracing_shader_config:3:modified:migration-7dbdbb82e9cf32b7-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `UINT MaxPayloadSizeInBytes` | The maximum storage for scalars (counted as 4 bytes each) in ray payloads in raytracing pipelines that contain this program.  Callable shader payloads are not part of this limit.  The [payload size contract](raytracing-pipelines.md#payload-size) defines when this field is ignored with payload access qualifiers, including the Shader Model 6.6 requirement to set it even when qualifiers are used.
-> `UINT MaxAttributeSizeInBytes` | The maximum storage in bytes for scalars (counted as 4 bytes each) that can be used for attributes in pipelines that contain this shader. The value cannot exceed [D3D12_RAYTRACING_MAX_ATTRIBUTE_SIZE_IN_BYTES](raytracing-pipelines.md#constants).
-
-<!-- d3d12-review-alert:end:state-objects:T-raytracing_shader_config:3:modified:migration-7dbdbb82e9cf32b7-0 -->
+Member                              | Definition
+---------                           | ----------
+`MaxPayloadSizeInBytes` | The maximum storage for scalars (counted as 4 bytes each) in ray payloads in raytracing pipelines that contain this program.  Callable shader payloads are not part of this limit.  <ins><!-- d3d12-review-inline:begin:state-objects:destination:868:modified:edit-26 -->The [payload size contract](raytracing-pipelines.md#payload-size) defines when this field is ignored with payload access qualifiers, including the Shader Model 6.6 requirement to set it even when qualifiers are used.<!-- d3d12-review-inline:end:state-objects:destination:868:modified:edit-26 --></ins>
+`MaxAttributeSizeInBytes` | The maximum storage <ins><!-- d3d12-review-inline:begin:state-objects:destination:869:modified:edit-27 -->in bytes<!-- d3d12-review-inline:end:state-objects:destination:869:modified:edit-27 --></ins> for scalars (counted as 4 bytes each) that can be used for attributes in pipelines that contain this shader. The value cannot exceed [D3D12_RAYTRACING_MAX_ATTRIBUTE_SIZE_IN_BYTES](raytracing-pipelines.md#constants).
 
 <a id="d3d12_raytracing_pipeline_config"></a>
 
@@ -1019,23 +842,14 @@ typedef struct D3D12_RAYTRACING_PIPELINE_CONFIG
 } D3D12_RAYTRACING_PIPELINE_CONFIG;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-raytracing_pipeline_config:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-raytracing_pipeline_config:0:modified:editorial-pass -->
-
-A raytracing pipeline needs one raytracing pipeline configuration. If
+A raytracing pipeline needs one [raytracing pipeline configuration](#subobject-association-requirements). If
 <ins><!-- d3d12-review-inline:begin:state-objects:T-raytracing_pipeline_config:2 -->multiple pipeline configurations<!-- d3d12-review-inline:end:state-objects:T-raytracing_pipeline_config:2 --></ins> are present (such as one in each
 [collection](#collection-state-object) to enable independent driver compilation for each one) they
 must all match when combined into a raytracing pipeline.
 
 Member                              | Definition
 ---------                           | ----------
-`UINT MaxTraceRecursionDepth` | Limit on ray recursion for the raytracing pipeline. See [Ray recursion limit](raytracing-pipelines.md#ray-recursion-limit).
+`MaxTraceRecursionDepth` | Limit on ray recursion for the raytracing pipeline. See [Ray recursion limit](raytracing-pipelines.md#ray-recursion-limit).
 
 <a id="d3d12_raytracing_pipeline_config1"></a>
 
@@ -1051,24 +865,15 @@ typedef struct D3D12_RAYTRACING_PIPELINE_CONFIG1
 
 <ins><!-- d3d12-review-inline:begin:state-objects:W-pipeline-config1:0 -->This configuration specifies the recursion limit and pipeline flags.<!-- d3d12-review-inline:end:state-objects:W-pipeline-config1:0 --></ins> `D3D12_RAYTRACING_PIPELINE_CONFIG1` requires <ins><!-- d3d12-review-inline:begin:state-objects:T-raytracing_pipeline_config1:1 -->[Tier 1.1](devices-and-capabilities.md#raytracing-tiers)<!-- d3d12-review-inline:end:state-objects:T-raytracing_pipeline_config1:1 --></ins> raytracing support.
 
-<!-- d3d12-review-alert:begin:state-objects:E-association-summary-raytracing_pipeline_config1:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> This subobject type can be [associated](#subobject-association-behavior) with shader exports. See [Subobject association requirements](#subobject-association-requirements).
-
-<!-- d3d12-review-alert:end:state-objects:E-association-summary-raytracing_pipeline_config1:0:modified:editorial-pass -->
-
-A raytracing pipeline needs one raytracing pipeline configuration. If
+A raytracing pipeline needs one [raytracing pipeline configuration](#subobject-association-requirements). If
 <ins><!-- d3d12-review-inline:begin:state-objects:T-raytracing_pipeline_config1:3 -->multiple pipeline configurations<!-- d3d12-review-inline:end:state-objects:T-raytracing_pipeline_config1:3 --></ins> are present (such as one in each
 [collection](#collection-state-object) to enable independent driver compilation for each one) they
 must all match when combined into a raytracing pipeline.
 
 Member                              | Definition
 ---------                           | ----------
-`UINT MaxTraceRecursionDepth` | Limit on ray recursion for the raytracing pipeline. See [Ray recursion limit](raytracing-pipelines.md#ray-recursion-limit).
-`D3D12_RAYTRACING_PIPELINE_FLAGS Flags` | See [D3D12_RAYTRACING_PIPELINE_FLAGS](#d3d12_raytracing_pipeline_flags).
+`MaxTraceRecursionDepth` | Limit on ray recursion for the raytracing pipeline. See [Ray recursion limit](raytracing-pipelines.md#ray-recursion-limit).
+`Flags` | See [D3D12_RAYTRACING_PIPELINE_FLAGS](#d3d12_raytracing_pipeline_flags).
 
 <a id="d3d12_raytracing_pipeline_flags"></a>
 
@@ -1093,7 +898,7 @@ Flags member of [D3D12_RAYTRACING_PIPELINE_CONFIG1](#d3d12_raytracing_pipeline_c
 ### Configuration bounds
 
 Raytracing pipeline state objects must [declare](#d3d12_raytracing_pipeline_config) a maximum ray recursion
-depth (in the range [\[0..31\]](<ins><!-- d3d12-review-inline:begin:state-objects:C-recursion-bound:0:modified:source-fd3e9a2b9a23f0a0-0-0 -->raytracing-pipelines.md<!-- d3d12-review-inline:end:state-objects:C-recursion-bound:0:modified:source-fd3e9a2b9a23f0a0-0-0 --></ins>#constants)).
+depth (in the range [\[0..31\]](raytracing-pipelines.md#constants)).
 
 ```cpp
 const UINT D3D12_RAYTRACING_MAX_ATTRIBUTE_SIZE_IN_BYTES = 32;
@@ -1122,7 +927,7 @@ Use an empty string to omit a shader type.
 
 Example:
 
-```cpp
+```hlsl
 TriangleHitGroup my_group_name =
 {
   "anyhit_main",
@@ -1138,7 +943,7 @@ Use an empty string to omit a shader type.
 
 Example:
 
-```cpp
+```hlsl
 ProceduralPrimitiveHitGroup my_procedural_group_name =
 {
   "anyhit_main",
@@ -1151,11 +956,11 @@ ProceduralPrimitiveHitGroup my_procedural_group_name =
 
 ### Root signature
 
-A named root signature that can <ins><!-- d3d12-review-inline:begin:state-objects:DXIL-root-signature:0:authored:source-f9b581df7b6f4b71-0-0 -->be <!-- d3d12-review-inline:end:state-objects:DXIL-root-signature:0:authored:source-f9b581df7b6f4b71-0-0 --></ins>used globally in a raytracing pipeline
+A named root signature that can be used globally in a raytracing pipeline
 or associated with shaders by name. The root signature is global for all
 shaders in a <ins><!-- d3d12-review-inline:begin:state-objects:DXIL-root-signature:0:modified:source-f9b581df7b6f4b71-0-1 -->[DispatchRays](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays)<!-- d3d12-review-inline:end:state-objects:DXIL-root-signature:0:modified:source-f9b581df7b6f4b71-0-1 --></ins> call.
 
-```cpp
+```hlsl
 GlobalRootSignature my_rs_name =
 {
     "root signature definition"
@@ -1170,7 +975,7 @@ A named local root signature that can be associated with shaders. A
 local root signature defines the structure of additional root arguments
 read from the shader record in the shader table.
 
-```cpp
+```hlsl
 LocalRootSignature my_local_rs_name =
 {
     "local root signature definition"
@@ -1186,7 +991,7 @@ a list of shader entry points. The subobject is referenced by name in a
 string, and the list of entry points is supplied as a
 semicolon-separated list of function names in a string.
 
-```cpp
+```hlsl
 SubobjectToEntrypointAssociation my_association_name =
 {
     "subobject_name",
@@ -1201,7 +1006,7 @@ SubobjectToEntrypointAssociation my_association_name =
 Defines the maximum sizes in bytes for the [ray payload](raytracing-pipelines.md#ray-payload-structure) and [intersection attributes](raytracing-pipelines.md#intersection-attributes-structure).
 See the API equivalent: [D3D12_RAYTRACING_SHADER_CONFIG](#d3d12_raytracing_shader_config).
 
-```cpp
+```hlsl
 RaytracingShaderConfig shader_config_name =
 {
     maxPayloadSizeInBytes,
@@ -1216,7 +1021,7 @@ RaytracingShaderConfig shader_config_name =
 Defines the maximum [TraceRay()](raytracing-pipelines.md#traceray) recursion depth. See the API
 equivalent: [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config).
 
-```cpp
+```hlsl
 RaytracingPipelineConfig config_name =
 {
     maxTraceRecursionDepth
@@ -1230,15 +1035,15 @@ RaytracingPipelineConfig config_name =
 Defines the maximum [TraceRay()](raytracing-pipelines.md#traceray) recursion depth as well as raytracing pipeline flags. See the API
 equivalent: [D3D12_RAYTRACING_PIPELINE_CONFIG1](#d3d12_raytracing_pipeline_config1).
 
-```cpp
+```hlsl
 RaytracingPipelineConfig1 config_name =
 {
     maxTraceRecursionDepth,
-    RAYTRACING_PIPELINE_CONFIG_FLAG_*
+    RAYTRACING_PIPELINE_FLAG_NONE
 };
 ```
 
-The available flags (`RAYTRACING_PIPELINE_CONFIG_FLAG_*`) are defined at: [Raytracing pipeline flags](../Raytracing.md#raytracing-pipeline-flags).
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1087:modified:edit-28 -->The HLSL constants use the prefix `RAYTRACING_PIPELINE_FLAG_`. See [pipeline flag traversal behavior](ray-traversal.md#pipeline-flag-traversal-behavior).<!-- d3d12-review-inline:end:state-objects:destination:1087:modified:edit-28 --></ins>
 
 This subobject is only available on devices with [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) raytracing support.
 
@@ -1272,16 +1077,9 @@ Various constraints on the construction of node arrays are described in [Node ar
 
 ### Local root argument table indices
 
-<!-- d3d12-review-alert:begin:state-objects:C-root-table-indices:0:modified:migration-96b8428293cf18e4-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Attribute | Required | Description |
-> |---|---|---|
-> `[NodeLocalRootArgumentsTableIndex(index)]` | N | `uint index` indicates the record index into the local root arguments table [bound](#d3d12_set_work_graph_desc) when the work graph is used.  In the absence of this attribute, or it is set to `-1`, and a node's shader has a local root signature associated with it, the index defaults to an unused value 0,1,2.. (skipping over any entries that have been used by explicit `[NodeLocalRootArgumentsTableIndex(index)]` values).  Default indices are assigned in the order the node is added to the work graph - see the discussion of the order of graph node population in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).  This index can be overridden when constructing a work graph as part of the [definition of a node](#d3d12_node).  Multiple nodes can only point to the same location in the local root arguments table if they use the same local root signature.
-
-<!-- d3d12-review-alert:end:state-objects:C-root-table-indices:0:modified:migration-96b8428293cf18e4-0 -->
+| Attribute | Required | Description |
+|---|---|---|
+`[NodeLocalRootArgumentsTableIndex(index)]` | N | `uint index` indicates the record index into the local root arguments table [bound](#d3d12_set_work_graph_desc) when the work graph is used.  In the absence of this attribute, or it is set to `-1`, and a node's shader has a local root signature associated with it, the index defaults to an unused value 0,1,2.. (skipping over any entries that have been used by explicit `[NodeLocalRootArgumentsTableIndex(index)]` values).  Default indices are assigned in the order the node is added to the work graph - see the discussion of the order of graph node population in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).  This index can be overridden when constructing a work graph as part of the [definition of a node](#d3d12_node).  Multiple nodes can only point to the same location in the local root arguments table if they use the same local root signature.
 
 <a id="d3d12_node_id"></a>
 
@@ -1316,25 +1114,18 @@ typedef struct D3D12_WORK_GRAPH_DESC
 } D3D12_WORK_GRAPH_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-work_graph_desc:1:modified:migration-bf9d2b9afb766e7e-0 -->
+Member                           | Definition
+---------                           | ----------
+`ProgramName`  | Name of the work graph in the state object.  This can be used in APIs that need to reference a work graph definition, like [GetProgramIdentifier()](#getprogramidentifier) and [GetWorkGraphIndex()](#getworkgraphindex).  There can be multiple work graphs in a single state object, so the latter returns a local index in the set of work graphs in the state object.  The index can then be passed into other methods describing that particular work graph, such as [GetWorkGraphMemoryRequirements()](#getworkgraphmemoryrequirements).
+`Flags` | See [D3D12_WORK_GRAPH_FLAGS](#d3d12_work_graph_flags).
+`NumEntrypoints` | Size of the `pEntrypoints` array.  If 0, that array is ignored and can be null.
+`pEntrypoints` | See discussion below.
+`NumExplicitlyDefinedNodes` | Size of the `pExplicitlyDefinedNodes` array.  If 0, that array is ignored and can be null.
+`pExplicitlyDefinedNodes` | See discussion below.
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Parameter                           | Definition
-> ---------                           | ----------
-> `ProgramName`  | Name of the work graph in the state object.  This can be used in APIs that need to reference a work graph definition, like [GetProgramIdentifier()](#getprogramidentifier) and [GetWorkGraphIndex()](#getworkgraphindex).  There can be multiple work graphs in a single state object, so the latter returns a local index in the set of work graphs in the state object.  The index can then be passed into other methods describing that particular work graph, such as [GetWorkGraphMemoryRequirements()](#getworkgraphmemoryrequirements).
-> Flags | See [D3D12_WORK_GRAPH_FLAGS](#d3d12_work_graph_flags).
-> NumEntrypoints | Size of the `pEntrypoints` array.  If 0, that array is ignored and can be null.
-> `pEntrypoints` | See discussion below.
-> NumExplicitlyDefinedNodes | Size of the `pExplicitlyDefinedNodes` array.  If 0, that array is ignored and can be null.
-> `pExplicitlyDefinedNodes` | See discussion below.
+The `pExplicitlyDefinedNodes`, `pEntrypoints` and the `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` option in the `Flags` field provide three ways to specify the nodes in a graph.  Each can be used individually or any combination.  In terms of order of operations, the system populates the work graph first with any nodes in `pExplicitlyDefinedNodes`, then via `pEntrypoints`, and then via the flag `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES`.
 
-<!-- d3d12-review-alert:end:state-objects:T-work_graph_desc:1:modified:migration-bf9d2b9afb766e7e-0 -->
-
-<ins><!-- d3d12-review-inline:begin:state-objects:T-work_graph_desc:2 -->The `pExplicitlyDefinedNodes`, `pEntrypoints` and the `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` option in the `Flags` field provide three ways to specify the nodes in a graph.  Each can be used individually or any combination.  In terms of order of operations, the system populates the work graph first with any nodes in `pExplicitlyDefinedNodes`, then via `pEntrypoints`, and then via the flag `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES`.<!-- d3d12-review-inline:end:state-objects:T-work_graph_desc:2 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:state-objects:T-work_graph_desc:3 -->Any node IDs listed in `pEntrypoints` are obviously treated as program entrypoints, even if the shader doesn't specify it in the [shader function attributes](work-graphs.md#shader-function-attributes).  Additional nodes in the graph definition are auto-populated - automatically inferred by the runtime, traversing the declared node outputs starting at the entrypoints, recursively adding referenced child nodes in a depth first manner, traversing outputs for a given node in the order declared in the shader.<!-- d3d12-review-inline:end:state-objects:T-work_graph_desc:3 --></ins> <ins><!-- d3d12-review-inline:begin:state-objects:T-work_graph_desc:3:modified:sparse-node-condition -->It is an error if an expected child node isn't present in the state object and the output's resolved sparse-node setting does not allow missing nodes. See [Node output attributes](work-graphs.md#node-output-attributes) and [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides).<!-- d3d12-review-inline:end:state-objects:T-work_graph_desc:3:modified:sparse-node-condition --></ins>
+Any node IDs listed in `pEntrypoints` are obviously treated as program entrypoints, even if the shader doesn't specify it in the [shader function attributes](work-graphs.md#shader-function-attributes).  Additional nodes in the graph definition are auto-populated - automatically inferred by the runtime, traversing the declared node outputs starting at the entrypoints, recursively adding referenced child nodes in a depth first manner, traversing outputs for a given node in the order declared in the shader. <ins><!-- d3d12-review-inline:begin:state-objects:T-work_graph_desc:3:modified:sparse-node-condition -->It is an error if an expected child node isn't present in the state object and the output's resolved sparse-node setting does not allow missing nodes. See [Node output attributes](work-graphs.md#node-output-attributes) and [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides).<!-- d3d12-review-inline:end:state-objects:T-work_graph_desc:3:modified:sparse-node-condition --></ins>
 
 The `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` flag does similar graph auto-population, taking each node shader exported from DXIL libraries in the order they were exported, adding them to the graph and recursively adding their children (if not already in the graph).  Nodes added because of this flag that end up with no other node writing to them are taken to be graph entrypoints.
 
@@ -1346,18 +1137,7 @@ Nodes can optionally be renamed from what their node ID is in HLSL when specifie
 
 If the auto-population process encounters a node that is already in the graph, that's fine - there's simply no new node to add in that case.
 
-<ins><!-- d3d12-review-inline:begin:state-objects:T-work_graph_desc:9 -->If a node is explicitly defined in the graph, not marked as an entrypoint, and isn't output to by any other node in the graph it is treated as an error.  Such a node needs to either be explicitly marked as an entrypoint (either in HLSL, via override, or putting in the `pEntrypoints` list), or not included in the graph at all.<!-- d3d12-review-inline:end:state-objects:T-work_graph_desc:9 --></ins>
-
-<!-- d3d12-review-context:begin:state-objects:T-work_graph_desc:10:modified:migration-2473f6be3f7a0af4-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> Requiring entrypoints to be intentionally called out (as opposed to just assuming they are entrypoints if nothing else writes to them) reduces the likelihood of nodes being inserted in a graph unintentionally.  The exception is when the `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` flag is specified (opt-in), the runtime simply includes all nodes that have been exported from DXIL libraries, connects them up, and those that aren't targeted by other nodes in the graph are assumed to be graph entrypoints.
-
-<!-- d3d12-review-context:end:state-objects:T-work_graph_desc:10:modified:migration-2473f6be3f7a0af4-0 -->
-
-> It is somewhat redundant to have three different ways to specify graph contents. The `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` and `pEntrypoints` options are basically there for convenience, likely to apply to majority of graph definitions on their own, particularly if nothing about the HLSL code needs to be overridden.
+If a node is explicitly defined in the graph, not marked as an entrypoint, and isn't output to by any other node in the graph it is treated as an error.  Such a node needs to either be explicitly marked as an entrypoint (either in HLSL, via override, or putting in the `pEntrypoints` list), or not included in the graph at all.
 
 An empty work graph will succeed state object creation.  This is just a convenience, such as for procedural graph generation collapsing to an empty graph, possibly in a state object containing other graphs that are not empty, so the overall state object creation need not fail.  [GetProgramIdentifier](#getprogramidentifier) returns a zeroed out identifier for an empty work graph, and it is invalid to use it, such as via [SetProgram](#setprogram).
 
@@ -1373,18 +1153,9 @@ typedef enum D3D12_WORK_GRAPH_FLAGS
 } D3D12_WORK_GRAPH_FLAGS;
 ```
 
-<ins><!-- d3d12-review-inline:begin:state-objects:T-work_graph_flags:1 -->Flags:<!-- d3d12-review-inline:end:state-objects:T-work_graph_flags:1 --></ins>
-
-<!-- d3d12-review-alert:begin:state-objects:T-work_graph_flags:2:modified:migration-7df118b8b97968a4-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Flag                           | Definition
-> ---------                           | ----------
-> `D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` | Assume any node that has been exported from a dxil library in the state object belongs in the work graph.  See the discussion in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc) discussing the various options for populating a work graph.  This flag can be handy in particular for simple cases where the author of the state object knows all the nodes belong in one graph, in which case the work graph definition doesn't need to explicitly name the nodes or entrypoints; the runtime can just figure it out by including everything and noticing how the nodes all fit together.
-
-<!-- d3d12-review-alert:end:state-objects:T-work_graph_flags:2:modified:migration-7df118b8b97968a4-0 -->
+Flag                           | Definition
+---------                           | ----------
+`D3D12_WORK_GRAPH_FLAG_INCLUDE_ALL_AVAILABLE_NODES` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:1208:modified:edit-29 -->Include all node shaders exported from DXIL libraries in the state object. See [graph population and entrypoint selection](#d3d12_work_graph_desc).<!-- d3d12-review-inline:end:state-objects:destination:1208:modified:edit-29 --></ins>
 
 <a id="d3d12_node"></a>
 
@@ -1401,17 +1172,10 @@ typedef struct D3D12_NODE
 } D3D12_NODE;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-node:1:modified:migration-effedde77ddd7ea4-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `NodeType` | Type of node, and which entry in the union is used.  See [D3D12_NODE_TYPE](#d3d12_node_type).
-> `Shader` | See [D3D12_SHADER_NODE](#d3d12_shader_node).
-
-<!-- d3d12-review-alert:end:state-objects:T-node:1:modified:migration-effedde77ddd7ea4-0 -->
+Member                           | Definition
+---------                        | ----------
+`NodeType` | Type of node, and which entry in the union is used.  See [D3D12_NODE_TYPE](#d3d12_node_type).
+`Shader` | See [D3D12_SHADER_NODE](#d3d12_shader_node).
 
 <a id="d3d12_node_type"></a>
 
@@ -1426,16 +1190,9 @@ typedef enum D3D12_NODE_TYPE
 
 This enum is referenced by [D3D12_NODE](#d3d12_node).
 
-<!-- d3d12-review-alert:begin:state-objects:T-node_type:2:modified:migration-75d39570311b861e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Value                           | Definition
-> ---------                       | ----------
-> `D3D12_NODE_TYPE_SHADER`       | Shader node.
-
-<!-- d3d12-review-alert:end:state-objects:T-node_type:2:modified:migration-75d39570311b861e-0 -->
+Value                           | Definition
+---------                       | ----------
+`D3D12_NODE_TYPE_SHADER`       | Shader node.
 
 <a id="d3d12_shader_node"></a>
 
@@ -1456,21 +1213,14 @@ typedef struct D3D12_SHADER_NODE
 } D3D12_SHADER_NODE;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-shader_node:1:modified:migration-f97bf3e7c62c712b-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `Shader` | Which exported shader to use for this node.  The specified shader must specify [shader target](work-graphs.md#shader-target) `[Shader("node")]`.  If the shader doesn't explicitly specify a Node ID, the ID for the node is {shader name in HLSL, array index 0}, unless the ID is overridden in the applicable `*_OVERRIDES` struct here.
-> `OverridesType` | See [D3D12_NODE_OVERRIDES_TYPE](#d3d12_node_overrides_type).  Can be set to `D3D12_NODE_OVERRIDES_TYPE_NONE` if nothing is being overridden.  Otherwise, it must be set to either a value that matches the launch mode declared for the shader or `D3D12_NODE_OVERRIDES_TYPE_COMMON_COMPUTE`, and then the corresponding entry in the union is referenced.  The launch mode of a shader can't be changed. `D3D12_NODE_OVERRIDES_TYPE_COMMON_COMPUTE` is handy for doing overrides that aren't unique to a given launch mode, so the specific launch mode doesn't have to be known.
-> `pBroadcastingLaunchOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_BROADCASTING_LAUNCH`. See [D3D12_BROADCASTING_LAUNCH_OVERRIDES](#d3d12_broadcasting_launch_overrides).
-> `pCoalescingLaunchOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_COALESCING_LAUNCH`. See [D3D12_COALESCING_LAUNCH_OVERRIDES](#d3d12_coalescing_launch_overrides).
-> `pThreadLaunchOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_THREAD_LAUNCH`. See [D3D12_THREAD_LAUNCH_OVERRIDES](#d3d12_thread_launch_overrides).
-> `pCommonComputeNodeOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_COMMON_COMPUTE`. See [D3D12_COMMON_COMPUTE_NODE_OVERRIDES](#d3d12_common_compute_node_overrides).
-
-<!-- d3d12-review-alert:end:state-objects:T-shader_node:1:modified:migration-f97bf3e7c62c712b-0 -->
+Member                           | Definition
+---------                        | ----------
+`Shader` | Which exported shader to use for this node.  The specified shader must specify [shader target](work-graphs.md#shader-target) `[Shader("node")]`.  If the shader doesn't explicitly specify a Node ID, the ID for the node is {<ins><!-- d3d12-review-inline:begin:state-objects:destination:1268:modified:edit-30 -->shader name in HLSL<!-- d3d12-review-inline:end:state-objects:destination:1268:modified:edit-30 --></ins>, array index 0}, unless the ID is overridden in the applicable `*_OVERRIDES` struct here.
+`OverridesType` | See [D3D12_NODE_OVERRIDES_TYPE](#d3d12_node_overrides_type).  Can be set to `D3D12_NODE_OVERRIDES_TYPE_NONE` if nothing is being overridden.  Otherwise, it must be set to either a value that matches the launch mode declared for the shader or `D3D12_NODE_OVERRIDES_TYPE_COMMON_COMPUTE`, and then the corresponding entry in the union is referenced.  The launch mode of a shader can't be changed. `D3D12_NODE_OVERRIDES_TYPE_COMMON_COMPUTE` is handy for doing overrides that aren't unique to a given launch mode, so the specific launch mode doesn't have to be known.
+`pBroadcastingLaunchOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_BROADCASTING_LAUNCH`. See [D3D12_BROADCASTING_LAUNCH_OVERRIDES](#d3d12_broadcasting_launch_overrides).
+`pCoalescingLaunchOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_COALESCING_LAUNCH`. See [D3D12_COALESCING_LAUNCH_OVERRIDES](#d3d12_coalescing_launch_overrides).
+`pThreadLaunchOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_THREAD_LAUNCH`. See [D3D12_THREAD_LAUNCH_OVERRIDES](#d3d12_thread_launch_overrides).
+`pCommonComputeNodeOverrides` | Used when `OverridesType` is `D3D12_NODE_OVERRIDES_TYPE_COMMON_COMPUTE`. See [D3D12_COMMON_COMPUTE_NODE_OVERRIDES](#d3d12_common_compute_node_overrides).
 
 <a id="d3d12_node_overrides_type"></a>
 
@@ -1517,23 +1267,12 @@ typedef struct D3D12_BROADCASTING_LAUNCH_OVERRIDES
 } D3D12_BROADCASTING_LAUNCH_OVERRIDES;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-broadcasting_launch_overrides:2:modified:migration-b70cc98cdda7ae7b-0 -->
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1320:modified:edit-31 -->The members common to all launch modes are defined in [D3D12_COMMON_COMPUTE_NODE_OVERRIDES](#d3d12_common_compute_node_overrides).<!-- d3d12-review-inline:end:state-objects:destination:1320:modified:edit-31 --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `pLocalRootArgumentsTableIndex` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeLocalRootArgumentsTableIndex()]` (or default table index discussed at the link if the attribute wasn't specified). `-1` means auto-assign (if the node has a local root signature associated with it) - equivalent to not declaring.  Set to `nullptr` if not overriding the shader definition / default.
-> `pProgramEntry` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeIsProgramEntry]` (or lack of it).  Invalid to set this to false if no other nodes output to this node.  Set to `nullptr` if not overriding the shader definition / default.
-> `pNewName` | Assign a new name for the node instead of what the shader defined via [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeID()]`, or in the absence of that attribute the default node ID {shader name in HLSL, array index 0}.  If not overriding the existing NodeID, specify `nullptr` for `pNewName`.
-> `pShareInputOf` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeShareInputOf()]` (or lack of it).  Set to `nullptr` if not overriding the shader definition / default.  Specify `nullptr` for `pShareInputOf->Name` to force not sharing input.  The NodeID specified here applies after any node renames.
-> `pDispatchGrid` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeDispatchGrid()]` (or lack of it). Set to `nullptr` if not overriding the shader definition or not applicable (e.g. dispatch grid is in shader record), in which case `[NodeMaxDispatchGrid()]` / `pMaxDispatchGrid` are relevant instead). The [work graph grid configuration](compute.md#work-graph-grids) and [common grid limits](compute.md#shared-grid-limits) govern these overrides, including expanded one-dimensional X values.
-> `pMaxDispatchGrid` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeMaxDispatchGrid()]` (or lack of it). Set to `nullptr` if not overriding the shader definition or not applicable (e.g. fixed dispatch grid, in which case `[NodeDispatchGrid()]` / `pDispatchGrid` are relevant instead). The [work graph grid configuration](compute.md#work-graph-grids) and [common grid limits](compute.md#shared-grid-limits) govern these overrides, including expanded one-dimensional X values.
-> `NumOutputOverrides` | Size of array pointed to by `pOutputOverrides`.  Any number of the shader's declared output nodes can have output attributes overridden.  Set to 0 if not overriding any outputs (`pOutputOverrides` will be ignored).
-> `pOutputOverrides` | If `NumOutputOverrides > 0`, points to an array of `NumOutputOverrides` [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides) definitions.
-
-<!-- d3d12-review-alert:end:state-objects:T-broadcasting_launch_overrides:2:modified:migration-b70cc98cdda7ae7b-0 -->
+Member                           | Definition
+---------                        | ----------
+`pDispatchGrid` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:1326:modified:edit-32 -->Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeDispatchGrid()]` (or lack of it). Set to `nullptr` if not overriding the shader definition or not applicable (e.g. dispatch grid is in the input record, in which case `[NodeMaxDispatchGrid()]` / `pMaxDispatchGrid` are relevant instead).<!-- d3d12-review-inline:end:state-objects:destination:1326:modified:edit-32 --></ins>
+`pMaxDispatchGrid` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:1327:modified:edit-33 -->Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeMaxDispatchGrid()]` (or lack of it). Set to `nullptr` if not overriding the shader definition or not applicable (e.g. fixed dispatch grid, in which case `[NodeDispatchGrid()]` / `pDispatchGrid` are relevant instead).<!-- d3d12-review-inline:end:state-objects:destination:1327:modified:edit-33 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-grid-attribute-distinction:0:authored:migration-f09b27313175e5ee-0 -->Shader-authored `NodeDispatchGrid` and `NodeMaxDispatchGrid` attributes have compile-time bounds. The `pDispatchGrid` and `pMaxDispatchGrid` overrides have separate [work graph override and execution grid requirements](compute.md#work-graph-grids) and are subject to the device's [common grid limits](compute.md#shared-grid-limits).<!-- d3d12-review-inline:end:state-objects:N-grid-attribute-distinction:0:authored:migration-f09b27313175e5ee-0 --></ins>
 
@@ -1555,21 +1294,7 @@ typedef struct D3D12_COALESCING_LAUNCH_OVERRIDES
 } D3D12_COALESCING_LAUNCH_OVERRIDES;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-coalescing_launch_overrides:2 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `pLocalRootArgumentsTableIndex` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeLocalRootArgumentsTableIndex()]` (or default table index discussed at the link if the attribute wasn't specified). `-1` means auto-assign (if the node has a local root signature associated with it) - equivalent to not declaring.  Set to `nullptr` if not overriding the shader definition / default.
-> `pProgramEntry` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeIsProgramEntry]` (or lack of it).  Invalid to set this to false if no other nodes output to this node.  Set to `nullptr` if not overriding the shader definition / default.
-> `pNewName` | Assign a new name for the node instead of what the shader defined via [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeID()]`, or in the absence of that attribute the default node ID {shader name in HLSL, array index 0}.  If not overriding the existing NodeID, specify `nullptr` for `pNewName`.
-> `pShareInputOf` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeShareInputOf()]` (or lack of it).  Set to `nullptr` if not overriding the shader definition / default.  Specify `nullptr` for `pShareInputOf->Name` to force not sharing input.  The NodeID specified here applies after any node renames.
-> `NumOutputOverrides` | Size of array pointed to by `pOutputOverrides`.  Any number of the shader's declared output nodes can have output attributes overridden.  Set to 0 if not overriding any outputs (`pOutputOverrides` will be ignored).
-> `pOutputOverrides` | If `NumOutputOverrides > 0`, points to an array of `NumOutputOverrides` [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides) definitions.
-
-<!-- d3d12-review-alert:end:state-objects:T-coalescing_launch_overrides:2 -->
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1351:modified:edit-34 -->The members have the same meaning as in [D3D12_COMMON_COMPUTE_NODE_OVERRIDES](#d3d12_common_compute_node_overrides).<!-- d3d12-review-inline:end:state-objects:destination:1351:modified:edit-34 --></ins>
 
 <a id="d3d12_thread_launch_overrides"></a>
 
@@ -1589,21 +1314,7 @@ typedef struct D3D12_THREAD_LAUNCH_OVERRIDES
 } D3D12_THREAD_LAUNCH_OVERRIDES;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-thread_launch_overrides:2 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `pLocalRootArgumentsTableIndex` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeLocalRootArgumentsTableIndex()]` (or default table index discussed at the link if the attribute wasn't specified). `-1` means auto-assign (if the node has a local root signature associated with it) - equivalent to not declaring.  Set to `nullptr` if not overriding the shader definition / default.
-> `pProgramEntry` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeIsProgramEntry]` (or lack of it).  Invalid to set this to false if no other nodes output to this node.  Set to `nullptr` if not overriding the shader definition / default.
-> `pNewName` | Assign a new name for the node instead of what the shader defined via [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeID()]`, or in the absence of that attribute the default node ID {shader name in HLSL, array index 0}.  If not overriding the existing NodeID, specify `nullptr` for `pNewName`.
-> `pShareInputOf` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeShareInputOf()]` (or lack of it).  Set to `nullptr` if not overriding the shader definition / default.  Specify `nullptr` for `pShareInputOf->Name` to force not sharing input.  The NodeID specified here applies after any node renames.
-> `NumOutputOverrides` | Size of array pointed to by `pOutputOverrides`.  Any number of the shader's declared output nodes can have output attributes overridden.  Set to 0 if not overriding any outputs (`pOutputOverrides` will be ignored).
-> `pOutputOverrides` | If `NumOutputOverrides > 0`, points to an array of `NumOutputOverrides` [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides) definitions.
-
-<!-- d3d12-review-alert:end:state-objects:T-thread_launch_overrides:2 -->
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1378:modified:edit-35 -->The members have the same meaning as in [D3D12_COMMON_COMPUTE_NODE_OVERRIDES](#d3d12_common_compute_node_overrides).<!-- d3d12-review-inline:end:state-objects:destination:1378:modified:edit-35 --></ins>
 
 <a id="d3d12_common_compute_node_overrides"></a>
 
@@ -1625,21 +1336,14 @@ typedef struct D3D12_COMMON_COMPUTE_NODE_OVERRIDES
 } D3D12_COMMON_COMPUTE_NODE_OVERRIDES;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-common_compute_node_overrides:3 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `pLocalRootArgumentsTableIndex` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeLocalRootArgumentsTableIndex()]` (or default table index discussed at the link if the attribute wasn't specified). `-1` means auto-assign (if the node has a local root signature associated with it) - equivalent to not declaring.  Set to `nullptr` if not overriding the shader definition / default.
-> `pProgramEntry` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeIsProgramEntry]` (or lack of it).  Invalid to set this to false if no other nodes output to this node.  Set to `nullptr` if not overriding the shader definition / default.
-> `pNewName` | Assign a new name for the node instead of what the shader defined via [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeID()]`, or in the absence of that attribute the default node ID {shader name in HLSL, array index 0}.  If not overriding the existing NodeID, specify `nullptr` for `pNewName`.
-> `pShareInputOf` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeShareInputOf()]` (or lack of it).  Set to `nullptr` if not overriding the shader definition / default.  Specify `nullptr` for `pShareInputOf->Name` to force not sharing input.  The NodeID specified here applies after any node renames.
-> `NumOutputOverrides` | Size of array pointed to by `pOutputOverrides`.  Any number of the shader's declared output nodes can have output attributes overridden.  Set to 0 if not overriding any outputs (`pOutputOverrides` will be ignored).
-> `pOutputOverrides` | If `NumOutputOverrides > 0`, points to an array of `NumOutputOverrides` [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides) definitions.
-
-<!-- d3d12-review-alert:end:state-objects:T-common_compute_node_overrides:3 -->
+Member                           | Definition
+---------                        | ----------
+`pLocalRootArgumentsTableIndex` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeLocalRootArgumentsTableIndex()]` (or default table index discussed at the link if the attribute wasn't specified). `-1` means auto-assign (if the node has a local root signature associated with it) - equivalent to not declaring.  Set to `nullptr` if not overriding the shader definition / default.
+`pProgramEntry` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeIsProgramEntry]` (or lack of it).  Invalid to set this to false if no other nodes output to this node.  Set to `nullptr` if not overriding the shader definition / default.
+`pNewName` | Assign a new name for the node instead of what the shader defined via [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeID()]`, or in the absence of that attribute the default node ID {<ins><!-- d3d12-review-inline:begin:state-objects:destination:1411:modified:edit-36 -->shader name in HLSL<!-- d3d12-review-inline:end:state-objects:destination:1411:modified:edit-36 --></ins>, array index 0}.  If not overriding the existing NodeID, specify `nullptr` for `pNewName`.
+`pShareInputOf` | Overrides [shader function attribute](work-graphs.md#shader-function-attributes) `[NodeShareInputOf()]` (or lack of it).  Set to `nullptr` if not overriding the shader definition / default.  Specify `nullptr` for `pShareInputOf->Name` to force not sharing input.  The NodeID specified here applies after any node renames.
+`NumOutputOverrides` | Size of array pointed to by `pOutputOverrides`.  Any number of the shader's declared output nodes can have output attributes overridden.  Set to 0 if not overriding any outputs (`pOutputOverrides` will be ignored).
+`pOutputOverrides` | If `NumOutputOverrides > 0`, points to an array of `NumOutputOverrides` [D3D12_NODE_OUTPUT_OVERRIDES](#d3d12_node_output_overrides) definitions.
 
 <a id="d3d12_node_output_overrides"></a>
 
@@ -1656,20 +1360,13 @@ typedef struct D3D12_NODE_OUTPUT_OVERRIDES
 } D3D12_NODE_OUTPUT_OVERRIDES;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-node_output_overrides:1:modified:migration-d212c366703319c1-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `OutputIndex` | Which output is being overridden.  This is a `0` based index based on the order output declarations appear in the shader.  Output arrays count as one output declaration - so referencing one of them here overrides the behavior of the output array as a whole.
-> `pNewName` | New NodeID to override the one defined in the shader, either: [node output attribute](work-graphs.md#node-output-attributes) `[NodeID()]`, or if that attribute is not present, the default NodeID for the output: {HLSL variable name, array index 0}.  If `OutputIndex` refers to an output array, this is the new NodeID for that start of the array.  Set to `nullptr` if not overriding the name in the shader.
-> `pAllowSparseNodes` | Overrides [node output attribute](work-graphs.md#node-output-attributes) `[AllowSparseNodes]` (or lack of it) in the shader.  If not specified here or in shader, defaults to `FALSE`, except `TRUE` if the shader uses `[UnboundedSparseNodes]`.  Can't be `FALSE` if the shader uses `[UnboundedSparseNodes]`. Set to `nullptr` if not overriding the shader.
-> `pMaxRecords` | Overrides [node output attribute](work-graphs.md#node-output-attributes) `[MaxRecords()]` or `[MaxRecordsSharedWith()]`, whichever one is present in the shader.  In the case of the shader declaring `[MaxRecordsSharedWith()]`, using `pMaxRecords` to override makes the output budget no longer shared. At most one of `pMaxRecords` or `pMaxRecordsSharedWithOutputIndex` can be set.  Set to `nullptr` if not overriding the shader.
-> `pMaxRecordsSharedWithOutputIndex` | Overrides [node output attribute](work-graphs.md#node-output-attributes) `[MaxRecordsSharedWith()]` or `[MaxRecords()]`, whichever one is present in the shader.  In the case of the shader declaring `[MaxRecords()]`, using `pMaxRecordsSharedWithOutputIndex` to override makes the output budget now shared. At most one of `pMaxRecords` or `pMaxRecordsSharedWithOutputIndex` can be set.  Set to `nullptr` if not overriding the shader.  If overriding, the index value identifies which shader output to share with, a 0-based index into the outputs in the order declared in the shader.
-
-<!-- d3d12-review-alert:end:state-objects:T-node_output_overrides:1:modified:migration-d212c366703319c1-0 -->
+Member                           | Definition
+---------                        | ----------
+`OutputIndex` | Which output is being overridden.  This is a `0` based index based on the order output declarations appear in the shader.  Output arrays count as one output declaration - so referencing one of them here overrides the behavior of the output array as a whole.
+`pNewName` | New NodeID to override the one defined in the shader, either: [node output attribute](work-graphs.md#node-output-attributes) `[NodeID()]`, or if that attribute is not present, the default NodeID for the output: {HLSL variable name, array index 0}.  If `OutputIndex` refers to an output array, this is the new NodeID for that start of the array.  Set to `nullptr` if not overriding the name in the shader.
+`pAllowSparseNodes` | Overrides [node output attribute](work-graphs.md#node-output-attributes) `[AllowSparseNodes]` (or lack of it) in the shader.  If not specified here or in shader, defaults to `FALSE`, except `TRUE` if the shader uses `[UnboundedSparseNodes]`.  Can't be `FALSE` if the shader uses `[UnboundedSparseNodes]`. Set to `nullptr` if not overriding the shader.
+`pMaxRecords` | Overrides [node output attribute](work-graphs.md#node-output-attributes) `[MaxRecords()]` or `[MaxRecordsSharedWith()]`, whichever one is present in the shader.  In the case of the shader declaring `[MaxRecordsSharedWith()]`, using `pMaxRecords` to override makes the output budget no longer shared. At most one of `pMaxRecords` or `pMaxRecordsSharedWithOutputIndex` can be set.  Set to `nullptr` if not overriding the shader.
+`pMaxRecordsSharedWithOutputIndex` | Overrides [node output attribute](work-graphs.md#node-output-attributes) `[MaxRecordsSharedWith()]` or `[MaxRecords()]`, whichever one is present in the shader.  In the case of the shader declaring `[MaxRecords()]`, using `pMaxRecordsSharedWithOutputIndex` to override makes the output budget now shared. At most one of `pMaxRecords` or `pMaxRecordsSharedWithOutputIndex` can be set.  Set to `nullptr` if not overriding the shader.  If overriding, the index value identifies which shader output to share with, a 0-based index into the outputs in the order declared in the shader.
 
 <a id="graph-validation"></a>
 
@@ -1688,19 +1385,15 @@ An app can define a set of shaders to be active together by defining a program o
 <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-introduction:2:modified:migration-2eda0b95fdc47ad9-0 -->Generic programs are available on any device that supports Shader Model 6.8.<!-- d3d12-review-inline:end:state-objects:C-generic-introduction:2:modified:migration-2eda0b95fdc47ad9-0 --></ins>
 
 ### Supported shader targets
-Exports specified in generic programs support shader model 6.0+ targets vs\_, ps\_ ...etc, but not lib_*. Shaders can be added to a state object using a [DXIL library subobject](#d3d12_dxil_library_desc).
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:0:modified:residual-targets -->Generic programs support non-library Shader Model 6.0 or higher targets such as `vs_*` and `ps_*`, but not `lib_*`.<!-- d3d12-review-inline:end:state-objects:destination:0:modified:residual-targets --></ins> Shaders can be added to a state object using a [DXIL library subobject](#d3d12_dxil_library_desc).
 
 Shaders compiled with DXC version 1.8 or newer via these targets will appear as if they have a single export whose name is the entrypoint's name in HLSL as expected. Shaders compiled with older DXC work similarly, except the runtime can't find the shader's entrypoint name. To handle the missing entrypoint name the app must rename it and the name of the shader entrypoint in HLSL is ignored. The shader entrypoint name can be renamed when included in a DXIL library subobject, via [export desc](#d3d12_export_desc).
-
----
 
 ### Resource binding
 
 For non-library shaders if a root signature is specified in the shader the runtime will create a root signature subobject and associate it with the shader entrypoint. The root signature in the shader will need to match the global root signature or any root signature associated with a shader in a generic program.
 
 For library shaders a <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-introduction:9:modified:source-54ec6dafa2340b97-0-0 -->[subobject association](#subobject-association-behavior)<!-- d3d12-review-inline:end:state-objects:C-generic-introduction:9:modified:source-54ec6dafa2340b97-0-0 --></ins> can be specified in the shader including the name of a non-library shader entrypoint. The association will apply to non-library shader entrypoints for root signature subobject associations only.
-
----
 
 <a id="d3d12_generic_program_desc"></a>
 
@@ -1717,55 +1410,17 @@ typedef struct D3D12_GENERIC_PROGRAM_DESC
 } D3D12_GENERIC_PROGRAM_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-generic-program:1:modified:migration-835567841265153e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Parameter                           | Definition
-> ---------                           | ----------
-> `ProgramName` | Name of the generic program in the state object. This can be used in [GetProgramIdentifier()](#getprogramidentifier).
-> NumExports | Size of the `pExports` array.  If 0, that array is ignored and can be null.
-> `pExports` | Array of shader entrypoints to use in the program.  Collectively they must make sense to be used together.  A graphics program must contain either a vertex shader or a mesh shader, as well as any other desired shaders that can go with them. A compute program contains a compute shader.
-> NumSubobjects | Size of the `ppSubobjects` array.  If 0, that array is ignored and can be null.
-> `ppSubobjects` | Array of pointers to subobjects to include in the program.  This can be any of the [subobjects that can be listed in a generic program](#subobjects-that-can-be-listed-in-a-generic-program) that are needed.  For example `INPUT_LAYOUT`, `BLEND` etc.
-
-<!-- d3d12-review-alert:end:state-objects:T-generic-program:1:modified:migration-835567841265153e-0 -->
+Member                           | Definition
+---------                           | ----------
+`ProgramName` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:1487:modified:edit-37 -->Name of the generic program in the state object.<!-- d3d12-review-inline:end:state-objects:destination:1487:modified:edit-37 --></ins> This can be used in [GetProgramIdentifier()](#getprogramidentifier).
+`NumExports` | Size of the `pExports` array.  If 0, that array is ignored and can be null.
+`pExports` | [in] Array of shader entrypoints to use in the program.  Collectively they must make sense to be used together.  <ins><!-- d3d12-review-inline:begin:state-objects:destination:1489:modified:edit-38 -->A graphics program must contain either a vertex shader or a mesh shader, as well as any other desired shaders that can go with them. A compute program contains a compute shader.<!-- d3d12-review-inline:end:state-objects:destination:1489:modified:edit-38 --></ins>
+`NumSubobjects` | Size of the `ppSubobjects` array.  If 0, that array is ignored and can be null.
+`ppSubobjects` | [in, optional] Array of pointers to subobjects to include in the program.  This can be any of the [subobjects that can be listed in a generic program](#subobjects-that-can-be-listed-in-a-generic-program) that are needed.  For example `INPUT_LAYOUT`, `BLEND` etc.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-availability:2:authored:generic-graphics-compatibility -->See [Graphics pipeline compatibility](pipeline-state.md#compatibility).<!-- d3d12-review-inline:end:state-objects:N-availability:2:authored:generic-graphics-compatibility --></ins>
 
-<a id="subobjects-that-can-be-listed-in-a-generic-program"></a>
-
-### Subobjects that can be listed in a generic program
-
-<!-- d3d12-review-alert:begin:state-objects:E-generic-program-listed-subobjects:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Below are the [subobject types](#d3d12_state_subobject_type) that can be listed in a generic program.  These don't use subobject associations (which associate subobjects with shader exports) since it is likely that individual generic programs in a state object will mix and match these subobjects. Thus they are simply listed in the generic program definition.
-
-<!-- d3d12-review-alert:end:state-objects:E-generic-program-listed-subobjects:0:modified:editorial-pass -->
-
-- STREAM_OUTPUT
-- BLEND
-- SAMPLE_MASK
-- RASTERIZER
-- INPUT_LAYOUT
-- INDEX_BUFFER_STRIP_CUT_VALUE
-- PRIMITIVE_TOPOLOGY
-- RENDER_TARGET_FORMATS
-- DEPTH_STENCIL_FORMAT
-- SAMPLE_DESC
-- VIEW_INSTANCING
-- FLAGS
-- DEPTH_STENCIL
-- DEPTH_STENCIL1
-- DEPTH_STENCIL2
-
-See [D3D12_STATE_SUBOBJECT_TYPE](#d3d12_state_subobject_type).  There are also [defaults for subobjects missing from a generic program](#defaults-for-subobjects-missing-from-a-generic-program).
-
-<ins><!-- d3d12-review-inline:begin:state-objects:C-generic-subobjects:3 -->The [PSDB subobject](shader-delivery-and-caching.md#psdb-subobject) applies to the whole creation operation. For subobjects not listed above that apply directly to shaders, like **global root signatures** or **local root signatures**, use subobject to export associations.  If any of these subobjects like local root signatures are associated with multiple shaders in a generic program, the subobjects must match for any shaders that use them.<!-- d3d12-review-inline:end:state-objects:C-generic-subobjects:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1519:modified:edit-39 -->Use [subobject associations](#subobject-association-behavior) for subobjects that apply directly to shaders, such as root signatures. If a subobject of a given type is associated with multiple shaders in a generic program, its definitions must match for those shaders.<!-- d3d12-review-inline:end:state-objects:destination:1519:modified:edit-39 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:debugbreak-621:0:authored:generic -->A generic program can select a [shader debug break policy](diagnostics.md#shader-debug-breaks) in `D3D12_STATE_SUBOBJECT_TYPE_FLAGS`. An explicit debug break flag takes precedence over the [state object configuration](#d3d12_state_object_config). If the `FLAGS` subobject is absent, the program uses the state object policy. A `FLAGS` subobject with `D3D12_PIPELINE_STATE_FLAG_NONE` specifies neither debug break flag.<!-- d3d12-review-inline:end:state-objects:debugbreak-621:0:authored:generic --></ins>
 
@@ -1778,9 +1433,9 @@ See [D3D12_STATE_SUBOBJECT_TYPE](#d3d12_state_subobject_type).  There are also [
 When stream output is not present in a generic program it is disabled as if the following values:
 
 ```cpp
-    *pSODeclaration = nullptr;
+    pSODeclaration = nullptr;
     NumEntries = 0;
-    *pBufferStrides = nullptr;
+    pBufferStrides = nullptr;
     NumStrides = 0;
     RasterizedStream = 0;
 ```
@@ -1833,19 +1488,21 @@ The default is no input buffers, which might be used for:
 - <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-defaults:13 -->a pipeline with the Input Assembler, and the shader uses ID system values to identify vertices and manually fetch data.<!-- d3d12-review-inline:end:state-objects:C-generic-defaults:13 --></ins>
 
 ```cpp
-    *pInputElementDescs = nullptr;
+    pInputElementDescs = nullptr;
     NumElements = 0;
 ```
 
-#### Missing INDEX_BUFFER_STRIP_CUT_VALUE
+<a id="missing-index_buffer_strip_cut_value"></a>
+
+#### Missing IB_STRIP_CUT_VALUE
 
 The default value is `D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED`.
 
 #### Missing PRIMITIVE_TOPOLOGY
 
-For programs with a vertex shader, the default value is `D3D12_PRIMITIVE_TOPOLOGY_TYPE_UNDEFINED`. An unspecified primitive topology will fail state object creation.
+For programs with a vertex shader, the default value is `D3D12_PRIMITIVE_TOPOLOGY_TYPE_UNDEFINED`. An unspecified <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-defaults:18:modified:source-ed5ccb859d40f4ef-0-0 -->primitive<!-- d3d12-review-inline:end:state-objects:C-generic-defaults:18:modified:source-ed5ccb859d40f4ef-0-0 --></ins> topology will fail state object creation.
 
-For programs with a mesh shader, the mesh shader itself declares an output topology, so a <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-defaults:18:modified:source-ed5ccb859d40f4ef-0-0 -->primitive<!-- d3d12-review-inline:end:state-objects:C-generic-defaults:18:modified:source-ed5ccb859d40f4ef-0-0 --></ins> topology subobject isn't needed.  If a primitive topology subobject happens to be present, the runtime enforces that it matches what the mesh shader declared.
+For programs with a mesh shader, the mesh shader itself declares an output topology, so a primitive topology subobject isn't needed.  If a primitive topology subobject happens to be present, the runtime enforces that it matches what the mesh shader declared.
 
 #### Missing RENDER_TARGET_FORMATS
 
@@ -1912,7 +1569,7 @@ DEPTH_STENCIL_DESC2 default parameter values:
 
 ## Creation and incremental addition
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-availability:2:authored:migration-0d224dbff6da2676-0 -->Applications can call device methods from multiple threads simultaneously. See [AddToStateObject](#addtostateobject). See [GetPipelineStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiesgetpipelinestacksize) and [SetPipelineStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize).<!-- d3d12-review-inline:end:state-objects:N-availability:2:authored:migration-0d224dbff6da2676-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1662:modified:edit-40 -->[CreateStateObject](#createstateobject) creates a state object from a description. [AddToStateObject](#addtostateobject) creates a new state object from an existing one and a description of the additions. Applications can call these device methods from multiple threads simultaneously.<!-- d3d12-review-inline:end:state-objects:destination:1662:modified:edit-40 --></ins>
 
 <a id="matrix-exports"></a>
 
@@ -1938,7 +1595,7 @@ HRESULT CreateStateObject(
 
 #### Behavior
 
-See <ins><!-- d3d12-review-inline:begin:state-objects:B-CreateStateObject:0:modified:source-4bff9e24e8aabd56-0-0 -->[Compilation and object model](#object-model)<!-- d3d12-review-inline:end:state-objects:B-CreateStateObject:0:modified:source-4bff9e24e8aabd56-0-0 --></ins>.
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1688:modified:edit-41 -->Creates a [state object](#object-model) from `pDesc` and writes the requested interface to `ppStateObject` on success.<!-- d3d12-review-inline:end:state-objects:destination:1688:modified:edit-41 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:psdb-621:1:authored:edit-48 -->[PSDB selection](runtime-cache-discovery.md#psdb-selection) uses the new
 description and device default, not the session retained by an imported
@@ -1986,7 +1643,7 @@ HRESULT AddToStateObject(
 
 #### Behavior
 
-Incrementally add to an existing state object.  This incurs lower CPU overhead than creating a state object from scratch that is a superset of an existing one (e.g. adding a few more shaders).
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1729:modified:edit-42 -->Creates a new state object that combines `pStateObjectToGrowFrom` with `pAddition` and writes the requested interface to `ppNewStateObject` on success.<!-- d3d12-review-inline:end:state-objects:destination:1729:modified:edit-42 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:psdb-621:2:authored:edit-49 -->The new generation makes an independent
 [PSDB selection](runtime-cache-discovery.md#psdb-selection) using the
@@ -1994,46 +1651,61 @@ addition's description. The base object's association remains unchanged.<!-- d3d
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-D082-addition-gate:0:authored:migration-235bc764a6f858ad-0 -->`AddToStateObject` requires `D3D12_RAYTRACING_TIER_1_1` or higher for every call, including additions to generic program and work graph executable state objects. Calls below that tier fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:state-objects:N-D082-addition-gate:0:authored:migration-235bc764a6f858ad-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:0:authored:migration-73e545f689fb9f0b-0 -->The following rules apply to raytracing pipeline additions. [Executable work graph and generic program additions](#executable-additions) are specified separately below.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:0:authored:migration-73e545f689fb9f0b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1737:modified:edit-43 -->The original state object and the portion being added must both specify [`D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS`](#d3d12_state_object_flags) in [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config).<!-- d3d12-review-inline:end:state-objects:destination:1737:modified:edit-43 --></ins>
 
-The reasons for lower overhead are:
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1745:modified:edit-44 -->Incremental deletion is not supported. To remove contents, the application must create a smaller state object from scratch.<!-- d3d12-review-inline:end:state-objects:destination:1745:modified:edit-44 --></ins>
 
-- <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:2 -->The D3D12 runtime doesn't have to re-validate the correctness of the existing state object.  It only needs to check that what is being added is valid and doesn't conflict with what is already in the state object.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:2 --></ins>
-
-- The driver ideally only needs to compile the shaders that have been added, and even that is avoided if what is being added happens to be an existing [collection](#collection-state-object).  In a clean driver implementation, there need only be a lightweight high level link step for the overall state object.
-
-> <ins><!-- d3d12-review-inline:begin:state-objects:W-incremental-deletion:0 -->Incremental deletion is not supported.<!-- d3d12-review-inline:end:state-objects:W-incremental-deletion:0 --></ins>  If an app finds that state object memory footprint is such a problem that it needs to periodically trim by shrinking state objects, it has to create the desired smaller state objects from scratch.  In this case, if existing [collections](#collection-state-object) are used to piece together the smaller state object, at least driver overhead will be reduced, if not runtime overhead of parsing/validating the new state object as a whole.
-
-Since `AddToStateObject` returns a new state object, this enables the application to free the original object when it is no longer needed (and no longer referenced by in flight work).  A byproduct is that it is valid to create a branching lineage of state objects via `AddToStateObject`, even though the common case is likely only a single line of inheritance.  A given state object only exposes exports that it added plus what <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:3:modified:source-9c82ced327978e80-0-0 -->its<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:3:modified:source-9c82ced327978e80-0-0 --></ins> parent exposed, and not what any siblings do.  Shader identifiers from a parent remain valid for <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:3:modified:source-9c82ced327978e80-0-1 -->its<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:3:modified:source-9c82ced327978e80-0-1 --></ins> children, so do not need to be re-retrieved.
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1747:modified:edit-45 -->The application can release each version independently when it is no longer needed by recorded or in-flight work.<!-- d3d12-review-inline:end:state-objects:destination:1747:modified:edit-45 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:4 -->See [Driver lifetime](#driver-lifetime).<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:4 --></ins>
 
-The runtime uses a shared mutex across all state objects within a family to enforce thread safety: The `AddToStateObject` API takes a writer lock on state objects within a family.  And APIs that retrieve shader export based information, [GetShaderIdentifier()](#getshaderidentifier) and [GetShaderStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiesgetshaderstacksize), take a shared reader lock on state objects in a family.
+##### Raytracing pipeline additions
 
-<!-- d3d12-review-context:begin:state-objects:E-addtostateobject-contention-note:0:modified:editorial-pass -->
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1739:modified:edit-46 -->Raytracing pipeline additions can branch. Each object exposes its own exports and those of its parent, not those of its siblings. Shader identifiers from a parent remain valid for its children.<!-- d3d12-review-inline:end:state-objects:destination:1739:modified:edit-46 --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1760:modified:edit-47 -->The runtime need not revalidate the existing state object. It checks that the addition is valid and does not conflict with the existing state object:<!-- d3d12-review-inline:end:state-objects:destination:1760:modified:edit-47 --></ins>
 
-> A straightforward way to minimize any thread contention is to retrieve any needed shader identifiers etc. from a state object right after it is created (and remembering that any other state objects created from this one share identifiers so they need not be re-retrieved).  Then, by the time `AddToStateObject` needs to be called, nothing will be at risk of blocking (unless `AddToStateObject` itself is called in parallel with related state objects for some reason).
+- <ins><!-- d3d12-review-inline:begin:state-objects:destination:1762:modified:edit-48 -->The addition must be self-contained and valid as a separate [CreateStateObject](#createstateobject) description. Neither [collection dependency flag](#d3d12_state_object_flags) makes code visible across the two descriptions.<!-- d3d12-review-inline:end:state-objects:destination:1762:modified:edit-48 --></ins>
 
-<!-- d3d12-review-context:end:state-objects:E-addtostateobject-contention-note:0:modified:editorial-pass -->
-
-The new state object starts off with the same [pipeline stack size](raytracing-pipelines.md#pipeline-stack) setting as the previous. (The runtime doesn't try to enforce thread safety against the app calling [SetPipelineStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize) to change stack size on the existing state object while it is being used in an `AddToStateObject()` call.)  After `AddToStateObject()` returns a new state object, the app can call [GetShaderStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiesgetshaderstacksize) on newly added shaders to decide if the pipeline stack size for the new state object needs to be updated via [SetPipelineStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize).
-
-There are some stipulations about how the additions to a state object must relate to what exists already in the state object (validated by the runtime):
-
-- The state object description must be fully self-contained, e.g. not reference any contents of the existing state object.  Said another way, the description must be valid to have been sent to [CreateStateObject()](#createstateobject) on its own.
-
-- Global subobjects definitions, such as [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config), must be consistent with how they are defined in the existing state object (e.g. same MaxTraceRecursionDepth).
-
-- The original state object and the portion being added must both opt-in to being used with AddToStateObject().  This is accomplished by specifying the flag `D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS` as part of the [flags](#d3d12_state_object_flags) member of [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config).  See [state object flags](#d3d12_state_object_flags).
+- Global subobject definitions, such as [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config), must be consistent with how they are defined in the existing state object (e.g. same MaxTraceRecursionDepth).
 
 - <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:9 -->Any exported shader entrypoints (i.e. that support [shader identifiers](raytracing-pipelines.md#shader-identifier)) must have unique names that do not conflict with exports from the existing state object.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:9 --></ins>
 
 - <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:9:modified:nonentry-redefinitions -->Non shader entrypoints, such as library functions, are allowed to be defined over again (reusing a name with same or different code definition) relative to what is already in the state object - necessary if they need to be visible locally.  The same is true for any of the various [subobjects](#object-model) that are defined.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:9:modified:nonentry-redefinitions --></ins>
 
-> Disallowing cross-visibility between the existing state object and what is being added offers several benefits.  It simplifies the incremental compilation burden on the driver, e.g. it isn't forced to touch existing compiled code.  It avoids messy semantic issues like the presence of a new subobject affecting [default associations](#default-associations) that may have applied to the existing state object (if cross visibility were possible).  Finally it simplifies runtime validation code complexity.
+The runtime uses a shared mutex across all state objects within a family to enforce thread safety: The `AddToStateObject` API takes a writer lock on state objects within a family.  And APIs that retrieve shader export based information, [GetShaderIdentifier()](#getshaderidentifier) and [GetShaderStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiesgetshaderstacksize), take a shared reader lock on state objects in a family.
+
+The new state object starts off with the same [pipeline stack size](raytracing-pipelines.md#id3d12stateobjectpropertiesgetpipelinestacksize) setting as the previous. (The runtime doesn't try to enforce thread safety against the app calling [SetPipelineStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize) to change stack size on the existing state object while it is being used in an `AddToStateObject()` call.)  After `AddToStateObject()` returns a new state object, the app can call [GetShaderStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiesgetshaderstacksize) on newly added shaders to decide if the pipeline stack size for the new state object needs to be updated via [SetPipelineStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize).
+
+Behavior is undefined if shader identifiers are retrieved for new shaders from this call and they are accessed via shader tables by any already existing or in flight command list that references some older state object.  Use of the new shaders added to the state object can only occur from commands (such as DispatchRays or ExecuteIndirect calls) recorded in a command list **after** the call to `AddToStateObject`.
+
+<a id="executable-additions"></a>
+
+##### Executable work graph and generic program additions
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1804:modified:edit-49 -->Additions to `D3D12_STATE_OBJECT_TYPE_EXECUTABLE` must form a linear sequence. Only the most recent version can serve as the base. The new version contains the addition and all preceding contents.<!-- d3d12-review-inline:end:state-objects:destination:1804:modified:edit-49 --></ins>
+
+Valid additions to state objects of type `D3D12_STATE_OBJECT_TYPE_EXECUTABLE`:
+
+- New shaders, generic [programs](#program), work graphs, subobjects like root signatures that shaders may need or building blocks of generic programs like blend state.
+- <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:7 -->New nodes of any [node type](work-graphs.md#nodes-and-invocation) added to a new or existing work graph in the state object<!-- d3d12-review-inline:end:state-objects:B-executable-additions:7 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1822:modified:edit-50 -->New generic programs and work graph nodes can reference new or existing shader exports by name. A generic program must list only subobjects specified in the addition itself.<!-- d3d12-review-inline:end:state-objects:destination:1822:modified:edit-50 --></ins>
+
+Work graph specific rules:
+
+- Adding nodes to an existing work graph in a state object is accomplished by passing a new work graph definition to `AddToStateObject`, whose name matches the existing one, with just the new nodes listed in it.  If the program name is unique in the state object, that means an entirely new work graph is being added (perhaps reusing some existing/new shaders), and later additions can be done to that as well.
+- Ways additions can fit onto an existing graph
+  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9 -->Filling holes in output node array ranges of the graph, where `[`[AllowSparseNodes](work-graphs.md#node-output-attributes)`]` or `[UnboundedSparseNodes]` is specified on the output array.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9 --></ins>
+  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:entrypoint-index-stability -->Adding new entrypoint nodes.  The entrypoint indices of existing nodes, as reported by [GetEntrypointIndex()](work-graphs.md#getentrypointindex), remain unchanged. New entrypoints will have entrypoint index values that continue past existing entrypoints.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:entrypoint-index-stability --></ins>
+  - Any of the above additions can be a graph of nodes in itself, like adding a subgraph to the overall graph.
+  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:existing-node-depth -->New nodes can output to existing nodes in the graph, as long as the graph addition doesn't cause the maximum depth from an entrypoint of any existing node to increase.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:existing-node-depth --></ins>
+  - NodeIDs of new nodes must not exist in any previous version of the graph.
+  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:combined-graph-limits -->The total graph with additions must fit within all rules about graph structure, such as those described in [Graph limits after node overrides](#graph-validation).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:combined-graph-limits --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1836:modified:edit-51 -->New nodes must not share the input of an existing node. Nodes in the addition may share input with one another.<!-- d3d12-review-inline:end:state-objects:destination:1836:modified:edit-51 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:5:modified:graph-identifier-backing -->Additions made to a work graph mean that a new program identifier must be [retrieved](#getprogramidentifier) for it.  Similarly work graph backing store memory requirements must be [retrieved](#getworkgraphmemoryrequirements) for the updated work graph. To use the new work graph version, the new identifier must be [set](#setprogram) on the command list with backing memory that has been initialized at first use.  This backing store allocation and initialization is the one part of making an addition to a work graph whose CPU cost is proportional to the size of the overall work graph, as opposed to being proportional to the size of the addition.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:5:modified:graph-identifier-backing --></ins>
 
 #### Parameters
 
@@ -2055,58 +1727,9 @@ Existing state object, which can be in use (e.g. active raytracing) during this 
 
 Returned state object.
 
-Behavior is undefined if shader identifiers are retrieved for new shaders from this call and they are accessed via shader tables by any already existing or in flight command list that references some older state object.  Use of the new shaders added to the state object can only occur from commands (such as DispatchRays or ExecuteIndirect calls) recorded in a command list **after** the call to `AddToStateObject`.
-
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-objects:W-addition-return:0:modified:organization -->`S_OK` for success. `E_INVALIDARG`, `E_OUTOFMEMORY` on failure. The debug layer provides detailed status information.<!-- d3d12-review-inline:end:state-objects:W-addition-return:0:modified:organization --></ins>
-
-<a id="executable-additions"></a>
-
-#### Executable work graph and generic program additions
-
-<ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:1 -->For executable state objects, `AddToStateObject()` allows adding nodes to any work graph that already exists in the state object, with constraints to ensure the system overhead of adding the nodes is minimal.  Entirely new work graphs can be introduced as well (perhaps constructed out of some shaders already in the state object as well as new ones).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:1 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:2:modified:migration-0787a919ea43bd61-0 -->The point of growing a work graph is to allow efficient streaming of new nodes into a work graph, such as new shader permutations, "materials" and the like.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:2:modified:migration-0787a919ea43bd61-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:3 -->Additions to work graphs are available with state objects of [type](#d3d12_state_object_type) `D3D12_STATE_OBJECT_TYPE_EXECUTABLE`.  See the raytracing addition rules above for `D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE`.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:3 --></ins>
-
-- Similarities to `AddToStateObject()` for DXR:
-  - The original state object and the portion being added must both opt-in to being used with `AddToStateObject()`.  This is accomplished by specifying the flag `D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS` as part of the flags member of a `D3D12_STATE_OBJECT_CONFIG` subobject.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:5 -->Each state object version behaves logically as if it exposes the full contents of the latest version and all predecessors.  Apps can free any of the versions when they are finished being used, independent of others.  The runtime will keep shared internal data structures for versions alive (essentially representing the final version), while it will inform drivers when the app has freed earlier versions in case the driver can free up any resources tied to them.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:5 --></ins>
-
-- Differences with `AddToStateObject()` for DXR:
-  - Additions to `EXECUTABLE` state objects can only be made to the most recent addition, for simplicity.  In other words additions to executables must be done in a linear sequence.  Whereas with DXR there could be forks in the version history.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:5:modified:graph-identifier-backing -->Additions made to a work graph mean that a new program identifier must be [retrieved](#getprogramidentifier) for it.  Similarly work graph backing store memory requirements must be [retrieved](#getworkgraphmemoryrequirements) for the updated work graph. To use the new work graph version, the new identifier must be [set](#setprogram) on the command list with backing memory that has been initialized at first use.  This backing store allocation and initialization is the one part of making an addition to a work graph whose CPU cost is proportional to the size of the overall work graph, as opposed to being proportional to the size of the addition.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:5:modified:graph-identifier-backing --></ins>
-
-Valid additions to state objects of type `D3D12_STATE_OBJECT_TYPE_EXECUTABLE`:
-
-- New shaders, generic [programs](#program), work graphs, subobjects like root signatures that shaders may need or building blocks of generic programs like blend state.
-- <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:7 -->New nodes of any [node type](work-graphs.md#nodes-and-invocation) added to a new or existing work graph in the state object<!-- d3d12-review-inline:end:state-objects:B-executable-additions:7 --></ins>
-- New generic programs and nodes in work graphs can reference new and/or existing shaders and subobjects
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:7:modified:local-subobject-reference -->If a generic program defined in an addition needs to reference a subobject, the subobject must be specified locally in the addition. Shader entrypoints from earlier versions of the state object can be used in new nodes (referenced by export name).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:7:modified:local-subobject-reference --></ins>
-
-Work graph specific rules:
-
-- Adding nodes to an existing work graph in a state object is accomplished by passing a new work graph definition to `AddToStateObject`, whose name matches the existing one, with just the new nodes listed in it.  If the program name is unique in the state object, that means an entirely new work graph is being added (perhaps reusing some existing/new shaders), and later additions can be done to that as well.
-- Ways additions can fit onto an existing graph
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9 -->Filling holes in output node array ranges of the graph, where `[`[AllowSparseNodes](work-graphs.md#node-output-attributes)`]` or `[UnboundedSparseNodes]` is specified on the output array.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9 --></ins>
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:entrypoint-index-stability -->Adding new entrypoint nodes.  The entrypoint indices of existing nodes, as reported by [GetEntrypointIndex()](work-graphs.md#getentrypointindex), remain unchanged. New entrypoints will have entrypoint index values that continue past existing entrypoints.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:entrypoint-index-stability --></ins>
-  - Any of the above additions can be a graph of nodes in itself, like adding a subgraph to the overall graph.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:existing-node-depth -->New nodes can output to existing nodes in the graph, as long as the graph addition doesn't cause the maximum depth from an entrypoint of any existing node to increase.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:existing-node-depth --></ins>
-  - NodeIDs of new nodes must not exist in any previous version of the graph.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:combined-graph-limits -->The total graph with additions must fit within all rules about graph structure, such as those described in [Graph limits after node overrides](#graph-validation).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:combined-graph-limits --></ins>
-
-- Invalid additions:
-  - Adding nodes that share input of an existing node.  This is an arbitrary limitation for simplicity for implementations.  Input sharing can still be present in the work graph, including within nodes being added, but just cannot be the way that an addition attaches to an existing node in the graph.
-
-<a id="state-object-caching"></a>
-
-### Caching
-
-Drivers are responsible for implementing caching of state objects using
-existing services in D3D12 to improve performance when state objects (or
-components in them) are reused across runs of an application.
 
 <a id="properties"></a>
 
@@ -2129,36 +1752,21 @@ Retrieve the unique identifier for a shader that can be used in
 [Hit groups](raytracing-pipelines.md#hit-groups), [Miss shaders](raytracing-pipelines.md#miss-shaders) and [Callable shaders](raytracing-pipelines.md#callable-shaders). The state object
 can be a collection or raytracing pipeline state object, and the shader
 must not have any unresolved references or missing associations
-to required subobjects (in other words be fully compileable by a driver),
-otherwise nullptr is returned.
+to required subobjects (in other words, be fully compilable by a driver).
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-shader-id-size:0:authored:migration-4894dfe768795fbf-0 -->Hit group component shaders are represented by the hit group identifier rather than separate shader record entry identifiers.<!-- d3d12-review-inline:end:state-objects:N-shader-id-size:0:authored:migration-4894dfe768795fbf-0 --></ins>
 
 #### Parameters
 
-<!-- d3d12-review-context:begin:state-objects:B-GetShaderIdentifier:1 -->
+`pExportName`
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
->
-> `pExportName`
->
-> Entrypoint in the state object for which to retrieve an identifier.
-
-
-<!-- d3d12-review-context:end:state-objects:B-GetShaderIdentifier:1 -->
+Entrypoint in the state object for which to retrieve an identifier.
 
 #### Return values
 
-<!-- d3d12-review-alert:begin:state-objects:B-GetShaderIdentifier:1:modified:return-value -->
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1885:modified:edit-52 -->Returns a pointer to the shader identifier. If the shader isn't fully resolved in the state object, the return value is `nullptr`.<!-- d3d12-review-inline:end:state-objects:destination:1885:modified:edit-52 --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Returns a pointer to the shader identifier.<br><br>The pointer and data pointed to are valid as long as the state object it came from is valid. The size of the data returned is [D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES](raytracing-pipelines.md#constants). Applications should retain this result to avoid the cost of searching for it in the state object if it will need to be retrieved many times. The place the identifier actually gets used is in shader records within shader tables in GPU memory, which it is up to the app to populate.<br><br>If the shader isn't fully resolved in the state object, the return value is nullptr.
-
-<!-- d3d12-review-alert:end:state-objects:B-GetShaderIdentifier:1:modified:return-value -->
+The pointer and data pointed to are valid as long as the state object it came from is valid. The size of the data returned is [D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES](raytracing-pipelines.md#constants). Applications should retain this result to avoid the cost of searching for it in the state object if it will need to be retrieved many times. The place the identifier actually gets used is in shader records within shader tables in GPU memory, which it is up to the app to populate.
 
 <a id="getprogramidentifier"></a>
 
@@ -2172,7 +1780,7 @@ D3D12_PROGRAM_IDENTIFIER GetProgramIdentifier(LPCWSTR pProgramName);
 
 #### Behavior
 
-Identifies a [program](#program) for the purpose of setting it on a command list.  This allows for a given state object to contain multiple programs (including work graphs) - <ins><!-- d3d12-review-inline:begin:state-objects:B-GetProgramIdentifier:0:modified:source-b6900bf1ab417220-0-0 -->distinguished<!-- d3d12-review-inline:end:state-objects:B-GetProgramIdentifier:0:modified:source-b6900bf1ab417220-0-0 --></ins> by their program name.  It also means that programs such as work graphs can be identified on the GPU, if need be, without trying to make, say, `ID3D12StateObject*` containers have meaning on a GPU.
+Identifies a [program](#program) for the purpose of setting it on a command list.  This allows for a given state object to contain multiple programs (including work graphs) - distinguished by their program name.  It also means that programs such as work graphs can be identified on the GPU, if need be, without trying to make, say, `ID3D12StateObject*` containers have meaning on a GPU.
 
 #### Parameters
 
@@ -2182,11 +1790,9 @@ Identifies a program in an executable state object.<!-- d3d12-review-inline:end:
 
 #### Return values
 
-The returned identifier is valid only as long <ins><!-- d3d12-review-inline:begin:state-objects:B-GetProgramIdentifier:1:modified:source-bdb1ea60768c2f8b-0-0 -->as<!-- d3d12-review-inline:end:state-objects:B-GetProgramIdentifier:1:modified:source-bdb1ea60768c2f8b-0-0 --></ins> the underlying state object is alive.
+The returned identifier is valid only as long as the underlying state object is alive.
 
-If the program is a work graph with no nodes, the returned identifier is zeroed out and therefore invalid to use, such as via [SetProgram](#setprogram).
-
-<ins><!-- d3d12-review-inline:begin:state-objects:N-program-lookup-result:0:authored:zero-identifier -->If `pProgramName` does not identify a usable program, the returned identifier is zeroed. A zeroed identifier must not be used to select a program.<!-- d3d12-review-inline:end:state-objects:N-program-lookup-result:0:authored:zero-identifier --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:1911:modified:edit-53 -->If `pProgramName` does not identify a usable program, including a work graph with no nodes, the returned identifier is zeroed. A zeroed identifier must not be used with [SetProgram](#setprogram).<!-- d3d12-review-inline:end:state-objects:destination:1911:modified:edit-53 --></ins>
 
 <a id="d3d12_program_identifier"></a>
 
@@ -2295,7 +1901,7 @@ Required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stat
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-graph-metadata-ownership:0:authored:migration-58ccbe3a8da7bc21-0 -->`ID3D12WorkGraphProperties` derives from `IUnknown` and is exposed by the state object. See [the work graph properties reference](work-graphs.md#reflection).<!-- d3d12-review-inline:end:state-objects:N-graph-metadata-ownership:0:authored:migration-58ccbe3a8da7bc21-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-stable-properties:0:modified:migration-f600a4db777fdc0c-0 -->The data returned by `ID3D12WorkGraphProperties` methods<!-- d3d12-review-inline:end:state-objects:N-stable-properties:0:modified:migration-f600a4db777fdc0c-0 --></ins> are stable given the same state object created <ins><!-- d3d12-review-inline:begin:state-objects:N-stable-properties:0:modified:creation-times -->at different times<!-- d3d12-review-inline:end:state-objects:N-stable-properties:0:modified:creation-times --></ins> or on different devices.  The exception is [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements), which is a query that is fielded by the driver, whose results can therefore vary.
+<ins><!-- d3d12-review-inline:begin:state-objects:N-stable-properties:0:modified:migration-f600a4db777fdc0c-0 -->The data returned by `ID3D12WorkGraphProperties` methods<!-- d3d12-review-inline:end:state-objects:N-stable-properties:0:modified:migration-f600a4db777fdc0c-0 --></ins> are stable given the same state object created at different times or on different devices.  The exception is [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements), which is a query that is fielded by the driver, whose results can therefore vary.
 
 <a id="getnumworkgraphs"></a>
 
@@ -2307,7 +1913,7 @@ Required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stat
 UINT GetNumWorkGraphs();
 ```
 
-#### Behavior
+#### Return values
 
 Returns the number of work graphs in the state object.
 
@@ -2323,13 +1929,19 @@ LPCWSTR GetProgramName(UINT WorkGraphIndex);
 
 #### Behavior
 
-Returns the program name for the work graph at index `WorkGraphIndex`, in the range `[0... NumWorkGraphs-1]`.  This is the name that was defined in the work graph definition, e.g. in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).
-
-Returns `nullptr` if `WorkGraphIndex` is invalid.
-
 This method is the inverse of [GetWorkGraphIndex](#getworkgraphindex).
 
-This name can be used in [GetProgramIdentifier()](#getprogramidentifier) to retrieve the identifier for the program to be used with [SetProgram()](#setprogram).
+#### Parameters
+
+`WorkGraphIndex`
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2043:modified:edit-54 -->Index of the work graph in the state object, in the range `[0... NumWorkGraphs-1]`.<!-- d3d12-review-inline:end:state-objects:destination:2043:modified:edit-54 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2043:modified:edit-55 -->Returns the program name defined in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).<!-- d3d12-review-inline:end:state-objects:destination:2043:modified:edit-55 --></ins> This name can be used in [GetProgramIdentifier()](#getprogramidentifier) to retrieve the identifier for the program to be used with [SetProgram()](#setprogram).
+
+Returns `nullptr` if `WorkGraphIndex` is invalid.
 
 <a id="getworkgraphindex"></a>
 
@@ -2343,11 +1955,19 @@ UINT GetWorkGraphIndex(LPCWSTR pProgramName);
 
 #### Behavior
 
-Returns the index (`[0... NumWorkGraphs-1]`) for the specified work graph name.  This is the name that was defined in the work graph definition, e.g. in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).
+This method is the inverse of [GetProgramName](#getprogramname).
+
+#### Parameters
+
+`pProgramName`
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2063:modified:edit-56 -->Name of the work graph in [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc).<!-- d3d12-review-inline:end:state-objects:destination:2063:modified:edit-56 --></ins>
+
+#### Return values
+
+Returns the index (`[0... NumWorkGraphs-1]`) for the specified work graph name.
 
 Returns `-1` if `pProgramName` doesn't correspond to a work graph in the state object.
-
-This method is the inverse of [GetProgramName](#getprogramname).
 
 This index can be used in various methods of `ID3D12WorkGraphProperties` for obtaining information about a particular work graph.
 
@@ -2363,18 +1983,23 @@ UINT GetNodeLocalRootArgumentsTableIndex(UINT WorkGraphIndex, UINT NodeIndex);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:state-objects:B-GetNodeLocalRootArgumentsTableIndex:0 -->Returns the local root argument table index (0 based) of the node index `NodeIndex` (`[0... NumNodes-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:state-objects:B-GetNodeLocalRootArgumentsTableIndex:0 --></ins>
+For the auto-assignment rules, see `[NodeLocalRootArgumentsTableIndex(index)]` under [Local root argument table indices](#local-root-table-indices).
+
+#### Parameters
+
+`WorkGraphIndex`
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2083:modified:edit-57 -->Index of the work graph in the state object, in the range `[0... NumWorkGraphs-1]`.<!-- d3d12-review-inline:end:state-objects:destination:2083:modified:edit-57 --></ins>
+
+`NodeIndex`
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2083:modified:edit-58 -->Index of the node in the work graph, in the range `[0... NumNodes-1]`.<!-- d3d12-review-inline:end:state-objects:destination:2083:modified:edit-58 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2083:modified:edit-59 -->Returns the zero-based local root argument table index of the node.<!-- d3d12-review-inline:end:state-objects:destination:2083:modified:edit-59 --></ins>
 
 Returns `-1` if `WorkGraphIndex` or `NodeIndex` are invalid or the specified node doesn't use local root arguments at all.
-
-<!-- d3d12-review-context:begin:state-objects:B-GetNodeLocalRootArgumentsTableIndex:2 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> For the auto-assignment rules, see `[NodeLocalRootArgumentsTableIndex(index)]` under [Local root argument table indices](#local-root-table-indices).
-
-<!-- d3d12-review-context:end:state-objects:B-GetNodeLocalRootArgumentsTableIndex:2 -->
 
 <a id="getworkgraphmemoryrequirements"></a>
 
@@ -2390,15 +2015,19 @@ void GetWorkGraphMemoryRequirements(
 
 #### Behavior
 
-See [Discovering backing memory size requirements](#discovering-backing-memory-size-requirements).
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2106:modified:edit-60 -->Writes the [backing memory size requirements](#discovering-backing-memory-size-requirements) for the specified work graph.<!-- d3d12-review-inline:end:state-objects:destination:2106:modified:edit-60 --></ins>
 
-Fills out `pWorkGraphMemoryRequirements` (see [D3D12_WORK_GRAPH_MEMORY_REQUIREMENTS](#d3d12_work_graph_memory_requirements)) based on the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
+#### Parameters
 
-Zeroes are valid return values if the system doesn't need any backing memory for the graph.  The application can pass `null` for the backing memory in [SetProgram()](#setprogram) in this case.
+`WorkGraphIndex`
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2108:modified:edit-61 -->Index of the work graph in the state object, in the range `[0... NumWorkGraphs-1]`.<!-- d3d12-review-inline:end:state-objects:destination:2108:modified:edit-61 --></ins>
+
+[`pWorkGraphMemoryRequirements`](#d3d12_work_graph_memory_requirements)
+
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2110:modified:edit-62 -->Receives the size requirements. A valid graph can have a zero minimum if it needs no backing memory.<!-- d3d12-review-inline:end:state-objects:destination:2110:modified:edit-62 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:B-GetWorkGraphMemoryRequirements:3 -->The output is also zeroed out if `WorkGraphIndex` is invalid (debug layer will report the error).<!-- d3d12-review-inline:end:state-objects:B-GetWorkGraphMemoryRequirements:3 --></ins>
-
-See [Backing memory](#backing-memory).
 
 <a id="d3d12_work_graph_memory_requirements"></a>
 
@@ -2427,10 +2056,6 @@ Referenced by [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements).
 
 ### Backing memory
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-backing:1 -->See [operation-specific synchronization](synchronization.md#operation-specific-contracts).<!-- d3d12-review-inline:end:state-objects:C-backing:1 --></ins>
-
----
-
 #### Discovering backing memory size requirements
 
 <!-- d3d12-review-alert:begin:state-objects:E-backing-memory-discovery:0:modified:editorial-pass -->
@@ -2443,6 +2068,8 @@ Referenced by [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements).
 <!-- d3d12-review-alert:end:state-objects:E-backing-memory-discovery:0:modified:editorial-pass -->
 
 See [GetWorkGraphMemoryRequirements()](#getworkgraphmemoryrequirements).
+
+<ins><!-- d3d12-review-inline:begin:state-objects:C-backing:1 -->See [work graph synchronization](synchronization.md#work-graphs).<!-- d3d12-review-inline:end:state-objects:C-backing:1 --></ins>
 
 <a id="selection"></a>
 
@@ -2461,7 +2088,7 @@ void SetPipelineState1(
 
 #### Behavior
 
-Set a state object on the command list.
+Set a state object on the command list. See [Pipeline selection](command-list-state.md#pipeline-selection).
 
 <ins><!-- d3d12-review-inline:begin:state-objects:B-SetPipelineState1:1 -->This is an alternative to `SetPipelineState(ID3D12PipelineState*)`
 which is only defined for graphics and compute shaders. `SetPipelineState1` is only for setting raytracing pipeline state.<!-- d3d12-review-inline:end:state-objects:B-SetPipelineState1:1 --></ins>
@@ -2476,7 +2103,7 @@ which is only defined for graphics and compute shaders. `SetPipelineState1` is o
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-set-pipeline-state1-contexts:0:authored:migration-2ef8209ac85dca12-0 -->`SetPipelineState1` must not be recorded in an [open render pass](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:state-objects:N-set-pipeline-state1-contexts:0:authored:migration-2ef8209ac85dca12-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-set-pipeline-state1-contexts:1:authored:migration-25eb862c90d61bf4-0 -->An active predicate does not skip `SetPipelineState1`. See [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix). See [command list recording errors](execution.md#close) and [pass-specific recording validation](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:state-objects:N-set-pipeline-state1-contexts:1:authored:migration-25eb862c90d61bf4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2185:modified:edit-63 -->An active predicate does not skip `SetPipelineState1`. See [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix). See [command list recording errors](execution.md#close).<!-- d3d12-review-inline:end:state-objects:destination:2185:modified:edit-63 --></ins>
 
 <a id="setprogram"></a>
 
@@ -2491,8 +2118,6 @@ void SetProgram(const D3D12_SET_PROGRAM_DESC* pDesc);
 #### Behavior
 
 Method for setting a [program](#program) on a command list.
-
-Work graphs can only be set within command lists of type `DIRECT` or `COMPUTE`.  `BUNDLE` is not supported given that bundles are meant to be reused across command lists, and the [backing memory](#backing-memory) for work graphs can't be used for parallel graph invocations.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-record-copy:0:modified:migration-8c3a843addb77053-0 -->At<!-- d3d12-review-inline:end:state-objects:N-record-copy:0:modified:migration-8c3a843addb77053-0 --></ins> command list recording the runtime makes a
 deep copy of the parameters (not including data in GPU memory pointed to
@@ -2511,11 +2136,13 @@ See [D3D12_SET_PROGRAM_DESC](#d3d12_set_program_desc).
 
 #### Recording constraints
 
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2201:modified:edit-65 -->Work graphs can only be set on `DIRECT` or `COMPUTE` command lists, not in bundles. See [backing memory synchronization](synchronization.md#work-graphs).<!-- d3d12-review-inline:end:state-objects:destination:2201:modified:edit-65 --></ins>
+
 <ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 -->Generic graphics and compute programs can be selected on `DIRECT`, `COMPUTE` and `BUNDLE` recordings, not `COPY` lists. Selection itself does not make a `COMPUTE` recording a graphics work context: subsequent work still requires its own compatible program and recording type. See [Pipeline selection](command-list-state.md#pipeline-selection).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:1:authored:migration-da4b240e06a541fc-0 -->See [render pass program admission](output-merger.md#render-pass-operation-surface). Work graph backing memory initialization is GPU work and is forbidden between a suspending pass and its resuming pass. See [work graph backing memory initialization](#d3d12_set_work_graph_flags).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:1:authored:migration-da4b240e06a541fc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:1:authored:pass-initialization -->[Work graph backing memory initialization](#d3d12_set_work_graph_flags) is GPU work. The application must not request it [during a render pass](output-merger.md#pass-work-graphs) or [between a suspending pass and its resuming pass](output-merger.md#suspend-and-resume).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:1:authored:pass-initialization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:2:authored:migration-704d8a8d5bc05edd-0 -->`SetProgram`, including optional backing memory initialization, is [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). See [command list recording errors](execution.md#close) and [pass-specific recording validation](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:2:authored:migration-704d8a8d5bc05edd-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2224:modified:edit-64 -->`SetProgram`, including optional backing memory initialization, is [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). See [command list recording errors](execution.md#close).<!-- d3d12-review-inline:end:state-objects:destination:2224:modified:edit-64 --></ins>
 
 <a id="d3d12_set_program_desc"></a>
 
@@ -2533,18 +2160,11 @@ typedef struct D3D12_SET_PROGRAM_DESC
 } D3D12_SET_PROGRAM_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-set_program_desc:1:modified:migration-75bff56f82009319-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                           | ----------
-> `Type` | Selects which program type to set, and thus which entry in the union to use. See [D3D12_PROGRAM_TYPE](#d3d12_program_type).
-> `GenericPipeline` | See [D3D12_SET_GENERIC_PIPELINE_DESC](#d3d12_set_generic_pipeline_desc).
-> `WorkGraph` | See [D3D12_SET_WORK_GRAPH_DESC](#d3d12_set_work_graph_desc).
-
-<!-- d3d12-review-alert:end:state-objects:T-set_program_desc:1:modified:migration-75bff56f82009319-0 -->
+Member                           | Definition
+---------                           | ----------
+`Type` | Selects which program type to set, and thus which entry in the union to use. See [D3D12_PROGRAM_TYPE](#d3d12_program_type).
+`GenericPipeline` | See [D3D12_SET_GENERIC_PIPELINE_DESC](#d3d12_set_generic_pipeline_desc).
+`WorkGraph` | See [D3D12_SET_WORK_GRAPH_DESC](#d3d12_set_work_graph_desc).
 
 <a id="d3d12_program_type"></a>
 
@@ -2574,19 +2194,12 @@ typedef struct D3D12_SET_WORK_GRAPH_DESC
 } D3D12_SET_WORK_GRAPH_DESC;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-set_work_graph_desc:1:modified:migration-d4dee248cd13e5ea-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                           | ----------
-> `ProgramIdentifier` | Which work graph to set.  See [D3D12_PROGRAM_IDENTIFIER](#d3d12_program_identifier) and [GetProgramIdentifier](#getprogramidentifier).
-> `Flags` | See [D3D12_SET_WORK_GRAPH_FLAGS](#d3d12_set_work_graph_flags).
-> `BackingMemory` | See [Backing memory](#backing-memory) and [GetWorkGraphMemoryRequirements()](#getworkgraphmemoryrequirements).  The memory must be accessible as a UAV (`D3D12_BARRIER_ACCESS_COMMON` or `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`, or with legacy resource state `D3D12_RESOURCE_STATE_COMMON` or `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`).  The address must be `8` byte aligned.  Can be null if the driver reports zero as a valid size.
-> `NodeLocalRootArgumentsTable` | Local root argument table location.  See [GetNodeLocalRootArgumentsTableIndex](#getnodelocalrootargumentstableindex) and the `[NodeLocalRootArgumentsTableIndex()]` [shader function attribute](work-graphs.md#shader-function-attributes). `NodeLocalRootArgumentsTable`, if non-null, the memory must be accessible as a shader resource (`D3D12_BARRIER_ACCESS_COMMON` or `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`, or with legacy resource state `D3D12_RESOURCE_STATE_COMMON` or `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`).  Nodes that use different local root signatures can't point to the same location in the table, otherwise behavior is undefined.  As such, stride can be `0` only if the work graph uses a single local root signature.  If the stride is nonzero, it must be at least as large as the largest local root signature argument footprint. So there is some unused memory between shader records when they are smaller than the stride.  The address and stride must both be aligned to the size of the largest member of any local root signature in the work graph, e.g. `8` bytes if there are any root descriptors.  Constants only impose 32bit alignment (even if they are vectors).
-
-<!-- d3d12-review-alert:end:state-objects:T-set_work_graph_desc:1:modified:migration-d4dee248cd13e5ea-0 -->
+Member                           | Definition
+---------                           | ----------
+`ProgramIdentifier` | Which work graph to set.  See [D3D12_PROGRAM_IDENTIFIER](#d3d12_program_identifier) and [GetProgramIdentifier](#getprogramidentifier).
+`Flags` | See [D3D12_SET_WORK_GRAPH_FLAGS](#d3d12_set_work_graph_flags).
+`BackingMemory` | See [Backing memory](#backing-memory) and [GetWorkGraphMemoryRequirements()](#getworkgraphmemoryrequirements).  The memory must be accessible as a UAV (`D3D12_BARRIER_ACCESS_COMMON` or `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`, or with legacy resource state `D3D12_RESOURCE_STATE_COMMON` or `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`).  The address must be `8` byte aligned.  Can be null if the driver reports zero as a valid size.
+`NodeLocalRootArgumentsTable` | Local root argument table location.  See [GetNodeLocalRootArgumentsTableIndex](#getnodelocalrootargumentstableindex) and the `[NodeLocalRootArgumentsTableIndex()]` [shader function attribute](work-graphs.md#shader-function-attributes). `NodeLocalRootArgumentsTable`, if non-null, the memory must be accessible as a shader resource (`D3D12_BARRIER_ACCESS_COMMON` or `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`, or with legacy resource state `D3D12_RESOURCE_STATE_COMMON` or `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`).  Nodes that use different local root signatures can't point to the same location in the table, otherwise behavior is undefined.  As such, stride can be `0` only if the work graph uses a single local root signature.  If the stride is nonzero, it must be at least as large as the largest local root signature argument footprint. So there is some unused memory between shader records when they are smaller than the stride.  The address and stride must both be aligned to the size of the largest member of any local root signature in the work graph, e.g. `8` bytes if there are any root descriptors.  Constants only impose 32bit alignment (even if they are vectors).
 
 <a id="d3d12_set_work_graph_flags"></a>
 
@@ -2600,16 +2213,9 @@ typedef enum D3D12_SET_WORK_GRAPH_FLAGS
 } D3D12_SET_WORK_GRAPH_FLAGS;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:T-set_work_graph_flags:1:modified:migration-566db618c1b9d25b-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Flag                           | Definition
-> ---------                           | ----------
-> `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` |Ask system to prepare [backing memory](#backing-memory) for initial dispatch. When this flag is used, the app first needs to manually ensure any previous references to the backing memory are finished execution, via appropriate preceding Barrier() call if necessary, treating the backing memory initialization as if it is a compute shader doing UAV writes.<br><br>The first time a work graph is used with a particular backing memory allocation, the flag `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` must be set so the system can prepare the opaque contents for use by graph execution.  This includes situations like reusing backing memory that is in an unknown state for whatever reason, such as if it was last used with a different work graph or for some other purpose.  This isn't needed if independent memory changes, like changes to the local root argument table or the contents of global root arguments.<br><br>If the app knows that the last time the backing memory was used was with the same work graph, it doesn't need to specify `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` when setting the memory on the command list.  A command list barrier also isn't needed between subsequent graph invocations (work from each can overlap), unless the application specifically wants one graph invocation to finish before the next.
-
-<!-- d3d12-review-alert:end:state-objects:T-set_work_graph_flags:1:modified:migration-566db618c1b9d25b-0 -->
+Flag                           | Definition
+---------                           | ----------
+`D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` |Ask system to prepare [backing memory](#backing-memory) for initial dispatch. When this flag is used, the app first needs to manually ensure any previous references to the backing memory are finished execution, via appropriate preceding Barrier() call if necessary, treating the backing memory initialization as if it is a compute shader doing UAV writes.<br><br>The first time a work graph is used with a particular backing memory allocation, the flag `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` must be set so the system can prepare the opaque contents for use by graph execution.  This includes situations like reusing backing memory that is in an unknown state for whatever reason, such as if it was last used with a different work graph or for some other purpose.  This isn't needed if independent memory changes, like changes to the local root argument table or the contents of global root arguments.<br><br>If the app knows that the last time the backing memory was used was with the same work graph, it doesn't need to specify `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` when setting the memory on the command list.  A command list barrier also isn't needed between subsequent graph invocations ([work from each can overlap](synchronization.md#work-graphs)), unless the application specifically wants one graph invocation to finish before the next.
 
 <a id="d3d12_set_generic_pipeline_desc"></a>
 
@@ -2630,22 +2236,13 @@ Member                           | Definition
 
 ## Driver contracts
 
-Most [subobjects](#d3d12_state_subobject_type) mirror the API, with
-exceptions listed here:
-
-The runtime passes down any <ins><!-- d3d12-review-inline:begin:state-objects:D-subobjects:1:modified:source-fffaf751f57257f4-0-0 -->subobjects<!-- d3d12-review-inline:end:state-objects:D-subobjects:1:modified:source-fffaf751f57257f4-0-0 --></ins> that have been defined directly in
+The runtime passes down any subobjects that have been defined directly in
 DXIL libraries as plain subobjects in the DDI (the driver won't find the
 subobjects in the DXIL library that it gets).
 
-The runtime also converts any subobject association definitions
-including default associations into an explicit list of associations for
-every exported function. So the driver doesn't have <ins><!-- d3d12-review-inline:begin:state-objects:D-subobjects:2:authored:source-42fc5d94dbc28676-0-0 -->to <!-- d3d12-review-inline:end:state-objects:D-subobjects:2:authored:source-42fc5d94dbc28676-0-0 --></ins>try to understand
-any rules about which subobjects need to be associated with which
-functions.
-
 <a id="runtime-resolves-associations-for-driver"></a>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-associations:42:modified:source-ae5f1de5fa28c689-0-0 -->During state object creation, the runtime resolves overriding before passing the associations to the driver. This ensures consistency across implementations.<!-- d3d12-review-inline:end:state-objects:C-associations:42:modified:source-ae5f1de5fa28c689-0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2325:modified:edit-66 -->During state object creation, the runtime resolves defaults and overrides and passes the driver explicit lists of [associated subobjects](#export-summaries).<!-- d3d12-review-inline:end:state-objects:destination:2325:modified:edit-66 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:D148-id3d12device5-createstateobject:0:authored:migration-e074d6923298f1fb-0 -->The driver can use [runtime compiled value lookup](runtime-cache-discovery.md#compiled-value-lookup) during creation and incremental addition.<!-- d3d12-review-inline:end:state-objects:D148-id3d12device5-createstateobject:0:authored:migration-e074d6923298f1fb-0 --></ins>
 
@@ -2661,17 +2258,10 @@ typedef struct D3D12DDI_STATE_SUBOBJECT_0054
 } D3D12DDI_STATE_SUBOBJECT_0054;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:D-D3D12DDI_STATE_SUBOBJECT_0054:1:modified:migration-daf387c50216692e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Parameter                           | Definition
-> ---------                           | ----------
-> `D3D12DDI_STATE_SUBOBJECT_TYPE Type` | Type of subobject. See [D3D12DDI_STATE_SUBOBJECT_TYPE](#d3d12ddi_state_subobject_type).
-> `const void* pDesc` | Pointer to subobject whose contents depend on Type. For instance if Type is `D3D12DDI_STATE_SUBOBJECT_TYPE_LOCAL_ROOT_SIGNATURE`, the pDesc points to `D3D12DDI_LOCAL_ROOT_SIGNATURE_0054`.<br><br>Any data within the subobjects including shader bytecode remains valid for the lifetime of the state object, as the memory is owned by the runtime, with no references to data the app passed in to CreateStateObject. So the app doesn't have to keep its creation data around and the driver doesn't need to make copies of any part of a state object definition.
-
-<!-- d3d12-review-alert:end:state-objects:D-D3D12DDI_STATE_SUBOBJECT_0054:1:modified:migration-daf387c50216692e-0 -->
+Member                           | Definition
+---------                           | ----------
+`Type` | Type of subobject. See [D3D12DDI_STATE_SUBOBJECT_TYPE](#d3d12ddi_state_subobject_type).
+`pDesc` | Pointer to subobject whose contents depend on Type.<br><br>Any data within the subobjects including shader bytecode remains valid for the lifetime of the state object, as the memory is owned by the runtime, with no references to data the app passed in to CreateStateObject. So the app doesn't have to keep its creation data around and the driver doesn't need to make copies of any part of a state object definition.
 
 <a id="export-summaries"></a>
 
@@ -2703,20 +2293,11 @@ typedef struct D3D12DDI_FUNCTION_SUMMARY_0054
 } D3D12DDI_FUNCTION_SUMMARY_0054;
 ```
 
-Descriptions of all exported functions in a state object.
-
-<!-- d3d12-review-alert:begin:state-objects:D-D3D12DDI_FUNCTION_SUMMARY_0054:2:modified:migration-3b156539e713c68a-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Parameter                           | Definition
-> ---------                           | ----------
-> `UINT NumExportedFunctions` | How many functions are exported by the current state object. Size of pSummaries array.
-> `const D3D12DDI_FUNCTION_SUMMARY_NODE_0054* pSummaries` | Array of [D3D12DDI_FUNCTION_SUMMARY_NODE_0054](#d3d12ddi_function_summary_node_0054).
-> `D3D12DDI_EXPORT_SUMMARY_FLAGS OverallFlags` | Properties of the state object overall. See [D3D12DDI_EXPORT_SUMMARY_FLAGS](#d3d12ddi_export_summary_flags). This is the aggregate of the flags for each individual export.  See Flags in [D3D12DDI_FUNCTION_SUMMARY_NODE_0054](#d3d12ddi_function_summary_node_0054).
-
-<!-- d3d12-review-alert:end:state-objects:D-D3D12DDI_FUNCTION_SUMMARY_0054:2:modified:migration-3b156539e713c68a-0 -->
+Member                           | Definition
+---------                           | ----------
+`NumExportedFunctions` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:2388:modified:edit-67 -->Number of entries in `pSummaries`.<!-- d3d12-review-inline:end:state-objects:destination:2388:modified:edit-67 --></ins>
+`pSummaries` | [in] Array of [D3D12DDI_FUNCTION_SUMMARY_NODE_0054](#d3d12ddi_function_summary_node_0054). <ins><!-- d3d12-review-inline:begin:state-objects:destination:0:modified:residual-summary -->The runtime supplies a summary for each shader export.<!-- d3d12-review-inline:end:state-objects:destination:0:modified:residual-summary --></ins>
+`OverallFlags` | Properties of the state object overall. See [D3D12DDI_EXPORT_SUMMARY_FLAGS](#d3d12ddi_export_summary_flags). This is the aggregate of the flags for each individual export.  See Flags in [D3D12DDI_FUNCTION_SUMMARY_NODE_0054](#d3d12ddi_function_summary_node_0054).
 
 <a id="d3d12ddi_function_summary_node_0054"></a>
 
@@ -2733,25 +2314,15 @@ typedef struct D3D12DDI_FUNCTION_SUMMARY_NODE_0054
 } D3D12DDI_FUNCTION_SUMMARY_NODE_0054;
 ```
 
-For each shader export (not function export) in a state object being
-created, this struct tells the driver which subobjects have been
-associated with it, and some flags indicating status like unresolved
-bindings remaining (which is valid for collection state objects).
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:2407:modified:edit-68 -->Each summary identifies the associated subobjects and the status of an export. A collection may still have unresolved bindings.<!-- d3d12-review-inline:end:state-objects:destination:2407:modified:edit-68 --></ins>
 
-<!-- d3d12-review-alert:begin:state-objects:D-D3D12DDI_FUNCTION_SUMMARY_NODE_0054:2:modified:migration-05376b2eee1507ba-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Parameter                           | Definition
-> ---------                           | ----------
-> `LPCWSTR ExportNameUnmangled` | Unmangled name of the export.
-> `LPCWSTR ExportNameMangled` | Mangled name of the export.
-> `UINT NumAssociatedSubobjects` | Number of subobjects associated with the export. Size of ppAssociatedSubobjects array.
-> `const D3D12DDI_STATE_SUBOBJECT_0054*const* ppAssociatedSubobjects` |  Array of pointers to subobjects, [D3D12DDI_STATE_SUBOBJECT_0054](#d3d12ddi_state_subobject_0054), that are associated with the current export.
-> `D3D12DDI_EXPORT_SUMMARY_FLAGS Flags` | Status of the current export. See [D3D12DDI_EXPORT_SUMMARY_FLAGS](#d3d12ddi_export_summary_flags).
-
-<!-- d3d12-review-alert:end:state-objects:D-D3D12DDI_FUNCTION_SUMMARY_NODE_0054:2:modified:migration-05376b2eee1507ba-0 -->
+Member                           | Definition
+---------                           | ----------
+`ExportNameUnmangled` | Unmangled name of the export.
+`ExportNameMangled` | Mangled name of the export.
+`NumAssociatedSubobjects` | Number of subobjects associated with the export. Size of `ppAssociatedSubobjects` array.
+`ppAssociatedSubobjects` | [in] Array of pointers to subobjects, [D3D12DDI_STATE_SUBOBJECT_0054](#d3d12ddi_state_subobject_0054), that are associated with the current export.
+`Flags` | Status of the current export. See [D3D12DDI_EXPORT_SUMMARY_FLAGS](#d3d12ddi_export_summary_flags).
 
 <a id="d3d12ddi_export_summary_flags"></a>
 
@@ -2809,26 +2380,25 @@ In the runtime, `C` holds a reference on `P`'s creation description DDI structur
 
 <!-- d3d12-review-alert:end:state-objects:E-addtostateobject-parent-destroy:0:modified:editorial-pass -->
 
-<!-- d3d12-review-context:begin:state-objects:D-lifetime:7:modified:migration-1c590efb383f045a-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> In a typical [AddToStateObject()](#addtostateobject) scenario, an app might be making regular additions while discarding the (smaller) parents that are no longer needed.  The driver gets to observe that this is happening while still being able to rely on DDI data structures for all the parts of the incrementally grown state object staying alive.
-
-<!-- d3d12-review-context:end:state-objects:D-lifetime:7:modified:migration-1c590efb383f045a-0 -->
-
 <a id="driver-current-state-object-services"></a>
 
 ### Current state object lifecycle and property services
 
-<ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 -->Creation and addition construct driver objects in runtime-supplied private storage. The driver unwinds failed construction. Successfully created objects receive destruction, including when later runtime initialization fails. Destroy releases driver-owned state without freeing runtime-supplied storage.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:0:authored:residual-size -->For creation and incremental addition, the driver’s private size query returns the number of bytes the driver needs for the new state object.<!-- d3d12-review-inline:end:state-objects:destination:0:authored:residual-size --></ins> <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 -->Creation and addition construct driver objects in runtime-supplied private storage. The driver unwinds failed construction. Successfully created objects receive destruction, including when later runtime initialization fails. Destroy releases driver-owned state without freeing runtime-supplied storage.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 -->The driver can reference the outer creation or addition argument only for the duration of the call. The [resolved subobject graph](#driver-contracts), including runtime-owned shader data, remains valid for the state object's lifetime.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-properties:0:authored:migration-944fed27b16bb793-0 -->Stack size DDIs use `UINT`, while the API uses `UINT64`. The invalid shader stack result `0xffffffff` is widened while preserving the sentinel. Before calling the stack setter, the runtime rejects values at or above `0xffffffff`.<!-- d3d12-review-inline:end:state-objects:CS-state-properties:0:authored:migration-944fed27b16bb793-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:CS-state-properties:1:authored:migration-62a6c371f331b001-0 -->`GetWorkGraphMemoryRequirements` receives a program name after the runtime resolves the API work graph index.<!-- d3d12-review-inline:end:state-objects:CS-state-properties:1:authored:migration-62a6c371f331b001-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:CS-state-properties:1:authored:migration-62a6c371f331b001-0 -->The runtime resolves the API work graph index and passes the program name to [PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108](#pfnd3d12ddi_get_work_graph_memory_requirements_0108).<!-- d3d12-review-inline:end:state-objects:CS-state-properties:1:authored:migration-62a6c371f331b001-0 --></ins>
+
+<a id="state-object-caching"></a>
+
+### Caching
+
+Drivers are responsible for implementing caching of state objects using
+existing services in D3D12 to improve performance when state objects (or
+components in them) are reused across runs of an application.
 
 <a id="published-ddi"></a>
 
@@ -2959,6 +2529,8 @@ typedef struct D3D12DDI_EXPORT_DESC_0054
     D3D12DDI_EXPORT_FLAGS Flags;
 } D3D12DDI_EXPORT_DESC_0054;
 ```
+
+<ins><!-- d3d12-review-inline:begin:state-objects:W-export-DDI-name:0:modified:unsupported-null-clause -->In the DDI version of this struct, drivers are always given a non-null `Name`.<!-- d3d12-review-inline:end:state-objects:W-export-DDI-name:0:modified:unsupported-null-clause --></ins> In particular when it is non-lib shader bytecode, which by definition only has one entrypoint in it, the driver must always use the `Name` specified at the DDI to refer to the entrypoint, regardless of what the name in the bytecode is, and `ExportToRename` can be ignored.
 
 <a id="d3d12ddi_dxil_library_desc_0054"></a>
 
@@ -3097,18 +2669,6 @@ typedef struct D3D12DDIARG_CREATE_STATE_OBJECT_0054
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_STATE_OBJECT_0054 ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HSTATEOBJECT_0054 hStateObject );
 ```
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_DESTROY_STATE_OBJECT_0054:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hStateObject`
-
-Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_DESTROY_STATE_OBJECT_0054:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_create_state_object_0054"></a>
 
 #### PFND3D12DDI_CREATE_STATE_OBJECT_0054
@@ -3117,26 +2677,6 @@ Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parame
 typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATE_STATE_OBJECT_0054 ) ( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_CREATE_STATE_OBJECT_0054* pArgs, D3D12DDI_HSTATEOBJECT_0054 hStateObject, D3D12DDI_HRTSTATEOBJECT_0054 hRTStateObject );
 ```
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_CREATE_STATE_OBJECT_0054:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-State object creation description.
-
-`hStateObject`
-
-Driver state object handle.
-
-`hRTStateObject`
-
-Runtime state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_CREATE_STATE_OBJECT_0054:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_calc_private_state_object_size_0054"></a>
 
 #### PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054
@@ -3144,18 +2684,6 @@ Runtime state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-param
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054 )( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_CREATE_STATE_OBJECT_0054* pArgs );
 ```
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-State object creation description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054:0:authored:reference-completion --></ins>
-
-
 
 <a id="pfnd3d12ddi_get_shader_identifier_0054"></a>
 
@@ -3167,18 +2695,6 @@ typedef void* ( APIENTRY* PFND3D12DDI_GET_SHADER_IDENTIFIER_0054 )(
     LPCWSTR pExportName);
 ```
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_IDENTIFIER_0054:0:authored:reference-completion -->`hStateObject`
-
-Driver state object handle.
-
-`pExportName`
-
-Name of the shader export being queried.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_IDENTIFIER_0054:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_get_shader_stack_size_0054"></a>
 
 #### PFND3D12DDI_GET_SHADER_STACK_SIZE_0054
@@ -3189,18 +2705,6 @@ typedef UINT ( APIENTRY* PFND3D12DDI_GET_SHADER_STACK_SIZE_0054 )(
     LPCWSTR pExportName);
 ```
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_STACK_SIZE_0054:0:authored:reference-completion -->`hStateObject`
-
-Driver state object handle.
-
-`pExportName`
-
-Name of the shader export being queried.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_SHADER_STACK_SIZE_0054:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_get_pipeline_stack_size_0054"></a>
 
 #### PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054
@@ -3209,14 +2713,6 @@ Name of the shader export being queried.<!-- d3d12-review-inline:end:state-objec
 typedef UINT ( APIENTRY* PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054 )(
     D3D12DDI_HSTATEOBJECT_0054 hStateObject);
 ```
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion -->`hStateObject`
-
-Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion --></ins>
-
-
 
 <a id="pfnd3d12ddi_set_pipeline_stack_size_0054"></a>
 
@@ -3227,18 +2723,6 @@ typedef void ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054 )(
     D3D12DDI_HSTATEOBJECT_0054 hStateObject,
     UINT StackSize);
 ```
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion -->`hStateObject`
-
-Driver state object handle.
-
-`StackSize`
-
-Pipeline stack size.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054:0:authored:reference-completion --></ins>
-
-
 
 <a id="d3d12ddiarg_add_to_state_object_0072"></a>
 
@@ -3262,26 +2746,6 @@ typedef struct D3D12DDIARG_ADD_TO_STATE_OBJECT_0072
 typedef HRESULT ( APIENTRY* PFND3D12DDI_ADD_TO_STATE_OBJECT_0072 ) ( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_ADD_TO_STATE_OBJECT_0072* pArgs, D3D12DDI_HSTATEOBJECT_0054 hStateObject, D3D12DDI_HRTSTATEOBJECT_0054 hRTStateObject );
 ```
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_ADD_TO_STATE_OBJECT_0072:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-State object addition description.
-
-`hStateObject`
-
-Driver state object handle.
-
-`hRTStateObject`
-
-Runtime state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_ADD_TO_STATE_OBJECT_0072:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_calc_private_add_to_state_object_size_0072"></a>
 
 #### PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072
@@ -3289,18 +2753,6 @@ Runtime state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-param
 ```cpp
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072 )( D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_ADD_TO_STATE_OBJECT_0072* pArgs );
 ```
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-State object addition description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072:0:authored:reference-completion --></ins>
-
-
 
 <a id="d3d12ddi_node_id_0108"></a>
 
@@ -3419,7 +2871,7 @@ typedef enum D3D12DDI_NODE_IO_KIND_0108 {
 } D3D12DDI_NODE_IO_KIND_0108;
 ```
 
-In this enum, each entry <ins><!-- d3d12-review-inline:begin:state-objects:D-prose-D3D12DDI_NODE_IO_KIND_0108:0:authored:source-0394402e51cc3c65-0-0 -->is <!-- d3d12-review-inline:end:state-objects:D-prose-D3D12DDI_NODE_IO_KIND_0108:0:authored:source-0394402e51cc3c65-0-0 --></ins>comprised of a set of [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108) flags, within `D3D12DDI_NODE_IO_FLAG_KIND_MASK`.  This is a DDI copy of the `NodeIOKind` portion of the <ins><!-- d3d12-review-inline:begin:state-objects:D-prose-D3D12DDI_NODE_IO_KIND_0108:0:modified:source-0394402e51cc3c65-0-1 -->[NodeIOFlags and NodeIOKind encoding](../WorkGraphs.md#nodeioflags-and-nodeiokind-encoding)<!-- d3d12-review-inline:end:state-objects:D-prose-D3D12DDI_NODE_IO_KIND_0108:0:modified:source-0394402e51cc3c65-0-1 --></ins> in DXIL metadata.
+In this enum, each entry is comprised of a set of [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108) flags, within `D3D12DDI_NODE_IO_FLAG_KIND_MASK`.  This is a DDI copy of the `NodeIOKind` portion of the <ins><!-- d3d12-review-inline:begin:state-objects:D-prose-D3D12DDI_NODE_IO_KIND_0108:0:modified:source-0394402e51cc3c65-0-1 -->[NodeIOFlags and NodeIOKind encoding](../WorkGraphs.md#nodeioflags-and-nodeiokind-encoding)<!-- d3d12-review-inline:end:state-objects:D-prose-D3D12DDI_NODE_IO_KIND_0108:0:modified:source-0394402e51cc3c65-0-1 --></ins> in DXIL metadata.
 
 <a id="d3d12ddi_record_dispatch_grid_0108"></a>
 
@@ -3436,18 +2888,11 @@ typedef struct D3D12DDI_RECORD_DISPATCH_GRID_0108
 
 This describes the [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) field in a record, if present.
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_RECORD_DISPATCH_GRID_0108:1:modified:migration-5a2220aa2b2661ec-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `ByteOffset`    | Offset of [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) in record.
-> `NumComponents` | Number of components in [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid), `[1...3]`
-> `b16BitsPerComponent` | If true, the components in [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) are `uint16`, else `uint32`.
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_RECORD_DISPATCH_GRID_0108:1:modified:migration-5a2220aa2b2661ec-0 -->
+Member                           | Definition
+---------                        | ----------
+`ByteOffset`    | Offset of [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) in record.
+`NumComponents` | Number of components in [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid), `[1...3]`
+`b16BitsPerComponent` | If true, the components in [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) are `uint16`, else `uint32`.
 
 <a id="d3d12ddi_node_list_entry_0108"></a>
 
@@ -3487,28 +2932,41 @@ typedef struct D3D12DDI_NODE_OUTPUT_0108
 } D3D12DDI_NODE_OUTPUT_0108;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_NODE_OUTPUT_0108:0:modified:migration-a9baea4c7c2eee67-0 -->
+Member                           | Definition
+---------                        | ----------
+`FinalName` | Final name of the node being output to after any optional renames done at the API (from the point of view of the node doing output).  See [D3D12DDI_NODE_ID_0108](#d3d12ddi_node_id_0108).  If `ArraySize > 1`, this is the NodeID of beginning of the array of nodes being output to.
+`OutputIndex` | 0 based index of this output in the set of outputs for this node (node array output counts as one entry in this set).  This index matches the order the outputs are declared, and how they appear in the `pOutputs` arrays <ins><!-- d3d12-review-inline:begin:state-objects:destination:3139:modified:edit-69 -->in the [launch properties](#launch-properties)<!-- d3d12-review-inline:end:state-objects:destination:3139:modified:edit-69 --></ins>.  As such, this value is redundant, but provided for clarity.  Other members of this struct, `D3D12DDI_NODE_OUTPUT_0108`, reference nodes using this indexing space.
+`NodeIOKind` | The class of output.  See the output enums in [D3D12DDI_NODE_IO_KIND_0108](#d3d12ddi_node_io_kind_0108). And see [Node output declaration](work-graphs.md#node-output-declaration).
+`NodeIOFlags` |  See the flags within <ins><!-- d3d12-review-inline:begin:state-objects:destination:3141:modified:edit-71 -->`D3D12DDI_NODE_IO_FLAG_NODE_FLAGS_MASK`<!-- d3d12-review-inline:end:state-objects:destination:3141:modified:edit-71 --></ins> in [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108). And see <ins><!-- d3d12-review-inline:begin:state-objects:destination:3141:modified:edit-72 -->[Node output declaration](work-graphs.md#node-output-declaration)<!-- d3d12-review-inline:end:state-objects:destination:3141:modified:edit-72 --></ins>.
+`RecordSizeInBytes` | Size of the output record.  Can be 0 if `NodeIOKind` is [D3D12DDI_NODE_IO_KIND_EMPTY_OUTPUT_0108](#d3d12ddi_node_io_kind_0108).
+`bAllowSparseNodes` | Whether sparse nodes are allowed.  This comes from the `[`[AllowSparseNodes](work-graphs.md#node-output-attributes)`]` attribute on a node output, or can be overridden at the API, so the final status is indicated here.
+`pRecordDispatchGrid` | If `nullptr`, the output record doesn't contain [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid).  Else, points to a description of how [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) appears in the output record.  See [D3D12DDI_RECORD_DISPATCH_GRID_0108](#d3d12ddi_record_dispatch_grid_0108).
+`pMaxRecords` |  Maximum number of output records that a thread group will output to this output node/array.  If the output record budget for this output is shared with another output, `pMaxRecords` is `nullptr` and `pMaxRecordsSharedWithOutputIndex` is specified instead.  If the shader declared `[MaxRecordsSharedWith()]`, it is valid to override it with `pMaxRecords`, which makes the output budget no longer shared.
+`pMaxRecordsSharedWithOutputIndex` | If this output shares its output record budget with another output, this points to the 0 based index of that output based on the order they are declared, and how they appear in the `pOutputs` arrays <ins><!-- d3d12-review-inline:begin:state-objects:destination:3146:modified:edit-70 -->in the [launch properties](#launch-properties)<!-- d3d12-review-inline:end:state-objects:destination:3146:modified:edit-70 --></ins>.  The output that is pointed to will have `pMaxRecords` specified.  If the current output does not share its output record budget, `pMaxRecordsSharedWithOutputIndex` is `nullptr`. If the shader declared `[MaxRecords()]`, it is valid to override it with `pMaxRecordsSharedWithOutputIndex`, which makes the output budget now shared with another output.
+`ArraySize` | At least 1.  This is the number of nodes this output refers to, in an array starting with the NodeID specified in `FinalName`.  `0xffffffff` means unbounded node array size, which is only permitted when `bAllowSparseNodes` is true.
+`pOutputs` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that this node outputs to. `pOutputs` is `nullptr` if this node doesn't output to other nodes.  If `bAllowSparseNodes` is true, this list isn't necessarily as long as `ArraySize`.  Regardless of `bAllowSparseNodes` state, drivers shouldn't assume the list entries are in array index order.  The array index of a given output can be found in its node ID.  When [AddToStateObject()](#addtostateobject) adds outputs, additions will appear at the start of the list, which is another reason not to assume they are array index order.
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `FinalName` | Final name of the node being output to after any optional renames done at the API (from the point of view of the node doing output).  See [D3D12DDI_NODE_ID_0108](#d3d12ddi_node_id_0108).  If `ArraySize > 1`, this is the NodeID of beginning of the array of nodes being output to.
-> `OutputIndex` | 0 based index of this output in the set of outputs for this node (node array output counts as one entry in this set).  This index matches the order the outputs are declared, and how they appear in the `pOutputs` arrays in [D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_broadcasting_launch_node_properties_0108), [D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_coalescing_launch_node_properties_0108) and [D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_thread_launch_node_properties_0108).  As such, this value is redundant, but provided for clarity.  Other members of this struct, `D3D12DDI_NODE_OUTPUT_0108`, reference nodes using this indexing space.
-> `NodeIOKind` | The class of output.  See the output enums in [D3D12DDI_NODE_IO_KIND_0108](#d3d12ddi_node_io_kind_0108). And see [Node output declaration](work-graphs.md#node-output-declaration).
-> `NodeIOFlags` |  See the flags within `D3D12DDI_NODE_IO_FLAG_NODE_FLAGS_MASK` in [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108). And see [Node output declaration](work-graphs.md#node-output-declaration).
-> `RecordSizeInBytes` | Size of the output record.  Can be 0 if `NodeIOKind` is [D3D12DDI_NODE_IO_KIND_EMPTY_OUTPUT_0108](#d3d12ddi_node_io_kind_0108).
-> `bAllowSparseNodes` | Whether sparse nodes are allowed.  This comes from the `[`[AllowSparseNodes](work-graphs.md#node-output-attributes)`]` attribute on a node output, or can be overridden at the API, so the final status is indicated here.
-> `pRecordDispatchGrid` | If `nullptr`, the output record doesn't contain [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid).  Else, points to a description of how [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) appears in the output record.  See [D3D12DDI_RECORD_DISPATCH_GRID_0108](#d3d12ddi_record_dispatch_grid_0108).
-> `pMaxRecords` |  Maximum number of output records that a thread group will output to this output node/array.  If the output record budget for this output is shared with another output, `pMaxRecords` is `nullptr` and `pMaxRecordsSharedWithOutputIndex` is specified instead.  If the shader declared `[MaxRecordsSharedWith()]`, it is valid to override it with `pMaxRecords`, which makes the output budget no longer shared.
-> `pMaxRecordsSharedWithOutputIndex` | If this output shares its output record budget with another output, this points to the 0 based index of that output based on the order they are declared, and how they appear in the `pOutputs` arrays in [D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_broadcasting_launch_node_properties_0108), [D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_coalescing_launch_node_properties_0108) and [D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_thread_launch_node_properties_0108).  The output that is pointed to will have `pMaxRecords` specified.  If the current output does not share its output record budget, `pMaxRecordsSharedWithOutputIndex` is `nullptr`. If the shader declared `[MaxRecords()]`, it is valid to override it with `pMaxRecordsSharedWithOutputIndex`, which makes the output budget now shared with another output.
-> `ArraySize` | At least 1.  This is the number of nodes this output refers to, in an array starting with the NodeID specified in `FinalName`.  `0xffffffff` means unbounded node array size, which is only permitted when `bAllowSparseNodes` is true.
-> `pOutputs` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that this node outputs to. `pOutputs` is `nullptr` if this node doesn't output to other nodes.  If `bAllowSparseNodes` is true, this list isn't necessarily as long as `ArraySize`.  Regardless of `bAllowSparseNodes` state, drivers shouldn't assume the list entries are in array index order.  The array index of a given output can be found in its node ID.  When [AddToStateObject()](#addtostateobject) adds outputs, additions will appear at the start of the list, which is another reason not to assume they are array index order.
+<a id="launch-properties"></a>
 
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_NODE_OUTPUT_0108:0:modified:migration-a9baea4c7c2eee67-0 -->
+#### Resolved launch properties
 
-Referenced by [D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_broadcasting_launch_node_properties_0108), [D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_coalescing_launch_node_properties_0108) and [D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108](#d3d12ddi_thread_launch_node_properties_0108)
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:3150:modified:edit-77 -->The driver must use the final properties supplied by the runtime for the node’s launch mode. These take precedence over the shader declarations. The following members are common to all launch modes.<!-- d3d12-review-inline:end:state-objects:destination:3150:modified:edit-77 --></ins>
+
+Member                           | Definition
+---------                        | ----------
+`FinalName` | Final name of the node after any optional renames done at the API.  See [D3D12DDI_NODE_ID_0108](#d3d12ddi_node_id_0108).
+`bProgramEntry` | The current node is a program entry.  If so, this node will be listed in the `pEntrypoints` list in [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108).  As such this parameter is redundant, but it is present for clarity.  The shader may not have declared it is an entrypoint but the runtime may have determined it must be one, or at the API the choice may have been overridden in some way.  This will never be false for a node that is not targeted by any other nodes in the graph.
+`InputNodeIOKind` |  The class of input.  See the input enums in [D3D12DDI_NODE_IO_KIND_0108](#d3d12ddi_node_io_kind_0108).  And see [Node input declaration](work-graphs.md#node-input-declaration).
+`InputNodeIOFlags` |  See the flags within <ins><!-- d3d12-review-inline:begin:state-objects:destination:3185:modified:edit-73 -->`D3D12DDI_NODE_IO_FLAG_NODE_FLAGS_MASK`<!-- d3d12-review-inline:end:state-objects:destination:3185:modified:edit-73 --></ins> in [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108).  For an input, the only flag that applies is `D3D12DDI_NODE_IO_FLAG_TRACK_RW_INPUT_SHARING`.  Also see [Node input declaration](work-graphs.md#node-input-declaration).
+`InputRecordSizeInBytes` | Size of the input record.  Can be 0 if `InputNodeIOKind` is [D3D12DDI_NODE_IO_KIND_EMPTY_INPUT_0108](#d3d12ddi_node_io_kind_0108).
+`GroupSharedUsageInBytes` | Size of group shared usage by the node.
+`MaxRecursionDepth` | Max recursion declared by shader (if at all). 0 means no recursion.
+`pLocalRootArgumentsTableIndex` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:3189:modified:edit-74 -->Points to the resolved zero-based [local root argument table index](#local-root-table-indices) for a node that uses local root arguments. The runtime may assign the index automatically. If the node has neither an associated local root signature nor an explicit index, the pointer is `nullptr`.<!-- d3d12-review-inline:end:state-objects:destination:3189:modified:edit-74 --></ins>
+`pShareInputOfNode` |  `nullptr` if the node isn't sharing another node's input.  If this node is sharing its input from another node in the work graph, this points to it: [D3D12DDI_NODE_0108](#d3d12ddi_node_0108). If multiple nodes are in an input sharing set, all but the source node will point to the source node, and the source will instead set the `pNodesSharingInputWithThisNode` parameter to point to the others.
+`pInputNodes` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that target this node. `pInputNodes` is `nullptr` if no nodes target this node.
+`pNodesSharingInputWithThisNode` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that share input with this node. `pNodesSharingInputWithThisNode` is `nullptr` if no nodes share input with this node.
+`NumOutputs` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:3196:modified:edit-75 -->Number of output definitions. An output array counts as one definition.<!-- d3d12-review-inline:end:state-objects:destination:3196:modified:edit-75 --></ins>
+`pOutputs` | Array of `NumOutputs` output definitions.  See [D3D12DDI_NODE_OUTPUT_0108](#d3d12ddi_node_output_0108). `pOutputs` is `nullptr` <ins><!-- d3d12-review-inline:begin:state-objects:destination:3197:modified:edit-76 -->if `NumOutputs` is zero<!-- d3d12-review-inline:end:state-objects:destination:3197:modified:edit-76 --></ins>.
 
 <a id="d3d12ddi_broadcasting_launch_node_properties_0108"></a>
 
@@ -3536,35 +2994,13 @@ typedef struct D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108
 } D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108;
 ```
 
-Any properties listed here take precedence over (override) what may have been declared in the shader for the node.  The driver must always use the properties listed here as the final property selections.  If a driver happens to care about whether something was overridden, it can compare any setting here against what the shader declared.
+See [common launch properties](#launch-properties).
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108:1:modified:migration-99adb910085e79b7-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `FinalName` | Final name of the node after any optional renames done at the API.  See [D3D12DDI_NODE_ID_0108](#d3d12ddi_node_id_0108).
-> `bProgramEntry` | The current node is a program entry.  If so, this node will be listed in the `pEntrypoints` list in [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108).  As such this parameter is redundant, but it is present for clarity.  The shader may not have declared it is an entrypoint but the runtime may have determined it must be one, or at the API the choice may have been overridden in some way.  This will never be false for a node that is not targeted by any other nodes in the graph.
-> `InputNodeIOKind` |  The class of input.  See the input enums in [D3D12DDI_NODE_IO_KIND_0108](#d3d12ddi_node_io_kind_0108).  And see [Node input declaration](work-graphs.md#node-input-declaration).
-> `InputNodeIOFlags` |  See the flags within `D3D12DDI_NODE_IO_FLAG_NODE_FLAGS_MASK` in [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108).  For an input, the only flag that applies is `D3D12DDI_NODE_IO_FLAG_TRACK_RW_INPUT_SHARING`.  Also see [Node input declaration](work-graphs.md#node-input-declaration).
-> `InputRecordSizeInBytes` | Size of the input record.  Can be 0 if `InputNodeIOKind` is [D3D12DDI_NODE_IO_KIND_EMPTY_INPUT_0108](#d3d12ddi_node_io_kind_0108).
-> `GroupSharedUsageInBytes` | Size of group shared usage by the node.
-> `MaxRecursionDepth` | Max recursion declared by shader (if at all). 0 means no recursion.
-> `pLocalRootArgumentsTableIndex` | If a local root signature has been associated with the shader and/or the shader explicitly declared a local root argument table index it wants to use, the 0 based index is pointed to here.  The runtime may have auto-assigned a location.  If no local root signature has been associated with the shader, this will be `nullptr`.
-> `pShareInputOfNode` |  `nullptr` if the node isn't sharing another node's input.  If this node is sharing its input from another node in the work graph, this points to it: [D3D12DDI_NODE_0108](#d3d12ddi_node_0108). If multiple nodes are in an input sharing set, all but the source node will point to the source node, and the source will instead set the `pNodesSharingInputWithThisNode` parameter to point to the others.
-> `pDispatchGrid` | If the node has a fixed dispatch grid size, it is specified here as a 3 component value.  Otherwise this is `nullptr`
-> `pMaxDispatchGrid` | If the node gets its dispatch grid size as part of its input record, the max dispatch grid size is specified here as a 3 component value.  Otherwise this is `nullptr`.
-> `pRecordDispatchGrid` | If `nullptr`, the input record doesn't contain [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid).  Else, points to a description of how [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) appears in the input record.  See [D3D12DDI_RECORD_DISPATCH_GRID_0108](#d3d12ddi_record_dispatch_grid_0108).
-> `pInputNodes` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that target this node. `pInputNodes` is `nullptr` if no nodes target this node.
-> `pNodesSharingInputWithThisNode` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that share input with this node. `pNodesSharingInputWithThisNode` is `nullptr` if no nodes share input with this node.
-> `NumOutputs` | Number of nodes this node outputs to.
-> `pOutputs` | Array of `NumOutputs` output definitions.  See [D3D12DDI_NODE_OUTPUT_0108](#d3d12ddi_node_output_0108). `pOutputs` is `nullptr` if this node does not output to other nodes.
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_BROADCASTING_LAUNCH_NODE_PROPERTIES_0108:1:modified:migration-99adb910085e79b7-0 -->
-
-Referenced by [D3D12DDI_SHADER_NODE_0108](#d3d12ddi_shader_node_0108).
+Member                           | Definition
+---------                        | ----------
+`pDispatchGrid` | If the node has a fixed dispatch grid size, it is specified here as a 3 component value.  Otherwise this is `nullptr`
+`pMaxDispatchGrid` | If the node gets its dispatch grid size as part of its input record, the max dispatch grid size is specified here as a 3 component value.  Otherwise this is `nullptr`.
+`pRecordDispatchGrid` | If `nullptr`, the input record doesn't contain [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid).  Else, points to a description of how [SV_DispatchGrid](work-graphs.md#sv_dispatchgrid) appears in the input record.  See [D3D12DDI_RECORD_DISPATCH_GRID_0108](#d3d12ddi_record_dispatch_grid_0108).
 
 <a id="d3d12ddi_coalescing_launch_node_properties_0108"></a>
 
@@ -3590,33 +3026,11 @@ typedef struct D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108
 } D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108;
 ```
 
-Any properties listed here take precedence over (override) what may have been declared in the shader for the node.  The driver must always use the properties listed here as the final property selections.  If a driver happens to care about whether something was overridden, it can compare any setting here against what the shader declared.
+See [common launch properties](#launch-properties).
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108:1:modified:migration-adaa819841285b90-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `FinalName` | Final name of the node after any optional renames done at the API.  See [D3D12DDI_NODE_ID_0108](#d3d12ddi_node_id_0108).
-> `bProgramEntry` | The current node is a program entry.  If so, this node will be listed in the  `pEntrypoints` list in [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108).  As such this parameter is redundant, but it is present for clarity.  The shader may not have declared it is an entrypoint but the runtime may have determined it must be one, or at the API the choice may have been overridden in some way.  This will never be false for a node that is not targeted by any other nodes in the graph.
-> `InputNodeIOKind` |  The class of input.  See the input enums in [D3D12DDI_NODE_IO_KIND_0108](#d3d12ddi_node_io_kind_0108).  And see [Node input declaration](work-graphs.md#node-input-declaration).
-> `InputNodeIOFlags` |  See the flags within `D3D12DDI_NODE_IO_FLAG_NODE_FLAGS_MASK` in [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108).  For an input, the only flag that applies is `D3D12DDI_NODE_IO_FLAG_TRACK_RW_INPUT_SHARING`.  Also see [Node input declaration](work-graphs.md#node-input-declaration).
-> `InputRecordSizeInBytes` | Size of the input record.  Can be 0 if `InputNodeIOKind` is [D3D12DDI_NODE_IO_KIND_EMPTY_INPUT_0108](#d3d12ddi_node_io_kind_0108).
-> `InputMaxRecordArraySize` | Maximum number of input records the shader has declared that can be input to a launch of a thread group for this coalescing launch node.  See [Node input declaration](work-graphs.md#node-input-declaration).
-> `GroupSharedUsageInBytes` | Size of group shared usage by the node.
-> `MaxRecursionDepth` | Max recursion declared by shader (if at all). 0 means no recursion.
-> `pLocalRootArgumentsTableIndex` | If a local root signature has been associated with the shader and/or the shader explicitly declared a local root argument table index it wants to use, the 0 based index is pointed to here.  The runtime may have auto-assigned a location.  If no local root signature has been associated with the shader, this will be `nullptr`.
-> `pShareInputOfNode` |  `nullptr` if the node isn't sharing another node's input.  If this node is sharing its input from another node in the work graph, this points to it: [D3D12DDI_NODE_0108](#d3d12ddi_node_0108). If multiple nodes are in an input sharing set, all but the source node will point to the source node, and the source will instead set the `pNodesSharingInputWithThisNode` parameter to point to the others.
-> `pInputNodes` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that target this node. `pInputNodes` is `nullptr` if no nodes target this node.
-> `pNodesSharingInputWithThisNode` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that share input with this node. `pNodesSharingInputWithThisNode` is `nullptr` if no nodes share input with this node.
-> `NumOutputs` | Number of nodes this node outputs to.
-> `pOutputs` | Array of `NumOutputs` output definitions.  See [D3D12DDI_NODE_OUTPUT_0108](#d3d12ddi_node_output_0108). `pOutputs` is `nullptr` if this node does not output to other nodes.
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_COALESCING_LAUNCH_NODE_PROPERTIES_0108:1:modified:migration-adaa819841285b90-0 -->
-
-Referenced by [D3D12DDI_SHADER_NODE_0108](#d3d12ddi_shader_node_0108).
+Member                           | Definition
+---------                        | ----------
+`InputMaxRecordArraySize` | Maximum number of input records the shader has declared that can be input to a launch of a thread group for this coalescing launch node.  See [Node input declaration](work-graphs.md#node-input-declaration).
 
 <a id="d3d12ddi_thread_launch_node_properties_0108"></a>
 
@@ -3641,32 +3055,7 @@ typedef struct D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108
 } D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108;
 ```
 
-Any properties listed here take precedence over (override) what may have been declared in the shader for the node.  The driver must always use the properties listed here as the final property selections.  If a driver happens to care about whether something was overridden, it can compare any setting here against what the shader declared.
-
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108:1:modified:migration-ac86ee36dfb06610-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `FinalName` | Final name of the node after any optional renames done at the API.  See [D3D12DDI_NODE_ID_0108](#d3d12ddi_node_id_0108).
-> `bProgramEntry` | The current node is a program entry.  If so, this node will be listed in the  `pEntrypoints` list in [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108).  As such this parameter is redundant, but it is present for clarity.  The shader may not have declared it is an entrypoint but the runtime may have determined it must be one, or at the API the choice may have been overridden in some way.  This will never be false for a node that is not targeted by any other nodes in the graph.
-> `InputNodeIOKind` |  The class of input.  See the input enums in [D3D12DDI_NODE_IO_KIND_0108](#d3d12ddi_node_io_kind_0108).  And see [Node input declaration](work-graphs.md#node-input-declaration).
-> `InputNodeIOFlags` |  See the flags within `D3D12DDI_NODE_IO_FLAG_NODE_FLAGS_MASK` in [D3D12DDI_NODE_IO_FLAGS_0108](#d3d12ddi_node_io_flags_0108).  For an input, the only flag that applies is `D3D12DDI_NODE_IO_FLAG_TRACK_RW_INPUT_SHARING`.  Also see [Node input declaration](work-graphs.md#node-input-declaration).
-> `InputRecordSizeInBytes` | Size of the input record.  Can be 0 if `InputNodeIOKind` is [D3D12DDI_NODE_IO_KIND_EMPTY_INPUT_0108](#d3d12ddi_node_io_kind_0108).
-> `GroupSharedUsageInBytes` | Size of group shared usage by the node.
-> `MaxRecursionDepth` | Max recursion declared by shader (if at all). 0 means no recursion.
-> `pLocalRootArgumentsTableIndex` | If a local root signature has been associated with the shader and/or the shader explicitly declared a local root argument table index it wants to use, the 0 based index is pointed to here.  The runtime may have auto-assigned a location.  If no local root signature has been associated with the shader, this will be `nullptr`.
-> `pShareInputOfNode` |  `nullptr` if the node isn't sharing another node's input.  If this node is sharing its input from another node in the work graph, this points to it: [D3D12DDI_NODE_0108](#d3d12ddi_node_0108). If multiple nodes are in an input sharing set, all but the source node will point to the source node, and the source will instead set the `pNodesSharingInputWithThisNode` parameter to point to the others.
-> `pInputNodes` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that target this node. `pInputNodes` is `nullptr` if no nodes target this node.
-> `pNodesSharingInputWithThisNode` | List ([D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108)) of nodes ([D3D12DDI_NODE_0108](#d3d12ddi_node_0108)) that share input with this node. `pNodesSharingInputWithThisNode` is `nullptr` if no nodes share input with this node.
-> `NumOutputs` | Number of nodes this node outputs to.
-> `pOutputs` | Array of `NumOutputs` output definitions.  See [D3D12DDI_NODE_OUTPUT_0108](#d3d12ddi_node_output_0108). `pOutputs` is `nullptr` if this node does not output to other nodes.
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_THREAD_LAUNCH_NODE_PROPERTIES_0108:1:modified:migration-ac86ee36dfb06610-0 -->
-
-Referenced by [D3D12DDI_SHADER_NODE_0108](#d3d12ddi_shader_node_0108).
+See [common launch properties](#launch-properties).
 
 <a id="d3d12ddi_node_properties_type_0108"></a>
 
@@ -3744,18 +3133,11 @@ typedef struct _D3D12DDI_NODE_0108
 
 Pointers to this struct at the DDI (e.g. from other node descriptions) are stable, of particular importance across [AddToStateObject](#addtostateobject) additions.
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_NODE_0108:1:modified:migration-e092036e6da6f0ad-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `VersionAdded` | Version number the node was added to the state object, starting at `0` for the initial work graph.  Only becomes relevant when [AddToStateObject()](#addtostateobject) starts being used to add nodes to a work graph, in which case the version number distinguishes when the node was added.  The structure of a graph at any given version can be identified by considering any version less or equal to the relevant version number.
-> `NodeType` | Type of node, and thus which entry in the union to use.  See [D3D12DDI_NODE_TYPE_0108](#d3d12ddi_node_type_0108).
-> `Shader` | See [D3D12DDI_SHADER_NODE_0108](#d3d12ddi_shader_node_0108).
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_NODE_0108:1:modified:migration-e092036e6da6f0ad-0 -->
+Member                           | Definition
+---------                        | ----------
+`VersionAdded` | Version number the node was added to the state object, starting at `0` for the initial work graph.  Only becomes relevant when [AddToStateObject()](#addtostateobject) starts being used to add nodes to a work graph, in which case the version number distinguishes when the node was added.  The structure of a graph at any given version can be identified by considering any version less or equal to the relevant version number.
+`NodeType` | Type of node, and thus which entry in the union to use.  See [D3D12DDI_NODE_TYPE_0108](#d3d12ddi_node_type_0108).
+`Shader` | See [D3D12DDI_SHADER_NODE_0108](#d3d12ddi_shader_node_0108).
 
 Referenced by [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108).
 
@@ -3771,18 +3153,9 @@ typedef enum D3D12DDI_WORK_GRAPH_FLAGS_0108
 } D3D12DDI_WORK_GRAPH_FLAGS_0108;
 ```
 
-<ins><!-- d3d12-review-inline:begin:state-objects:D-prose-D3D12DDI_WORK_GRAPH_FLAGS_0108:0 -->Flags:<!-- d3d12-review-inline:end:state-objects:D-prose-D3D12DDI_WORK_GRAPH_FLAGS_0108:0 --></ins>
-
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_WORK_GRAPH_FLAGS_0108:1:modified:migration-4c0043f7bca1f536-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Flag                           | Definition
-> ---------                           | ----------
-> `D3D12DDI_WORK_GRAPH_FLAG_ADD_TO_EXISTING_WORK_GRAPH` | The work graph is being added to an existing one, so the `ProgramName` in [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108) will have been seen before.  It is possible for `AddToStateObject()` to be used without this flag, in which case an entirely new work graph is being added to the state object, such as making a new graph from some existing or new nodes in the state object. So this flag helps distinguish adding an entirely new work graph versus adding to an existing one.  The driver could also deduce this by checking to see if `ProgramName` already exists in the state object, but the flag saves the trouble.  Whether or not this flag is present, the work graph description will list the entire graph, with newly added nodes at the start of the list (reusing list entries for existing nodes).  Newly added node definitions include pointers for how they are connected to the rest of the graph (just like existing nodes), and existing nodes provided in previous state objects are updated in-place to link back to the new nodes they are connected to.  So there is one representation of all versions of the graph together, and the differences between versions can be seen by the version number in each node.   For the rules about valid additions, see [AddToStateObject()](#addtostateobject).
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_WORK_GRAPH_FLAGS_0108:1:modified:migration-4c0043f7bca1f536-0 -->
+Flag                           | Definition
+---------                           | ----------
+`D3D12DDI_WORK_GRAPH_FLAG_ADD_TO_EXISTING_WORK_GRAPH` | The work graph is being added to an existing one, so the `ProgramName` in [D3D12DDI_WORK_GRAPH_DESC_0108](#d3d12ddi_work_graph_desc_0108) will have been seen before.  It is possible for `AddToStateObject()` to be used without this flag, in which case an entirely new work graph is being added to the state object, such as making a new graph from some existing or new nodes in the state object.  Whether or not this flag is present, the work graph description will list the entire graph, with newly added nodes at the start of the list (reusing list entries for existing nodes).  Newly added node definitions include pointers for how they are connected to the rest of the graph (just like existing nodes), and existing nodes provided in previous state objects are updated in-place to link back to the new nodes they are connected to.  So there is one representation of all versions of the graph together, and the differences between versions can be seen by the version number in each node.   For the rules about valid additions, see [AddToStateObject()](#addtostateobject).
 
 <a id="d3d12ddi_work_graph_desc_0108"></a>
 
@@ -3801,22 +3174,15 @@ typedef struct D3D12DDI_WORK_GRAPH_DESC_0108
 } D3D12DDI_WORK_GRAPH_DESC_0108;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_WORK_GRAPH_DESC_0108:0:modified:migration-c57466283ea7f36d-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                           | Definition
-> ---------                        | ----------
-> `ProgramName` | Name of work graph.  Unique in the given state object.
-> `Version` | Which version of a work graph this is, starting at `0`. When [AddToStateObject](#addtostateobject) is being used, this increments for new versions.  Note that if a state object that has had a few additions in it to other parts of it (perhaps other work graphs) gets a newly created work graph added, `Version` will be `0` for the initial appearance of the new work graph, even though the state object itself has had a few iterations.  Similarly if additions are made to other parts of a state object but a particular work graph in it is left alone, its version doesn't change until the next time an addition is made to the work graph itself.  The `Version` value is the same numbering used in the `VersionAdded` field of [D3D12DDI_NODE_0108](#d3d12ddi_node_0108).
-> `Flags` | See [D3D12DDI_WORK_GRAPH_FLAGS_0108](#d3d12ddi_work_graph_flags_0108).
-> `NumNodes` | Number of nodes including already existing ones if an addition is happening.
-> `pNodes` | List of pointers to node definitions. See [D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108) and [D3D12DDI_NODE_0108](#d3d12ddi_node_0108).  Even with the `D3D12DDI_WORK_GRAPH_FLAG_ADD_TO_EXISTING_WORK_GRAPH` flag, this is a list of all nodes in the graph.  New nodes appear at the start of the list.
-> `NumEntrypoints` | Number of entrypoints including already existing ones if an addition is happening.
-> `pEntrypoints` | List of pointers to entrypoints. See [D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108) and [D3D12DDI_NODE_0108](#d3d12ddi_node_0108). Even with the `D3D12DDI_WORK_GRAPH_FLAG_ADD_TO_EXISTING_WORK_GRAPH` flag, this is a list of all entrypoints.  New entrypoints appear at the start of the list and continue entrypoint index numbering after previous versions.  Suppose the initial version of a graph has two entrypoints.  This list would have two entries, and the driver must infer that they have entry point indices `[0]` and `[1]` respectively for record assignments from [DispatchGraph()](work-graphs.md#dispatchgraph).  If an addition happens, with 3 new entrypoints, the list for the new graph version would have 5 entries, with the new entries at the start of the list. The driver must infer the entrypoint indices of the 3 new entries at the start of the list (i.e. the entries with the new `Version`), so the full list would be `[2]`, `[3]`, `[4]`, `[0]`, `[1]`.
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_WORK_GRAPH_DESC_0108:0:modified:migration-c57466283ea7f36d-0 -->
+Member                           | Definition
+---------                        | ----------
+`ProgramName` | Name of work graph.  Unique in the given state object.
+`Version` | Which version of a work graph this is, starting at `0`. When [AddToStateObject](#addtostateobject) is being used, this increments for new versions.  Note that if a state object that has had a few additions in it to other parts of it (perhaps other work graphs) gets a newly created work graph added, `Version` will be `0` for the initial appearance of the new work graph, even though the state object itself has had a few iterations.  Similarly if additions are made to other parts of a state object but a particular work graph in it is left alone, its version doesn't change until the next time an addition is made to the work graph itself.  The `Version` value is the same numbering used in the `VersionAdded` field of [D3D12DDI_NODE_0108](#d3d12ddi_node_0108).
+`Flags` | See [D3D12DDI_WORK_GRAPH_FLAGS_0108](#d3d12ddi_work_graph_flags_0108).
+`NumNodes` | Number of nodes including already existing ones if an addition is happening.
+`pNodes` | List of pointers to node definitions. See [D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108) and [D3D12DDI_NODE_0108](#d3d12ddi_node_0108).  Even with the `D3D12DDI_WORK_GRAPH_FLAG_ADD_TO_EXISTING_WORK_GRAPH` flag, this is a list of all nodes in the graph.  New nodes appear at the start of the list.
+`NumEntrypoints` | Number of entrypoints including already existing ones if an addition is happening.
+`pEntrypoints` | List of pointers to entrypoints. See [D3D12DDI_NODE_LIST_ENTRY_0108](#d3d12ddi_node_list_entry_0108) and [D3D12DDI_NODE_0108](#d3d12ddi_node_0108). Even with the `D3D12DDI_WORK_GRAPH_FLAG_ADD_TO_EXISTING_WORK_GRAPH` flag, this is a list of all entrypoints.  New entrypoints appear at the start of the list and continue entrypoint index numbering after previous versions.  Suppose the initial version of a graph has two entrypoints.  This list would have two entries, and the driver must infer that they have entry point indices `[0]` and `[1]` respectively for record assignments from [DispatchGraph()](work-graphs.md#dispatchgraph).  If an addition happens, with 3 new entrypoints, the list for the new graph version would have 5 entries, with the new entries at the start of the list. The driver must infer the entrypoint indices of the 3 new entries at the start of the list (i.e. the entries with the new `Version`), so the full list would be `[2]`, `[3]`, `[4]`, `[0]`, `[1]`.
 
 This is the definition of a state subobject of type `D3D12DDI_STATE_SUBOBJECT_TYPE_WORK_GRAPH` (see [D3D12DDI_STATE_SUBOBJECT_TYPE](#d3d12ddi_state_subobject_type)).
 
@@ -3893,7 +3259,7 @@ Member                              | Definition
 `ProgramIdentifier`       | See [D3D12DDI_PROGRAM_IDENTIFIER_0108](#d3d12ddi_program_identifier_0108).
 `Flags` | See [D3D12DDI_SET_WORK_GRAPH_FLAGS_0108](#d3d12ddi_set_work_graph_flags_0108).
 `BackingMemory` | See [Backing memory](#backing-memory).  The address must be `8` byte aligned.
-`NodeLocalRootArgumentsTable` | Location of local root arguments table.  See the members of [D3D12DDI_SHADER_NODE_0108](#d3d12ddi_shader_node_0108) in a work graph definition at the DDI indicating what the local root argument table index for a given node in a work graph is (if any).
+`NodeLocalRootArgumentsTable` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:3493:modified:edit-78 -->Location of the local root arguments table. See `pLocalRootArgumentsTableIndex` in the [resolved launch properties](#launch-properties).<!-- d3d12-review-inline:end:state-objects:destination:3493:modified:edit-78 --></ins>
 
 At API see [D3D12_SET_WORK_GRAPH_DESC](#d3d12_set_work_graph_desc).
 
@@ -3940,18 +3306,11 @@ typedef struct D3D12DDI_SET_PROGRAM_DESC_0108
 } D3D12DDI_SET_PROGRAM_DESC_0108;
 ```
 
-<!-- d3d12-review-alert:begin:state-objects:D-prose-D3D12DDI_SET_PROGRAM_DESC_0108:0:modified:migration-74c5d508b47416d5-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Member                              | Definition
-> ---------                           | ----------
-> `Type` | Type of program to set, and thus which union entry to use.  See [D3D12DDI_PROGRAM_TYPE_0108](#d3d12ddi_program_type_0108).
-> `GenericPipeline` | See [D3D12DDI_SET_GENERIC_PIPELINE_DESC_0108](#d3d12ddi_set_generic_pipeline_desc_0108).
-> `WorkGraph` | See [D3D12DDI_SET_WORK_GRAPH_DESC_0108](#d3d12ddi_set_work_graph_desc_0108).
-
-<!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_SET_PROGRAM_DESC_0108:0:modified:migration-74c5d508b47416d5-0 -->
+Member                              | Definition
+---------                           | ----------
+`Type` | Type of program to set, and thus which union entry to use.  See [D3D12DDI_PROGRAM_TYPE_0108](#d3d12ddi_program_type_0108).
+`GenericPipeline` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:3543:modified:edit-79 -->See [D3D12DDI_SET_GENERIC_PIPELINE_DESC_0108](#d3d12ddi_set_generic_pipeline_desc_0108).<!-- d3d12-review-inline:end:state-objects:destination:3543:modified:edit-79 --></ins>
+`WorkGraph` | See [D3D12DDI_SET_WORK_GRAPH_DESC_0108](#d3d12ddi_set_work_graph_desc_0108).
 
 <ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3924 -->Referenced by [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3924 --></ins>
 
@@ -3980,20 +3339,6 @@ typedef struct D3D12DDI_GENERIC_PROGRAM_DESC_0108
 typedef D3D12DDI_PROGRAM_IDENTIFIER_0108 ( APIENTRY* PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108 )( D3D12DDI_HSTATEOBJECT_0054 hStateObject, LPCWSTR pProgramName );
 ```
 
-<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3956 -->Returns [D3D12DDI_PROGRAM_IDENTIFIER_0108](#d3d12ddi_program_identifier_0108).  Used in [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114)<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3956 --></ins>
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108:0:authored:reference-completion -->`hStateObject`
-
-Driver state object handle.
-
-`pProgramName`
-
-Name of the program being queried.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_get_work_graph_memory_requirements_0108"></a>
 
 #### PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108
@@ -4003,23 +3348,11 @@ typedef void ( APIENTRY* PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108 )( 
                                                                              D3D12DDI_WORK_GRAPH_MEMORY_REQUIREMENTS_0108* pRequirements );
 ```
 
-At API see [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements).
-
 ##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108:0:authored:reference-completion -->`hStateObject`
-
-Driver state object handle.
-
-`pProgramName`
-
-Name of the program being queried.
 
 [`pRequirements`](#d3d12ddi_work_graph_memory_requirements_0108)
 
-Receives the work graph's backing memory requirements.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108:0:authored:reference-completion --></ins>
-
-
+Receives the work graph's backing memory requirements.
 
 <a id="driver-program-selection"></a>
 
@@ -4047,6 +3380,8 @@ inline D3D12DDI_HSTATEOBJECT_0054 GetDriverStateObjectHandle(D3D12DDI_API_HSTATE
 }
 ```
 
+<a id="pfnd3d12ddi_set_pipeline_state1_0114"></a>
+
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE1_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_API_HSTATEOBJECT hApiStateObject );
 
@@ -4059,35 +3394,15 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0114 )(D3D12DDI_API_HCOMMANDLIS
 
 <ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 -->The driver copies the selected CPU description values during SetProgram. Referenced backing memory and local root argument storage are GPU inputs accessed during execution.<!-- d3d12-review-inline:end:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 --></ins>
 
-#### PFND3D12DDI_SET_PIPELINE_STATE1_0114
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0114:0:authored:reference-completion -->`hApiCommandList`
-
-Runtime API command list handle.
-
-`hApiStateObject`
-
-Runtime API state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0114:0:authored:reference-completion --></ins>
-
-
-
 <a id="pfnd3d12ddi_set_program_0114"></a>
 
 #### PFND3D12DDI_SET_PROGRAM_0114
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0114:0:authored:reference-completion -->`hApiCommandList`
-
-Runtime API command list handle.
-
 `pDesc`
 
-[in] Program selection and initialization description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0114:0:authored:reference-completion --></ins>
-
-
+[in] Program selection and initialization description.
 
 <a id="ddi-tables"></a>
 
@@ -4098,17 +3413,17 @@ Runtime API command list handle.
 <!-- d3d12-review-context:begin:state-objects:latest-table:0:modified:device-entries -->
 `D3D12DDI_DEVICE_FUNCS_CORE_0119` contains the following entries:
 
-| Member | Signature |
-| --- | --- |
-| `pfnCalcPrivateStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054` |
-| `pfnCreateStateObject` | `PFND3D12DDI_CREATE_STATE_OBJECT_0054` |
-| `pfnDestroyStateObject` | `PFND3D12DDI_DESTROY_STATE_OBJECT_0054` |
-| `pfnGetShaderIdentifier` | `PFND3D12DDI_GET_SHADER_IDENTIFIER_0054` |
-| `pfnGetShaderStackSize` | `PFND3D12DDI_GET_SHADER_STACK_SIZE_0054` |
-| `pfnGetPipelineStackSize` | `PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054` |
-| `pfnSetPipelineStackSize` | `PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054` |
-| `pfnCalcPrivateAddToStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072` |
-| `pfnAddToStateObject` | `PFND3D12DDI_ADD_TO_STATE_OBJECT_0072` |
-| `pfnGetProgramIdentifier` | `PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108` |
-| `pfnGetWorkGraphMemoryRequirements` | `PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108` |
+| Member | Signature | Contract |
+| --- | --- | --- |
+| `pfnCalcPrivateStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054` | [Private storage](#driver-current-state-object-services) |
+| `pfnCreateStateObject` | `PFND3D12DDI_CREATE_STATE_OBJECT_0054` | [CreateStateObject](#createstateobject) |
+| `pfnDestroyStateObject` | `PFND3D12DDI_DESTROY_STATE_OBJECT_0054` | [Destruction](#driver-current-state-object-services) |
+| `pfnGetShaderIdentifier` | `PFND3D12DDI_GET_SHADER_IDENTIFIER_0054` | [GetShaderIdentifier](#getshaderidentifier) |
+| `pfnGetShaderStackSize` | `PFND3D12DDI_GET_SHADER_STACK_SIZE_0054` | [GetShaderStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiesgetshaderstacksize) |
+| `pfnGetPipelineStackSize` | `PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054` | [GetPipelineStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiesgetpipelinestacksize) |
+| `pfnSetPipelineStackSize` | `PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054` | [SetPipelineStackSize](raytracing-pipelines.md#id3d12stateobjectpropertiessetpipelinestacksize) |
+| `pfnCalcPrivateAddToStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072` | [Private storage](#driver-current-state-object-services) |
+| `pfnAddToStateObject` | `PFND3D12DDI_ADD_TO_STATE_OBJECT_0072` | [AddToStateObject](#addtostateobject) |
+| `pfnGetProgramIdentifier` | `PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108` | [GetProgramIdentifier](#getprogramidentifier) |
+| `pfnGetWorkGraphMemoryRequirements` | `PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108` | [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements) |
 <!-- d3d12-review-context:end:state-objects:latest-table:0:modified:device-entries -->

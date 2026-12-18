@@ -14,9 +14,9 @@ Graphics processors are designed to execute as much work in parallel as possible
 2. Perform any necessary cache flush operations
 3. Perform any necessary layout changes
 
-The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-three-operations:2:modified:source-563035b23be7176c-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:FB-three-operations:2:modified:source-563035b23be7176c-0-0 --></ins> give developers the ability to control each of these operations separately.
+The enhanced Barrier APIs give developers the ability to control each of these operations separately.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-distinct-properties:0:authored:migration-7c86bbf73c16a2b8-0 -->Synchronization orders dependent GPU work. Access transitions establish visibility for the specified resource uses; texture layout describes the representation needed for those uses. A synchronization scope, an access mask, and a layout are distinct: satisfying one does not by itself satisfy the others.<!-- d3d12-review-inline:end:synchronization:S-distinct-properties:0:authored:migration-7c86bbf73c16a2b8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:19 -->Synchronization orders dependent GPU work. Access transitions establish visibility for the specified resource uses. Texture layout describes the representation needed for those uses.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:19 --></ins>
 
 <a id="submission-scope"></a>
 
@@ -34,12 +34,6 @@ The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-thre
 
 ### Barrier types
 
-Enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-kinds:0:modified:source-593c800d8666680f-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:FB-kinds:0:modified:source-593c800d8666680f-0-0 --></ins> provide three barrier types:
-
-- Texture Barriers
-- Buffer Barriers
-- Global Barriers
-
 #### Texture barriers
 
 Texture Barriers control cache flush, memory layout and synchronization for texture subresources.  Texture Barriers must only be used with texture resources.  Texture barriers allow a selection of a single subresource, all subresources, or a coherent range of subresources (i.e. mip range and array range).  Texture barriers must provide a valid, non-NULL resource pointer.
@@ -48,7 +42,7 @@ Texture Barriers control cache flush, memory layout and synchronization for text
 
 Buffer Barriers control cache flush and synchronization for buffer resources.  Buffer Barriers must only be used with buffer resources.  Unlike textures, buffers have only a single subresource and do not have a transitionable layout.  Buffer barriers must provide a valid, non-NULL resource pointer.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:FB-kinds:6 -->`Offset` must be zero and `Size` must be either the buffer size in bytes or `UINT64_MAX`.  Note that enhanced barriers support concurrent read and write on buffers without the need for intervening barriers (see [Single-Queue Simultaneous Access](#simultaneous-access)).<!-- d3d12-review-inline:end:synchronization:FB-kinds:6 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:51 -->See [whole-buffer requirements](#d3d12_buffer_barrier) and [simultaneous access](#simultaneous-access).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:51 --></ins>
 
 #### Global barriers
 
@@ -99,7 +93,7 @@ typedef enum D3D12_BARRIER_SYNC
 } D3D12_BARRIER_SYNC;
 ```
 
-The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-sync:0:modified:source-983501ceab70aea6-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:FB-sync:0:modified:source-983501ceab70aea6-0-0 --></ins> use explicit `SyncBefore` and `SyncAfter` values as bitfield masks that can describe one or more combined synchronization scopes.  A Barrier must wait for all preceding command `SyncBefore` scopes to complete before executing the barrier.  Similarly, a Barrier must block all subsequent `SyncAfter` scopes until the barrier completes.
+The enhanced Barrier APIs use explicit `SyncBefore` and `SyncAfter` values as bitfield masks that can describe one or more combined synchronization scopes.  A Barrier must wait for all preceding command `SyncBefore` scopes to complete before executing the barrier.  Similarly, a Barrier must block all subsequent `SyncAfter` scopes until the barrier completes.
 
 For <ins><!-- d3d12-review-inline:begin:synchronization:S-none:0:authored:source-2c4181ea391b79db-0-0 -->ordinary <!-- d3d12-review-inline:end:synchronization:S-none:0:authored:source-2c4181ea391b79db-0-0 --></ins>non-fence barriers, `SyncBefore` value of `D3D12_BARRIER_SYNC_NONE` indicates NO PRECEDING work must complete before executing the barrier.  This MUST be paired with an `AccessBefore` value of `D3D12_BARRIER_ACCESS_NO_ACCESS`.  Additionally, no preceding barriers or accesses to the related subresource are permitted in the same `ExecuteCommandLists` scope. Likewise, a `SyncAfter` value of `D3D12_BARRIER_SYNC_NONE` indicates NO SUBSEQUENT work must wait for the barrier to complete, and MUST be paired with an `AccessAfter` value of `D3D12_BARRIER_ACCESS_NO_ACCESS`.  Additionally, no subsequent barriers or accesses to the related subresource are permitted in the same `ExecuteCommandLists` scope.
 
@@ -107,7 +101,7 @@ For <ins><!-- d3d12-review-inline:begin:synchronization:S-none:0:authored:source
 
 #### Aggregate scopes
 
-Aggregate synchronization scopes supersede one or more other synchronization scopes, and can effectively be treated as though all of the superseded scope bits are set.  For example, the `D3D12_BARRIER_SYNC_DRAW` scope supersedes `D3D12_BARRIER_SYNC_INDEX_INPUT`, `D3D12_BARRIER_SYNC_VERTEX_SHADING`, `D3D12_BARRIER_SYNC_PIXEL_SHADING`, `D3D12_BARRIER_SYNC_DEPTH_STENCIL`, and `D3D12_BARRIER_SYNC_RENDER_TARGET` (see *Figure 2*).
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:110 -->Aggregate synchronization scopes supersede one or more other synchronization scopes, and can effectively be treated as though all of the superseded scope bits are set (see *Figure 2*).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:110 --></ins>
 
 ![Figure 2](../images/D3D12PipelineBarriers/OverlappingScopes.png)
 
@@ -115,61 +109,56 @@ Aggregate synchronization scopes supersede one or more other synchronization sco
 
 The following tables list superseded synchronization scope bits for each aggregate synchronization scope bit.
 
-<!-- d3d12-review-alert:begin:synchronization:S-aggregates:4:modified:migration-871cf66e330b4338-0 -->
+| `D3D12_BARRIER_SYNC_ALL`                         |
+|--------------------------------------------------|
+| `D3D12_BARRIER_SYNC_DRAW`                        |
+| `D3D12_BARRIER_SYNC_INDEX_INPUT`                 |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`              |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`               |
+| `D3D12_BARRIER_SYNC_DEPTH_STENCIL`               |
+| `D3D12_BARRIER_SYNC_RENDER_TARGET`               |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING`             |
+| `D3D12_BARRIER_SYNC_RAYTRACING`                  |
+| `D3D12_BARRIER_SYNC_COPY`                        |
+| `D3D12_BARRIER_SYNC_RESOLVE`                     |
+| `D3D12_BARRIER_SYNC_EXECUTE_INDIRECT`            |
+| `D3D12_BARRIER_SYNC_PREDICATION`                 |
+| `D3D12_BARRIER_SYNC_VIDEO_DECODE`                |
+| `D3D12_BARRIER_SYNC_VIDEO_PROCESS`               |
+| `D3D12_BARRIER_SYNC_VIDEO_ENCODE`                |
+| `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW` |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-136-1 -->`D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-136-1 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-137-1 -->`D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-137-1 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-138-1 -->`D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-138-1 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-139-1 -->`D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-139-1 --></ins> |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | `D3D12_BARRIER_SYNC_ALL`                         |
-> |--------------------------------------------------|
-> | `D3D12_BARRIER_SYNC_DRAW`                        |
-> | `D3D12_BARRIER_SYNC_INDEX_INPUT`                 |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`              |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`               |
-> | `D3D12_BARRIER_SYNC_DEPTH_STENCIL`               |
-> | `D3D12_BARRIER_SYNC_RENDER_TARGET`               |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING`             |
-> | `D3D12_BARRIER_SYNC_RAYTRACING`                  |
-> | `D3D12_BARRIER_SYNC_COPY`                        |
-> | `D3D12_BARRIER_SYNC_RESOLVE`                     |
-> | `D3D12_BARRIER_SYNC_EXECUTE_INDIRECT`            |
-> | `D3D12_BARRIER_SYNC_PREDICATION`                 |
-> | `D3D12_BARRIER_SYNC_VIDEO_DECODE`                |
-> | `D3D12_BARRIER_SYNC_VIDEO_PROCESS`               |
-> | `D3D12_BARRIER_SYNC_VIDEO_ENCODE`                |
-> | `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW` |
-> | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
-> | `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE` |
-> | `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
-> | `D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX` |
->
-> | `D3D12_BARRIER_SYNC_DRAW`           |
-> |-------------------------------------|
-> | `D3D12_BARRIER_SYNC_INDEX_INPUT`    |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING` |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`  |
-> | `D3D12_BARRIER_SYNC_DEPTH_STENCIL`  |
-> | `D3D12_BARRIER_SYNC_RENDER_TARGET`  |
->
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`     |
-> |--------------------------------------|
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`  |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`   |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING` |
-> | `D3D12_BARRIER_SYNC_RAYTRACING` |
->
-> | `D3D12_BARRIER_SYNC_NON_PIXEL_SHADING` |
-> |----------------------------------------|
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`    |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING`   |
+| `D3D12_BARRIER_SYNC_DRAW`           |
+|-------------------------------------|
+| `D3D12_BARRIER_SYNC_INDEX_INPUT`    |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING` |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`  |
+| `D3D12_BARRIER_SYNC_DEPTH_STENCIL`  |
+| `D3D12_BARRIER_SYNC_RENDER_TARGET`  |
 
-<!-- d3d12-review-alert:end:synchronization:S-aggregates:4:modified:migration-871cf66e330b4338-0 -->
+| `D3D12_BARRIER_SYNC_ALL_SHADING`     |
+|--------------------------------------|
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`  |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`   |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING` |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-154-1 -->`D3D12_BARRIER_SYNC_RAYTRACING`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-154-1 --></ins> |
+
+| `D3D12_BARRIER_SYNC_NON_PIXEL_SHADING` |
+|----------------------------------------|
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`    |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING`   |
 
 #### Sequential barriers
 
 Any barrier subsequent to another barrier on the same subresource in the same `ExecuteCommandLists` scope must use a `SyncBefore` value that fully-contains the preceding barrier `SyncAfter` scope bits.
 
 To provide well-defined barrier ordering, sequential, adjacent barriers on the same subresource with no intervening commands behave as though all `SyncBefore` and `SyncAfter` bits are bitwise combined.
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:sequential -->For the synchronization scopes on the two halves of a split barrier, see [enhanced split barriers](#enhanced-split-barriers).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:sequential --></ins>
 
 #### Scope meanings
 
@@ -188,8 +177,6 @@ Synchronize against the following GPU workloads:
 - `SetGraphicsRootUnorderedAccessView`
 - `SetGraphicsRootConstantBufferView`
 
-The `SetGraphicsRoot*` synchronization is required to support <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DRAW:2:modified:source-4f320142ed5b8f8f-0-0 -->`D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE`<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DRAW:2:modified:source-4f320142ed5b8f8f-0-0 --></ins> descriptors.
-
 This is an aggregate scope for all Draw pipeline stages. A `SyncBefore` value of `D3D12_BARRIER_SYNC_DRAW` indicates ALL PRECEDING Draw work must complete before executing the barrier.  A `SyncAfter` value of `D3D12_BARRIER_SYNC_DRAW` indicates ALL SUBSEQUENT Draw work must wait for the barrier to complete.
 
 ##### D3D12_BARRIER_SYNC_INDEX_INPUT
@@ -206,27 +193,22 @@ This is an aggregate scope for all Draw pipeline stages. A `SyncBefore` value of
 
 ##### D3D12_BARRIER_SYNC_DEPTH_STENCIL
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-0-0 --></ins> depth/stencil read/write operations. This includes DSV accesses during `Draw*` and <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-1-0 -->`ClearDepthStencilView`<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-1-0 --></ins>.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:async621:132:authored:DEPTH_STENCIL -->This scope covers [ClearBoundDepthStencilView](resource-operations.md#clearbounddepthstencilview) writes to selected aspects.<!-- d3d12-review-inline:end:synchronization:async621:132:authored:DEPTH_STENCIL --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-0-0 --></ins> depth/stencil read/write operations. This includes DSV accesses during `Draw*` and <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-1-0 -->`ClearDepthStencilView`<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_DEPTH_STENCIL:0:modified:source-d521772fe2af6ebb-1-0 --></ins>. <ins><!-- d3d12-review-inline:begin:synchronization:async621:132:authored:DEPTH_STENCIL -->This scope covers [ClearBoundDepthStencilView](resource-operations.md#clearbounddepthstencilview) writes to selected aspects.<!-- d3d12-review-inline:end:synchronization:async621:132:authored:DEPTH_STENCIL --></ins>
 
 ##### D3D12_BARRIER_SYNC_RENDER_TARGET
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 --></ins> render target read/write operations. This <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 -->includes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 --></ins> RTV writes during `Draw*` and `ClearRenderTargetView`.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:async621:133:authored:RENDER_TARGET -->This scope covers [ClearBoundRenderTargetViews](resource-operations.md#clearboundrendertargetviews) writes to selected slots.<!-- d3d12-review-inline:end:synchronization:async621:133:authored:RENDER_TARGET --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 --></ins> render target read/write operations. This <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 -->includes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 --></ins> RTV writes during `Draw*` and `ClearRenderTargetView`. <ins><!-- d3d12-review-inline:begin:synchronization:async621:133:authored:RENDER_TARGET -->This scope covers [ClearBoundRenderTargetViews](resource-operations.md#clearboundrendertargetviews) writes to selected slots.<!-- d3d12-review-inline:end:synchronization:async621:133:authored:RENDER_TARGET --></ins>
 
 ##### D3D12_BARRIER_SYNC_COMPUTE_SHADING
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_COMPUTE_SHADING:0:modified:source-da875c0f53df00bb-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_COMPUTE_SHADING:0:modified:source-da875c0f53df00bb-0-0 --></ins> the following GPU workloads:
 
 - `Dispatch`
+- <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:dispatch -->Compute nodes of [`DispatchGraph`](work-graphs.md#dispatchgraph)<!-- d3d12-review-inline:end:synchronization:destination:0:authored:dispatch --></ins>
 - `SetComputeRootDescriptorTable`
 - <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_COMPUTE_SHADING:1:modified:source-bae2611eac1a6e57-0-0 -->`SetComputeRootShaderResourceView`<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_COMPUTE_SHADING:1:modified:source-bae2611eac1a6e57-0-0 --></ins>
 - `SetComputeRootUnorderedAccessView`
 - `SetComputeRootConstantBufferView`
-
-The `SetComputeRoot*` synchronization is required to support <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_COMPUTE_SHADING:2:modified:source-5870b143004873b1-0-0 -->`D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE`<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_COMPUTE_SHADING:2:modified:source-5870b143004873b1-0-0 --></ins> descriptors.
 
 ##### D3D12_BARRIER_SYNC_RAYTRACING
 
@@ -234,15 +216,11 @@ The `SetComputeRoot*` synchronization is required to support <ins><!-- d3d12-rev
 
 ##### D3D12_BARRIER_SYNC_COPY
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_COPY:0:modified:source-dcb03151a444bc33-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_COPY:0:modified:source-dcb03151a444bc33-0-0 --></ins> Copy commands.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:async621:134:authored:COPY -->This scope also covers the four [asynchronous copies](resource-operations.md#async-recording), [ClearTextureSubresources](resource-operations.md#cleartexturesubresources), [FillBuffers](resource-operations.md#fillbuffers) and writes to the destination buffer of [ResolveQueryDataAsync](counters-queries-and-predication.md#resolvequerydataasync).<!-- d3d12-review-inline:end:synchronization:async621:134:authored:COPY --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_COPY:0:modified:source-dcb03151a444bc33-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_COPY:0:modified:source-dcb03151a444bc33-0-0 --></ins> Copy commands. <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:232 -->This scope also covers [asynchronous copies](resource-operations.md#async-recording), [ClearTextureSubresources](resource-operations.md#cleartexturesubresources) and [FillBuffers](resource-operations.md#fillbuffers).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:232 --></ins>
 
 ##### D3D12_BARRIER_SYNC_RESOLVE
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RESOLVE:0:modified:source-cb3dc60ede16253c-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RESOLVE:0:modified:source-cb3dc60ede16253c-0-0 --></ins> Resolve commands.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:async621:135:authored:RESOLVE -->This scope covers [ResolveSubresourceRegionAsync](resource-operations.md#resolvesubresourceregionasync). [ResolveQueryDataAsync](counters-queries-and-predication.md#resolvequerydataasync) uses the copy scope for result buffer writes.<!-- d3d12-review-inline:end:synchronization:async621:135:authored:RESOLVE --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RESOLVE:0:modified:source-cb3dc60ede16253c-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RESOLVE:0:modified:source-cb3dc60ede16253c-0-0 --></ins> Resolve commands. <ins><!-- d3d12-review-inline:begin:synchronization:async621:135:authored:RESOLVE -->This scope covers [ResolveSubresourceRegionAsync](resource-operations.md#resolvesubresourceregionasync). [ResolveQueryDataAsync](counters-queries-and-predication.md#resolvequerydataasync) uses the copy scope for result buffer writes.<!-- d3d12-review-inline:end:synchronization:async621:135:authored:RESOLVE --></ins>
 
 ##### D3D12_BARRIER_SYNC_EXECUTE_INDIRECT
 
@@ -293,33 +271,6 @@ The `SetComputeRoot*` synchronization is required to support <ins><!-- d3d12-rev
 ##### D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX
 
 <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:0:authored:scope -->This scope synchronizes [matrix conversion](resource-operations.md#convertlinearalgebramatrix) reads and writes. It is valid with `D3D12_BARRIER_ACCESS_SHADER_RESOURCE` for the source buffer and `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS` for the destination buffer.<!-- d3d12-review-inline:end:synchronization:matrix621:0:authored:scope --></ins>
-
-#### Operation-specific contracts
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-descriptor-finalization:0:authored:migration-bbd537e062e9bb0c-0 -->For `D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE` and `D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE`, the required data must be finalized before the corresponding root binding executes on the GPU. Barriers providing that guarantee precede the relevant `SetGraphicsRoot*` or `SetComputeRoot*` command, with `SyncAfter` covering `D3D12_BARRIER_SYNC_DRAW` or `D3D12_BARRIER_SYNC_COMPUTE_SHADING`, respectively.<!-- d3d12-review-inline:end:synchronization:S-descriptor-finalization:0:authored:migration-bbd537e062e9bb0c-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-operation-contributors:0:authored:opus-as-sync-route -->Acceleration structure writes and reads use the [fixed legacy acceleration structure state](#d3d12_resource_state_raytracing_acceleration_structure) and [UAV barrier equivalence](#equivalent-legacy-uav-barriers) rules.<!-- d3d12-review-inline:end:synchronization:S-operation-contributors:0:authored:opus-as-sync-route --></ins>
-
-##### Work graphs
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-graph-dispatch-completion:0 -->Command list processing does not proceed further until all records in the `DispatchGraph()` call have been submitted.  The GPU may still be executing the submitted work (and even work submitted beforehand) as subsequent commands on the command list are processed.  If an app wants to force completion a UAV barrier must be used (effectively a wait-for-idle) or other more nuanced synchronization mechanism must be used if available.<!-- d3d12-review-inline:end:synchronization:S-graph-dispatch-completion:0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 -->It<!-- d3d12-review-inline:end:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 --></ins> is invalid for command lists that reference the same work graph backing memory to be submitted to multiple device queues such that they might run in parallel.  Behavior is undefined in this case.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 -->See [backing memory](state-objects.md#backing-memory), [work graph initialization](state-objects.md#d3d12_set_work_graph_flags), [graph dispatch inputs](work-graphs.md#dispatch-inputs), and [record completion and UAV handoff](work-graphs.md#producer---consumer-dataflow-through-uavs).<!-- d3d12-review-inline:end:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 --></ins>
-
-##### Video operations
-
-<ins><!-- d3d12-review-inline:begin:synchronization:D160-motion-access-forward:0:authored:migration-5343b6c4d7088347-0 -->On the legacy path, [motion estimation and vector resolution](video-motion-estimation.md#motion-model) read current and reference pictures in `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` and write the resolved texture in `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE`. See [queue compatibility](#queue-compatibility). Opaque motion vector heaps are not ID3D12Resource barrier targets. Estimator reuse across queues additionally obeys its [object-specific exclusion](video-motion-estimation.md#motion-driver-objects).<!-- d3d12-review-inline:end:synchronization:D160-motion-access-forward:0:authored:migration-5343b6c4d7088347-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 -->Video extension [resource parameters](video-extension-commands.md#extension-resources) declare reads and writes for the reported decode, process or encode family. Those accesses use that family's access, layout and queue requirements. Command-specific aliasing, simultaneous access, CPU resource use and additional dependencies are not inferred from the generic parameter flags.<!-- d3d12-review-inline:end:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:migration-3ebdeef0b2752f6e-0 -->Video encoding contributes these resource uses and dependencies:<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:migration-3ebdeef0b2752f6e-0 --></ins>
-
-- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-uses -->[Input/read and reconstruction/bitstream/metadata write uses](video-encoding.md#encoding-recording)<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-uses --></ins>
-- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-input-maps -->[GPU input map resolve-before-encode dependencies](video-encoding-controls.md#family-texture-qpmap-dirtymap-motionvectors)<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-input-maps --></ins>
-- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-subregions -->[Subregion fence signals with completed byte intervals](video-encoding-controls.md#source-s04-009). Early subregion availability is not whole-frame completion or availability of AV1 post-encode header values.<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-subregions --></ins>
-- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-downscale -->[External downscale/mirrored-DPB dependencies](video-encoding-controls.md#family-lowerresolution-2pass)<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-downscale --></ins>
 
 <a id="barrier-access"></a>
 
@@ -377,19 +328,17 @@ This access transition indicates that subsequent <ins><!-- d3d12-review-inline:b
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-range-resource-preconditions:1:authored:migration-71da8b9e56b5f658-0 -->Resource access must be compatible with the resource's creation properties. Texture render target, depth/stencil and UAV accesses require the corresponding usage flags. UAV buffers require unordered access support. Acceleration structure accesses require the acceleration structure buffer classification. Vertex buffer, index buffer, constant buffer, stream output and indirect argument accesses apply only to compatible buffer resources.<!-- d3d12-review-inline:end:synchronization:S-range-resource-preconditions:1:authored:migration-71da8b9e56b5f658-0 --></ins>
 
-`D3D12_BARRIER_ACCESS_COMMON` is a special access type that indicates any layout-compatible access. Transitioning to `D3D12_BARRIER_ACCESS_COMMON` means that subresource data must be available for any layout-compatible access after a barrier. Since buffers have no layout, `D3D12_BARRIER_ACCESS_COMMON` simply means any buffer-compatible access.
-
-Specifying `D3D12_BARRIER_ACCESS_COMMON` as `AccessBefore` in a barrier implies the set of all write-access types. Using `D3D12_BARRIER_ACCESS_COMMON` as `AccessBefore` is strongly discouraged since this could result in costly, unintended cache flushes. Instead, developers are encouraged to use only the most narrowly required write-access bits to properly constrain barrier overhead. A debug layer warning is issued when `AccessBefore` is set to `D3D12_BARRIER_ACCESS_COMMON`.
-
 <a id="access-common"></a>
 
 #### COMMON access
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-access-common:0:modified:migration-078bfdc3d0e260a6-0 -->`D3D12_BARRIER_ACCESS_COMMON` is the default initial access for all resources<!-- d3d12-review-inline:end:synchronization:S-access-common:0:modified:migration-078bfdc3d0e260a6-0 --></ins> in a given `ExecuteCommandLists` scope.  <ins><!-- d3d12-review-inline:begin:synchronization:S-access-common:0:modified:migration-fdd5a1b95b84ddaa-1 -->It supports any type of access<!-- d3d12-review-inline:end:synchronization:S-access-common:0:modified:migration-fdd5a1b95b84ddaa-1 --></ins> compatible with current layout and resource properties, including <ins><!-- d3d12-review-inline:begin:synchronization:OI7-common:0:preserved-repair:hyphen -->no more than<!-- d3d12-review-inline:end:synchronization:OI7-common:0:preserved-repair:hyphen --></ins> one write access.  For buffers and textures using `D3D12_BARRIER_LAYOUT_COMMON`, `D3D12_BARRIER_ACCESS_COMMON` supports concurrent read and write accesses.
+`D3D12_BARRIER_ACCESS_COMMON` is a special access type that indicates any layout-compatible access. Transitioning to `D3D12_BARRIER_ACCESS_COMMON` means that subresource data must be available for any layout-compatible access after a barrier. Since buffers have no layout, `D3D12_BARRIER_ACCESS_COMMON` simply means any buffer-compatible access.
+
+<ins><!-- d3d12-review-inline:begin:synchronization:S-access-common:0:modified:migration-078bfdc3d0e260a6-0 -->`D3D12_BARRIER_ACCESS_COMMON` is the default initial access for all resources<!-- d3d12-review-inline:end:synchronization:S-access-common:0:modified:migration-078bfdc3d0e260a6-0 --></ins> in a given `ExecuteCommandLists` scope.  <ins><!-- d3d12-review-inline:begin:synchronization:S-access-common:0:modified:migration-fdd5a1b95b84ddaa-1 -->It supports any type of access<!-- d3d12-review-inline:end:synchronization:S-access-common:0:modified:migration-fdd5a1b95b84ddaa-1 --></ins> compatible with current layout and resource properties, including <ins><!-- d3d12-review-inline:begin:synchronization:OI7-common:0:preserved-repair:hyphen -->no more than<!-- d3d12-review-inline:end:synchronization:OI7-common:0:preserved-repair:hyphen --></ins> one write access.  <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:concurrent -->For buffers and for textures in `D3D12_BARRIER_LAYOUT_COMMON`, concurrent reads and writes are subject to the [simultaneous access rules](#simultaneous-access).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:concurrent --></ins>
+
+Specifying `D3D12_BARRIER_ACCESS_COMMON` as `AccessBefore` in a barrier implies the set of all write-access types. Using `D3D12_BARRIER_ACCESS_COMMON` as `AccessBefore` is strongly discouraged since this could result in costly, unintended cache flushes. Instead, developers are encouraged to use only the most narrowly required write-access bits to properly constrain barrier overhead. A debug layer warning is issued when `AccessBefore` is set to `D3D12_BARRIER_ACCESS_COMMON`.
 
 When used as `AccessAfter`, `D3D12_BARRIER_ACCESS_COMMON` may be used to return a resource back to common accessibility.  Note, this may force unnecessary cache flushes if used incorrectly.  When possible, `AccessAfter` should be limited to explicit access bits.
-
-App developers should avoid using `D3D12_BARRIER_ACCESS_COMMON` as a barrier `AccessBefore` value. Any read-after-write or write-after-write hazards are best handled using explicit `AccessBefore` bits.
 
 #### NO_ACCESS
 
@@ -415,7 +364,7 @@ Barriers used for aliased resource transitions can set `AccessBefore` or `Access
 
 ##### External dependencies
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-wait-direction -->At Tier 1, the CPU can [initialize a scoped fence](execution.md#command-list-scoped-fences) before GPU execution for a `WaitBarrier`. In the opposite direction, the CPU or another queue waits for a `SignalBarrier` through the [queue and CPU synchronization mechanisms](#fence-barrier-commands).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-wait-direction --></ins>
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-wait-direction -->At [Tier 1](#fence-barrier-commands), the CPU can [initialize a scoped fence](execution.md#command-list-scoped-fences) before GPU execution for a `WaitBarrier`. In the opposite direction, the CPU or another queue waits for a `SignalBarrier` through the [queue and CPU synchronization mechanisms](#fence-barrier-commands).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-wait-direction --></ins>
 
 Resource caches on the GPU are required to be coherent at the start of `ExecuteCommandLists` workloads, and completion of `ExecuteCommandLists` guarantees that all caches are flushed to main memory. However, with fence barriers it is possible to represent dependencies that do not benefit from this coherency guarantee.
 
@@ -445,7 +394,7 @@ Indicates a resource is accessible as a render target.
 
 ##### D3D12_BARRIER_ACCESS_UNORDERED_ACCESS
 
-Indicates a resource is accessible as an unordered access resource. <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:50:authored:destination-access -->[Matrix conversion](#matrix-conversion-sync) uses this access for the destination buffer.<!-- d3d12-review-inline:end:synchronization:matrix621:50:authored:destination-access --></ins>
+Indicates a resource is accessible as an unordered access resource.
 
 ##### D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE
 
@@ -457,7 +406,7 @@ Indicates a resource is accessible as a read-only depth/stencil resource.
 
 ##### D3D12_BARRIER_ACCESS_SHADER_RESOURCE
 
-Indicates a resource is accessible as a shader resource. <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:50:authored:source-access -->[Matrix conversion](#matrix-conversion-sync) uses this access for the source buffer.<!-- d3d12-review-inline:end:synchronization:matrix621:50:authored:source-access --></ins>
+Indicates a resource is accessible as a shader resource.
 
 ##### D3D12_BARRIER_ACCESS_STREAM_OUTPUT
 
@@ -649,7 +598,7 @@ Same as `D3D12_BARRIER_LAYOUT_COPY_DEST` except with optimizations specific for 
 
 #### D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE
 
-Usable in both direct and compute command lists. Supports generic read access in all queue types that support `D3D12_BARRIER_LAYOUT_GENERIC_READ`. Additionally, supports read-only depth stencil access in direct command lists.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:645 -->Direct and compute command lists can use this layout. The [layout/access table](#layout-access-compatibility) lists its supported accesses, subject to [queue compatibility](#queue-compatibility).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:645 --></ins>
 
 Although compute queues may access resources using this layout, only direct queues can transition resources into or out of `D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE`.
 
@@ -663,7 +612,7 @@ Layout transitions are only needed for textures, therefore they are expressed on
 
 Both `LayoutBefore` and `LayoutAfter` must be compatible with the type of queue performing the Barrier.  For example, a compute queue cannot transition a subresource into or out of `D3D12_BARRIER_LAYOUT_RENDER_TARGET`.
 
-To provide well-defined barrier ordering, the layout of a subresource after completing a sequence of barriers is the final `LayoutAfter` in the sequence.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:659 -->After a sequence of barriers, the subresource has the `LayoutAfter` of the last layout transition. A [memory-access-only barrier](#d3d12_barrier_layout_undefined) leaves the layout unchanged.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:659 --></ins>
 
 <a id="fence-barrier-layouts"></a>
 
@@ -690,7 +639,7 @@ Texture subresources in layout `D3D12_BARRIER_LAYOUT_COMMON` or one of the queue
 - `D3D12_BARRIER_ACCESS_COPY_SOURCE`
 - `D3D12_BARRIER_ACCESS_COPY_DEST`
 
-Additionally, a buffer or texture using a queue-specific common layout can use `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS` without a barrier.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:686 -->Additionally, a texture using a queue-specific common layout can use `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS` without a barrier.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:686 --></ins>
 
 Buffers and Simultaneous-Access Textures (Textures created with the `D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS` flag) MAY be initially accessed in an `ExecuteCommandLists` command stream without a Barrier using any of the following access types:
 
@@ -718,7 +667,7 @@ Subsequent accesses MAY also be made without a barrier with no more than one wri
 
 D3D12 provides a `D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS` flag to declare a resource as supporting concurrent read operations along with up to one write operation without the need for an intervening barrier.
 
-Buffers (which are implicitly simultaneous-access) and simultaneous-access textures have an immutable layout, and therefore never require a layout transition. This means that barriers are only needed to mitigate read-after-write, write-after-read, and write-after-write hazards. If a write operation is independent of a set of read operations, then there are no hazards. Unfortunately, due to how many GPUs manage resource caches, concurrent write operations to seemingly non-overlapping regions of the same subresource may still result in data corruption without a barrier. Therefore, buffers and simultaneous-access textures may be accessed by any number of read operations and up to one write operation concurrently as long as the read regions do not intersect the write regions.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:714 -->Buffers are implicitly simultaneous-access and have no layout. Simultaneous-access textures have an immutable layout. Neither requires a layout transition. This means that barriers are only needed to mitigate read-after-write, write-after-read, and write-after-write hazards. If a write operation is independent of a set of read operations, then there are no hazards. Unfortunately, due to how many GPUs manage resource caches, concurrent write operations to seemingly non-overlapping regions of the same subresource may still result in data corruption without a barrier. Therefore, buffers and simultaneous-access textures may be accessed by any number of read operations and up to one write operation concurrently as long as the read regions do not intersect the write regions.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:714 --></ins>
 
 Note that accessing simultaneous-access textures is generally much slower than standard texture accesses. Also note that simultaneous-access textures have some important usage limitations. For more information on this, see [`D3D12_RESOURCE_FLAGS`](resources.md#resource-flags).
 
@@ -732,7 +681,34 @@ Queue type specific layouts may only be used within a compatible command queue. 
 
 ### Self copy
 
-With Enhanced Barriers, a subresource with a common layout can be used as both a source and destination in the same `CopyBufferRegion` or `CopyTextureRegion` call.  Copies between intersecting `source` and `dest` memory regions produce undefined results.  The Debug Layer MUST validate against this.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:728 -->With enhanced barriers, `CopyBufferRegion` can use the same buffer as source and destination. `CopyTextureRegion` can use the same texture subresource as source and destination if it has a common layout. Copies between intersecting source and destination memory regions produce undefined results. The debug layer must validate against this.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:728 --></ins>
+
+### Operation-specific contracts
+
+<ins><!-- d3d12-review-inline:begin:synchronization:S-descriptor-finalization:0:authored:migration-bbd537e062e9bb0c-0 -->For `D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE` and `D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE`, the required data must be finalized before the corresponding root binding executes on the GPU. Barriers providing that guarantee precede the relevant `SetGraphicsRoot*` or `SetComputeRoot*` command, with `SyncAfter` covering `D3D12_BARRIER_SYNC_DRAW` or `D3D12_BARRIER_SYNC_COMPUTE_SHADING`, respectively.<!-- d3d12-review-inline:end:synchronization:S-descriptor-finalization:0:authored:migration-bbd537e062e9bb0c-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:294 -->Enhanced barriers distinguish acceleration structure [reads](#d3d12_barrier_access_raytracing_acceleration_structure_read) and [writes](#d3d12_barrier_access_raytracing_acceleration_structure_write). For legacy barriers, see the [fixed acceleration structure state](#d3d12_resource_state_raytracing_acceleration_structure) and [UAV barrier equivalence](#equivalent-legacy-uav-barriers).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:294 --></ins>
+
+#### Work graphs
+
+<ins><!-- d3d12-review-inline:begin:synchronization:S-graph-dispatch-completion:0 -->Command list processing does not proceed further until all records in the `DispatchGraph()` call have been submitted.  The GPU may still be executing the submitted work (and even work submitted beforehand) as subsequent commands on the command list are processed.  If an app wants to force completion a UAV barrier must be used (effectively a wait-for-idle) or other more nuanced synchronization mechanism must be used if available.<!-- d3d12-review-inline:end:synchronization:S-graph-dispatch-completion:0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 -->It<!-- d3d12-review-inline:end:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 --></ins> is invalid for command lists that reference the same work graph backing memory to be submitted to multiple device queues such that they might run in parallel.  Behavior is undefined in this case.
+
+<ins><!-- d3d12-review-inline:begin:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 -->See [backing memory](state-objects.md#backing-memory), [work graph initialization](state-objects.md#d3d12_set_work_graph_flags), [graph dispatch inputs](work-graphs.md#dispatch-inputs), and [record completion and UAV handoff](work-graphs.md#producer---consumer-dataflow-through-uavs).<!-- d3d12-review-inline:end:synchronization:S-operation-contributors:0:authored:migration-d28128e03eea61c8-0 --></ins>
+
+#### Video operations
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:306 -->[Motion estimation and vector resolution](video-motion-estimation.md#motion-model) use opaque motion vector heaps, which are not `ID3D12Resource` barrier targets. Estimator reuse across queues additionally obeys its [object-specific exclusion](video-motion-estimation.md#motion-model).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:306 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 -->Video extension [resource parameters](video-extension-commands.md#extension-resources) declare reads and writes for the reported decode, process or encode family. Those accesses use that family's access, layout and queue requirements. Command-specific aliasing, simultaneous access, CPU resource use and additional dependencies are not inferred from the generic parameter flags.<!-- d3d12-review-inline:end:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:migration-3ebdeef0b2752f6e-0 -->Video encoding contributes these resource uses and dependencies:<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:migration-3ebdeef0b2752f6e-0 --></ins>
+
+- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-uses -->[Input/read and reconstruction/bitstream/metadata write uses](video-encoding.md#encoding-recording)<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-uses --></ins>
+- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-input-maps -->[GPU input map resolve-before-encode dependencies](video-encoding-controls.md#family-texture-qpmap-dirtymap-motionvectors)<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-input-maps --></ins>
+- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-subregions -->[Subregion fence signals with completed byte intervals](video-encoding-controls.md#source-s04-009). Early subregion availability is not whole-frame completion or availability of AV1 post-encode header values.<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-subregions --></ins>
+- <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:opus-encode-downscale -->[External downscale/mirrored-DPB dependencies](video-encoding-controls.md#family-lowerresolution-2pass)<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:opus-encode-downscale --></ins>
 
 <a id="barrier-groups"></a>
 
@@ -836,24 +812,17 @@ typedef struct D3D12_TEXTURE_BARRIER
 } D3D12_TEXTURE_BARRIER;
 ```
 
-<!-- d3d12-review-alert:begin:synchronization:FB-members-D3D12_TEXTURE_BARRIER:0:modified:migration-e03686eca5f9a356-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Member         |                                                                                                                                                                                                 |
-> |----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-> | `SyncBefore`   | Synchronization scope bits of all preceding GPU work that must be completed before executing the barrier. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.                |
-> | `SyncAfter`    | Synchronization scope bits of all subsequent GPU work that must wait until the barrier execution is finished. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.            |
-> | `AccessBefore` | Access bits corresponding with resource usage since the preceding barrier or the start of `ExecuteCommandLists` scope. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits. |
-> | `AccessAfter`  | Access bits corresponding with resource usage after the barrier completes. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits.                                             |
-> | `LayoutBefore` | Layout of texture preceding the barrier execution.                                                                                                                                              |
-> | `LayoutAfter`  | Layout of texture upon completion of barrier execution.                                                                                                                                         |
-> | `pResource`    | Pointer to the texture resource used by the barrier.                                                                                                                                         |
-> | `Subresources` | Range of texture subresources being barriered.                                                                                                                                                  |
-> | `Flags`        | Optional flags values.                                                                                                                                                                          |
-
-<!-- d3d12-review-alert:end:synchronization:FB-members-D3D12_TEXTURE_BARRIER:0:modified:migration-e03686eca5f9a356-0 -->
+| Member         |                                                                                                                                                                                                 |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SyncBefore`   | Synchronization scope bits of all preceding GPU work that must be completed before executing the barrier. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.                |
+| `SyncAfter`    | Synchronization scope bits of all subsequent GPU work that must wait until the barrier execution is finished. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.            |
+| `AccessBefore` | Access bits corresponding with resource usage since the preceding barrier or the start of `ExecuteCommandLists` scope. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits. |
+| `AccessAfter`  | Access bits corresponding with resource usage after the barrier completes. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits.                                             |
+| `LayoutBefore` | Layout of texture preceding the barrier execution.                                                                                                                                              |
+| `LayoutAfter`  | Layout of texture upon completion of barrier execution.                                                                                                                                         |
+| `pResource`    | Pointer to the texture resource used by the barrier.                                                                                                                                         |
+| `Subresources` | Range of texture subresources being barriered.                                                                                                                                                  |
+| `Flags`        | Optional flags values.                                                                                                                                                                          |
 
 <a id="d3d12_buffer_barrier"></a>
 
@@ -872,22 +841,15 @@ typedef struct D3D12_BUFFER_BARRIER
 } D3D12_BUFFER_BARRIER;
 ```
 
-<!-- d3d12-review-alert:begin:synchronization:FB-members-D3D12_BUFFER_BARRIER:0:modified:migration-3f94dfc409c92ebd-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Member         |                                                                                                                                                                                                 |
-> |----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-> | `SyncBefore`   | Synchronization scope bits of all preceding GPU work that must be completed before executing the barrier. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.                |
-> | `SyncAfter`    | Synchronization scope bits of all subsequent GPU work that must wait until the barrier execution is finished. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.            |
-> | `AccessBefore` | Access bits corresponding with resource usage since the preceding barrier or the start of `ExecuteCommandLists` scope. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits. |
-> | `AccessAfter`  | Access bits corresponding with resource usage after the barrier completes. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits.                                             |
-> | `pResource`    | Pointer to the buffer resource used by the barrier.                                                                                                                                         |
-> | `Offset`       | Offset value must be `0`.                                                                                                                                                                       |
-> | `Size`         | Size must either be `UINT64_MAX` or the size of the buffer in bytes.                                                                                                                            |
-
-<!-- d3d12-review-alert:end:synchronization:FB-members-D3D12_BUFFER_BARRIER:0:modified:migration-3f94dfc409c92ebd-0 -->
+| Member         |                                                                                                                                                                                                 |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SyncBefore`   | Synchronization scope bits of all preceding GPU work that must be completed before executing the barrier. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.                |
+| `SyncAfter`    | Synchronization scope bits of all subsequent GPU work that must wait until the barrier execution is finished. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.            |
+| `AccessBefore` | Access bits corresponding with resource usage since the preceding barrier or the start of `ExecuteCommandLists` scope. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits. |
+| `AccessAfter`  | Access bits corresponding with resource usage after the barrier completes. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits.                                             |
+| `pResource`    | Pointer to the buffer resource used by the barrier.                                                                                                                                         |
+| `Offset`       | Offset value must be `0`.                                                                                                                                                                       |
+| `Size`         | Size must either be `UINT64_MAX` or the size of the buffer in bytes.                                                                                                                            |
 
 <a id="d3d12_barrier_group"></a>
 
@@ -940,9 +902,11 @@ Queued Barriers with matching `SyncAfter` scopes that potentially write to the s
 
 A split barrier <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 -->separates the beginning and completion of a resource transition<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 --></ins> between two points in <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-1 -->the<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-1 --></ins> command stream, even across `ExecuteCommandLists` boundaries.  Drivers may complete the required layout transitions and cache flushes any time between the start and end of a split barrier.
 
-Enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:S-split:1:modified:source-823ed040da19f382-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:S-split:1:modified:source-823ed040da19f382-0-0 --></ins> allow SPLIT synchronization.  Split barriers are represented by a pair of barriers where the initial barrier uses a `D3D12_BARRIER_SYNC_SPLIT` `SyncAfter` value, and the final barrier uses a `D3D12_BARRIER_SYNC_SPLIT` `SyncBefore` value.
+Enhanced Barrier APIs allow SPLIT synchronization.  Split barriers are represented by a pair of barriers where the initial barrier uses a `D3D12_BARRIER_SYNC_SPLIT` `SyncAfter` value, and the final barrier uses a `D3D12_BARRIER_SYNC_SPLIT` `SyncBefore` value. <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:marker -->The application must not combine `D3D12_BARRIER_SYNC_SPLIT` with other synchronization bits.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:marker --></ins>
 
-Split barrier pairs must use identical `LayoutBefore`, `LayoutAfter`, `AccessBefore`, and `AccessAfter` values for both the initial and final barriers. Split barrier pairs must <ins><!-- d3d12-review-inline:begin:synchronization:S-split:2:modified:source-b957a36d3578109c-0-0 -->have no unrelated<!-- d3d12-review-inline:end:synchronization:S-split:2:modified:source-b957a36d3578109c-0-0 --></ins> intervening barriers on the <ins><!-- d3d12-review-inline:begin:synchronization:S-split:2:modified:source-b957a36d3578109c-0-1 -->pending subresources<!-- d3d12-review-inline:end:synchronization:S-split:2:modified:source-b957a36d3578109c-0-1 --></ins>.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:917 -->Split barrier pairs must use identical `LayoutBefore`, `LayoutAfter`, `AccessBefore`, and `AccessAfter` values for both the initial and final barriers.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:917 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 -->The two halves identify the same resource and subresources. No intervening GPU access or unrelated barrier may use a subresource with a pending split transition.<!-- d3d12-review-inline:end:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 --></ins>
 
 ```c++
 // BEGIN split from compute shader UAV to pixel shader SRV
@@ -963,8 +927,6 @@ splitBarrierEnd.LayoutAfter = D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_SHADER_RESOURCE;
 ```
 
 Split barriers across `ExecuteCommandLists` boundaries are allowed.  In this case all `AccessBefore` and `AccessAfter` values are effectively ignored since the `ExecuteCommandLists` boundaries take care of any cache flushing.  Essentially, cross-`ExecuteCommandLists` split barriers are layout-only barriers.  Therefore, splitting a buffer barrier or a simultaneous-access texture barrier across `ExecuteCommandLists` boundaries serves no purpose.  An unmatched BEGIN or END split barrier on a buffer or simultaneous-access texture in a given `ExecuteCommandLists` scope is effectively unused and the Debug Layer produces a warning.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 -->The two halves identify the same resource and subresources. No intervening GPU access or unrelated barrier may use a subresource with a pending split transition.<!-- d3d12-review-inline:end:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 --></ins>
 
 <a id="split-dependencies"></a>
 
@@ -1024,7 +986,9 @@ In addition to render target and depth/stencil resources, there are similar UAV 
 
 ### Upload and readback access
 
-Upload Heap resources are buffers and thus have no layout.  Upload Heap resources allow only the following access types:
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:999 -->Upload and readback heap resources are buffers and thus have no layout.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:999 --></ins>
+
+Upload Heap resources allow only the following access types:
 
 - `D3D12_BARRIER_ACCESS_VERTEX_BUFFER`
 - `D3D12_BARRIER_ACCESS_CONSTANT_BUFFER`
@@ -1035,8 +999,6 @@ Upload Heap resources are buffers and thus have no layout.  Upload Heap resource
 - `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE` [^1]
 
 [^1]: `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE` is available only on devices that support Sampler Feedback.
-
-Readback and Upload Heap resources are buffers, and thus have no layout.
 
 Readback Heap resources can be written to either by Copy or Resolve operations (Resolve only supported on devices that also support Sampler Feedback).  As such, Readback Heap resources may require barriers to manage write-after-write hazards.
 
@@ -1255,10 +1217,7 @@ Readback Heap resources support the following accesses:
 - <ins><!-- d3d12-review-inline:begin:synchronization:S-queue-sync-table:11:authored:migration-6308f45ad3a2e8f8-0 -->`D3D12_BARRIER_SYNC_COPY` for supported `WriteBufferImmediate`<!-- d3d12-review-inline:end:synchronization:S-queue-sync-table:11:authored:migration-6308f45ad3a2e8f8-0 --></ins>
 - <ins><!-- d3d12-review-inline:begin:synchronization:S-queue-sync-table:11:authored:migration-a3ff3e8c3590edca-1 -->`D3D12_BARRIER_SYNC_PREDICATION` for the corresponding `SetPredication` operation<!-- d3d12-review-inline:end:synchronization:S-queue-sync-table:11:authored:migration-a3ff3e8c3590edca-1 --></ins>
 
-
-Immediate writes can be optionally supported on video command queues. All other command queues must support WriteBufferImmediate. Immediate writes must be supported on both direct and bundle command lists.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:S-video-compatibility-additions:0:authored:migration-f600a52870a8635a-0 -->For a video command list type that supports [`WriteBufferImmediate`](resource-operations.md#writebufferimmediate-contract), as reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS3::WriteBufferImmediateSupportFlags`, its destination buffer access uses `D3D12_BARRIER_ACCESS_COPY_DEST` and `D3D12_BARRIER_SYNC_COPY`. This does not enable general texture/buffer copy methods on a video command list. The corresponding video `SetPredication` method uses the predication access/scope. An alias bit does not enable `ExecuteIndirect` on a video list.<!-- d3d12-review-inline:end:synchronization:S-video-compatibility-additions:0:authored:migration-f600a52870a8635a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1233 -->For video command lists, `D3D12_FEATURE_DATA_D3D12_OPTIONS3::WriteBufferImmediateSupportFlags` reports support for [`WriteBufferImmediate`](resource-operations.md#writebufferimmediate-contract).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1233 --></ins>
 
 #### Copy queues
 
@@ -1276,6 +1235,8 @@ The following tables describe the Access types compatible with a given layout:
 |-----------------------------------------------------------------------------------|
 | Any access bits (only when BOTH `LayoutBefore` AND `LayoutAfter` are `UNDEFINED`) |
 | `D3D12_BARRIER_ACCESS_NO_ACCESS`                                                  |
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:immutable -->The `D3D12_BARRIER_LAYOUT_COMMON` table applies to textures without simultaneous access. For textures with an immutable layout, see [initial access](#barrier-free-access) and [simultaneous access](#simultaneous-access).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:immutable --></ins>
 
 | `D3D12_BARRIER_LAYOUT_COMMON`          |
 |----------------------------------------|
@@ -1424,198 +1385,184 @@ The following tables describe the Access types compatible with a given layout:
 
 ### Access/synchronization compatibility
 
-Some Access types require matching Sync.  For the following access bits, at least one of the listed sync bits must also be provided in a barrier. <ins><!-- d3d12-review-inline:begin:synchronization:integration-20261217:0:authored:split-scope-compatibility -->The two [`D3D12_BARRIER_SYNC_NONE` pairings](#barrier-sync) for [local split dependencies](#split-dependencies) are exceptions to this requirement.<!-- d3d12-review-inline:end:synchronization:integration-20261217:0:authored:split-scope-compatibility --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:matching -->For each access bit below, the application must specify at least one of the listed synchronization scopes on the same side of the barrier. This requirement does not apply on the side marked `D3D12_BARRIER_SYNC_SPLIT` in a [resource split barrier](#enhanced-split-barriers).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:matching --></ins> <ins><!-- d3d12-review-inline:begin:synchronization:integration-20261217:0:authored:split-scope-compatibility -->The two [`D3D12_BARRIER_SYNC_NONE` pairings](#barrier-sync) for [local split dependencies](#split-dependencies) are exceptions to this requirement.<!-- d3d12-review-inline:end:synchronization:integration-20261217:0:authored:split-scope-compatibility --></ins>
 
-<!-- d3d12-review-alert:begin:synchronization:S-access-sync-table:1:modified:migration-604bf30d3aa9e3f1-0 -->
+| `D3D12_BARRIER_ACCESS_COMMON`                    |
+|--------------------------------------------------|
+| Any valid sync bits                              |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | `D3D12_BARRIER_ACCESS_COMMON`                    |
-> |--------------------------------------------------|
-> | Any valid sync bits                              |
->
-> | `D3D12_BARRIER_ACCESS_VERTEX_BUFFER` |
-> |--------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`             |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`  |
-> | `D3D12_BARRIER_SYNC_DRAW`            |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`     |
->
-> | `D3D12_BARRIER_ACCESS_CONSTANT_BUFFER` |
-> |----------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`               |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`    |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`     |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING`   |
-> | `D3D12_BARRIER_SYNC_DRAW`              |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`       |
->
-> | `D3D12_BARRIER_ACCESS_INDEX_BUFFER` |
-> |-------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`            |
-> | `D3D12_BARRIER_SYNC_INDEX_INPUT`    |
-> | `D3D12_BARRIER_SYNC_DRAW`           |
->
-> | `D3D12_BARRIER_ACCESS_RENDER_TARGET` |
-> |--------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`             |
-> | `D3D12_BARRIER_SYNC_DRAW`            |
-> | `D3D12_BARRIER_SYNC_RENDER_TARGET`   |
+| `D3D12_BARRIER_ACCESS_VERTEX_BUFFER` |
+|--------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`             |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`  |
+| `D3D12_BARRIER_SYNC_DRAW`            |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`     |
 
-<!-- d3d12-review-alert:end:synchronization:S-access-sync-table:1:modified:migration-604bf30d3aa9e3f1-0 -->
+| `D3D12_BARRIER_ACCESS_CONSTANT_BUFFER` |
+|----------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`               |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`    |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`     |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING`   |
+| `D3D12_BARRIER_SYNC_DRAW`              |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`       |
 
-<!-- d3d12-review-alert:begin:synchronization:S-access-sync-table:1:modified:oi7-uav-duplicate -->
+| `D3D12_BARRIER_ACCESS_INDEX_BUFFER` |
+|-------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`            |
+| `D3D12_BARRIER_SYNC_INDEX_INPUT`    |
+| `D3D12_BARRIER_SYNC_DRAW`           |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`                                    |
-> |----------------------------------------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                                                   |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`                                        |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`                                         |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING`                                       |
-> | `D3D12_BARRIER_SYNC_DRAW`                                                  |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`                                           |
-> | `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`                           |
-> | `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
-> | `D3D12_BARRIER_SYNC_RAYTRACING`                                            |
-> | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
-> | `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE` |
-> | `D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX` |
+| `D3D12_BARRIER_ACCESS_RENDER_TARGET` |
+|--------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`             |
+| `D3D12_BARRIER_SYNC_DRAW`            |
+| `D3D12_BARRIER_SYNC_RENDER_TARGET`   |
 
-<!-- d3d12-review-alert:end:synchronization:S-access-sync-table:1:modified:oi7-uav-duplicate -->
+| `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`                                    |
+|----------------------------------------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                                                   |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`                                        |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`                                         |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING`                                       |
+| `D3D12_BARRIER_SYNC_DRAW`                                                  |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`                                           |
+| `D3D12_BARRIER_SYNC_CLEAR_UNORDERED_ACCESS_VIEW`                           |
+| `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
+| `D3D12_BARRIER_SYNC_RAYTRACING`                                            |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-1444-1 -->`D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-1444-1 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-1445-1 -->`D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-1445-1 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-1446-1 -->`D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-1446-1 --></ins> |
 
-<!-- d3d12-review-alert:begin:synchronization:S-access-sync-table:2 -->
+| `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE` |
+|--------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                   |
+| `D3D12_BARRIER_SYNC_DRAW`                  |
+| `D3D12_BARRIER_SYNC_DEPTH_STENCIL`         |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE` |
-> |--------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                   |
-> | `D3D12_BARRIER_SYNC_DRAW`                  |
-> | `D3D12_BARRIER_SYNC_DEPTH_STENCIL`         |
->
-> | `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ` |
-> |-------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                  |
-> | `D3D12_BARRIER_SYNC_DRAW`                 |
-> | `D3D12_BARRIER_SYNC_DEPTH_STENCIL`        |
->
-> | `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`                       |
-> |--------------------------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                                     |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`                          |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`                           |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING`                         |
-> | `D3D12_BARRIER_SYNC_DRAW`                                    |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`                             |
-> | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
-> | `D3D12_BARRIER_SYNC_RAYTRACING`                              |
-> | `D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX` |
->
-> | `D3D12_BARRIER_ACCESS_STREAM_OUTPUT` |
-> |--------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`             |
-> | `D3D12_BARRIER_SYNC_VERTEX_SHADING`  |
-> | `D3D12_BARRIER_SYNC_DRAW`            |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`     |
->
-> | `D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT` |
-> |------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                 |
-> | `D3D12_BARRIER_SYNC_EXECUTE_INDIRECT`    |
->
-> | `D3D12_BARRIER_ACCESS_PREDICATION` |
-> |------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`           |
-> | `D3D12_BARRIER_SYNC_PREDICATION`   |
->
-> | `D3D12_BARRIER_ACCESS_COPY_DEST` |
-> |----------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`         |
-> | `D3D12_BARRIER_SYNC_COPY`        |
->
-> | `D3D12_BARRIER_ACCESS_COPY_SOURCE` |
-> |------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`           |
-> | `D3D12_BARRIER_SYNC_COPY`          |
->
-> | `D3D12_BARRIER_ACCESS_RESOLVE_DEST` |
-> |-------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`            |
-> | `D3D12_BARRIER_SYNC_RESOLVE`        |
->
-> | `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE` |
-> |---------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`              |
-> | `D3D12_BARRIER_SYNC_RESOLVE`          |
->
-> | `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ`              |
-> |----------------------------------------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                                                   |
-> | `D3D12_BARRIER_SYNC_COMPUTE_SHADING`                                       |
-> | `D3D12_BARRIER_SYNC_RAYTRACING`                                            |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`                                           |
-> | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE`               |
-> | `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`                |
-> | `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
->
-> | `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE` |
-> |----------------------------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                                       |
-> | `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE`   |
-> | `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`    |
->
-> | `D3D12_BARRIER_ACCESS_SHADING_RATE_SOURCE` |
-> |--------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                   |
-> | `D3D12_BARRIER_SYNC_PIXEL_SHADING`         |
-> | `D3D12_BARRIER_SYNC_ALL_SHADING`           |
->
-> | `D3D12_BARRIER_ACCESS_VIDEO_DECODE_READ` |
-> |------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                 |
-> | `D3D12_BARRIER_SYNC_VIDEO_DECODE`        |
->
-> | `D3D12_BARRIER_ACCESS_VIDEO_DECODE_WRITE` |
-> |-------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                  |
-> | `D3D12_BARRIER_SYNC_VIDEO_DECODE`         |
->
-> | `D3D12_BARRIER_ACCESS_VIDEO_PROCESS_READ` |
-> |-------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                  |
-> | `D3D12_BARRIER_SYNC_VIDEO_PROCESS`        |
->
-> | `D3D12_BARRIER_ACCESS_VIDEO_PROCESS_WRITE` |
-> |--------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                   |
-> | `D3D12_BARRIER_SYNC_VIDEO_PROCESS`         |
->
-> | `D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ` |
-> |------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                 |
-> | `D3D12_BARRIER_SYNC_VIDEO_ENCODE`        |
->
-> | `D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE` |
-> |-------------------------------------------|
-> | `D3D12_BARRIER_SYNC_ALL`                  |
-> | `D3D12_BARRIER_SYNC_VIDEO_ENCODE`         |
->
-> | `D3D12_BARRIER_ACCESS_NO_ACCESS` |
-> |----------------------------------|
-> | Any valid sync bits              |
+| `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ` |
+|-------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                  |
+| `D3D12_BARRIER_SYNC_DRAW`                 |
+| `D3D12_BARRIER_SYNC_DEPTH_STENCIL`        |
 
-<!-- d3d12-review-alert:end:synchronization:S-access-sync-table:2 -->
+| `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`                       |
+|--------------------------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                                     |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`                          |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`                           |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING`                         |
+| `D3D12_BARRIER_SYNC_DRAW`                                    |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`                             |
+| `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE` |
+| `D3D12_BARRIER_SYNC_RAYTRACING`                              |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-1470-1 -->`D3D12_BARRIER_SYNC_CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-1470-1 --></ins> |
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 -->Compatibility tables include aggregate scopes that contain a listed scope. An aggregate does not grant access types unsupported by the queue or resource. `D3D12_BARRIER_SYNC_SPLIT` is a standalone marker for one half of a resource split barrier pair, not an ordinary execution scope. Global barriers cannot be split with it. See [local split dependencies](#split-dependencies).<!-- d3d12-review-inline:end:synchronization:S-scope-containment:0:authored:migration-549c7ddd6fa20b77-0 --></ins>
+| `D3D12_BARRIER_ACCESS_STREAM_OUTPUT` |
+|--------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`             |
+| `D3D12_BARRIER_SYNC_VERTEX_SHADING`  |
+| `D3D12_BARRIER_SYNC_DRAW`            |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`     |
+
+| `D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT` |
+|------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                 |
+| `D3D12_BARRIER_SYNC_EXECUTE_INDIRECT`    |
+
+| `D3D12_BARRIER_ACCESS_PREDICATION` |
+|------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`           |
+| `D3D12_BARRIER_SYNC_PREDICATION`   |
+
+| `D3D12_BARRIER_ACCESS_COPY_DEST` |
+|----------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`         |
+| `D3D12_BARRIER_SYNC_COPY`        |
+
+| `D3D12_BARRIER_ACCESS_COPY_SOURCE` |
+|------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`           |
+| `D3D12_BARRIER_SYNC_COPY`          |
+
+| `D3D12_BARRIER_ACCESS_RESOLVE_DEST` |
+|-------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`            |
+| `D3D12_BARRIER_SYNC_RESOLVE`        |
+
+| `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE` |
+|---------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`              |
+| `D3D12_BARRIER_SYNC_RESOLVE`          |
+
+| `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ`              |
+|----------------------------------------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                                                   |
+| `D3D12_BARRIER_SYNC_COMPUTE_SHADING`                                       |
+| `D3D12_BARRIER_SYNC_RAYTRACING`                                            |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`                                           |
+| `D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE`               |
+| `D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`                |
+| `D3D12_BARRIER_SYNC_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
+
+| `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE` |
+|----------------------------------------------------------------|
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-1521-1 -->`D3D12_BARRIER_SYNC_ALL`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-1521-1 --></ins>                                       |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-1522-1 -->`D3D12_BARRIER_SYNC_BUILD_RAYTRACING_ACCELERATION_STRUCTURE`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-1522-1 --></ins>   |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-1523-1 -->`D3D12_BARRIER_SYNC_COPY_RAYTRACING_ACCELERATION_STRUCTURE`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-1523-1 --></ins>    |
+
+| `D3D12_BARRIER_ACCESS_SHADING_RATE_SOURCE` |
+|--------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                   |
+| `D3D12_BARRIER_SYNC_PIXEL_SHADING`         |
+| `D3D12_BARRIER_SYNC_ALL_SHADING`           |
+
+| `D3D12_BARRIER_ACCESS_VIDEO_DECODE_READ` |
+|------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                 |
+| `D3D12_BARRIER_SYNC_VIDEO_DECODE`        |
+
+| `D3D12_BARRIER_ACCESS_VIDEO_DECODE_WRITE` |
+|-------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                  |
+| `D3D12_BARRIER_SYNC_VIDEO_DECODE`         |
+
+| `D3D12_BARRIER_ACCESS_VIDEO_PROCESS_READ` |
+|-------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                  |
+| `D3D12_BARRIER_SYNC_VIDEO_PROCESS`        |
+
+| `D3D12_BARRIER_ACCESS_VIDEO_PROCESS_WRITE` |
+|--------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                   |
+| `D3D12_BARRIER_SYNC_VIDEO_PROCESS`         |
+
+| `D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ` |
+|------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                 |
+| `D3D12_BARRIER_SYNC_VIDEO_ENCODE`        |
+
+| `D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE` |
+|-------------------------------------------|
+| `D3D12_BARRIER_SYNC_ALL`                  |
+| `D3D12_BARRIER_SYNC_VIDEO_ENCODE`         |
+
+| `D3D12_BARRIER_ACCESS_NO_ACCESS` |
+|----------------------------------|
+| Any valid sync bits              |
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1565 -->An [aggregate scope](#aggregate-scopes) that contains a listed scope also satisfies the requirement. An aggregate does not grant access types unsupported by the queue or resource.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1565 --></ins>
 
 <a id="enhanced-commands"></a>
 
 ### Enhanced barrier commands
+
+<a id="requirements-and-results"></a>
+<a id="requirements-and-results-1"></a>
+<a id="requirements-and-results-2"></a>
+<a id="requirements-and-results-3"></a>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:1571 -->The `Barrier` methods report [deferred recording errors](execution.md#lifecycle-driver-errors) through `Close`.<!-- d3d12-review-inline:end:synchronization:destination:0:authored:1571 --></ins>
 
 <a id="enhanced-barrier"></a>
 
@@ -1637,15 +1584,11 @@ Adds a collection of barriers into a graphics command list recording.
 
 `NumBarrierGroups`
 
-Number of barrier groups pointed to by `pBarrierGroups`
+Number of barrier groups pointed to by `pBarrierGroups`.
 
-`pBarrierGroups`
+[`pBarrierGroups`](#d3d12_barrier_group)
 
-Pointer to an array of `D3D12_BARRIER_GROUP` objects
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList7-requirements:0:authored:migration-0580c793c5487a4c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList7-requirements:0:authored:migration-0580c793c5487a4c-0 --></ins>
+Pointer to an array of `D3D12_BARRIER_GROUP` objects.
 
 <a id="decode-enhanced-barrier"></a>
 
@@ -1667,15 +1610,11 @@ Adds a collection of barriers into a video decode command list recording.
 
 `NumBarrierGroups`
 
-Number of barrier groups pointed to by `pBarrierGroups`
+Number of barrier groups pointed to by `pBarrierGroups`.
 
-`pBarrierGroups`
+[`pBarrierGroups`](#d3d12_barrier_group)
 
-Pointer to an array of `D3D12_BARRIER_GROUP` objects
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList3-requirements:0:authored:migration-882de449bbaf9d06-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList3-requirements:0:authored:migration-882de449bbaf9d06-0 --></ins>
+Pointer to an array of `D3D12_BARRIER_GROUP` objects.
 
 <a id="process-enhanced-barrier"></a>
 
@@ -1697,15 +1636,11 @@ Adds a collection of barriers into a video process command list recording.
 
 `NumBarrierGroups`
 
-Number of barrier groups pointed to by `pBarrierGroups`
+Number of barrier groups pointed to by `pBarrierGroups`.
 
-`pBarrierGroups`
+[`pBarrierGroups`](#d3d12_barrier_group)
 
-Pointer to an array of `D3D12_BARRIER_GROUP` objects
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList3-requirements:0:authored:migration-fa135149f962fe96-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList3-requirements:0:authored:migration-fa135149f962fe96-0 --></ins>
+Pointer to an array of `D3D12_BARRIER_GROUP` objects.
 
 <a id="encode-enhanced-barrier"></a>
 
@@ -1727,15 +1662,11 @@ Adds a collection of barriers into a video encode command list recording.
 
 `NumBarrierGroups`
 
-Number of barrier groups pointed to by `pBarrierGroups`
+Number of barrier groups pointed to by `pBarrierGroups`.
 
-`pBarrierGroups`
+[`pBarrierGroups`](#d3d12_barrier_group)
 
-Pointer to an array of `D3D12_BARRIER_GROUP` objects
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList3-requirements:0:authored:migration-41ccdbc2f87ee93c-0 --></ins>
+Pointer to an array of `D3D12_BARRIER_GROUP` objects.
 
 <a id="fence-barrier-commands"></a>
 
@@ -1764,7 +1695,7 @@ See [fence creation and eligibility](execution.md#fence-flags) and [barrier stru
 | [Command list scoped](execution.md#command-list-scoped-fences) (without `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`) | <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:scoped-consumer -->[`WaitBarrier`](#wait-barrier) in the same `ExecuteCommandLists` scope, including a [local split dependency](#split-dependencies).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:scoped-consumer --></ins> |
 | With [`D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`](execution.md#allow-queue-and-cpu-sync) | <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-consumers -->A [queue wait](execution.md#queue-waits) or CPU notification for [one](execution.md#id3d12fenceseteventoncompletion) or [multiple fences](execution.md#multiple-fence-completion). Tier 1 `WaitBarrier` cannot wait on this fence. See [external dependencies](#external-dependencies).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-consumers --></ins> |
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-context -->Both commands are [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). In an open direct command list render pass, both must satisfy the [pass dependency restrictions](output-merger.md#render-pass-operation-surface).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-context --></ins>
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-context -->Both commands are [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). In an open direct command list render pass, both must satisfy the [pass dependency restrictions](#render-pass-barriers).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-context --></ins>
 
 <ins><!-- d3d12-review-inline:begin:fence-barriers:FB-SignalBarrier-results:0:authored:migration-587a8a2088b22d71-0 -->Recording failures are reported through `Close` on the owning graphics or video command list interface, following [deferred recording error rules](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:fence-barriers:FB-SignalBarrier-results:0:authored:migration-587a8a2088b22d71-0 --></ins>
 
@@ -1859,7 +1790,7 @@ During command list recording, the initial layout, sync scope, and accessibility
 
 <ins><!-- d3d12-review-inline:begin:synchronization:D-execution-validation:0:modified:migration-aade52d1b53a0d3a-0 -->For barrier tracking, texture layout is the only transient property<!-- d3d12-review-inline:end:synchronization:D-execution-validation:0:modified:migration-aade52d1b53a0d3a-0 --></ins> of resources that <ins><!-- d3d12-review-inline:begin:synchronization:OI7-validation:0:preserved-repair:agreement -->propagates<!-- d3d12-review-inline:end:synchronization:OI7-validation:0:preserved-repair:agreement --></ins> from one `ExecuteCommandLists` call to the next.  When Synchronized Command Queue Execution is enabled, texture layout can be accurately resolved to enable validation of record-time layout assumptions.  This applies only to non-simultaneous-access texture resources.  Simultaneous-access textures use an opaque, immutable layout, and buffers have no layout.
 
-Since layout can only be changed using the Barrier API, the debug layer only needs to keep track of Layout Barriers to track texture layout.  This is in contrast to Legacy Resource Barriers, which needed to account for resource state promotion and decay.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1806 -->For enhanced barriers, the debug layer tracks texture layout transitions, including those made by [fence barriers](#fence-barrier-layouts). For legacy resource barriers, it must also account for resource state promotion and decay.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1806 --></ins>
 
 The debug layer validates the following during `Barrier` calls:
 
@@ -1873,53 +1804,37 @@ The debug layer validates the following during `Barrier` calls:
 - End-split barriers match preceding Begin-split barriers.
 - <ins><!-- d3d12-review-inline:begin:synchronization:D-barrier-validation:1 -->Buffer and simultaneous-access texture split barriers that cross submission boundaries. They are redundant for access and cache work and may produce a diagnostic, but are not forbidden.<!-- d3d12-review-inline:end:synchronization:D-barrier-validation:1 --></ins>
 
+#### Assertion behavior
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:assertions -->The debug layer tracks the resource as in use by the queue until the queue assertion finishes executing or, for a command list assertion, until the command list recording finishes executing on the GPU. Attempts to evict or destroy an in-use resource produce a debug layer error.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:assertions --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:assert-access -->`AssertResourceAccess` checks resource creation flags and, for textures, layout. It does not check for missing synchronization or cache flushes.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:assert-access --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:assert-layout -->`AssertTextureLayout` does nothing when `pResource` is a buffer resource.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:assert-layout --></ins>
+
 <a id="debug-queue-assert-access"></a>
 
 #### Queue access assertions
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D107-forward-ID3D12DebugCommandQueue1-AssertResourceAccess:0:authored:migration-c5c827784f56add4-0 -->[ID3D12DebugCommandQueue1::AssertResourceAccess](diagnostics.md#id3d12debugcommandqueue1-assertresourceaccess):<!-- d3d12-review-inline:end:synchronization:D107-forward-ID3D12DebugCommandQueue1-AssertResourceAccess:0:authored:migration-c5c827784f56add4-0 --></ins>
-
-Triggers a debug layer error if the given resource does not support the asserted access at the moment the `AssertResourceAccess` begins execution on the command queue GPU timeline.
-
-Also tracks the resource as in-use by the command queue until the `AssertResourceAccess` has completed execution on the command queue GPU timeline. Attempts to evict or destroy an in-use resource produces a debug layer error.
-
-Access validation currently considers only texture barrier layout (if `pResource` is a texture) and resource creation flags. Validation related to missing synchronization and/or cache flush is not implemented.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1824 -->[ID3D12DebugCommandQueue1::AssertResourceAccess](diagnostics.md#id3d12debugcommandqueue1-assertresourceaccess) triggers a debug layer error if the given resource does not support the asserted access at the moment the `AssertResourceAccess` begins execution on the command queue GPU timeline.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1824 --></ins>
 
 <a id="debug-queue-assert-layout"></a>
 
 #### Queue layout assertions
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D107-forward-ID3D12DebugCommandQueue1-AssertTextureLayout:0:authored:migration-8060a7378d7b6cf6-0 -->[ID3D12DebugCommandQueue1::AssertTextureLayout](diagnostics.md#id3d12debugcommandqueue1-asserttexturelayout):<!-- d3d12-review-inline:end:synchronization:D107-forward-ID3D12DebugCommandQueue1-AssertTextureLayout:0:authored:migration-8060a7378d7b6cf6-0 --></ins>
-
-Triggers a debug layer error if the given texture resource layout does not match the asserted layout at the moment the `AssertTextureLayout` begins execution on the command queue GPU timeline.
-
-Also tracks the resource as in-use by the command queue until the `AssertTextureLayout` has completed execution on the command queue GPU timeline. Attempts to evict or destroy an in-use resource produces a debug layer error.
-
-Buffers have no layout, therefore `AssertTextureLayout` does nothing when `pResource` is a buffer resource.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1836 -->[ID3D12DebugCommandQueue1::AssertTextureLayout](diagnostics.md#id3d12debugcommandqueue1-asserttexturelayout) triggers a debug layer error if the given texture resource layout does not match the asserted layout at the moment the `AssertTextureLayout` begins execution on the command queue GPU timeline.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1836 --></ins>
 
 <a id="debug-list-assert-access"></a>
 
 #### Command list access assertions
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D107-forward-ID3D12DebugCommandList3-AssertResourceAccess:0:authored:migration-2d204c2cb0bb3bd7-0 -->[ID3D12DebugCommandList3::AssertResourceAccess](diagnostics.md#id3d12debugcommandlist3-assertresourceaccess):<!-- d3d12-review-inline:end:synchronization:D107-forward-ID3D12DebugCommandList3-AssertResourceAccess:0:authored:migration-2d204c2cb0bb3bd7-0 --></ins>
-
-Triggers a debug layer error if the given resource does not support the asserted access at the <ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12DebugCommandList3-AssertResourceAccess:0:modified:source-9dde71c2716ebd6a-0-0 -->assertion's recorded position in the command stream, reconciling an unknown initial assumption when necessary<!-- d3d12-review-inline:end:synchronization:API-ID3D12DebugCommandList3-AssertResourceAccess:0:modified:source-9dde71c2716ebd6a-0-0 --></ins>.
-
-Also tracks the resource as in-use by the command queue until the command list recording has completed execution on the command queue GPU timeline. Attempts to evict or destroy an in-use resource produces a debug layer error.
-
-Access validation currently considers only texture barrier layout (if `pResource` is a texture) and resource creation flags. Validation related to missing synchronization and/or cache flush is not implemented.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1848 -->[ID3D12DebugCommandList3::AssertResourceAccess](diagnostics.md#id3d12debugcommandlist3-assertresourceaccess) triggers a debug layer error if the given resource does not support the asserted access at the assertion's recorded position in the command stream, reconciling an unknown initial assumption when necessary.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1848 --></ins>
 
 <a id="debug-list-assert-layout"></a>
 
 #### Command list layout assertions
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D107-forward-ID3D12DebugCommandList3-AssertTextureLayout:0:authored:migration-b31e7a9225706f8b-0 -->[ID3D12DebugCommandList3::AssertTextureLayout](diagnostics.md#id3d12debugcommandlist3-asserttexturelayout):<!-- d3d12-review-inline:end:synchronization:D107-forward-ID3D12DebugCommandList3-AssertTextureLayout:0:authored:migration-b31e7a9225706f8b-0 --></ins>
-
-Triggers a debug layer error if the given texture resource layout does not match the asserted layout at the <ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12DebugCommandList3-AssertTextureLayout:0:modified:source-e35e38ddf484378b-0-0 -->assertion's recorded position in the command stream, reconciling an unknown initial assumption when necessary<!-- d3d12-review-inline:end:synchronization:API-ID3D12DebugCommandList3-AssertTextureLayout:0:modified:source-e35e38ddf484378b-0-0 --></ins>.
-
-Also tracks the resource as in-use by the command queue until the command list recording has completed execution on the command queue GPU timeline. Attempts to evict or destroy an in-use resource produces a debug layer error.
-
-Buffers have no layout, therefore `AssertTextureLayout` does nothing when `pResource` is a buffer resource.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1860 -->[ID3D12DebugCommandList3::AssertTextureLayout](diagnostics.md#id3d12debugcommandlist3-asserttexturelayout) triggers a debug layer error if the given texture resource layout does not match the asserted layout at the assertion's recorded position in the command stream, reconciling an unknown initial assumption when necessary.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1860 --></ins>
 
 <a id="legacy-barriers"></a>
 
@@ -1934,6 +1849,8 @@ Buffers have no layout, therefore `AssertTextureLayout` does nothing when `pReso
 The resource state usage bits that are used to describe a resource state are divided into read-only and read/write states. The reference topic for the [`D3D12_RESOURCE_STATES`](#legacy-states) indicates the read/write access level for each bit in the enumeration.
 
 At most, only one read/write bit can be set <ins><!-- d3d12-review-inline:begin:synchronization:SYNC-access-masks:1:modified:source-f8457268ea7708f6-0-0 -->in a subresource's state<!-- d3d12-review-inline:end:synchronization:SYNC-access-masks:1:modified:source-f8457268ea7708f6-0-0 --></ins>. If a write bit is set, then no read-only bit may be set <ins><!-- d3d12-review-inline:begin:synchronization:SYNC-access-masks:1:modified:source-f8457268ea7708f6-1-0 -->in that state<!-- d3d12-review-inline:end:synchronization:SYNC-access-masks:1:modified:source-f8457268ea7708f6-1-0 --></ins>. If no write bit is set, then any number of read bits may be set.
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:reserved -->Reserved internal resource state bits are not application state flags.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:reserved --></ins>
 
 <a id="legacy-states"></a>
 
@@ -2022,11 +1939,11 @@ The COMMON state can be used for all usages on a Copy queue using the implicit s
 
 #### D3D12_RESOURCE_STATE_DEPTH_WRITE
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_DEPTH_WRITE:0 -->`D3D12_RESOURCE_STATE_DEPTH_WRITE` is a state that is mutually exclusive with other states. You should use it for [ID3D12GraphicsCommandList::ClearDepthStencilView](resource-operations.md#cleardepthstencilview) when the flags (see [`D3D12_CLEAR_FLAGS`](resource-operations.md#d3d12-clear-flags)) indicate a given subresource should be cleared (otherwise the subresource state doesn't matter), or when using it in a writable depth stencil view (see [`D3D12_DSV_FLAGS`](binding.md#d3d12-dsv-flags)) when the PSO has depth write enabled (see [`D3D12_DEPTH_STENCIL_DESC`](pipeline-state.md#d3d12-depth-stencil-desc)).<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_DEPTH_WRITE:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1969 -->`D3D12_RESOURCE_STATE_DEPTH_WRITE` is mutually exclusive with other states. For [ClearDepthStencilView](resource-operations.md#cleardepthstencilview), the subresources for the aspects selected by [`ClearFlags`](resource-operations.md#d3d12-clear-flags) must be in this state. The clear imposes no state requirement on unselected aspects. For draws, the application should use this state for a writable depth aspect when the [pipeline state](pipeline-state.md#d3d12-depth-stencil-desc) enables depth writes.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1969 --></ins>
 
 #### D3D12_RESOURCE_STATE_DEPTH_READ
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_DEPTH_READ:0 -->DEPTH\_READ is a state that can be combined with other states. It should be used when the subresource is in a read-only depth stencil view, or when depth write of [`D3D12_DEPTH_STENCIL_DESC`](pipeline-state.md#d3d12-depth-stencil-desc) is disabled. It can be combined with other read states (for example, `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`), such that the resource can be used for the depth or stencil test, and accessed by a shader within the same draw call. Using it when depth will be written by a draw call or clear command is invalid.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_DEPTH_READ:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1973 -->The application should use `D3D12_RESOURCE_STATE_DEPTH_READ` for a read-only depth/stencil aspect or for depth when the [pipeline state](pipeline-state.md#d3d12-depth-stencil-desc) disables depth writes. It can be combined with other read states such as `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`. To test an aspect and read it through a shader resource view in the same draw, the application must make that aspect [read-only in the depth/stencil view](output-merger.md#read-only-depth-stencil). Using this state for an aspect written by a draw or clear is invalid.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1973 --></ins>
 
 #### D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE
 
@@ -2042,7 +1959,7 @@ The COMMON state can be used for all usages on a Copy queue using the implicit s
 
 #### D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT:0 -->The resource is used as an indirect argument. Subresources must be in this state when they are used as the argument buffer passed to the indirect drawing method [ID3D12GraphicsCommandList::ExecuteIndirect](indirect-execution.md#executeindirect). This is a read-only state.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:1989 -->The [argument buffer and any count buffer](indirect-execution.md#argument-initialization) used by [ExecuteIndirect](indirect-execution.md#executeindirect) must be in this state. This is a read-only state.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:1989 --></ins>
 
 #### D3D12_RESOURCE_STATE_COPY_DEST
 
@@ -2054,7 +1971,7 @@ The COMMON state can be used for all usages on a Copy queue using the implicit s
 
 #### D3D12_RESOURCE_STATE_RESOLVE_DEST
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_RESOLVE_DEST:0:modified:migration-216680f1b3fe1949-0 -->The resource is used as the destination in a resolve operation.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_RESOLVE_DEST:0:modified:migration-216680f1b3fe1949-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_RESOLVE_DEST:0:modified:migration-216680f1b3fe1949-0 -->The resource is used as the destination in a resolve operation.<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_RESOLVE_DEST:0:modified:migration-216680f1b3fe1949-0 --></ins> <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:in-place -->[In-place decompression](resource-operations.md#regional-resolve-support) uses `D3D12_RESOURCE_STATE_RESOLVE_SOURCE` instead.<!-- d3d12-review-inline:end:synchronization:destination:0:authored:in-place --></ins>
 
 #### D3D12_RESOURCE_STATE_RESOLVE_SOURCE
 
@@ -2200,14 +2117,14 @@ There are three types of resource barriers:
 
 - <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:f6ab9424b1af-1 -->**Aliasing barrier**. An aliasing barrier indicates a transition between usages of two different resources which have overlapping mappings into the same heap. This applies to both reserved and placed resources. A [`D3D12_RESOURCE_ALIASING_BARRIER`](#legacy-barrier-types) structure is used to specify both the *before* resource and the *after* resource.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:f6ab9424b1af-1 --></ins>
 
-    Note that one or both resources can be NULL, which indicates that any overlapping resource could cause aliasing. For more information about using tiled resources, see [Tiled resources](resources.md#tiled-resources) and [Volume Tiled Resources](resources.md#tiled-resources).
+    Note that one or both resources can be NULL, which indicates that any overlapping resource could cause aliasing. For more information about using tiled resources, see [Tiled resources](resources.md#tiled-resources).
 - <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:c6e75da0ab2c-2 -->**Unordered access view (UAV) barrier**. A UAV barrier indicates that all read or write UAV accesses to a particular resource must complete before any future read or write UAV accesses to that same resource can begin. Except that it's not necessary for an app to put a UAV barrier between two draw or dispatch calls that only *read* from a UAV. Also, it's not necessary to put a UAV barrier between two draw or dispatch calls that write to the same UAV if the application knows that it is safe to execute the UAV access in any order. A [`D3D12_RESOURCE_UAV_BARRIER`](#legacy-barrier-types) structure is used to specify the UAV resource to which the barrier applies. The application can specify NULL for the barrier's UAV, which indicates that any UAV access could require the barrier.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:c6e75da0ab2c-2 --></ins>
 
 When [**ResourceBarrier**](#legacy-resource-barrier) is called with an array of resource barrier descriptions, the API behaves as if it was called once for each element, in the order in which they were supplied.
 
 <ins><!-- d3d12-review-inline:begin:synchronization:L-validity:0:authored:migration-c1b34a878b576dc7-0 -->`Type` selects the corresponding union member. Transition barriers require a non-null resource, a valid subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES`, distinct before/after masks and legal resource/queue-compatible states. Transition flags are `NONE`, `BEGIN_ONLY` or `END_ONLY`; combining BEGIN_ONLY and END_ONLY is invalid. UAV and aliasing barriers use `NONE`.<!-- d3d12-review-inline:end:synchronization:L-validity:0:authored:migration-c1b34a878b576dc7-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-validity:1:authored:migration-a6fe4b77046dca8e-0 -->A named UAV resource must support unordered access. UAV barriers require a queue that supports the relevant accesses. Video command lists do not accept the UAV barrier type. Either or both aliasing pointers may be null. Named committed resources are not aliasing barrier targets. When both named placed resources have known backing heaps, their placements must share and overlap that heap. Reserved internal resource state bits are not application state flags.<!-- d3d12-review-inline:end:synchronization:L-validity:1:authored:migration-a6fe4b77046dca8e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2154 -->A named UAV resource must support unordered access. UAV barriers require a queue that supports the relevant accesses. Video command lists do not accept the UAV barrier type. Named committed resources are not aliasing barrier targets. When both named placed resources have known backing heaps, their placements must share and overlap that heap.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2154 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:L-queue-states:0:authored:migration-4aa57af8252c0e88-0 -->Direct and compute state usage must match their supported pipeline/operation types. Copy queue interchange follows the COMMON state rules above. Video decode, processing and encoding states apply to their corresponding video queues and are not interchangeable with graphics states or another video queue's states.<!-- d3d12-review-inline:end:synchronization:L-queue-states:0:authored:migration-4aa57af8252c0e88-0 --></ins>
 
@@ -2231,32 +2148,25 @@ Resources can only be "promoted" out of `D3D12_RESOURCE_STATE_COMMON`. Similarly
 
 Resources can be promoted from the `COMMON` state based on the following table:
 
-<!-- d3d12-review-alert:begin:synchronization:SUB-promotion:2:modified:migration-d78c55958ebac971-0 -->
+| State flag | Buffers and Simultaneous-Access Textures | Non-Simultaneous-Access Textures |
+| --- | --- | --- |
+| `VERTEX_AND_CONSTANT_BUFFER` | Yes | No |
+| `INDEX_BUFFER` | Yes | No |
+| `RENDER_TARGET` | Yes | No |
+| `UNORDERED_ACCESS` | Yes | No |
+| `DEPTH_WRITE` | No\* | No |
+| `DEPTH_READ` | No\* | No |
+| `NON_PIXEL_SHADER_RESOURCE` | Yes | Yes |
+| `PIXEL_SHADER_RESOURCE` | Yes | Yes |
+| `STREAM_OUT` | Yes | No |
+| `INDIRECT_ARGUMENT` | Yes | No |
+| `COPY_DEST` | Yes | Yes |
+| `COPY_SOURCE` | Yes | Yes |
+| `RESOLVE_DEST` | Yes | No |
+| `RESOLVE_SOURCE` | Yes | No |
+| `PREDICATION` | Yes | No |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | State flag | Buffers and Simultaneous-Access Textures | Non-Simultaneous-Access Textures |
-> | --- | --- | --- |
-> | `VERTEX_AND_CONSTANT_BUFFER` | Yes | No |
-> | `INDEX_BUFFER` | Yes | No |
-> | `RENDER_TARGET` | Yes | No |
-> | `UNORDERED_ACCESS` | Yes | No |
-> | `DEPTH_WRITE` | No\* | No |
-> | `DEPTH_READ` | No\* | No |
-> | `NON_PIXEL_SHADER_RESOURCE` | Yes | Yes |
-> | `PIXEL_SHADER_RESOURCE` | Yes | Yes |
-> | `STREAM_OUT` | Yes | No |
-> | `INDIRECT_ARGUMENT` | Yes | No |
-> | `COPY_DEST` | Yes | Yes |
-> | `COPY_SOURCE` | Yes | Yes |
-> | `RESOLVE_DEST` | Yes | No |
-> | `RESOLVE_SOURCE` | Yes | No |
-> | `PREDICATION` | Yes | No |
-
-<!-- d3d12-review-alert:end:synchronization:SUB-promotion:2:modified:migration-d78c55958ebac971-0 -->
-
-<ins><!-- d3d12-review-inline:begin:synchronization:SUB-promotion:3:modified:source-7d2737da4878cddb-0-0 -->\*<!-- d3d12-review-inline:end:synchronization:SUB-promotion:3:modified:source-7d2737da4878cddb-0-0 --></ins>Depth-stencil resources must be non-simultaneous-access textures and thus can never be implicitly promoted.
+\*Depth-stencil resources must be non-simultaneous-access textures and thus can never be implicitly promoted.
 
 When this access occurs the promotion acts like an implicit resource barrier. For subsequent accesses, resource barriers will be required to change the resource state if necessary. Note that promotion from one promoted read state into multiple read state is valid, but this is not the case for write states. For example, if a resource in the common state is promoted to `PIXEL_SHADER_RESOURCE` in a Draw call, it can still be promoted to `NON_PIXEL_SHADER_RESOURCE` | `PIXEL_SHADER_RESOURCE` in another Draw call. However, if it is used in a write operation, such as a copy destination, a resource state transition barrier from the combined promoted read states, here `NON_PIXEL_SHADER_RESOURCE` | `PIXEL_SHADER_RESOURCE`, to `COPY_DEST` is needed. Similarly, if promoted from `COMMON` to `COPY_DEST`, a barrier is still required to transition from `COPY_DEST` to `RENDER_TARGET`.
 
@@ -2283,7 +2193,7 @@ Buffers and Simultaneous-Access resources will decay to the common state regardl
 
 #### Explicit transitions from COMMON
 
-When recording explicit [**ResourceBarrier**](#legacy-resource-barrier) transitions on resources in the common state, it is correct to use either `D3D12_RESOURCE_STATE_COMMON` or any promotable state as the *BeforeState* value in the `D3D12_RESOURCE_TRANSITION_BARRIER` structure. This allows traditional state management that ignores automatic decay of buffers and simultaneous-access textures. This may not be desirable though, as avoiding transition **ResourceBarrier** calls with resources known to be in the common state can significantly improve performance. Resource barriers can be expensive. They are designed to force cache flushes, memory layout changes and other synchronization that may not be necessary for resources already in the common state. A command list that uses a resource barrier from a non-common state to another non-common state on a resource currently in the common state can introduce a lot of unneeded overhead.
+When recording explicit [**ResourceBarrier**](#legacy-resource-barrier) transitions on resources in the common state, it is correct to use either `D3D12_RESOURCE_STATE_COMMON` or any promotable state as the `StateBefore` value in the `D3D12_RESOURCE_TRANSITION_BARRIER` structure. This allows traditional state management that ignores automatic decay of buffers and simultaneous-access textures. This may not be desirable though, as avoiding transition **ResourceBarrier** calls with resources known to be in the common state can significantly improve performance. Resource barriers can be expensive. They are designed to force cache flushes, memory layout changes and other synchronization that may not be necessary for resources already in the common state. A command list that uses a resource barrier from a non-common state to another non-common state on a resource currently in the common state can introduce a lot of unneeded overhead.
 
 <a id="legacy-split-barriers"></a>
 
@@ -2336,11 +2246,126 @@ However, resources with more transparent layouts have more refined rules regardi
 
 Example: An application can create a 2D render target texture array with 2 array slices, a single mip level, and the `64KB_UNDEFINED_SWIZZLE` layout. Assume the application understands each array slice occupies 100 64KB tiles. The application can forgo using array slice 0, and re-use that memory for either a ~6MB buffer, a ~6MB texture with undefined layout, etc. Going further, assume the application knew it no longer required the first tile of array slice 1. Then, the application could also locate a 64KB buffer there until rendering would again require the first tile of array slice 1. The application would have to do a full tile clear or copy in order to re-use the first tile with the texture array again.
 
+<a id="legacy-commands"></a>
+
+### Legacy barrier commands
+
+<a id="requirements-and-results-4"></a>
+<a id="requirements-and-results-5"></a>
+<a id="requirements-and-results-6"></a>
+<a id="requirements-and-results-7"></a>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:2319 -->The `ResourceBarrier` methods report [deferred recording errors](execution.md#lifecycle-driver-errors) through `Close`.<!-- d3d12-review-inline:end:synchronization:destination:0:authored:2319 --></ins>
+
+<a id="legacy-resource-barrier"></a>
+
+#### ID3D12GraphicsCommandList::ResourceBarrier
+
+##### Declaration
+
+```cpp
+void ResourceBarrier(
+    UINT NumBarriers,
+    const D3D12_RESOURCE_BARRIER* pBarriers);
+```
+
+##### Behavior
+
+Notifies the driver that it needs to synchronize multiple accesses to resources.
+
+##### Parameters
+
+`NumBarriers`
+
+The number of submitted barrier descriptions.
+
+[`pBarriers`](#d3d12_resource_barrier)
+
+Pointer to an array of barrier descriptions.
+
+<a id="decode-resource-barrier"></a>
+
+#### ID3D12VideoDecodeCommandList::ResourceBarrier
+
+##### Declaration
+
+```cpp
+void ResourceBarrier(
+    UINT NumBarriers,
+    const D3D12_RESOURCE_BARRIER* pBarriers);
+```
+
+##### Behavior
+
+Notifies the driver that it needs to synchronize multiple accesses to resources.
+
+##### Parameters
+
+`NumBarriers`
+
+The number of submitted barrier descriptions.
+
+[`pBarriers`](#d3d12_resource_barrier)
+
+Pointer to an array of barrier descriptions.
+
+<a id="process-resource-barrier"></a>
+
+#### ID3D12VideoProcessCommandList::ResourceBarrier
+
+##### Declaration
+
+```cpp
+void ResourceBarrier(
+    UINT NumBarriers,
+    const D3D12_RESOURCE_BARRIER* pBarriers);
+```
+
+##### Behavior
+
+Notifies the driver that it needs to synchronize multiple accesses to resources.
+
+##### Parameters
+
+`NumBarriers`
+
+The number of submitted barrier descriptions.
+
+[`pBarriers`](#d3d12_resource_barrier)
+
+Pointer to an array of barrier descriptions.
+
+<a id="encode-resource-barrier"></a>
+
+#### ID3D12VideoEncodeCommandList::ResourceBarrier
+
+##### Declaration
+
+```cpp
+void ResourceBarrier(
+    UINT NumBarriers,
+    const D3D12_RESOURCE_BARRIER* pBarriers);
+```
+
+##### Behavior
+
+Notifies the driver that it needs to synchronize multiple accesses to resources.
+
+##### Parameters
+
+`NumBarriers`
+
+The number of submitted barrier descriptions.
+
+[`pBarriers`](#d3d12_resource_barrier)
+
+Pointer to an array of barrier descriptions.
+
 <a id="render-pass-barriers"></a>
 
-### Render pass dependencies
+## Render pass dependencies
 
-<ins><!-- d3d12-review-inline:begin:synchronization:N-om-render-pass-access-owner:0:authored:migration-694a1cd81def5ee8-0 -->Render pass [attachment access declarations](output-merger.md#render-pass-access), [surface flow](output-merger.md#surface-flow-between-passes), [ending resolves](output-merger.md#render-pass-resolve) and [recording rules](output-merger.md#render-pass-recording) define the operations whose dependencies are synchronized here. A pass access declaration does not implicitly replace these barrier/layout requirements.<!-- d3d12-review-inline:end:synchronization:N-om-render-pass-access-owner:0:authored:migration-694a1cd81def5ee8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2280 -->Access declarations made when [recording a render pass](output-merger.md#render-pass-recording) do not replace barrier or layout requirements.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2280 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:L-renderpass-rules:0:modified:source-c2eb18cf254391c5-0-0 -->An<!-- d3d12-review-inline:end:synchronization:L-renderpass-rules:0:modified:source-c2eb18cf254391c5-0-0 --></ins> application may not <ins><!-- d3d12-review-inline:begin:synchronization:L-renderpass-rules:0:modified:source-c2eb18cf254391c5-0-1 -->use a barrier to<!-- d3d12-review-inline:end:synchronization:L-renderpass-rules:0:modified:source-c2eb18cf254391c5-0-1 --></ins> consume writes
 that occurred within the same render pass. This disallows certain
@@ -2375,130 +2400,6 @@ Example conformant <ins><!-- d3d12-review-inline:begin:synchronization:L-renderp
 - `COPY_DEST` to `PIXEL_SHADER_RESOURCE` (the UMD can assume that the
     copy occurred before the Render Pass started).
 
-<a id="legacy-commands"></a>
-
-### Legacy barrier commands
-
-<a id="legacy-resource-barrier"></a>
-
-#### ID3D12GraphicsCommandList::ResourceBarrier
-
-##### Declaration
-
-```cpp
-void ResourceBarrier(
-    UINT NumBarriers,
-    const D3D12_RESOURCE_BARRIER* pBarriers);
-```
-
-##### Behavior
-
-Notifies the driver that it needs to synchronize multiple accesses to resources.
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList-parameters:0 -->`NumBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList-parameters:0 --></ins>
-
-The number of submitted barrier descriptions.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList-parameters:2 -->`pBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList-parameters:2 --></ins>
-
-Pointer to an array of barrier descriptions.
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12GraphicsCommandList-requirements:0:authored:migration-7e45c21f2cb01e69-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12GraphicsCommandList-requirements:0:authored:migration-7e45c21f2cb01e69-0 --></ins>
-
-<a id="decode-resource-barrier"></a>
-
-#### ID3D12VideoDecodeCommandList::ResourceBarrier
-
-##### Declaration
-
-```cpp
-void ResourceBarrier(
-    UINT NumBarriers,
-    const D3D12_RESOURCE_BARRIER* pBarriers);
-```
-
-##### Behavior
-
-Notifies the driver that it needs to synchronize multiple accesses to resources.
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList-parameters:0 -->`NumBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList-parameters:0 --></ins>
-
-The number of submitted barrier descriptions.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList-parameters:2 -->`pBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList-parameters:2 --></ins>
-
-Pointer to an array of barrier descriptions.
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoDecodeCommandList-requirements:0:authored:migration-3015a60b597a8228-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoDecodeCommandList-requirements:0:authored:migration-3015a60b597a8228-0 --></ins>
-
-<a id="process-resource-barrier"></a>
-
-#### ID3D12VideoProcessCommandList::ResourceBarrier
-
-##### Declaration
-
-```cpp
-void ResourceBarrier(
-    UINT NumBarriers,
-    const D3D12_RESOURCE_BARRIER* pBarriers);
-```
-
-##### Behavior
-
-Notifies the driver that it needs to synchronize multiple accesses to resources.
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList-parameters:0 -->`NumBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList-parameters:0 --></ins>
-
-The number of submitted barrier descriptions.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList-parameters:2 -->`pBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList-parameters:2 --></ins>
-
-Pointer to an array of barrier descriptions.
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoProcessCommandList-requirements:0:authored:migration-01c4920f65e866f2-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoProcessCommandList-requirements:0:authored:migration-01c4920f65e866f2-0 --></ins>
-
-<a id="encode-resource-barrier"></a>
-
-#### ID3D12VideoEncodeCommandList::ResourceBarrier
-
-##### Declaration
-
-```cpp
-void ResourceBarrier(
-    UINT NumBarriers,
-    const D3D12_RESOURCE_BARRIER* pBarriers);
-```
-
-##### Behavior
-
-Notifies the driver that it needs to synchronize multiple accesses to resources.
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList-parameters:0 -->`NumBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList-parameters:0 --></ins>
-
-The number of submitted barrier descriptions.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList-parameters:2 -->`pBarriers`<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList-parameters:2 --></ins>
-
-Pointer to an array of barrier descriptions.
-
-##### Requirements and results
-
-<ins><!-- d3d12-review-inline:begin:synchronization:API-ID3D12VideoEncodeCommandList-requirements:0:authored:migration-95b11bbb043410ae-0 -->See [deferred recording errors](execution.md#lifecycle-driver-errors).<!-- d3d12-review-inline:end:synchronization:API-ID3D12VideoEncodeCommandList-requirements:0:authored:migration-95b11bbb043410ae-0 --></ins>
-
 <a id="model-interoperation"></a>
 
 ## Interoperation and driver translation
@@ -2515,7 +2416,7 @@ Legacy D3D12 resource creation <ins><!-- d3d12-review-inline:begin:synchronizati
 
 <ins><!-- d3d12-review-inline:begin:synchronization:I-initial:1 -->For enhanced barrier interpretation, although legacy resource creation APIs specify an Initial State, buffers do not have a layout, and thus are treated as though they have an initial state of `D3D12_RESOURCE_STATE_COMMON`.  This includes Upload Heap and Readback Heap buffers, despite being documented as requiring `D3D12_RESOURCE_STATE_GENERIC_READ` and `D3D12_RESOURCE_STATE_COPY_DEST` respectively.  The exception to this is buffers intended to be used as raytracing acceleration structures.  The `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` state is a hint to the runtime, driver and PIX that the resource may only be used as a raytracing acceleration structure.<!-- d3d12-review-inline:end:synchronization:I-initial:1 --></ins>
 
-Swap Chain textures are initially created in `D3D12_BARRIER_LAYOUT_COMMON`. This matches the initial state for swap chains documented in [initial legacy resource states](#legacy-initial-state).
+Swap Chain textures are initially created in `D3D12_BARRIER_LAYOUT_COMMON`.
 
 ### Equivalent legacy UAV barriers
 
@@ -2557,154 +2458,125 @@ Legacy Resource Barriers support `NULL` UAV barriers.  These are equivalent to e
 
 ### Legacy state translation tables
 
-Layout enums starting with `D3D12_BARRIER_LAYOUT_LEGACY_` are internal-only and not exposed in public headers.  These exist only for internal translation of legacy `ResourceBarrier` <ins><!-- d3d12-review-inline:begin:synchronization:I-layout-table:0:modified:source-5798df6f8e758eb0-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:I-layout-table:0:modified:source-5798df6f8e758eb0-0-0 --></ins>. See <ins><!-- d3d12-review-inline:begin:synchronization:I-layout-table:0:modified:source-5798df6f8e758eb0-0-1 -->[Legacy layouts](#legacy-driver-layouts)<!-- d3d12-review-inline:end:synchronization:I-layout-table:0:modified:source-5798df6f8e758eb0-0-1 --></ins>.
+Layout enums starting with `D3D12_BARRIER_LAYOUT_LEGACY_` are internal-only and not exposed in public headers.  These exist only for internal translation of legacy `ResourceBarrier` APIs. See <ins><!-- d3d12-review-inline:begin:synchronization:I-layout-table:0:modified:source-5798df6f8e758eb0-0-1 -->[Legacy layouts](#legacy-driver-layouts)<!-- d3d12-review-inline:end:synchronization:I-layout-table:0:modified:source-5798df6f8e758eb0-0-1 --></ins>.
 
-<!-- d3d12-review-alert:begin:synchronization:I-layout-table:1:modified:migration-c08c8006ba1b3c42-0 -->
+| State bit                                                | Layout                                         |
+|----------------------------------------------------------|------------------------------------------------|
+| `D3D12_RESOURCE_STATE_COMMON`                            | `D3D12_BARRIER_LAYOUT_COMMON`                  |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2495-1 -->`D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2495-1 --></ins>                     | N/A                                            |
+| `D3D12_RESOURCE_STATE_INDEX_BUFFER`                      | N/A                                            |
+| `D3D12_RESOURCE_STATE_RENDER_TARGET`                     | `D3D12_BARRIER_LAYOUT_RENDER_TARGET`           |
+| `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`                  | `D3D12_BARRIER_LAYOUT_UNORDERED_ACCESS`        |
+| `D3D12_RESOURCE_STATE_DEPTH_WRITE`                       | `D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_WRITE`     |
+| `D3D12_RESOURCE_STATE_DEPTH_READ`                        | `D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_READ`      |
+| `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`         | `D3D12_BARRIER_LAYOUT_LEGACY_SHADER_RESOURCE` |
+| `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`             | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2502-2 -->`D3D12_BARRIER_LAYOUT_LEGACY_PIXEL_SHADER_RESOURCE`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2502-2 --></ins> |
+| `D3D12_RESOURCE_STATE_STREAM_OUT`                        | N/A                                            |
+| `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT`                 | N/A                                            |
+| `D3D12_RESOURCE_STATE_PREDICATION`                       | N/A                                            |
+| `D3D12_RESOURCE_STATE_COPY_DEST`                         | `D3D12_BARRIER_LAYOUT_LEGACY_COPY_DEST`       |
+| `D3D12_RESOURCE_STATE_COPY_SOURCE`                       | `D3D12_BARRIER_LAYOUT_LEGACY_COPY_SOURCE`     |
+| `D3D12_RESOURCE_STATE_RESOLVE_DEST`                      | `D3D12_BARRIER_LAYOUT_RESOLVE_DEST`            |
+| `D3D12_RESOURCE_STATE_RESOLVE_SOURCE`                    | `D3D12_BARRIER_LAYOUT_RESOLVE_SOURCE`          |
+| `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` | N/A                                            |
+| `D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE`               | `D3D12_BARRIER_LAYOUT_SHADING_RATE_SOURCE`     |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2512-1 -->`D3D12_RESOURCE_STATE_VIDEO_DECODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2512-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2512-2 -->`D3D12_BARRIER_LAYOUT_VIDEO_DECODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2512-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2513-1 -->`D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2513-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2513-2 -->`D3D12_BARRIER_LAYOUT_VIDEO_DECODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2513-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2514-1 -->`D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2514-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2514-2 -->`D3D12_BARRIER_LAYOUT_VIDEO_PROCESS_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2514-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2515-1 -->`D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2515-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2515-2 -->`D3D12_BARRIER_LAYOUT_VIDEO_PROCESS_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2515-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2516-1 -->`D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2516-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2516-2 -->`D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2516-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2517-1 -->`D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2517-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2517-2 -->`D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2517-2 --></ins> |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | State bit                                                | Layout                                         |
-> |----------------------------------------------------------|------------------------------------------------|
-> | `D3D12_RESOURCE_STATE_COMMON`                            | `D3D12_BARRIER_LAYOUT_COMMON`                  |
-> | `D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER`                     | N/A                                            |
-> | `D3D12_RESOURCE_STATE_INDEX_BUFFER`                      | N/A                                            |
-> | `D3D12_RESOURCE_STATE_RENDER_TARGET`                     | `D3D12_BARRIER_LAYOUT_RENDER_TARGET`           |
-> | `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`                  | `D3D12_BARRIER_LAYOUT_UNORDERED_ACCESS`        |
-> | `D3D12_RESOURCE_STATE_DEPTH_WRITE`                       | `D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_WRITE`     |
-> | `D3D12_RESOURCE_STATE_DEPTH_READ`                        | `D3D12_BARRIER_LAYOUT_DEPTH_STENCIL_READ`      |
-> | `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`         | `D3D12_BARRIER_LAYOUT_LEGACY_SHADER_RESOURCE` |
-> | `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`             | `D3D12_BARRIER_LAYOUT_LEGACY_PIXEL_SHADER_RESOURCE` |
-> | `D3D12_RESOURCE_STATE_STREAM_OUT`                        | N/A                                            |
-> | `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT`                 | N/A                                            |
-> | `D3D12_RESOURCE_STATE_PREDICATION`                       | N/A                                            |
-> | `D3D12_RESOURCE_STATE_COPY_DEST`                         | `D3D12_BARRIER_LAYOUT_LEGACY_COPY_DEST`       |
-> | `D3D12_RESOURCE_STATE_COPY_SOURCE`                       | `D3D12_BARRIER_LAYOUT_LEGACY_COPY_SOURCE`     |
-> | `D3D12_RESOURCE_STATE_RESOLVE_DEST`                      | `D3D12_BARRIER_LAYOUT_RESOLVE_DEST`            |
-> | `D3D12_RESOURCE_STATE_RESOLVE_SOURCE`                    | `D3D12_BARRIER_LAYOUT_RESOLVE_SOURCE`          |
-> | `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` | N/A                                            |
-> | `D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE`               | `D3D12_BARRIER_LAYOUT_SHADING_RATE_SOURCE`     |
-> | `D3D12_RESOURCE_STATE_VIDEO_DECODE_READ` | `D3D12_BARRIER_LAYOUT_VIDEO_DECODE_READ` |
-> | `D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE` | `D3D12_BARRIER_LAYOUT_VIDEO_DECODE_WRITE` |
-> | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ` | `D3D12_BARRIER_LAYOUT_VIDEO_PROCESS_READ` |
-> | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE` | `D3D12_BARRIER_LAYOUT_VIDEO_PROCESS_WRITE` |
-> | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` | `D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_READ` |
-> | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` | `D3D12_BARRIER_LAYOUT_VIDEO_ENCODE_WRITE` |
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:or -->In the access and synchronization tables, `+` denotes bitwise OR.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:or --></ins>
 
-<!-- d3d12-review-alert:end:synchronization:I-layout-table:1:modified:migration-c08c8006ba1b3c42-0 -->
+| State bit                                                | Access bits                                                                 |
+|----------------------------------------------------------|-----------------------------------------------------------------------------|
+| `D3D12_RESOURCE_STATE_COMMON`                            | `D3D12_BARRIER_ACCESS_COMMON`                                               |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2522-1 -->`D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2522-1 --></ins> | `D3D12_BARRIER_ACCESS_VERTEX_BUFFER + D3D12_BARRIER_ACCESS_CONSTANT_BUFFER` |
+| `D3D12_RESOURCE_STATE_INDEX_BUFFER`                      | `D3D12_BARRIER_ACCESS_INDEX_BUFFER`                                         |
+| `D3D12_RESOURCE_STATE_RENDER_TARGET`                     | `D3D12_BARRIER_ACCESS_RENDER_TARGET`                                        |
+| `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`                  | `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`                                     |
+| `D3D12_RESOURCE_STATE_DEPTH_WRITE`                       | `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE`                                  |
+| `D3D12_RESOURCE_STATE_DEPTH_READ`                        | `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ`                                   |
+| `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`         | `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`                                      |
+| `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`             | `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`                                      |
+| `D3D12_RESOURCE_STATE_STREAM_OUT`                        | `D3D12_BARRIER_ACCESS_STREAM_OUTPUT`                                        |
+| `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT`                 | `D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT`                                    |
+| `D3D12_RESOURCE_STATE_PREDICATION`                       | `D3D12_BARRIER_ACCESS_PREDICATION`                                          |
+| `D3D12_RESOURCE_STATE_COPY_DEST`                         | `D3D12_BARRIER_ACCESS_COPY_DEST`                                            |
+| `D3D12_RESOURCE_STATE_COPY_SOURCE`                       | `D3D12_BARRIER_ACCESS_COPY_SOURCE`                                          |
+| `D3D12_RESOURCE_STATE_RESOLVE_DEST`                      | `D3D12_BARRIER_ACCESS_RESOLVE_DEST`                                         |
+| `D3D12_RESOURCE_STATE_RESOLVE_SOURCE`                    | `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE`                                       |
+| `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2537-2 -->`D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ` + `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2537-2 --></ins>                    |
+| `D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE`               | `D3D12_BARRIER_ACCESS_SHADING_RATE_SOURCE`                                  |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2539-1 -->`D3D12_RESOURCE_STATE_VIDEO_DECODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2539-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2539-2 -->`D3D12_BARRIER_ACCESS_VIDEO_DECODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2539-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2540-1 -->`D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2540-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2540-2 -->`D3D12_BARRIER_ACCESS_VIDEO_DECODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2540-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2541-1 -->`D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2541-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2541-2 -->`D3D12_BARRIER_ACCESS_VIDEO_PROCESS_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2541-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2542-1 -->`D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2542-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2542-2 -->`D3D12_BARRIER_ACCESS_VIDEO_PROCESS_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2542-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2543-1 -->`D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2543-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2543-2 -->`D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2543-2 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2544-1 -->`D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2544-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2544-2 -->`D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2544-2 --></ins> |
 
-<!-- d3d12-review-alert:begin:synchronization:I-access-table:0:modified:migration-d2c72b0df6b1d7bb-0 -->
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2546 -->For non-simultaneous-access textures in `D3D12_BARRIER_LAYOUT_COMMON`, see [layout/access compatibility](#layout-access-compatibility). Simultaneous-access textures and buffers other than [acceleration structure buffers](acceleration-structures.md#storage-and-lifetime) support any access type except `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE`, `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ`, `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ` and `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE`, subject to resource, heap, queue and hazard restrictions.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2546 --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | State bit                                                | Access bits                                                                 |
-> |----------------------------------------------------------|-----------------------------------------------------------------------------|
-> | `D3D12_RESOURCE_STATE_COMMON`                            | `D3D12_BARRIER_ACCESS_COMMON`                                               |
-> | `D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER` | `D3D12_BARRIER_ACCESS_VERTEX_BUFFER + D3D12_BARRIER_ACCESS_CONSTANT_BUFFER` |
-> | `D3D12_RESOURCE_STATE_INDEX_BUFFER`                      | `D3D12_BARRIER_ACCESS_INDEX_BUFFER`                                         |
-> | `D3D12_RESOURCE_STATE_RENDER_TARGET`                     | `D3D12_BARRIER_ACCESS_RENDER_TARGET`                                        |
-> | `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`                  | `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`                                     |
-> | `D3D12_RESOURCE_STATE_DEPTH_WRITE`                       | `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE`                                  |
-> | `D3D12_RESOURCE_STATE_DEPTH_READ`                        | `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ`                                   |
-> | `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`         | `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`                                      |
-> | `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`             | `D3D12_BARRIER_ACCESS_SHADER_RESOURCE`                                      |
-> | `D3D12_RESOURCE_STATE_STREAM_OUT`                        | `D3D12_BARRIER_ACCESS_STREAM_OUTPUT`                                        |
-> | `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT`                 | `D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT`                                    |
-> | `D3D12_RESOURCE_STATE_PREDICATION`                       | `D3D12_BARRIER_ACCESS_PREDICATION`                                          |
-> | `D3D12_RESOURCE_STATE_COPY_DEST`                         | `D3D12_BARRIER_ACCESS_COPY_DEST`                                            |
-> | `D3D12_RESOURCE_STATE_COPY_SOURCE`                       | `D3D12_BARRIER_ACCESS_COPY_SOURCE`                                          |
-> | `D3D12_RESOURCE_STATE_RESOLVE_DEST`                      | `D3D12_BARRIER_ACCESS_RESOLVE_DEST`                                         |
-> | `D3D12_RESOURCE_STATE_RESOLVE_SOURCE`                    | `D3D12_BARRIER_ACCESS_RESOLVE_SOURCE`                                       |
-> | `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` | `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ` + `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE`                    |
-> | `D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE`               | `D3D12_BARRIER_ACCESS_SHADING_RATE_SOURCE`                                  |
-> | `D3D12_RESOURCE_STATE_VIDEO_DECODE_READ` | `D3D12_BARRIER_ACCESS_VIDEO_DECODE_READ` |
-> | `D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE` | `D3D12_BARRIER_ACCESS_VIDEO_DECODE_WRITE` |
-> | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ` | `D3D12_BARRIER_ACCESS_VIDEO_PROCESS_READ` |
-> | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE` | `D3D12_BARRIER_ACCESS_VIDEO_PROCESS_WRITE` |
-> | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` | `D3D12_BARRIER_ACCESS_VIDEO_ENCODE_READ` |
-> | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` | `D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE` |
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2548 -->The following table gives the synchronization scopes equivalent to each legacy state. In this table, state names have prefix `D3D12_RESOURCE_STATE_` and scope names have prefix `D3D12_BARRIER_SYNC_`.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2548 --></ins>
 
-<!-- d3d12-review-alert:end:synchronization:I-access-table:0:modified:migration-d2c72b0df6b1d7bb-0 -->
-
-Non-simultaneous-access textures using a common layout can be accessed as `D3D12_BARRIER_ACCESS_COPY_DEST|D3D12_BARRIER_ACCESS_COPY_SOURCE|D3D12_BARRIER_ACCESS_SHADER_RESOURCE`.  Buffers and simultaneous-access textures <ins><!-- d3d12-review-inline:begin:synchronization:I-access-table:1:modified:source-d4023475c6902fc0-0-0 -->can be accessed as any access type except `D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE|D3D12_BARRIER_ACCESS_DEPTH_STENCIL_READ|D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ|D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE`, subject to resource, heap, queue and hazard restrictions<!-- d3d12-review-inline:end:synchronization:I-access-table:1:modified:source-d4023475c6902fc0-0-0 --></ins>.
-
-<ins><!-- d3d12-review-inline:begin:synchronization:I-sync-equivalence:0:authored:migration-e5e903895dc7e5ee-0 -->The following table gives the synchronization scopes equivalent to each legacy state. In this table, state names have prefix `D3D12_RESOURCE_STATE_`, scope names have prefix `D3D12_BARRIER_SYNC_`, and `+` denotes bitwise OR.<!-- d3d12-review-inline:end:synchronization:I-sync-equivalence:0:authored:migration-e5e903895dc7e5ee-0 --></ins>
-
-<!-- d3d12-review-alert:begin:synchronization:I-sync-equivalence:1:authored:migration-def24a7a499fdab5-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Legacy state | Resource kind | Equivalent synchronization |
-> |---|---|---|
-> | `COMMON` | Compatible resource | `ALL` |
-> | `VERTEX_AND_CONSTANT_BUFFER` | Buffer | `ALL_SHADING` |
-> | `INDEX_BUFFER` | Buffer | `INDEX_INPUT` |
-> | `RENDER_TARGET` | Texture | `RENDER_TARGET` |
-> | `UNORDERED_ACCESS` | Texture | `ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW` |
-> | `UNORDERED_ACCESS` | Buffer | `ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + COPY_RAYTRACING_ACCELERATION_STRUCTURE + EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO + CONVERT_LINEAR_ALGEBRA_MATRIX` |
-> | `DEPTH_WRITE` | Texture | `DEPTH_STENCIL` |
-> | `DEPTH_READ` | Texture | `DEPTH_STENCIL` |
-> | `NON_PIXEL_SHADER_RESOURCE` | Texture | `VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING` |
-> | `NON_PIXEL_SHADER_RESOURCE` | Buffer | `VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + CONVERT_LINEAR_ALGEBRA_MATRIX` |
-> | `PIXEL_SHADER_RESOURCE` | Compatible resource | `PIXEL_SHADING` |
-> | `STREAM_OUT` | Buffer | `VERTEX_SHADING` |
-> | `INDIRECT_ARGUMENT` | Buffer | `EXECUTE_INDIRECT` |
-> | `PREDICATION` | Buffer | `PREDICATION` |
-> | `COPY_DEST` | Compatible resource | `COPY` |
-> | `COPY_SOURCE` | Compatible resource | `COPY` |
-> | `RESOLVE_DEST` | Supported resolve resource | `RESOLVE` |
-> | `RESOLVE_SOURCE` | Supported resolve resource | `RESOLVE` |
-> | `RAYTRACING_ACCELERATION_STRUCTURE` | Acceleration structure buffer | `ALL_SHADING + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + COPY_RAYTRACING_ACCELERATION_STRUCTURE + EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO` |
-> | `SHADING_RATE_SOURCE` | Texture | `PIXEL_SHADING` |
-> | `VIDEO_DECODE_READ` | Compatible video resource | `VIDEO_DECODE` |
-> | `VIDEO_DECODE_WRITE` | Compatible video resource | `VIDEO_DECODE` |
-> | `VIDEO_PROCESS_READ` | Compatible video resource | `VIDEO_PROCESS` |
-> | `VIDEO_PROCESS_WRITE` | Compatible video resource | `VIDEO_PROCESS` |
-> | `VIDEO_ENCODE_READ` | Compatible video resource | `VIDEO_ENCODE` |
-> | `VIDEO_ENCODE_WRITE` | Compatible video resource | `VIDEO_ENCODE` |
-
-<!-- d3d12-review-alert:end:synchronization:I-sync-equivalence:1:authored:migration-def24a7a499fdab5-0 -->
+| Legacy state | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2550-2 -->Resource kind<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2550-2 --></ins> | Equivalent synchronization |
+|---|---|---|
+| `COMMON` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2552-2 -->Compatible resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2552-2 --></ins> | `ALL` |
+| `VERTEX_AND_CONSTANT_BUFFER` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2553-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2553-2 --></ins> | `ALL_SHADING` |
+| `INDEX_BUFFER` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2554-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2554-2 --></ins> | `INDEX_INPUT` |
+| `RENDER_TARGET` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2555-2 -->Texture<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2555-2 --></ins> | `RENDER_TARGET` |
+| `UNORDERED_ACCESS` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2556-2 -->Texture<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2556-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2556-3 -->`ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2556-3 --></ins> |
+| `UNORDERED_ACCESS` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2557-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2557-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2557-3 -->`ALL_SHADING + CLEAR_UNORDERED_ACCESS_VIEW + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + COPY_RAYTRACING_ACCELERATION_STRUCTURE + EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO + CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2557-3 --></ins> |
+| `DEPTH_WRITE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2558-2 -->Texture<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2558-2 --></ins> | `DEPTH_STENCIL` |
+| `DEPTH_READ` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2559-2 -->Texture<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2559-2 --></ins> | `DEPTH_STENCIL` |
+| `NON_PIXEL_SHADER_RESOURCE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2560-2 -->Texture<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2560-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2560-3 -->`VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2560-3 --></ins> |
+| `NON_PIXEL_SHADER_RESOURCE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2561-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2561-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2561-3 -->`VERTEX_SHADING + COMPUTE_SHADING + RAYTRACING + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + CONVERT_LINEAR_ALGEBRA_MATRIX`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2561-3 --></ins> |
+| `PIXEL_SHADER_RESOURCE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2562-2 -->Compatible resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2562-2 --></ins> | `PIXEL_SHADING` |
+| `STREAM_OUT` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2563-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2563-2 --></ins> | `VERTEX_SHADING` |
+| `INDIRECT_ARGUMENT` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2564-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2564-2 --></ins> | `EXECUTE_INDIRECT` |
+| `PREDICATION` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2565-2 -->Buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2565-2 --></ins> | `PREDICATION` |
+| `COPY_DEST` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2566-2 -->Compatible resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2566-2 --></ins> | `COPY` |
+| `COPY_SOURCE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2567-2 -->Compatible resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2567-2 --></ins> | `COPY` |
+| `RESOLVE_DEST` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2568-2 -->Supported resolve resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2568-2 --></ins> | `RESOLVE` |
+| `RESOLVE_SOURCE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2569-2 -->Supported resolve resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2569-2 --></ins> | `RESOLVE` |
+| `RAYTRACING_ACCELERATION_STRUCTURE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2570-2 -->Acceleration structure buffer<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2570-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:cell-2570-3 -->`ALL_SHADING + BUILD_RAYTRACING_ACCELERATION_STRUCTURE + COPY_RAYTRACING_ACCELERATION_STRUCTURE + EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO`<!-- d3d12-review-inline:end:synchronization:destination:0:modified:cell-2570-3 --></ins> |
+| `SHADING_RATE_SOURCE` | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2571-2 -->Texture<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2571-2 --></ins> | `PIXEL_SHADING` |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2572-1 -->`VIDEO_DECODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2572-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2572-2 -->Compatible video resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2572-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2572-3 -->`VIDEO_DECODE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2572-3 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2573-1 -->`VIDEO_DECODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2573-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2573-2 -->Compatible video resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2573-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2573-3 -->`VIDEO_DECODE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2573-3 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2574-1 -->`VIDEO_PROCESS_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2574-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2574-2 -->Compatible video resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2574-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2574-3 -->`VIDEO_PROCESS`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2574-3 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2575-1 -->`VIDEO_PROCESS_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2575-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2575-2 -->Compatible video resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2575-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2575-3 -->`VIDEO_PROCESS`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2575-3 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2576-1 -->`VIDEO_ENCODE_READ`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2576-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2576-2 -->Compatible video resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2576-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2576-3 -->`VIDEO_ENCODE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2576-3 --></ins> |
+| <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2577-1 -->`VIDEO_ENCODE_WRITE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2577-1 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2577-2 -->Compatible video resource<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2577-2 --></ins> | <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:cell-2577-3 -->`VIDEO_ENCODE`<!-- d3d12-review-inline:end:synchronization:destination:0:authored:cell-2577-3 --></ins> |
 
 <a id="legacy-driver-layouts"></a>
 
 ### Driver legacy layouts
 
-Legacy resource state rules allow textures in the state `D3D12_RESOURCE_STATE_COMMON` to be "promoted" to one of the following:
-
-- `D3D12_RESOURCE_STATE_COPY_DEST`
-- `D3D12_RESOURCE_STATE_COPY_SOURCE`
-- `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`
-- `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`
-
-This promotion can occur during a state transformation `ResourceBarrier`, where the `StateBefore` value is one of these states, but the actual subresource state is `D3D12_RESOURCE_STATE_COMMON`.  From an enhanced barriers perspective the `LayoutBefore` may be either `D3D12_BARRIER_LAYOUT_COMMON` or `D3D12_BARRIER_LAYOUT_<SOMETHING_SPECIFIC>`.  Therefore, a number of internal-only layouts are used to support legacy `ResourceBarrier` to enhanced `Barrier` calls by the D3D12 runtime:
-
-- `D3D12_BARRIER_LAYOUT_LEGACY_COPY_DEST`
-- `D3D12_BARRIER_LAYOUT_LEGACY_COPY_SOURCE`
-- `D3D12_BARRIER_LAYOUT_LEGACY_PIXEL_SHADER_RESOURCE`
-- `D3D12_BARRIER_LAYOUT_LEGACY_SHADER_RESOURCE`
-
-It is the driver's responsibility to determine the actual memory layout of a resource using one of these legacy layouts.  This is not new behavior since drivers needed to do this for legacy barriers.  These layouts are not exposed in the public API and may not be used in enhanced `Barrier` API calls.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2583 -->A texture transition can specify a [promotable state](#legacy-common-state-promotion) in `StateBefore` when the actual subresource state is `D3D12_RESOURCE_STATE_COMMON`. For the internal legacy layouts in the [translation table](#driver-translation), the driver must determine whether the actual layout is `D3D12_BARRIER_LAYOUT_COMMON` or the layout specific to the indicated use. Applications may not use these internal layouts in `Barrier` calls.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2583 --></ins>
 
 The <ins><!-- d3d12-review-inline:begin:synchronization:I-legacy-layouts:5:modified:source-40a1614219e6bf1a-0-0 -->`D3D12DDI_BARRIER_LAYOUT_LEGACY_DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE`<!-- d3d12-review-inline:end:synchronization:I-legacy-layouts:5:modified:source-40a1614219e6bf1a-0-0 --></ins> is used when translating from a resource state that includes the <ins><!-- d3d12-review-inline:begin:synchronization:I-legacy-layouts:5:modified:source-40a1614219e6bf1a-0-1 -->`D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`<!-- d3d12-review-inline:end:synchronization:I-legacy-layouts:5:modified:source-40a1614219e6bf1a-0-1 --></ins> bit along with any other read bits.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:I-public-layout-alias:0:authored:migration-06e2ed58b8e90cb8-0 -->`D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE` is a public layout. Its legacy-prefixed DDI name is an alias of that value, not another application layout or a hidden alternative to the public value.<!-- d3d12-review-inline:end:synchronization:I-public-layout-alias:0:authored:migration-06e2ed58b8e90cb8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2601 -->The legacy-prefixed DDI name aliases the public `D3D12_BARRIER_LAYOUT_DIRECT_QUEUE_GENERIC_READ_COMPUTE_QUEUE_ACCESSIBLE` value.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2601 --></ins>
+
+<a id="barrier-ddi-tables-and-legacy-ddi"></a>
+<a id="driver-current-barrier-roles"></a>
+<a id="current-legacy-and-enhanced-barrier-roles"></a>
+
+### Barrier DDI tables
+
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2817 -->The command list tables `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094`, `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` and `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` use the following barrier DDIs:<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2817 --></ins>
+
+- <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:slot-Barrier -->`pfnBarrier` uses [`PFND3D12DDI_BARRIER_0094`](#pfnd3d12ddi_barrier_0094) for [`Barrier`](#enhanced-commands).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:slot-Barrier --></ins>
+- <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:slot-ResourceBarrier -->`pfnResourceBarrier` uses [`PFND3D12DDI_RESOURCEBARRIER_0022`](#pfnd3d12ddi_resourcebarrier_0022) for [`ResourceBarrier`](#legacy-commands).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:slot-ResourceBarrier --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 -->On drivers that support enhanced barriers, the<!-- d3d12-review-inline:end:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 --></ins> D3D12 runtime internally translates all `ResourceBarrier` calls to equivalent Enhanced Barriers at the driver interface.  Legacy barrier <ins><!-- d3d12-review-inline:begin:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-1-0 -->DDIs<!-- d3d12-review-inline:end:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-1-0 --></ins> are never invoked on a driver supporting enhanced barriers.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D-legacy-path:0:authored:migration-fdc79d1b65a477d1-0 -->Drivers without enhanced barrier support retain the [legacy `PFND3D12DDI_RESOURCEBARRIER_0022` DDI](#driver-current-barrier-roles).<!-- d3d12-review-inline:end:synchronization:D-legacy-path:0:authored:migration-fdc79d1b65a477d1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:D-legacy-path:0:authored:migration-fdc79d1b65a477d1-0 -->Drivers without enhanced barrier support retain the [legacy `PFND3D12DDI_RESOURCEBARRIER_0022` DDI](#pfnd3d12ddi_resourcebarrier_0022).<!-- d3d12-review-inline:end:synchronization:D-legacy-path:0:authored:migration-fdc79d1b65a477d1-0 --></ins>
 
 <a id="enhanced-driver"></a>
 
 ### Enhanced driver barrier payload
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_BARRIER_0094 )(
-    D3D12DDI_HCOMMANDLIST hDrvCommandList,
-    UINT32 NumBarriers,
-    _In_reads_(NumBarriers) CONST D3D12DDIARG_BARRIER_0094 *pBarriers );
-```
 
 #### D3D12DDI_BARRIER_TYPE
 
@@ -2778,8 +2650,6 @@ typedef struct D3D12DDI_BUFFER_BARRIER_0088 {
 } D3D12DDI_BUFFER_BARRIER_0088;
 ```
 
-<ins><!-- d3d12-review-inline:begin:synchronization:AC-ranged-owner:0:authored:migration-f6b936667757a527-0 -->[Atomic buffer copies](resource-operations.md#atomic-copy-driver) use the internal ranged acquire/release payloads around the primary-element copy.<!-- d3d12-review-inline:end:synchronization:AC-ranged-owner:0:authored:migration-f6b936667757a527-0 --></ins>
-
 #### D3D12DDI_RANGED_BARRIER_FLAGS_0094
 
 ```cpp
@@ -2801,6 +2671,8 @@ typedef struct D3D12DDI_RANGE {
 ```
 
 #### D3D12DDI_RANGED_BARRIER_0094
+
+<ins><!-- d3d12-review-inline:begin:synchronization:AC-ranged-owner:0:authored:migration-f6b936667757a527-0 -->[Atomic buffer copies](resource-operations.md#atomic-copy-driver) use the internal ranged acquire/release payloads around the primary-element copy.<!-- d3d12-review-inline:end:synchronization:AC-ranged-owner:0:authored:migration-f6b936667757a527-0 --></ins>
 
 ```cpp
 typedef struct D3D12DDI_RANGED_BARRIER_0094 {
@@ -2829,31 +2701,32 @@ typedef struct D3D12DDIARG_BARRIER_0094 {
 
 #### PFND3D12DDI_BARRIER_0094
 
+##### Declaration
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_BARRIER_0094 )(
+    D3D12DDI_HCOMMANDLIST hDrvCommandList,
+    UINT32 NumBarriers,
+    _In_reads_(NumBarriers) CONST D3D12DDIARG_BARRIER_0094 *pBarriers );
+```
+
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:synchronization:ddi-parameters-PFND3D12DDI_BARRIER_0094:0:authored:reference-completion -->`hDrvCommandList`
+`hDrvCommandList`
 
-Driver command list for the operation.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:2745 -->Driver command list for the operation.<!-- d3d12-review-inline:end:synchronization:destination:0:authored:2745 --></ins>
 
 `NumBarriers`
 
-Number of barrier records in `pBarriers`.
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2749 -->Number of flat driver barrier records in `pBarriers`, not the number of API barrier groups.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2749 --></ins>
 
 `pBarriers`
 
-[in] Array of `NumBarriers` enhanced barrier records.<!-- d3d12-review-inline:end:synchronization:ddi-parameters-PFND3D12DDI_BARRIER_0094:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2753 -->[in] The driver consumes or captures the array of enhanced barrier records during recording.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2753 --></ins>
 
-
-
-<a id="driver-current-barrier-roles"></a>
-<a id="current-legacy-and-enhanced-barrier-roles"></a>
-
-### Barrier DDI tables and legacy DDI
+### Legacy barrier DDI
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCEBARRIER_0022 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, UINT Count, _In_reads_(Count) CONST D3D12DDIARG_RESOURCE_BARRIER_0022* pArgs );
-
 typedef enum D3D12DDI_RESOURCE_BARRIER_TYPE
 {
     D3D12DDI_RESOURCE_BARRIER_TYPE_TRANSITION,
@@ -2905,19 +2778,16 @@ typedef struct D3D12DDIARG_RESOURCE_BARRIER_0022
 } D3D12DDIARG_RESOURCE_BARRIER_0022;
 ```
 
-<ins><!-- d3d12-review-inline:begin:synchronization:latest-table:0:modified:barriers -->The 3D, video decode, video process and video encode command list tables use `D3D12DDI_HCOMMANDLIST` for barrier DDIs.<!-- d3d12-review-inline:end:synchronization:latest-table:0:modified:barriers --></ins>
-
-<ins><!-- d3d12-review-inline:begin:synchronization:CS-barrier-roles:1:authored:migration-c4767d434cd8b457-0 -->`NumBarriers` counts flat driver barrier descriptors,
-not the API's barrier groups. The driver consumes/captures the CPU descriptors
-during recording.<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:1:authored:migration-c4767d434cd8b457-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:synchronization:CS-barrier-roles:2:authored:migration-b95e6b86a71cc9d0-0 -->The legacy `_0022` union has transition, ranged and UAV members. Its ranged
-encoding and flags are not the application's two-resource aliasing structure;
-the retained deprecated aliasing enumerator does not select an unprovided
-union member. See [atomic copy driver contract](resource-operations.md#atomic-copy-driver).<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:2:authored:migration-b95e6b86a71cc9d0-0 --></ins>
-
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2823 -->The legacy ranged encoding and flags differ from the application’s two-resource aliasing structure. The deprecated aliasing enumerator has no corresponding union member. See [atomic copy driver contract](resource-operations.md#atomic-copy-driver).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2823 --></ins>
 
 #### PFND3D12DDI_RESOURCEBARRIER_0022
+
+##### Declaration
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_RESOURCEBARRIER_0022 )(
+    D3D12DDI_HCOMMANDLIST hCommandList, UINT Count, _In_reads_(Count) CONST D3D12DDIARG_RESOURCE_BARRIER_0022* pArgs );
+```
 
 ##### Parameters
 
@@ -2932,4 +2802,3 @@ Number of entries to process.
 `pArgs`
 
 [in] Array of `Count` legacy resource barrier records.<!-- d3d12-review-inline:end:synchronization:ddi-parameters-PFND3D12DDI_RESOURCEBARRIER_0022:0:authored:reference-completion --></ins>
-

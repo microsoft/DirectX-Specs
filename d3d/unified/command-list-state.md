@@ -415,16 +415,7 @@ something well-defined).
 
 ### Suspending and resuming
 
-Applications can suspend/resume a sequence of render passes.  This means suspending at the end of
-the last render pass in one command list and resuming with the first render pass in another command list.
-
-These command lists can be recorded in parallel or any order, but when executed, they have to be placed in
-the intended order in an execute command lists call.
-
-A render pass can be both resuming and suspending if it is the only thing in a command list, connecting a prior command list that suspends
-and a subsequent command list that resumes.
-
-To resume a suspended pass, call `BeginRenderPass` with the resuming flag and a matching pass description.
+<ins><!-- d3d12-review-inline:begin:command-list-state:segments:0:authored:resume -->To [resume the same render pass](output-merger.md#suspend-and-resume) on another command list, call `BeginRenderPass` with `D3D12_RENDER_PASS_FLAG_RESUMING_PASS` and the same attachments and access declarations.<!-- d3d12-review-inline:end:command-list-state:segments:0:authored:resume --></ins>
 
 <a id="indirect"></a>
 

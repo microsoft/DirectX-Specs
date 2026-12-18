@@ -16,6 +16,45 @@
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:17:modified:prose -->For resources that use the same physical memory, the driver can reuse a GPU virtual address range or map a separate range for each resource.<!-- d3d12-review-inline:end:resources:editor-20261218:17:modified:prose --></ins>
 
+<a id="gpu-virtual-address-limits"></a>
+
+<a id="tiled-virtual-address"></a>
+
+### D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-query-layout-D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:resources:feature-query-layout-D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT-selector:0:authored:reference-normalization --></ins>
+
+#### Declaration
+
+<a id="d3d12-feature-data-gpu-virtual-address-support"></a>
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT {
+  UINT MaxGPUVirtualAddressBitsPerResource;
+  UINT MaxGPUVirtualAddressBitsPerProcess;
+} D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT;
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:R-dimension-units:0:authored:opus-va-bit-counts -->These capability fields report address bit counts, not byte sizes or guarantees that an allocation will succeed.<!-- d3d12-review-inline:end:resources:R-dimension-units:0:authored:opus-va-bit-counts --></ins>
+
+#### Members
+
+`MaxGPUVirtualAddressBitsPerResource`
+
+[out] The maximum GPU virtual address bits per resource.
+
+<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:733:modified:prose -->The per-resource limit can be lower or higher than the per-process limit. For example, on some UMA adapters a 32-bit process has fewer address bits than an individual resource. Only reserved resources or NULL-mapped pages can take advantage of a per-resource limit greater than the per-process limit.<!-- d3d12-review-inline:end:resources:editor-20261218:733:modified:prose --></ins>
+
+`MaxGPUVirtualAddressBitsPerProcess`
+
+[out] The maximum GPU virtual address bits per process.
+
+<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:739:modified:prose -->When the GPU virtual address space available to the process is close in size to the residency budget, [Evict](#evict) is not a feasible way to manage residency. Eviction preserves the [virtual address range](#resident-objects). See [MakeResident](#make-resident).<!-- d3d12-review-inline:end:resources:editor-20261218:739:modified:prose --></ins>
+
+#### Feature-level requirements
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-gpu-address-minimum:0:authored:profile-restructure -->Graphics feature levels `12_0`, `12_1` and `12_2` require at least 40 GPU virtual address bits per resource and per process for 64-bit processes. This qualification concerns the process architecture, not the CPU or operating system architecture. The `12_2` guarantee does not establish a particular per-resource or per-process minimum for 32-bit processes.<!-- d3d12-review-inline:end:resources:feature-level-gpu-address-minimum:0:authored:profile-restructure --></ins>
+
 <a id="resource-dimensions"></a>
 
 ## Resource dimensions
@@ -46,6 +85,22 @@ typedef enum D3D12_RESOURCE_DIMENSION
 ### Texture3D
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:54:modified:prose -->A Texture3D, also called a volume texture, is a 3D grid that supports mipmaps. The runtime creates the entire resource atomically. The physical backing for the resource need not be contiguous.<!-- d3d12-review-inline:end:resources:editor-20261218:54:modified:prose --></ins>
+
+<a id="generic-resource-model"></a>
+
+### GENERIC accelerator resources
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-generic-resource-dimensions:0:authored:profile-restructure -->A device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) supports buffers and Texture2D resources when the driver reports support for the format and resource dimension. Placed resources are optional and use [`D3D12_FEATURE_DATA_PLACED_RESOURCE_SUPPORT_INFO`](devices-and-capabilities.md#d3d12_feature_data_placed_resource_support_info). Reserved resources are optional; the reported tiled-resource tier is either `D3D12_TILED_RESOURCES_TIER_NOT_SUPPORTED` or `D3D12_TILED_RESOURCES_TIER_1`. If neither placed nor reserved resources are supported, explicit heaps are optional.<!-- d3d12-review-inline:end:resources:feature-level-generic-resource-dimensions:0:authored:profile-restructure --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-generic-cpu-transfers:0:authored:profile-restructure -->When a device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) does not support hardware copies, transfers use CPU-accessible backing and the [mapping](#resource-map) and [CPU texture-access APIs](#resource-write-to-subresource). An accelerator with dedicated L1 memory must instead support hardware copies, as defined by [`D3D12_FEATURE_DATA_HARDWARE_COPY`](devices-and-capabilities.md#d3d12_feature_data_hardware_copy).<!-- d3d12-review-inline:end:resources:feature-level-generic-cpu-transfers:0:authored:profile-restructure --></ins>
+
+<a id="core-resource-model"></a>
+
+### CORE compute resources
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-core-resource-requirements:0:authored:profile-restructure -->On a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), shader resources are raw and structured buffers rather than typed buffers or sampled textures. Texture2D resources can also be supported for the accelerator's reported workloads, including video. Reserved-buffer support is optional and reports either no tiled-resource support or Tier 1.<!-- d3d12-review-inline:end:resources:feature-level-core-resource-requirements:0:authored:profile-restructure --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:feature-level-core-buffer-alignment:0:authored:profile-restructure -->On a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), raw-buffer base addresses require 4-byte alignment. Structured-buffer base addresses also require 4-byte alignment; the structure stride is 2 bytes or a multiple of 4 bytes, and must match the stride declared by the shader.<!-- d3d12-review-inline:end:resources:feature-level-core-buffer-alignment:0:authored:profile-restructure --></ins>
 
 <a id="subresources"></a>
 
@@ -112,7 +167,7 @@ UINT D3D12CalcSubresource(
 
 ### Resource and heap allocation
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:123:modified:prose -->[CreateCommittedResource](#create-committed-resource) allocates an implicit heap. [CreateHeap](#create-heap) allocates backing storage without creating a resource. To use that storage for rendering, the application binds a resource placed in the heap or a reserved resource with tiles mapped to the heap.<!-- d3d12-review-inline:end:resources:editor-20261218:123:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:0:modified:resources -->[CreateHeap](#create-heap) allocates backing storage without creating a resource. To use that storage for rendering, the application binds a resource placed in the heap or a reserved resource with tiles mapped to the heap.<!-- d3d12-review-inline:end:resources:destination-20261218:0:modified:resources --></ins>
 
 | Method | Creates resource | Creates heap |
 | --- | --- | --- |
@@ -121,7 +176,7 @@ UINT D3D12CalcSubresource(
 | `CreateReservedResource` | Yes | No |
 | `CreateCommittedResource` | Yes | Yes |
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:136:modified:prose -->A heap can contain multiple placed resources, but each placed resource occupies a range in just one heap. A reserved resource can be created without a heap and starts unmapped.<!-- d3d12-review-inline:end:resources:editor-20261218:136:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:1:modified:resources -->A heap can contain multiple placed resources, but each placed resource occupies a range in just one heap.<!-- d3d12-review-inline:end:resources:destination-20261218:1:modified:resources --></ins>
 
 A reserved resource describes a region of VA — for example, a texture mip chain — while heaps describe regions of PA. Multiple heaps can back different regions of the same reserved resource, and any region of the reserved resource may be unmapped (i.e. not backed by any heap) at any given time. This many-to-many relationship between resources (VA) and heaps (PA) is the basis for fine-grained, runtime memory management.
 
@@ -168,10 +223,6 @@ make sure the GPU has [completed referencing it](execution.md#lifetime).<!-- d3d
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:194:modified:prose -->Assume a fully populated page table with 64-bit entries. At 128 bits per pixel, a 64 KiB tile holds 4,096 pixels. A 16,384 × 16,384 texture array with 2,048 slices needs about 1 GiB of page table storage for its most detailed mip level alone. A full mip chain adds about a third, for about 1.3 GiB of page table storage addressing about 10.6 TiB of data.<!-- d3d12-review-inline:end:resources:editor-20261218:194:modified:prose --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:204:modified:prose -->A single 16,384 × 16,384 texture with 32 bits per pixel and a full mip chain needs about 171 KiB of page table storage with the same 64-bit entries.<!-- d3d12-review-inline:end:resources:editor-20261218:204:modified:prose --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:207:modified:prose -->BC7 stores 128 bits per 4 × 4 block, or one byte per pixel. A 16,384 × 16,384 BC7 texture array with 2,048 slices and a full mip chain needs about 85.3 MiB of page table storage for approximately 733 billion texels (683 GiB).<!-- d3d12-review-inline:end:resources:editor-20261218:207:modified:prose --></ins>
-
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:210:modified:prose -->The application can reduce physical storage by mapping multiple regions to the same heap tile. For example, large black regions of an image can reuse one black tile. See [shared tiles and compatible data inheritance](#tiled-data-compatibility).<!-- d3d12-review-inline:end:resources:editor-20261218:210:modified:prose --></ins>
 
 The initial contents of the page table are NULL for all entries. Applications also can't pass initial
@@ -217,7 +268,7 @@ The layout of data within a tile does not depend on where the tile is mapped in 
 | 8 | 4x2 |
 | 16 | 4x4 |
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.8.2:4 -->The supported sample counts and quality levels are reported by the tiled resource multisample query. The table specifies the shape scaling for each listed sample count; it does not assert support for that count.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.8.2:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:2:modified:resources -->The supported sample counts and quality levels are reported by the [tiled resource multisample query](formats.md#d3d12-feature-data-multisample-quality-levels). The table specifies the shape scaling for each listed sample count; it does not assert support for that count.<!-- d3d12-review-inline:end:resources:destination-20261218:2:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.8.2:5 -->Tiled Resources with sample counts larger than 1 cannot use 128bpp formats.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.8.2:5 --></ins>
 
@@ -239,7 +290,7 @@ The layout of data within a tile does not depend on where the tile is mapped in 
 
 #### Three-dimensional traversal examples
 
-In the diagrams below, dark gray represents NULL tiles.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:3:modified:resources -->See [tile coordinates and regions](#tile-types) for the traversal order. In the diagrams below, dark gray represents NULL tiles.<!-- d3d12-review-inline:end:resources:destination-20261218:3:modified:resources --></ins>
 
 ##### Texture 3D tiled resource default mapping (most-detailed mip)
 
@@ -415,8 +466,6 @@ The number of tiles in the tiled region.
 
 `UseBox`
 
-Specifies whether the runtime uses the **Width**, **Height**, and **Depth** members to define the region.
-
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:469:modified:prose -->If `UseBox` is `TRUE`, the runtime uses `Width`, `Height` and `Depth` to define the box. The [box traversal and size requirements](#tile-box-requirements) apply.<!-- d3d12-review-inline:end:resources:editor-20261218:469:modified:prose --></ins>
 
 If **FALSE**, the runtime ignores the **Width**, **Height**, and **Depth** members and uses the **NumTiles** member to traverse tiles in the resource linearly across x, then y, then z (as applicable) and then spills over mipmaps/arrays in subresource order. For example, use this technique to map an entire resource at once.
@@ -427,7 +476,7 @@ When the region includes mipmaps that are packed with nonstandard tiling, **UseB
 
 `Width`
 
-The width of the tiled region, in tiles. Used for buffer and 1D, 2D, and 3D textures.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:4:modified:resources -->The width of the tiled region, in tiles. Used for buffers, 2D textures and 3D textures.<!-- d3d12-review-inline:end:resources:destination-20261218:4:modified:resources --></ins>
 
 `Height`
 
@@ -435,7 +484,7 @@ The height of the tiled region, in tiles. Used for 2D and 3D textures.
 
 `Depth`
 
-The depth of the tiled region, in tiles. Used for 3D textures or arrays. For arrays, used for advancing in depth jumps to next slice of same mipmap size, which isn't contiguous in the subresource counting space if there are multiple mipmaps.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:5:modified:resources -->The depth of the tiled region, in tiles. Used for 3D textures or arrays.<!-- d3d12-review-inline:end:resources:destination-20261218:5:modified:resources --></ins>
 
 ##### Remarks
 
@@ -510,7 +559,7 @@ The number of packed mipmaps in the tiled resource.
 
 This number starts from the least detailed mipmap (either sharing tiles or using non standard tile layout). This number is 0 if no such packing is in the resource. For array surfaces, this value is the number of mipmaps that are packed for a given array slice where each array slice repeats the same packing.
 
-On Tier\_2 tiled resources hardware, mipmaps that fill at least one standard shaped tile in all dimensions are not allowed to be included in the set of packed mipmaps. On Tier\_1 hardware, mipmaps that are an integer multiple of one standard shaped tile in all dimensions are not allowed to be included in the set of packed mipmaps. Mipmaps with at least one dimension less than the standard tile shape may or may not be packed. When a given mipmap needs to be packed, all coarser mipmaps for a given array slice are considered packed as well.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:6:modified:resources -->See [tiled resource tiers](#tiled-tiers) for the mip levels eligible for packing.<!-- d3d12-review-inline:end:resources:destination-20261218:6:modified:resources --></ins>
 
 `NumTilesForPackedMips`
 
@@ -582,16 +631,16 @@ typedef enum D3D12_TILE_RANGE_FLAGS {
 
 | Constant | Meaning |
 | --- | --- |
-| `D3D12_TILE_RANGE_FLAG_NONE` | No tile-mapping flags are specified. |
-| `D3D12_TILE_RANGE_FLAG_NULL` | The tile range is **NULL**. |
-| `D3D12_TILE_RANGE_FLAG_SKIP` | Skip the tile range. |
-| `D3D12_TILE_RANGE_FLAG_REUSE_SINGLE_TILE` | Reuse a single tile in the tile range. |
+| `D3D12_TILE_RANGE_FLAG_NONE` | <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:7:modified:resources -->Map consecutive heap tiles.<!-- d3d12-review-inline:end:resources:destination-20261218:7:modified:resources --></ins> |
+| `D3D12_TILE_RANGE_FLAG_NULL` | <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:8:modified:resources -->Unmap the tiles.<!-- d3d12-review-inline:end:resources:destination-20261218:8:modified:resources --></ins> |
+| `D3D12_TILE_RANGE_FLAG_SKIP` | <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:9:modified:resources -->Leave the mappings unchanged.<!-- d3d12-review-inline:end:resources:destination-20261218:9:modified:resources --></ins> |
+| `D3D12_TILE_RANGE_FLAG_REUSE_SINGLE_TILE` | <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:10:modified:resources -->Map every tile in the range to the same heap tile.<!-- d3d12-review-inline:end:resources:destination-20261218:10:modified:resources --></ins> |
 
 ##### Remarks
 
 Use these flags with [ID3D12CommandQueue::UpdateTileMappings](resources.md#update-tile-mappings).
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-mapping-flags:1:authored:migration-f2387a47326af61e-0 -->Each range has one interpretation: `NONE` (consecutive heap tiles), `NULL` (unmapped), `SKIP` (leave mappings unchanged), or `REUSE_SINGLE_TILE` (repeat one heap tile). These are range alternatives, not independent composable behaviors. Undeclared flag bits are not valid application flags.<!-- d3d12-review-inline:end:resources:TILED-mapping-flags:1:authored:migration-f2387a47326af61e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:11:modified:resources -->Each range must specify a single interpretation. Undeclared flag bits are not valid application flags.<!-- d3d12-review-inline:end:resources:destination-20261218:11:modified:resources --></ins>
 
 <a id="d3d12-tile-mapping-flags"></a>
 
@@ -655,46 +704,6 @@ typedef enum D3D12_TILED_RESOURCES_TIER {
 <ins><!-- d3d12-review-inline:begin:resources:editor-recheck-20261218:655:modified:prose -->Tiers 2 and 3 support arrayed, mipped tiled resources, but not resources combining more than one array slice with any mipmap having a dimension smaller than the corresponding standard tile extent for its format.<!-- d3d12-review-inline:end:resources:editor-recheck-20261218:655:modified:prose --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TR4-arrayed-packed-mips:1 -->Tiled resources Tier 4 includes Tier 3 behavior and permits `64KB_UNDEFINED_SWIZZLE` texture arrays with a full mip chain, including packed levels. This contribution does not apply to `64KB_STANDARD_SWIZZLE`.<!-- d3d12-review-inline:end:resources:TR4-arrayed-packed-mips:1 --></ins>
-
-<a id="gpu-virtual-address-limits"></a>
-
-<a id="tiled-virtual-address"></a>
-
-#### D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT
-
-<ins><!-- d3d12-review-inline:begin:resources:feature-query-layout-D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:resources:feature-query-layout-D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT-selector:0:authored:reference-normalization --></ins>
-
-##### Declaration
-
-<a id="d3d12-feature-data-gpu-virtual-address-support"></a>
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT {
-  UINT MaxGPUVirtualAddressBitsPerResource;
-  UINT MaxGPUVirtualAddressBitsPerProcess;
-} D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT;
-```
-
-<ins><!-- d3d12-review-inline:begin:resources:R-dimension-units:0:authored:opus-va-bit-counts -->These capability fields report address bit counts, not byte sizes or guarantees that an allocation will succeed.<!-- d3d12-review-inline:end:resources:R-dimension-units:0:authored:opus-va-bit-counts --></ins>
-
-##### Members
-
-`MaxGPUVirtualAddressBitsPerResource`
-
-[out] The maximum GPU virtual address bits per resource.
-
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:733:modified:prose -->The per-resource limit can be lower or higher than the per-process limit. For example, on some UMA adapters a 32-bit process has fewer address bits than an individual resource. Only reserved resources or NULL-mapped pages can take advantage of a per-resource limit greater than the per-process limit.<!-- d3d12-review-inline:end:resources:editor-20261218:733:modified:prose --></ins>
-
-`MaxGPUVirtualAddressBitsPerProcess`
-
-[out] The maximum GPU virtual address bits per process.
-
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:739:modified:prose -->When the GPU virtual address space available to the process is close in size to the residency budget, [Evict](#evict) is not a feasible way to manage residency. Eviction preserves the [virtual address range](#resident-objects). See [MakeResident](#make-resident).<!-- d3d12-review-inline:end:resources:editor-20261218:739:modified:prose --></ins>
-
-
-##### Feature-level requirements
-
-<ins><!-- d3d12-review-inline:begin:resources:feature-level-gpu-address-minimum:0:authored:profile-restructure -->Graphics feature levels `12_0`, `12_1` and `12_2` require at least 40 GPU virtual address bits per resource and per process for 64-bit processes. This qualification concerns the process architecture, not the CPU or operating system architecture. The `12_2` guarantee does not establish a particular per-resource or per-process minimum for 32-bit processes.<!-- d3d12-review-inline:end:resources:feature-level-gpu-address-minimum:0:authored:profile-restructure --></ins>
 
 #### Stencil-containing formats
 
@@ -768,6 +777,11 @@ can create their own reserved resources that map to heap(s) shared between them.
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.5:1 -->Shared Heaps cannot be resized.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.5:1 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.4.4:0 -->If a Tiled Resource's tile mappings have changed or content in mapped heap tiles have changed via another Tiled Resource's mappings,
+and the Tiled Resource is going to be rendered via RenderTargetView or DepthStencilView, the application must initialize the affected mapping-local metadata before rendering, using the applicable [enhanced aliasing and initialization contract](synchronization.md#enhanced-aliasing) or [legacy aliasing path](synchronization.md#legacy-aliasing). The enhanced contract permits the specified full-subresource discard path, as well as the applicable clear/copy initialization paths, subject to that owner's synchronization and discard conditions. Failure to perform the required initialization results in hardware optimization structures for the given
+RenderTargetView or DepthStencilView being stale and will result in garbage rendering results on some hardware and inconsistency across different hardware. These hidden optimization data structures
+used by hardware may be local to individual mappings, not visible to other mappings to the same memory.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.4.4:0 --></ins>
+
 <ins><!-- d3d12-review-inline:begin:resources:TILED-shared-format-family-baseline:0 -->Different Tiled Resources can point to the same memory with different formats as long as applications don't rely on the results of writing to the memory with one format and reading with another,
 unless the formats are in the same format family (have the same typeless parent format) - e.g. R8G8B8A8_UNORM and R8G8B8A8_UINT are compatible with each other but not with R16G16_UNORM. There is one exception
 where bleeding data from one format aliasing to another is well defined: A tile that completely contains 0 for all its bits can be used with any format that interprets those memory contents as 0 (regardless of memory
@@ -796,28 +810,9 @@ be shared safely - it will appear as whatever 0 decodes to for the definition of
 Suppose an Unordered Access View on a Tiled Resource has duplicate tile mappings in its area or with other resources bound to the pipeline. Ordering of accesses to these duplicated tiles is
 undefined if performed by different threads, just as any ordering of memory access to UAVs in general is unordered.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.4.4:0 -->If a Tiled Resource's tile mappings have changed or content in mapped heap tiles have changed via another Tiled Resource's mappings,
-and the Tiled Resource is going to be rendered via RenderTargetView or DepthStencilView, the application must initialize the affected mapping-local metadata before rendering, using the applicable [enhanced aliasing and initialization contract](synchronization.md#enhanced-aliasing) or [legacy aliasing path](synchronization.md#legacy-aliasing). The enhanced contract permits the specified full-subresource discard path, as well as the applicable clear/copy initialization paths, subject to that owner's synchronization and discard conditions. Failure to perform the required initialization results in hardware optimization structures for the given
-RenderTargetView or DepthStencilView being stale and will result in garbage rendering results on some hardware and inconsistency across different hardware. These hidden optimization data structures
-used by hardware may be local to individual mappings, not visible to other mappings to the same memory.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.4.4:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:12:modified:resources -->If clear-based initialization must preserve existing contents, the application can copy them to nonoverlapping temporary storage before the clear and copy them back afterward. [`CopyTiles`](resource-operations.md#copytiles) can be used only for [nonpacked mips](#tiled-mipmap-packing). Subsequent rendering performance may suffer because rendering optimizations may be lost.<!-- d3d12-review-inline:end:resources:destination-20261218:12:modified:resources --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.4.4:1 -->If an application chooses clear-based initialization and needs to preserve existing memory contents of areas in a Tiled Resource where mappings have changed, it has to preserve those contents across the clear. This can be accomplished by
-the application by first saving the contents where Tile mappings have changed (by copying them to a temporary surface, for example using CopyTiles()), issuing the Clear and then copying the contents back.
-While this would accomplish the task of preserving surface contents for incremental Rendering, the downside is that subsequent rendering performance on the surface may suffer because rendering optimizations may
-be lost.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.4.4:1 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.4.4:2 -->If a tile is mapped into multiple Tiled Resources at the same time and tile contents are manipulated by any means (render, copy etc.) via one of the Tiled Resources then if the same tile is to be rendered via any other
-Tiled Resource, the tile's mapping-local metadata must first be initialized under the applicable D3D12 aliasing and initialization contract.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.4.4:2 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.4.5:0:modified:migration-dc76d67d2aca47de-0 -->Suppose an area in a Tiled Resource is being rendered to and the heap tiles referenced by the render area are also mapped to from outside the render area (including via other Tiled Resources, at the same time or not).
-Data rendered to these tiles is not
-guaranteed to appear correctly when viewed through the other mappings, even though the underlying memory layout is compatible.
-This is due to optimization data structures some hardware uses that can be local to individual mappings for renderable surfaces, not visible to other mappings to the same memory location.
-This restriction can be worked around by copying from the rendered mapping to all the other mappings to the same memory that might be accessed
-(or clearing that memory or copying other data to it if the old contents are no longer needed).
-While this seems redundant, it makes all other mappings to the same memory correctly understand how to access its contents, and
-at least the memory savings of having only a single physical memory backing remains intact. Also, note that when switching between using different Tiled Resources that share mappings (unless only reading),
-the [D3D12 aliasing synchronization](synchronization.md#enhanced-aliasing) must be performed in between.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.4.5:0:modified:migration-dc76d67d2aca47de-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:13:modified:resources -->Tiles rendered through one mapping may not appear correctly through another mapping of the same memory, even outside the render area. To preserve the data, the application can copy it from the rendered mapping to nonoverlapping temporary storage, then copy it back through the other mapping. If the old contents are not needed, clear the memory or copy new data to it instead. When switching between resources that share mappings, the application must perform [aliasing synchronization](synchronization.md#enhanced-aliasing) unless both accesses are reads.<!-- d3d12-review-inline:end:resources:destination-20261218:13:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.4.6:0 -->If an area in a Tiled Resource is being rendered to and within the render area multiple tiles are mapped to the same heap location, rendering results are undefined on those tiles.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.4.6:0 --></ins>
 
@@ -851,33 +846,29 @@ Creates a resource that is reserved, and not yet mapped to any pages in a heap.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:1 -->[`pDesc`](resources.md#resource-description)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:1 --></ins>
+[`pDesc`](resources.md#resource-description)
 
 A pointer to a **D3D12\_RESOURCE\_DESC** structure that describes the resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:4 -->[`InitialState`](synchronization.md#legacy-states)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:4 --></ins>
+[`InitialState`](synchronization.md#legacy-states)
 
 The initial state of the resource, as a bitwise-OR'd combination of **D3D12\_RESOURCE\_STATES** enumeration constants.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:7 -->[`pOptimizedClearValue`](resources.md#optimized-clear-value)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:7 --></ins>
+[`pOptimizedClearValue`](resources.md#optimized-clear-value)
 
-Specifies a **D3D12\_CLEAR\_VALUE** structure that describes the default value for a clear color.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:15:modified:resources -->The optimized value for subsequent clears, or null.<!-- d3d12-review-inline:end:resources:destination-20261218:15:modified:resources --></ins>
 
-*pOptimizedClearValue* specifies a value for which clear operations are most optimal. When the created resource is a texture with either the [D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET](resources.md#resource-flags) or **D3D12\_RESOURCE\_FLAG\_ALLOW\_DEPTH\_STENCIL** flags, you should choose the value with which the clear operation will most commonly be called. You can call the clear operation with other values, but those operations won't be as efficient as when the value matches the one passed in to resource creation.
-
-When you use [D3D12_RESOURCE_DIMENSION_BUFFER](resources.md#resource-dimensions), you must set *pOptimizedClearValue* to `nullptr`.
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:12 -->`riid`<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:12 --></ins>
+`riid`
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:14 -->A reference to the globally unique identifier (**GUID**) of the resource interface to return in *ppvResource*.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:14 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:15 -->While *riid* is most commonly the **GUID** of [ID3D12Resource](#resource-storage), it may be the **GUID** of any interface. If the resource object doesn't support the interface for this **GUID**, then creation fails with **E\_NOINTERFACE**.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:15 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:16 -->`ppvResource`<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:16 --></ins>
+`ppvResource`
 
 An optional pointer to a memory block that receives the requested interface pointer to the created resource object.
 
-*ppvResource* can be `nullptr`, to enable capability testing. When *ppvResource* is `nullptr`, no object is created, and **S\_FALSE** is returned when *pDesc* is valid.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:20:modified:resources -->Pass `nullptr` to validate the parameters without creating an object.<!-- d3d12-review-inline:end:resources:destination-20261218:20:modified:resources --></ins>
 
 #### Return values
 
@@ -891,15 +882,13 @@ See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Operation requirements
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource-contract:26 -->The resource is created with virtual memory only, no backing store.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource-contract:26 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:21:modified:resources -->The application can map tiles with [UpdateTileMappings](#update-tile-mappings) or copy existing mappings with [CopyTileMappings](#copy-tile-mappings).<!-- d3d12-review-inline:end:resources:destination-20261218:21:modified:resources --></ins>
 
-You need to map the resource to physical memory (that is, to a heap) using [CopyTileMappings](resources.md#copy-tile-mappings) and [UpdateTileMappings](resources.md#update-tile-mappings).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:23:modified:resources -->Reserved resources require [tiled resource tier](#tiled-tiers) 1 or greater. The tier determines the behavior of accesses to unmapped tiles.<!-- d3d12-review-inline:end:resources:destination-20261218:23:modified:resources --></ins>
 
-These resource types can only be created when the adapter supports tiled resource tier 1 or greater. The tiled resource tier defines the behavior of accessing a resource that is not mapped to a heap.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:24:modified:resources -->Reserved textures must use [`D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE`](#texture-layout). Texture1D reserved resources are not supported. Creation does not initialize texture contents.<!-- d3d12-review-inline:end:resources:destination-20261218:24:modified:resources --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-reserved-creation-validation:0:authored:migration-ee1db96a87a0bf2e-0 -->Reserved textures, including those created by `CreateReservedResource1` and `CreateReservedResource2`, must use `D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE`. Texture1D reserved resources are not supported. Creation does not initialize texture contents.<!-- d3d12-review-inline:end:resources:TILED-reserved-creation-validation:0:authored:migration-ee1db96a87a0bf2e-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-reserved-creation-validation:1:authored:opus-reserved-routes -->See [texture layouts](#texture-layout), [resource descriptions](#resource-description), [tiled format support](formats.md#support), [resource flags](#resource-flags), and [tiers](#tiled-tiers). See [creation contracts](#creation-contracts), [optimized clear values](#optimized-clear-value), [initial state/layout rules](#initial-layout-and-format-lists), and [protected creation](#protected-creation).<!-- d3d12-review-inline:end:resources:TILED-reserved-creation-validation:1:authored:opus-reserved-routes --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:25:modified:resources -->See [tiled format support](formats.md#support) and [creation contracts](#creation-contracts).<!-- d3d12-review-inline:end:resources:destination-20261218:25:modified:resources --></ins>
 
 <a id="create-reserved-resource1"></a>
 
@@ -920,61 +909,39 @@ HRESULT CreateReservedResource1(
 
 #### Behavior
 
-Creates a resource (optionally for a protected session) that is reserved, and not yet mapped to any pages in a heap. Also see [ID3D12Device::CreateReservedResource](resources.md#create-reserved-resource).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:22:modified:resources -->Extends [CreateReservedResource](#create-reserved-resource) with an optional protected resource session.<!-- d3d12-review-inline:end:resources:destination-20261218:22:modified:resources --></ins>
 
 Only tiles from heaps created with the same protected resource session can be mapped into a protected reserved resource.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:1 -->[`pDesc`](resources.md#resource-description)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:1 --></ins>
+[`pDesc`](resources.md#resource-description)
 
 A pointer to a **D3D12\_RESOURCE\_DESC** structure that describes the resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:4 -->[`InitialState`](synchronization.md#legacy-states)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:4 --></ins>
+[`InitialState`](synchronization.md#legacy-states)
 
 The initial state of the resource, as a bitwise-OR'd combination of **D3D12\_RESOURCE\_STATES** enumeration constants.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:7 -->[`pOptimizedClearValue`](resources.md#optimized-clear-value)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:7 --></ins>
+[`pOptimizedClearValue`](resources.md#optimized-clear-value)
 
-Specifies a **D3D12\_CLEAR\_VALUE** structure that describes the default value for a clear color.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:16:modified:resources -->The optimized value for subsequent clears, or null.<!-- d3d12-review-inline:end:resources:destination-20261218:16:modified:resources --></ins>
 
-*pOptimizedClearValue* specifies a value for which clear operations are most optimal. When the created resource is a texture with either the [D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET](resources.md#resource-flags) or **D3D12\_RESOURCE\_FLAG\_ALLOW\_DEPTH\_STENCIL** flags, you should choose the value with which the clear operation will most commonly be called. You can call the clear operation with other values, but those operations won't be as efficient as when the value matches the one passed in to resource creation.
-
-When you use [D3D12_RESOURCE_DIMENSION_BUFFER](resources.md#resource-dimensions), you must set *pOptimizedClearValue* to `nullptr`.
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:12 -->[`pProtectedSession`](#protected-resource-sessions)<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:12 --></ins>
+[`pProtectedSession`](#protected-resource-sessions)
 
 An optional pointer to an object that represents a session for content protection. If provided, this session indicates that the resource should be protected. You can obtain an **ID3D12ProtectedResourceSession** by calling [ID3D12Device4::CreateProtectedResourceSession](#api-id3d12device4-createprotectedresourcesession).
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:15 -->`riid`<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:15 --></ins>
+`riid`
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:17 -->A reference to the globally unique identifier (**GUID**) of the resource interface to return in *ppvResource*.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:17 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:18 -->While *riid* is most commonly the **GUID** of [ID3D12Resource](#resource-storage), it may be the **GUID** of any interface. If the resource object doesn't support the interface for this **GUID**, then creation fails with **E\_NOINTERFACE**.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:18 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:19 -->`ppvResource`<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:19 --></ins>
+`ppvResource`
 
 An optional pointer to a memory block that receives the requested interface pointer to the created resource object.
 
-*ppvResource* can be `nullptr`, to enable capability testing. When *ppvResource* is `nullptr`, no object is created, and **S\_FALSE** is returned when *pDesc* is valid.
-
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-recheck-20261218:963:modified:prose -->The method returns `S_OK` when it creates the resource and `S_FALSE` on successful validation with a null `ppvResource`. Otherwise, it returns an `HRESULT` error code.<!-- d3d12-review-inline:end:resources:editor-recheck-20261218:963:modified:prose --></ins>
-
-| Return value | Description |
-| --- | --- |
-| E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
-
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
-
-#### Operation requirements
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource1-contract:29 -->The resource is created with virtual memory only, no backing store.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource1-contract:29 --></ins>
-
-You need to map the resource to physical memory (that is, to a heap) using [CopyTileMappings](resources.md#copy-tile-mappings) and [UpdateTileMappings](resources.md#update-tile-mappings).
-
-These resource types can only be created when the adapter supports tiled resource tier 1 or greater. The tiled resource tier defines the behavior of accessing a resource that is not mapped to a heap.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:27:modified:resources -->The [CreateReservedResource](#create-reserved-resource) results apply, including validation without creation when `ppvResource` is null.<!-- d3d12-review-inline:end:resources:destination-20261218:27:modified:resources --></ins>
 
 <a id="create-reserved-resource2"></a>
 
@@ -997,7 +964,7 @@ HRESULT CreateReservedResource2(
 
 #### Behavior
 
-Creates a resource that is reserved, and not yet mapped to any pages in a heap.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:26:modified:resources -->Extends [CreateReservedResource1](#create-reserved-resource1) with an initial layout instead of a legacy state and an optional castable format list. The same protected session restriction applies to mapped tiles.<!-- d3d12-review-inline:end:resources:destination-20261218:26:modified:resources --></ins>
 
 #### Parameters
 
@@ -1011,11 +978,7 @@ The initial layout of the texture resource; **D3D12\_BARRIER\_LAYOUT::D3D12\_BAR
 
 [`pOptimizedClearValue`](resources.md#optimized-clear-value)
 
-Specifies a **D3D12\_CLEAR\_VALUE** structure that describes the default value for a clear color.
-
-*pOptimizedClearValue* specifies a value for which clear operations are most optimal. When the created resource is a texture with either the [D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET](resources.md#resource-flags) or **D3D12\_RESOURCE\_FLAG\_ALLOW\_DEPTH\_STENCIL** flags, you should choose the value with which the clear operation will most commonly be called. You can call the clear operation with other values, but those operations won't be as efficient as when the value matches the one passed in to resource creation.
-
-When you use [D3D12_RESOURCE_DIMENSION_BUFFER](resources.md#resource-dimensions), you must set *pOptimizedClearValue* to `nullptr`.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:17:modified:resources -->The optimized value for subsequent clears, or null.<!-- d3d12-review-inline:end:resources:destination-20261218:17:modified:resources --></ins>
 
 [`pProtectedSession`](#protected-resource-sessions)
 
@@ -1027,35 +990,23 @@ The number of elements in *pCastableFormats*.
 
 `pCastableFormats`
 
-A contiguous array of [DXGI_FORMAT](formats.md#dxgi-format) structures that this resource can be cast to.
+A contiguous array of [DXGI_FORMAT](formats.md#dxgi-format) <ins><!-- d3d12-review-inline:begin:resources:destination-recheck-20261218:141:modified:formats -->values<!-- d3d12-review-inline:end:resources:destination-recheck-20261218:141:modified:formats --></ins> that this resource can be cast to.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource2-contract:18 -->`riid`<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource2-contract:18 --></ins>
+`riid`
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource2-contract:20 -->A reference to the globally unique identifier (**GUID**) of the resource interface to return in *ppvResource*.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource2-contract:20 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource2-contract:21 -->While *riid* is most commonly the **GUID** of [ID3D12Resource](#resource-storage), it may be the **GUID** of any interface. If the resource object doesn't support the interface for this **GUID**, then creation fails with **E\_NOINTERFACE**.<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource2-contract:21 --></ins>
 
 `ppvResource`
 
 An optional pointer to a memory block that receives the requested interface pointer to the created resource object.
 
-*ppvResource* can be `nullptr`, to enable capability testing. When *ppvResource* is `nullptr`, no object is created, and **S\_FALSE** is returned when *pDesc* is valid.
-
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-recheck-20261218:1046:modified:prose -->The method returns `S_OK` when it creates the resource and `S_FALSE` on successful validation with a null `ppvResource`. Otherwise, it returns an `HRESULT` error code.<!-- d3d12-review-inline:end:resources:editor-recheck-20261218:1046:modified:prose --></ins>
-
-| Return value | Description |
-| --- | --- |
-| E\_OUTOFMEMORY | There is insufficient memory to create the resource. |
-
-See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:28:modified:resources -->The [CreateReservedResource](#create-reserved-resource) results apply, including validation without creation when `ppvResource` is null.<!-- d3d12-review-inline:end:resources:destination-20261218:28:modified:resources --></ins>
 
 #### Operation requirements
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CreateReservedResource2-contract:32 -->See [CreateReservedResource](resources.md#create-reserved-resource).<!-- d3d12-review-inline:end:resources:TILED-CreateReservedResource2-contract:32 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:1105:modified:prose -->`CreateReservedResource2` requires enhanced barrier support and uses the [initial layout](#initial-layout-and-format-lists) instead of a legacy state. Buffers use `D3D12_BARRIER_LAYOUT_UNDEFINED`. See [format list casting](formats.md#cast-lists) for `NumCastableFormats`, `pCastableFormats`, relaxed casting support and validation. A protected reserved resource can map only tiles from heaps created with the same protected resource session, as for [`CreateReservedResource1`](#create-reserved-resource1).<!-- d3d12-review-inline:end:resources:editor-20261218:1105:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:29:modified:resources -->`CreateReservedResource2` requires enhanced barrier support. See [initial layout and format list requirements](#initial-layout-and-format-lists).<!-- d3d12-review-inline:end:resources:destination-20261218:29:modified:resources --></ins>
 
 <a id="get-resource-tiling"></a>
 
@@ -1081,31 +1032,31 @@ Gets info about how a tiled resource is broken into tiles.
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:1 -->[`pTiledResource`](#resource-storage)<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:1 --></ins>
+[`pTiledResource`](#resource-storage)
 
 Specifies a tiled [ID3D12Resource](#resource-storage) to get info about.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:4 -->`pNumTilesForEntireResource`<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:4 --></ins>
+`pNumTilesForEntireResource`
 
 A pointer to a variable that receives the number of tiles needed to store the entire tiled resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:7 -->[`pPackedMipDesc`](resources.md#d3d12-packed-mip-info)<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:7 --></ins>
+[`pPackedMipDesc`](resources.md#d3d12-packed-mip-info)
 
 A pointer to a [D3D12_PACKED_MIP_INFO](resources.md#d3d12-packed-mip-info) structure that **GetResourceTiling** fills with info about how the tiled resource's mipmaps are packed.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:10 -->[`pStandardTileShapeForNonPackedMips`](resources.md#d3d12-tile-shape)<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:10 --></ins>
+[`pStandardTileShapeForNonPackedMips`](resources.md#d3d12-tile-shape)
 
 Specifies a [D3D12_TILE_SHAPE](resources.md#d3d12-tile-shape) structure that **GetResourceTiling** fills with info about the tile shape. This is info about how pixels fit in the tiles, independent of tiled resource's dimensions, not including packed mipmaps. If the entire tiled resource is packed, this parameter is meaningless because the tiled resource has no defined layout for packed mipmaps. In this situation, **GetResourceTiling** sets the members of D3D12\_TILE\_SHAPE to zeros.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:13 -->`pNumSubresourceTilings`<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:13 --></ins>
+`pNumSubresourceTilings`
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:15 -->A pointer to a subresource count variable. On input, this is the number of subresources to query tilings for; on output, this is the number that was actually retrieved at *pSubresourceTilingsForNonPackedMips* (clamped to what's available).<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:15 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:16 -->`FirstSubresourceTilingToGet`<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:16 --></ins>
+`FirstSubresourceTilingToGet`
 
 The index of the first subresource <ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:18:modified:source-cb055e85ad38d09c-0-0 -->whose tiling is requested<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:18:modified:source-cb055e85ad38d09c-0-0 --></ins>. **GetResourceTiling** ignores this parameter if the number that *pNumSubresourceTilings* points to is 0.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-GetResourceTiling-contract:19 -->[`pSubresourceTilingsForNonPackedMips`](resources.md#d3d12-subresource-tiling)<!-- d3d12-review-inline:end:resources:TILED-GetResourceTiling-contract:19 --></ins>
+[`pSubresourceTilingsForNonPackedMips`](resources.md#d3d12-subresource-tiling)
 
 Specifies a [D3D12_SUBRESOURCE_TILING](resources.md#d3d12-subresource-tiling) structure that **GetResourceTiling** fills with info about subresource tiles. If subresource tiles are part of packed mipmaps, **GetResourceTiling** sets the members of D3D12\_SUBRESOURCE\_TILING to zeros, except the *StartTileIndexInOverallResource* member, which **GetResourceTiling** sets to D3D12\_PACKED\_TILE (0xffffffff). The D3D12\_PACKED\_TILE constant indicates that the whole **D3D12\_SUBRESOURCE\_TILING** structure is meaningless for this situation, and the info that the *pPackedMipDesc* parameter points to applies.
 
@@ -1154,7 +1105,7 @@ Updates mappings of tile locations in reserved resources to memory locations in 
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:1 -->`pResource`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:1 --></ins>
+`pResource`
 
 A pointer to the reserved resource.
 
@@ -1162,15 +1113,15 @@ A pointer to the reserved resource.
 
 The number of reserved resource regions.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:5 -->`pResourceRegionStartCoordinates`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:5 --></ins>
+`pResourceRegionStartCoordinates`
 
 An array of [D3D12_TILED_RESOURCE_COORDINATE](resources.md#d3d12-tiled-resource-coordinate) structures that describe the starting coordinates of the reserved resource regions. The *NumResourceRegions* parameter specifies the number of **D3D12\_TILED\_RESOURCE\_COORDINATE** structures in the array.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:7 -->`pResourceRegionSizes`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:7 --></ins>
+`pResourceRegionSizes`
 
 An array of [D3D12_TILE_REGION_SIZE](resources.md#d3d12-tile-region-size) structures that describe the sizes of the reserved resource regions. The *NumResourceRegions* parameter specifies the number of **D3D12\_TILE\_REGION\_SIZE** structures in the array.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:9 -->`pHeap`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:9 --></ins>
+`pHeap`
 
 A pointer to the resource heap.
 
@@ -1178,15 +1129,15 @@ A pointer to the resource heap.
 
 The number of tile ranges.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:13 -->`pRangeFlags`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:13 --></ins>
+`pRangeFlags`
 
 A pointer to an array of [D3D12_TILE_RANGE_FLAGS](resources.md#d3d12-tile-range-flags) values that describes each tile range. The *NumRanges* parameter specifies the number of values in the array.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:15 -->`pHeapRangeStartOffsets`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:15 --></ins>
+`pHeapRangeStartOffsets`
 
 An array of offsets into the resource heap. These are 0-based tile offsets, counting in tiles (not bytes).
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:17 -->`pRangeTileCounts`<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:17 --></ins>
+`pRangeTileCounts`
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:18 -->An array of values that specify the number of tiles in each tile range. The *NumRanges* parameter specifies the number of values in the array.<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:18 --></ins>
 
@@ -1200,31 +1151,15 @@ None
 
 #### Operation requirements
 
-Use **UpdateTileMappings** to map the virtual pages of a reserved resource to the physical pages of a heap. The mapping does not have to be in order. <ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:24:modified:source-6e71d524bdd7514e-0-0 -->A reserved resource can<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:24:modified:source-6e71d524bdd7514e-0-0 --></ins> have tiles from multiple heaps.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:30:modified:resources -->The method walks the [resource regions](#tile-types) and [tile ranges](#d3d12-tile-range-flags) in parallel, in array order. Their boundaries need not coincide, but their total tile counts must match. Heap offsets need not be in order. Where regions overlap, later updates overwrite earlier updates.<!-- d3d12-review-inline:end:resources:destination-20261218:30:modified:resources --></ins>
 
-In a single call to **UpdateTileMappings**, you can map one or more ranges of resource tiles to one or more ranges of heap tiles.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:31:modified:resources -->If `pResourceRegionStartCoordinates` is null, `NumResourceRegions` must be 1 and the region starts at the origin. If both region arrays are null, the region covers the entire resource, including all mip levels and array slices. With coordinates supplied and `pResourceRegionSizes` null, each region contains one tile.<!-- d3d12-review-inline:end:resources:destination-20261218:31:modified:resources --></ins>
 
-You can organize the parameters of **UpdateTileMappings** in these ways to perform an update:
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:32:modified:resources -->The range arrays each have `NumRanges` entries when supplied. For `NONE`, `pHeapRangeStartOffsets[i]` identifies the first heap tile of range `i`. For `REUSE_SINGLE_TILE`, it identifies the one heap tile used throughout that range. A null `pRangeFlags` selects consecutive heap tiles for each range. A null `pHeapRangeStartOffsets` defaults the offsets to zero. The method ignores offsets for `NULL` and `SKIP` ranges.<!-- d3d12-review-inline:end:resources:destination-20261218:32:modified:resources --></ins>
 
-- **Reserved resource whose mappings are updated.** Mappings start off all NULL when a resource is initially created.
-- <ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:27:occurrence:d09935a8ea3b-0 -->**Set of tile regions on the reserved resource whose mappings are updated.** You can make one **UpdateTileMappings** call to update many mappings or multiple calls with a bit more API call overhead as well if that is more convenient.<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:27:occurrence:d09935a8ea3b-0 --></ins>
-    - *NumResourceRegions* specifies how many regions there are.
-    - *pResourceRegionStartCoordinates* and *pResourceRegionSizes* are each arrays that identify the start location and extent of each region. If *NumResourceRegions* is 1, for convenience either or both of the arrays that describe the regions can be NULL. NULL for *pResourceRegionStartCoordinates* means the start coordinate is all 0s, and NULL for both arrays identifies a default region that is the full set of tiles for the entire reserved resource, including all mipmaps, array slices, or both.
-    - If *pResourceRegionStartCoordinates* isn't NULL and *pResourceRegionSizes* is NULL, the region size defaults to 1 tile for all regions. This makes it easy to define mappings for a set of individual tiles each at disparate locations by providing an array of locations in *pResourceRegionStartCoordinates* without having to send an array of *pResourceRegionSizes* all set to 1.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:33:modified:resources -->If `pRangeTileCounts` is null, a single range covers all selected tiles. With multiple ranges, each range covers one tile. `SKIP` consumes resource tiles without changing their mappings.<!-- d3d12-review-inline:end:resources:destination-20261218:33:modified:resources --></ins>
 
-    The updates are applied from first region to last; so, if regions overlap in a single call, the updates later in the list overwrite the areas that overlap with previous updates.
-- **Heap that provides memory where tile mappings can go.** If **UpdateTileMappings** only defines NULL mappings, you don't need to specify a heap.
-- <ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:27:occurrence:271477707924-1 -->**Set of tile ranges where mappings are going.** Each given tile range can specify one of a few types of ranges: a range of tiles in a heap (default), a count of tiles in the reserved resource to map to a single tile in a heap (sharing the tile), a count of tile mappings in the reserved resource to skip and leave as they are, or a count of tiles in the heap to map to NULL. *NumRanges* specifies the number of tile ranges, where the total tiles identified across all ranges must match the total number of tiles in the tile regions from the previously described reserved resource. Mappings are defined by iterating through the tiles in the tile regions in sequential order - x then y then z order for box regions - while walking through the set of tile ranges in sequential order. The breakdown of tile regions doesn't have to line up with the breakdown of tile ranges, but the total number of tiles on both sides must be equal so that each reserved resource tile specified has a mapping specified.<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:27:occurrence:271477707924-1 --></ins>
-    *pRangeFlags*, *pHeapRangeStartOffsets*, and *pRangeTileCounts* are all arrays, of size *NumRanges*, that describe the tile ranges. If *pRangeFlags* is NULL, all ranges are sequential tiles in the heap; otherwise, for each range i, *pRangeFlags[i]* identifies how the mappings in that range of tiles work:
-
-    - If *pRangeFlags[i]* is **D3D12\_TILE\_RANGE\_FLAG\_NONE**, that range defines sequential tiles in the heap, with the number of tiles being *pRangeTileCounts[i]* and the starting location *pHeapRangeStartOffsets[i]*. If *NumRanges* is 1, *pRangeTileCounts* can be NULL and defaults to the total number of tiles specified by all the tile regions.
-    - If *pRangeFlags[i]* is **D3D12\_TILE\_RANGE\_FLAG\_REUSE\_SINGLE\_TILE**, *pHeapRangeStartOffsets[i]* identifies the single tile in the heap to map to, and *pRangeTileCounts[i]* specifies how many tiles from the tile regions to map to that heap location. If *NumRanges* is 1, *pRangeTileCounts* can be NULL and defaults to the total number of tiles specified by all the tile regions.
-    - If *pRangeFlags[i]* is **D3D12\_TILE\_RANGE\_FLAG\_NULL**, *pRangeTileCounts[i]* specifies how many tiles from the tile regions to map to NULL. If *NumRanges* is 1, *pRangeTileCounts* can be NULL and defaults to the total number of tiles specified by all the tile regions. *pHeapRangeStartOffsets[i]* is ignored for NULL mappings.
-    - If *pRangeFlags[i]* is **D3D12\_TILE\_RANGE\_FLAG\_SKIP**, *pRangeTileCounts[i]* specifies how many tiles from the tile regions to skip over and leave existing mappings unchanged for. This can be useful if a tile region conveniently bounds an area of tile mappings to update except with some exceptions that need to be left the same as whatever they were mapped to before. *pHeapRangeStartOffsets[i]* is ignored for SKIP mappings.
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-UpdateTileMappings-contract:28 -->Reserved resources must follow the same rules for tile aliasing, initialization, and data inheritance as placed resources. See [CreatePlacedResource](resources.md#create-placed-resource).<!-- d3d12-review-inline:end:resources:TILED-UpdateTileMappings-contract:28 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-mapping-runtime:0:authored:migration-ca792c3ba0cdeae9-0 -->A null heap offset array defaults heap offsets to zero. When `NumRanges` is greater than one, a null `pRangeTileCounts` defaults each range to one tile. `SKIP` still consumes resource region tiles.<!-- d3d12-review-inline:end:resources:TILED-mapping-runtime:0:authored:migration-ca792c3ba0cdeae9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:34:modified:resources -->See [shared tiles and compatible data inheritance](#tiled-data-compatibility) for aliasing and initialization requirements.<!-- d3d12-review-inline:end:resources:destination-20261218:34:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-mapping-runtime:1:authored:migration-a22bb0c561cca6b7-0 -->A sequential heap range must fit the heap. A reused tile requires one valid heap tile. Tile offsets count 65536-byte tiles, not bytes. Resource region bounds and arithmetic must remain valid even when a range is skipped or NULL-mapped. When no heap is supplied, ranges must not request physical mappings: only NULL and SKIP ranges are applicable.<!-- d3d12-review-inline:end:resources:TILED-mapping-runtime:1:authored:migration-a22bb0c561cca6b7-0 --></ins>
 
@@ -1421,23 +1356,23 @@ Copies mappings from a source reserved resource to a destination reserved resour
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CopyTileMappings-contract:1 -->`pDstResource`<!-- d3d12-review-inline:end:resources:TILED-CopyTileMappings-contract:1 --></ins>
+`pDstResource`
 
 A pointer to the destination reserved resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CopyTileMappings-contract:3 -->`pDstRegionStartCoordinate`<!-- d3d12-review-inline:end:resources:TILED-CopyTileMappings-contract:3 --></ins>
+`pDstRegionStartCoordinate`
 
 A pointer to a [D3D12_TILED_RESOURCE_COORDINATE](resources.md#d3d12-tiled-resource-coordinate) structure that describes the starting coordinates of the destination reserved resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CopyTileMappings-contract:5 -->`pSrcResource`<!-- d3d12-review-inline:end:resources:TILED-CopyTileMappings-contract:5 --></ins>
+`pSrcResource`
 
 A pointer to the source reserved resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CopyTileMappings-contract:7 -->`pSrcRegionStartCoordinate`<!-- d3d12-review-inline:end:resources:TILED-CopyTileMappings-contract:7 --></ins>
+`pSrcRegionStartCoordinate`
 
 A pointer to a [D3D12_TILED_RESOURCE_COORDINATE](resources.md#d3d12-tiled-resource-coordinate) structure that describes the starting coordinates of the source reserved resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-CopyTileMappings-contract:9 -->`pRegionSize`<!-- d3d12-review-inline:end:resources:TILED-CopyTileMappings-contract:9 --></ins>
+`pRegionSize`
 
 A pointer to a [D3D12_TILE_REGION_SIZE](resources.md#d3d12-tile-region-size) structure that describes the size of the reserved region.
 
@@ -1572,11 +1507,7 @@ const UINT D3D12_REQ_TEXTURE3D_U_V_OR_W_DIMENSION = 2048;
 ### Texture alignment
 
 <ins><!-- d3d12-review-inline:begin:resources:P-texture-alignment:0 -->Without `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`, *Alignment* may be<!-- d3d12-review-inline:end:resources:P-texture-alignment:0 --></ins> one of 0, 4KB, 64KB or 4MB.
-If *Alignment* is set to 0, the runtime will use 4MB for MSAA textures and 64KB for everything else. The application may choose smaller alignments than these defaults for a couple of texture types when the texture is small. Textures with UNKNOWN layout and MSAA may be created with 64KB alignment (if they pass the small size restriction detailed below).
-
-Textures with UNKNOWN layout without MSAA and without render-target nor depth-stencil flags may be created with 4KB Alignment (again, passing the small size restriction).
-
-Applications can create smaller aligned resources when the estimated size of the most-detailed mip level is a total of the larger alignment restriction or less. The runtime will use an architecture-independent mechanism of size-estimation, that mimics the way standard swizzle and D3D12 tiled resources are sized. However, the tile sizes will be of the smaller alignment restriction for such calculations. Using the non-render-target and non-depth-stencil texture as an example, the runtime will assume near-equilateral tile shapes of 4KB, and calculate the number of tiles needed for the most-detailed mip level. If the number of tiles is equal to or less than 16, then the application can create a 4KB aligned resource. So, a mipped tex2d array of any array size and any number of mip levels can be 4KB, as long as the width and height are small enough for the particular format and MSAA.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:35:modified:resources -->Without tight alignment, an *Alignment* of 0 selects 4 MiB for MSAA textures and 64 KiB for other textures. See [small resource alignment](#small-resource-alignment) for the conditions under which a smaller alignment is permitted.<!-- d3d12-review-inline:end:resources:destination-20261218:35:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:P-tight-link:0:authored:migration-40f5303a43e6f339-0 -->Tight alignment allocation rules and alignment floors are defined in [Tight resource alignment](resources.md#tight-alignment).<!-- d3d12-review-inline:end:resources:P-tight-link:0:authored:migration-40f5303a43e6f339-0 --></ins>
 
@@ -1722,40 +1653,26 @@ typedef enum D3D12_RESOURCE_FLAGS
 
 ### D3D12_RESOURCE_FLAG_NONE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_NONE:0 -->No options are specified.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_NONE:0 --></ins>
+No options are specified.
 
 ### D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET:0 -->Allows a render target view to be created for the resource; and also enables the resource to transition into the state of [`D3D12_RESOURCE_STATE_RENDER_TARGET`](synchronization.md#d3d12-resource-states). Some adapter architectures allocate extra memory for textures with this flag to reduce the effective bandwidth during common rendering. This characteristic may not be beneficial for textures that are never rendered to, nor is it available for textures compressed with BC formats. Your application should avoid setting this flag when rendering will never occur.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET:0 --></ins>
+Allows a render target view to be created for the resource; and also enables the resource to transition into the state of [`D3D12_RESOURCE_STATE_RENDER_TARGET`](synchronization.md#d3d12-resource-states). Some adapter architectures allocate extra memory for textures with this flag to reduce the effective bandwidth during common rendering. This characteristic may not be beneficial for textures that are never rendered to, nor is it available for textures compressed with BC formats. Your application should avoid setting this flag when rendering will never occur.
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET:1:modified:migration-fd98464180f2759b-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following restrictions and interactions apply:
-> - Either the texture format must support render target capabilities at the current feature level. Or, when the format is a typeless format, a format within the same typeless group must support render target capabilities at the current feature level.
-> - Can't be set in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_ROW_MAJOR`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::CrossAdapterRowMajorTextureSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`, nor in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::StandardSwizzle64KBSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`.
-> - Can't be used with 4KB alignment without `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`, `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`, nor usage with heaps that have [`D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES`](resources.md#heap-flags).
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET:1:modified:migration-fd98464180f2759b-0 -->
+The following restrictions and interactions apply:
+- Either the texture format must support render target capabilities at the current feature level. Or, when the format is a typeless format, a format within the same typeless group must support render target capabilities at the current feature level.
+- Can't be set in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_ROW_MAJOR`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::CrossAdapterRowMajorTextureSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`, nor in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::StandardSwizzle64KBSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`.
+- Can't be used with 4KB alignment <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:37:modified:resources -->without `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`<!-- d3d12-review-inline:end:resources:destination-20261218:37:modified:resources --></ins>, `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`, nor usage with heaps that have [`D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES`](resources.md#heap-flags).
 
 ### D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL:0 -->Allows a depth stencil view to be created for the resource, as well as enables the resource to transition into the state of [`D3D12_RESOURCE_STATE_DEPTH_WRITE`](synchronization.md#d3d12-resource-states) and/or `D3D12_RESOURCE_STATE_DEPTH_READ`. Most adapter architectures allocate extra memory for textures with this flag to reduce the effective bandwidth, and maximize optimizations for early depth-test. Your application should avoid setting this flag when depth operations will never occur.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL:0 --></ins>
+Allows a depth stencil view to be created for the resource, as well as enables the resource to transition into the state of [`D3D12_RESOURCE_STATE_DEPTH_WRITE`](synchronization.md#d3d12-resource-states) and/or `D3D12_RESOURCE_STATE_DEPTH_READ`. Most adapter architectures allocate extra memory for textures with this flag to reduce the effective bandwidth, and maximize optimizations for early depth-test. Your application should avoid setting this flag when depth operations will never occur.
 
-<!-- d3d12-review-alert:begin:resources:depth-uav621:0:modified:depth-flags -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following restrictions and interactions apply:
-> - Either the texture format must support depth stencil capabilities at the current feature level. Or, when the format is a typeless format, a format within the same typeless group must support depth stencil capabilities at the current feature level.
-> - Can't be used with [`D3D12_RESOURCE_DIMENSION_BUFFER`](resources.md#resource-dimensions), 4KB alignment without `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`, `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET`, `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS`, [`D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`](resources.md#texture-layout), `D3D12_TEXTURE_LAYOUT_ROW_MAJOR`, nor used with heaps that have [`D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES`](resources.md#heap-flags) or `D3D12_HEAP_FLAG_ALLOW_DISPLAY`.
-> - Precludes usage of [WriteToSubresource](#resource-write-to-subresource) and [ReadFromSubresource](#resource-read-from-subresource).
-> - See the [CopyTextureRegion depth/stencil requirements](resource-operations.md#copytextureregion) for region copies, including the capability-qualified exceptions to baseline whole-subresource copying, and the [full/partial depth pattern consistency rules](rasterization.md#sample-copy-depthstencil-full-subresource).
-
-<!-- d3d12-review-alert:end:resources:depth-uav621:0:modified:depth-flags -->
+The following restrictions and interactions apply:
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:46:modified:resources -->The texture format or, for a typeless texture, a format in its typeless group must support depth stencil views at the current feature level. Alternatively, an [explicit castable format list](formats.md#cast-lists) can supply a format that supports depth stencil views.<!-- d3d12-review-inline:end:resources:destination-20261218:46:modified:resources --></ins>
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:38:modified:resources -->Can't be used with [`D3D12_RESOURCE_DIMENSION_BUFFER`](resources.md#resource-dimensions), 4KB alignment without `D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT`, `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET`, `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS`, [`D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`](resources.md#texture-layout), `D3D12_TEXTURE_LAYOUT_ROW_MAJOR`, nor used with heaps that have [`D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES`](resources.md#heap-flags) or `D3D12_HEAP_FLAG_ALLOW_DISPLAY`.<!-- d3d12-review-inline:end:resources:destination-20261218:38:modified:resources --></ins>
+- Precludes usage of [WriteToSubresource](#resource-write-to-subresource) and [ReadFromSubresource](#resource-read-from-subresource).
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:39:modified:resources -->See the [CopyTextureRegion depth/stencil requirements](resource-operations.md#copytextureregion) for region copies, including the capability-qualified exceptions to baseline whole-subresource copying, and the [full/partial depth pattern consistency rules](rasterization.md#sample-copy-depthstencil-full-subresource).<!-- d3d12-review-inline:end:resources:destination-20261218:39:modified:resources --></ins>
 
 <a id="depth-uav-resources"></a>
 
@@ -1765,78 +1682,50 @@ typedef enum D3D12_RESOURCE_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:resources:depth-uav621:0:authored:depth-only -->For example, subject to the [format casting rules](formats.md#casting), a 1D or 2D texture can have a `DXGI_FORMAT_D16_UNORM` DSV and a `DXGI_FORMAT_R16_UNORM` [UAV](binding.md#texture-uav), or a `DXGI_FORMAT_D32_FLOAT` DSV and a `DXGI_FORMAT_R32_FLOAT` UAV.<!-- d3d12-review-inline:end:resources:depth-uav621:0:authored:depth-only --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:d32s8:0:authored:route -->For `DXGI_FORMAT_D32_FLOAT_S8X24_UINT`, [`D32S8Interleaved`](formats.md#d32s8-uavs) determines whether one UAV covers both planes or each plane has a separate UAV.<!-- d3d12-review-inline:end:resources:d32s8:0:authored:route --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:47:modified:resources -->For `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` and `DXGI_FORMAT_R32G8X24_TYPELESS`, see [D32S8 UAV formats and planes](formats.md#d32s8-uavs).<!-- d3d12-review-inline:end:resources:destination-20261218:47:modified:resources --></ins>
 
 ### D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS:0 -->Allows an unordered access view to be created for the resource, as well as enables the resource to transition into the state of [`D3D12_RESOURCE_STATE_UNORDERED_ACCESS`](synchronization.md#d3d12-resource-states). Some adapter architectures must resort to less efficient texture layouts in order to provide this functionality. If a texture is rarely used for unordered access, then it might be worth having two textures around and copying between them. One texture would have this flag, while the other wouldn't. Your application should avoid setting this flag when unordered access operations will never occur.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS:0 --></ins>
+Allows an unordered access view to be created for the resource, as well as enables the resource to transition into the state of [`D3D12_RESOURCE_STATE_UNORDERED_ACCESS`](synchronization.md#d3d12-resource-states). Some adapter architectures must resort to less efficient texture layouts in order to provide this functionality. If a texture is rarely used for unordered access, then it might be worth having two textures around and copying between them. One texture would have this flag, while the other wouldn't. Your application should avoid setting this flag when unordered access operations will never occur.
 
-<!-- d3d12-review-alert:begin:resources:depth-uav621:0:modified:uav-flags -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following restrictions and interactions apply:
-> - For a texture with `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`, apply the [depth/stencil UAV requirements](#depth-uav-resources). Otherwise, the texture format or, for a typeless texture, a format in its typeless group must support unordered access at the current feature level.
-> - Can't be set in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_ROW_MAJOR`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::CrossAdapterRowMajorTextureSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`, nor in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::StandardSwizzle64KBSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`, nor when the feature level is less than 11_0.
-> - Use with MSAA textures requires [writable-MSAA texture support](#writable-msaa).
-
-<!-- d3d12-review-alert:end:resources:depth-uav621:0:modified:uav-flags -->
+The following restrictions and interactions apply:
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:40:modified:resources -->For a texture with `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`, apply the [depth/stencil UAV requirements](#depth-uav-resources). Otherwise, the texture format or, for a typeless texture, a format in its typeless group must support unordered access at the current feature level.<!-- d3d12-review-inline:end:resources:destination-20261218:40:modified:resources --></ins>
+- Can't be set in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_ROW_MAJOR`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::CrossAdapterRowMajorTextureSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`, nor in conjunction with textures that have [`D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`](resources.md#texture-layout) when [`D3D12_FEATURE_DATA_D3D12_OPTIONS::StandardSwizzle64KBSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) is `FALSE`, nor when the feature level is less than 11_0.
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:41:modified:resources -->Use with MSAA textures requires [writable-MSAA texture support](#writable-msaa).<!-- d3d12-review-inline:end:resources:destination-20261218:41:modified:resources --></ins>
 
 ### D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE:0 -->Disallows a shader resource view from being created for the resource, as well as disables the resource from transitioning into the state of [`D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`](synchronization.md#d3d12-resource-states) or `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`. Some adapter architectures gain bandwidth capacity for depth stencil textures when shader resource views are precluded. If a texture is rarely used for shader resources, then it might be worth having two textures around and copying between them. One texture would have this flag, while the other wouldn't. Your application should set this flag when depth stencil textures will never be used from shader resource views.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE:0 --></ins>
+Disallows a shader resource view from being created for the resource, as well as disables the resource from transitioning into the state of [`D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`](synchronization.md#d3d12-resource-states) or `D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE`. Some adapter architectures gain bandwidth capacity for depth stencil textures when shader resource views are precluded. If a texture is rarely used for shader resources, then it might be worth having two textures around and copying between them. One texture would have this flag, while the other wouldn't. Your application should set this flag when depth stencil textures will never be used from shader resource views.
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE:1:modified:migration-54160e5d8371f35d-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following restrictions and interactions apply:
-> - Must be used with `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`.
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE:1:modified:migration-54160e5d8371f35d-0 -->
+The following restrictions and interactions apply:
+- Must be used with `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`.
 
 ### D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER:0 -->Allows the resource to be used for cross-adapter data, as well as those features enabled by `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS`. Cross-adapter resources commonly preclude techniques that reduce effective texture bandwidth during usage, and some adapter architectures might require different caching behavior. Your application should avoid setting this flag when the resource data will never be used with another adapter.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER:0 --></ins>
+Allows the resource to be used for cross-adapter data, as well as those features enabled by `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS`. Cross-adapter resources commonly preclude techniques that reduce effective texture bandwidth during usage, and some adapter architectures might require different caching behavior. Your application should avoid setting this flag when the resource data will never be used with another adapter.
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER:1:modified:migration-f3f1154bc4ebeb4e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following restrictions and interactions apply:
-> - Must be used with heaps that have [`D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`](resources.md#heap-flags).
-> - Can't be used with heaps that have [`D3D12_HEAP_FLAG_ALLOW_DISPLAY`](resources.md#heap-flags).
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER:1:modified:migration-f3f1154bc4ebeb4e-0 -->
+The following restrictions and interactions apply:
+- Must be used with heaps that have [`D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`](resources.md#heap-flags).
+- Can't be used with heaps that have [`D3D12_HEAP_FLAG_ALLOW_DISPLAY`](resources.md#heap-flags).
 
 ### D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS:0 -->Allows a resource to be simultaneously accessed by multiple different queues, devices, or processes (for example, allows a resource to be used with [ResourceBarrier](synchronization.md#legacy-resource-barrier) transitions performed in more than one command list executing at the same time). Simultaneous access allows multiple readers and one writer, as long as the writer doesn't concurrently modify the texels that other readers are accessing. Some adapter architectures can't leverage techniques to reduce effective texture bandwidth during usage.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS:0 --></ins>
+Allows a resource to be simultaneously accessed by multiple different queues, devices, or processes (for example, allows a resource to be used with [ResourceBarrier](synchronization.md#legacy-resource-barrier) transitions performed in more than one command list executing at the same time). Simultaneous access allows multiple readers and one writer, as long as the writer doesn't concurrently modify the texels that other readers are accessing. Some adapter architectures can't leverage techniques to reduce effective texture bandwidth during usage.
 
 However, your application should avoid setting this flag when multiple readers are not required during frequent, non-overlapping writes to textures. Use of this flag can compromise resource fences to perform waits, and prevent any compression being used with a resource.
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS:2:modified:migration-e008cb6ffe54c963-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following restrictions and interactions apply:
-> - Can't be used with [`D3D12_RESOURCE_DIMENSION_BUFFER`](resources.md#resource-dimensions); but buffers always have the properties represented by this flag.
-> - Can't be used with MSAA textures.
-> - Can't be used with `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`.
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS:2:modified:migration-e008cb6ffe54c963-0 -->
+The following restrictions and interactions apply:
+- Can't be used with [`D3D12_RESOURCE_DIMENSION_BUFFER`](resources.md#resource-dimensions); but buffers always have the properties represented by this flag.
+- Can't be used with MSAA textures.
+- Can't be used with `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`.
 
 ### D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:0:modified:migration-4ab3cf075e2386bc-0 -->Specifies<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:0:modified:migration-4ab3cf075e2386bc-0 --></ins> that this resource may be used only as a decode reference frame. It may be written to or read only by the video decode operation.
 
-[`D3D12_VIDEO_DECODE_TIER_1`](video-decode.md#d3d12-video-decode-tier) and [`D3D12_VIDEO_DECODE_TIER_2`](video-decode.md#d3d12-video-decode-tier) may report [`D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`](video-decode.md#d3d12-video-decode-configuration-flags) in the [`D3D12_FEATURE_DATA_VIDEO_DECODE_SUPPORT`](video-decode.md#d3d12-feature-data-video-decode-support) structure configuration flag. If that happens, then your application must allocate reference frames with the <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:1 -->`D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY`<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:1 --></ins> resource flag.
+[`D3D12_VIDEO_DECODE_TIER_1`](video-decode.md#d3d12-video-decode-tier) and [`D3D12_VIDEO_DECODE_TIER_2`](video-decode.md#d3d12-video-decode-tier) may report [`D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`](video-decode.md#d3d12-video-decode-configuration-flags) in the [`D3D12_FEATURE_DATA_VIDEO_DECODE_SUPPORT`](video-decode.md#d3d12-feature-data-video-decode-support) structure configuration flag. If that happens, then your application must allocate reference frames with the `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY` resource flag.
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:2 -->[`D3D12_VIDEO_DECODE_TIER_3`](video-decode.md#d3d12-video-decode-tier) must not set the [`D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`](video-decode.md#d3d12-video-decode-configuration-flags) configuration flag, and must not require the use of this resource flag.<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:2 --></ins>
+[`D3D12_VIDEO_DECODE_TIER_3`](video-decode.md#d3d12-video-decode-tier) must not set the [`D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`](video-decode.md#d3d12-video-decode-configuration-flags) configuration flag, and must not require the use of this resource flag.
 
 <ins><!-- d3d12-review-inline:begin:resources:D157-decode-reference-allocations:0:authored:migration-e3eb1cad21761787-0 -->See [video decode capabilities and reference resources](video-decode.md#decode-capabilities) and [reference-only copy restrictions](resource-operations.md#reference-only-copy-restrictions).<!-- d3d12-review-inline:end:resources:D157-decode-reference-allocations:0:authored:migration-e3eb1cad21761787-0 --></ins>
 
@@ -1897,17 +1786,17 @@ typedef enum D3D12_TEXTURE_LAYOUT
 
 ### D3D12_TEXTURE_LAYOUT_UNKNOWN
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_UNKNOWN:0 -->Indicates that the layout is unknown, and is likely adapter-dependent.<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_UNKNOWN:0 --></ins>
+Indicates that the layout is unknown, and is likely adapter-dependent.
 
 During creation, the driver chooses the most efficient layout based on other resource properties, especially resource size and flags.
 
 Prefer this choice unless certain functionality is required from another texture layout.
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_UNKNOWN:3 -->Zero-copy texture upload optimizations exist for UMA architectures; see [ID3D12Resource::WriteToSubresource](#resource-write-to-subresource).<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_UNKNOWN:3 --></ins>
+Zero-copy texture upload optimizations exist for UMA architectures; see [ID3D12Resource::WriteToSubresource](#resource-write-to-subresource).
 
 ### D3D12_TEXTURE_LAYOUT_ROW_MAJOR
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:0 -->Indicates that data for the texture is stored in row-major order (sometimes called "pitch-linear order").<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:0 --></ins>
+Indicates that data for the texture is stored in row-major order (sometimes called "pitch-linear order").
 
 This texture layout locates consecutive texels of a row contiguously in memory, before the texels of the next row.
 
@@ -1919,36 +1808,27 @@ A stride is the distance in memory between rows, depth, or array slices; and it 
 
 This texture layout enables sharing of the texture data between multiple adapters, when other layouts aren't available.
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:6:modified:migration-eaf049cfa0179cb5-0 -->
+Many restrictions apply, because this layout is generally not efficient for extensive usage:
+- The locality of nearby texels is not rotationally invariant.
+- Only the following texture properties are supported:
+    - [D3D12_RESOURCE_DIMENSION_TEXTURE2D](resources.md#resource-dimensions).
+    - A single mip level.
+    - A single array slice.
+    - 64KB alignment.
+    - Non-MSAA.
+    - No [`D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`](resources.md#resource-flags).
+    - The format cannot be a YUV format.
+- The texture must be created on a heap with [`D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`](resources.md#heap-flags).
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Many restrictions apply, because this layout is generally not efficient for extensive usage:
-> - The locality of nearby texels is not rotationally invariant.
-> - Only the following texture properties are supported:
->     - [D3D12_RESOURCE_DIMENSION_TEXTURE2D](resources.md#resource-dimensions).
->     - A single mip level.
->     - A single array slice.
->     - 64KB alignment.
->     - Non-MSAA.
->     - No [`D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`](resources.md#resource-flags).
->     - The format cannot be a YUV format.
-> - The texture must be created on a heap with [`D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`](resources.md#heap-flags).
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:6:modified:migration-eaf049cfa0179cb5-0 -->
-
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:7 -->Buffers are created with [`D3D12_TEXTURE_LAYOUT_ROW_MAJOR`](resources.md#texture-layout), because row-major texture data can be located in them without creating a texture object.<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:7 --></ins>
+Buffers are created with [`D3D12_TEXTURE_LAYOUT_ROW_MAJOR`](resources.md#texture-layout), because row-major texture data can be located in them without creating a texture object.
 
 This is commonly used for uploading or reading back texture data, especially for discrete/NUMA adapters.
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:9 -->However, `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` can also be used when marshaling texture data between GPUs or adapters.<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_ROW_MAJOR:9 --></ins>
-
-
+However, `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` can also be used when marshaling texture data between GPUs or adapters.
 
 ### D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE:0 -->Indicates that the layout within 64KB tiles and tail mip packing is up to the driver.<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE:0 --></ins>
+Indicates that the layout within 64KB tiles and tail mip packing is up to the driver.
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE:1:modified:migration-6ce3095ee9e6800c-0 -->There is no standard swizzle pattern.<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE:1:modified:migration-6ce3095ee9e6800c-0 --></ins>
 
@@ -1970,24 +1850,17 @@ This texture layout enables partially resident or sparse texture scenarios when 
 
 This texture layout must be used together with [ID3D12Device::CreateReservedResource](#create-reserved-resource) to enable the usage of [ID3D12CommandQueue::UpdateTileMappings](#update-tile-mappings).
 
-<!-- d3d12-review-alert:begin:resources:editor-recheck-20261218:1883:modified:prose -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Some restrictions apply to textures with this layout:
-> - The adapter must support [`D3D12_TILED_RESOURCES_TIER`](#d3d12-tiled-resources-tier) 1 or greater.
-> - 64KB alignment must be used.
-> - [`D3D12_RESOURCE_DIMENSION_TEXTURE1D`](resources.md#resource-dimensions) is not supported, nor are all formats.
-> - For `D3D12_RESOURCE_DIMENSION_TEXTURE3D`, see [Tier 3 and the read-only volume exception](#tiled-tiers).
-
-<!-- d3d12-review-alert:end:resources:editor-recheck-20261218:1883:modified:prose -->
+Some restrictions apply to textures with this layout:
+- The adapter must support [`D3D12_TILED_RESOURCES_TIER`](#d3d12-tiled-resources-tier) 1 or greater.
+- 64KB alignment must be used.
+- [`D3D12_RESOURCE_DIMENSION_TEXTURE1D`](resources.md#resource-dimensions) is not supported, nor are all formats.
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:42:modified:resources -->For `D3D12_RESOURCE_DIMENSION_TEXTURE3D`, see [Tier 3 and the read-only volume exception](#tiled-tiers).<!-- d3d12-review-inline:end:resources:destination-20261218:42:modified:resources --></ins>
 
 ### D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:0 -->Indicates that a default texture uses the standardized swizzle pattern.<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:0 --></ins>
+Indicates that a default texture uses the standardized swizzle pattern.
 
-This texture layout is arranged the same way that <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:1 -->`D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE`<!-- d3d12-review-inline:end:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:1 --></ins> is, except that the layout of texels within the tile is defined. Tail mip packing is adapter-specific.
+This texture layout is arranged the same way that `D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE` is, except that the layout of texels within the tile is defined. Tail mip packing is adapter-specific.
 
 This texture layout enables optimizations when marshaling data between multiple adapters or between the CPU and GPU.
 
@@ -1997,18 +1870,11 @@ This layout is generally more efficient for extensive usage than row-major layou
 
 This layout can typically only be used with adapters that support standard swizzle, but exceptions exist for cross-adapter shared heaps.
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:6:modified:migration-bdfd36cb4a21ce6f-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The restrictions for this layout are that the following aren't supported:
-> - [`D3D12_RESOURCE_DIMENSION_TEXTURE1D`](resources.md#resource-dimensions)
-> - Multi-sample anti-aliasing (MSAA)
-> - [`D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`](resources.md#resource-flags)
-> - Formats within the [`DXGI_FORMAT_R32G32B32_TYPELESS`](formats.md#dxgi-format) group
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE:6:modified:migration-bdfd36cb4a21ce6f-0 -->
+The restrictions for this layout are that the following aren't supported:
+- [`D3D12_RESOURCE_DIMENSION_TEXTURE1D`](resources.md#resource-dimensions)
+- Multi-sample anti-aliasing (MSAA)
+- [`D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`](resources.md#resource-flags)
+- Formats within the [`DXGI_FORMAT_R32G32B32_TYPELESS`](formats.md#dxgi-format) group
 
 <a id="texture-layout-guid"></a>
 
@@ -2239,6 +2105,8 @@ Specifies one member of [`D3D12_DEPTH_STENCIL_VALUE`](#d3d12-depth-stencil-value
 
 <ins><!-- d3d12-review-inline:begin:resources:P-clear-validation:0:authored:migration-89f5064ccdb9f946-0 -->`pOptimizedClearValue` must be null for buffers and for textures without either `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`. For a non-null value, `Format` must be a fully typed, compatible render target or depth-stencil view format, as appropriate for the resource. For a depth-stencil clear value, `DepthStencil.Depth` must lie in the inclusive range [0, 1].<!-- d3d12-review-inline:end:resources:P-clear-validation:0:authored:migration-89f5064ccdb9f946-0 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:14:modified:resources -->*pOptimizedClearValue* specifies a value for which clear operations are most optimal. When the created resource is a texture with either the [`D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET`](resources.md#resource-flags) or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` flags, you should choose the value with which the clear operation will most commonly be called. You can call the clear operation with other values, but those operations won't be as efficient as when the value matches the one passed in to resource creation.<!-- d3d12-review-inline:end:resources:destination-20261218:14:modified:resources --></ins>
+
 <a id="heap-properties"></a>
 
 ## Heap properties
@@ -2284,16 +2152,9 @@ Passing zero is equivalent to passing one, in order to simplify the usage of sin
 
 ### Heap type and property combinations
 
-<!-- d3d12-review-alert:begin:resources:P-heap-property-combinations:0:modified:migration-363716f87299166a-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> Valid combinations of struct member values:
-> - When **Type** is [`D3D12_HEAP_TYPE_CUSTOM`](resources.md#heap-types), **CPUPageProperty** and **MemoryPoolPreference** must not be `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN`, respectively.
-> - When **Type** is not `D3D12_HEAP_TYPE_CUSTOM`, **CPUPageProperty** and **MemoryPoolPreference** must be `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN`, respectively.
-
-<!-- d3d12-review-alert:end:resources:P-heap-property-combinations:0:modified:migration-363716f87299166a-0 -->
+Valid combinations of struct member values:
+- When **Type** is [`D3D12_HEAP_TYPE_CUSTOM`](resources.md#heap-types), **CPUPageProperty** and **MemoryPoolPreference** must not be <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:43:modified:resources -->`D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN`<!-- d3d12-review-inline:end:resources:destination-20261218:43:modified:resources --></ins>, respectively.
+- When **Type** is not `D3D12_HEAP_TYPE_CUSTOM`, **CPUPageProperty** and **MemoryPoolPreference** must be <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:44:modified:resources -->`D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN`<!-- d3d12-review-inline:end:resources:destination-20261218:44:modified:resources --></ins>, respectively.
 
 <a id="cpu-page-property"></a>
 
@@ -2311,19 +2172,19 @@ typedef enum D3D12_CPU_PAGE_PROPERTY
 
 #### D3D12_CPU_PAGE_PROPERTY_UNKNOWN
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_CPU_PAGE_PROPERTY_UNKNOWN:0:modified:migration-ce5c14eb8d469d1e-0 -->The CPU-page property is unknown.<!-- d3d12-review-inline:end:resources:CONST-D3D12_CPU_PAGE_PROPERTY_UNKNOWN:0:modified:migration-ce5c14eb8d469d1e-0 --></ins>
+The CPU-page property is unknown.
 
 #### D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE:0:modified:migration-2d5ff5eb6fb72aa4-0 -->The CPU cannot access the heap, therefore no page properties are available.<!-- d3d12-review-inline:end:resources:CONST-D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE:0:modified:migration-2d5ff5eb6fb72aa4-0 --></ins>
+The CPU cannot access the heap, therefore no page properties are available.
 
 #### D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE:0:modified:migration-d19332b0b3fb2848-0 -->The CPU-page property is write-combined.<!-- d3d12-review-inline:end:resources:CONST-D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE:0:modified:migration-d19332b0b3fb2848-0 --></ins>
+The CPU-page property is write-combined.
 
 #### D3D12_CPU_PAGE_PROPERTY_WRITE_BACK
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_CPU_PAGE_PROPERTY_WRITE_BACK:0:modified:migration-7656b514cd7b138b-0 -->The CPU-page property is write-back.<!-- d3d12-review-inline:end:resources:CONST-D3D12_CPU_PAGE_PROPERTY_WRITE_BACK:0:modified:migration-7656b514cd7b138b-0 --></ins>
+The CPU-page property is write-back.
 
 <a id="memory-pools"></a>
 
@@ -2342,11 +2203,11 @@ typedef enum D3D12_MEMORY_POOL
 
 #### D3D12_MEMORY_POOL_UNKNOWN
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_MEMORY_POOL_UNKNOWN:0:modified:migration-e2df2e5a57c5e526-0 -->The memory pool is unknown.<!-- d3d12-review-inline:end:resources:CONST-D3D12_MEMORY_POOL_UNKNOWN:0:modified:migration-e2df2e5a57c5e526-0 --></ins>
+The memory pool is unknown.
 
 #### D3D12_MEMORY_POOL_L0
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_MEMORY_POOL_L0:0:modified:migration-4594a8c98ceac229-0 -->The memory pool is L0. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid.<!-- d3d12-review-inline:end:resources:CONST-D3D12_MEMORY_POOL_L0:0:modified:migration-4594a8c98ceac229-0 --></ins>
+The memory pool is L0. L0 is the physical system memory pool. When the adapter is discrete/NUMA, this pool has greater bandwidth for the CPU and less bandwidth for the GPU. When the adapter is UMA, this pool is the only one which is valid.
 
 #### D3D12_MEMORY_POOL_L1
 
@@ -2373,56 +2234,43 @@ Note that textures (unlike buffers) can't be heap type UPLOAD or READBACK.
 
 ### D3D12_HEAP_TYPE_DEFAULT
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_TYPE_DEFAULT:0:modified:migration-16d76c232daf6b32-0 -->Specifies the default heap. This heap type experiences the most bandwidth for the GPU, but cannot provide CPU access. The GPU can read and write to the memory from this pool, and resource transition barriers may be changed. The majority of heaps and resources are expected to be located here, and are typically populated through resources in upload heaps.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_TYPE_DEFAULT:0:modified:migration-16d76c232daf6b32-0 --></ins>
+Specifies the default heap. This heap type experiences the most bandwidth for the GPU, but cannot provide CPU access. The GPU can read and write to the memory from this pool, and resource transition barriers may be changed. The majority of heaps and resources are expected to be located here, and are typically populated through resources in upload heaps.
 
 ### D3D12_HEAP_TYPE_UPLOAD
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_TYPE_UPLOAD:0 -->Specifies a heap used for uploading. This heap type has CPU access optimized for uploading to the GPU, but does not experience the maximum amount of bandwidth for the GPU. This heap type is best for CPU-write-once, GPU-read-once data; but GPU-read-once is stricter than necessary. GPU-read-once-or-from-cache is an acceptable use-case for the data; but such usages are hard to judge due to differing GPU cache designs and sizes.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_TYPE_UPLOAD:0 --></ins>
+Specifies a heap used for uploading. This heap type has CPU access optimized for uploading to the GPU, but does not experience the maximum amount of bandwidth for the GPU. This heap type is best for CPU-write-once, GPU-read-once data; but GPU-read-once is stricter than necessary. GPU-read-once-or-from-cache is an acceptable use-case for the data; but such usages are hard to judge due to differing GPU cache designs and sizes.
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_TYPE_UPLOAD:1 -->With legacy resource state creation, resources in this heap must be created with [`D3D12_RESOURCE_STATE_GENERIC_READ`](synchronization.md#d3d12-resource-states) and cannot be changed away from this. The CPU address for such heaps is commonly not efficient for CPU reads.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_TYPE_UPLOAD:1 --></ins>
 
-<!-- d3d12-review-alert:begin:resources:CONST-D3D12_HEAP_TYPE_UPLOAD:2:modified:migration-2cd54e5d5fc80cc0-0 -->
+The following are typical usages for \_UPLOAD heaps:
+- Initializing resources in a \_DEFAULT heap with data from the CPU.
+- Uploading dynamic data in a constant buffer that is read, repeatedly, by each vertex or pixel.
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following are typical usages for \_UPLOAD heaps:
-> - Initializing resources in a \_DEFAULT heap with data from the CPU.
-> - Uploading dynamic data in a constant buffer that is read, repeatedly, by each vertex or pixel.
->
-> The following are likely not good usages for \_UPLOAD heaps:
-> - Re-initializing the contents of a resource every frame.
-> - Uploading constant data which is only used every other Draw call, where each Draw uses a non-trivial amount of other data.
-
-<!-- d3d12-review-alert:end:resources:CONST-D3D12_HEAP_TYPE_UPLOAD:2:modified:migration-2cd54e5d5fc80cc0-0 -->
+The following are likely not good usages for \_UPLOAD heaps:
+- Re-initializing the contents of a resource every frame.
+- Uploading constant data which is only used every other Draw call, where each Draw uses a non-trivial amount of other data.
 
 ### D3D12_HEAP_TYPE_READBACK
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_TYPE_READBACK:0 -->Specifies a heap used for reading back. This heap type has CPU access optimized for reading data back from the GPU, but does not experience the maximum amount of bandwidth for the GPU. This heap type is best for GPU-write-once, CPU-readable data. The CPU cache behavior is write-back, which is conducive for multiple sub-cache-line CPU reads.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_TYPE_READBACK:0 --></ins>
+Specifies a heap used for reading back. This heap type has CPU access optimized for reading data back from the GPU, but does not experience the maximum amount of bandwidth for the GPU. This heap type is best for GPU-write-once, CPU-readable data. The CPU cache behavior is write-back, which is conducive for multiple sub-cache-line CPU reads.
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_TYPE_READBACK:1 -->With legacy resource state creation, resources in this heap must be created with [`D3D12_RESOURCE_STATE_COPY_DEST`](synchronization.md#d3d12-resource-states), and cannot be changed away from this.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_TYPE_READBACK:1 --></ins>
 
 ### D3D12_HEAP_TYPE_CUSTOM
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_TYPE_CUSTOM:0 -->Specifies a custom heap. The application may specify the memory pool and CPU cache properties directly, which can be useful for UMA optimizations, multi-engine, multi-adapter, or other special cases. To do so, the application is expected to understand the adapter architecture to make the right choice. For more details, see [`D3D12_FEATURE_ARCHITECTURE`](devices-and-capabilities.md#d3d12_feature_data_architecture), [`D3D12_FEATURE_DATA_ARCHITECTURE`](devices-and-capabilities.md#d3d12_feature_data_architecture), and [GetCustomHeapProperties](#get-custom-heap-properties).<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_TYPE_CUSTOM:0 --></ins>
+Specifies a custom heap. The application may specify the memory pool and CPU cache properties directly, which can be useful for UMA optimizations, multi-engine, multi-adapter, or other special cases. To do so, the application is expected to understand the adapter architecture to make the right choice. For more details, see [`D3D12_FEATURE_ARCHITECTURE`](devices-and-capabilities.md#d3d12_feature_data_architecture), [`D3D12_FEATURE_DATA_ARCHITECTURE`](devices-and-capabilities.md#d3d12_feature_data_architecture), and [GetCustomHeapProperties](#get-custom-heap-properties).
 
 <a id="gpu-upload"></a>
 
 ### GPU upload heaps
 
-Like `D3D12_HEAP_TYPE_DEFAULT`, `D3D12_HEAP_TYPE_UPLOAD`, and `D3D12_HEAP_TYPE_READBACK`, when heap type is set to `D3D12_HEAP_TYPE_GPU_UPLOAD`, <ins><!-- d3d12-review-inline:begin:resources:P-gpu-parameters:0:modified:migration-09ba486703429fb3-0 -->`CPUPageProperty` and `MemoryPoolPreference` must be `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` and `D3D12_MEMORY_POOL_UNKNOWN`, respectively.<!-- d3d12-review-inline:end:resources:P-gpu-parameters:0:modified:migration-09ba486703429fb3-0 --></ins>
-
 On discrete GPUs, Upload heaps have `D3D12_MEMORY_POOL_L0` as their memory pool while GPU upload heaps have `D3D12_MEMORY_POOL_L1` as their memory pool. And the page property for GPU upload heaps is the same as upload heaps, which is `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE`. <ins><!-- d3d12-review-inline:begin:resources:P-gpu-parameters:1 -->CPU reads of this memory are inefficient.<!-- d3d12-review-inline:end:resources:P-gpu-parameters:1 --></ins>
 
-On integrated GPUs, the memory pool is always `D3D12_MEMORY_POOL_L0`.
-
-On discrete GPUs, when the heap type is `D3D12_HEAP_TYPE_CUSTOM`, <ins><!-- d3d12-review-inline:begin:resources:P-gpu-custom:0:modified:migration-a31d686364ca0602-0 -->the application can specify<!-- d3d12-review-inline:end:resources:P-gpu-custom:0:modified:migration-a31d686364ca0602-0 --></ins> the `D3D12_CPU_PAGE_PROPERTY` to be `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE` and the MemoryPoolPreference to be `D3D12_MEMORY_POOL_L1`. Custom heaps created like this are equivalent to GPU upload heaps.
-
-<ins><!-- d3d12-review-inline:begin:resources:P-gpu-custom:1 -->On integrated GPUs, MemoryPoolPreference needs to be `D3D12_MEMORY_POOL_L0` and `D3D12_CPU_PAGE_PROPERTY` can be `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE`/`D3D12_CPU_PAGE_PROPERTY_WRITE_BACK` depending on the adapter architecture.<!-- d3d12-review-inline:end:resources:P-gpu-custom:1 --></ins>
-
-GetCustomHeapProperties supports `D3D12_HEAP_TYPE_GPU_UPLOAD` and it can always be used to get the corresponding CPUPageProperty and MemoryPoolPreference for current adapter architecture.
-
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2163:modified:prose -->GPU upload heap creation requires `D3D12_FEATURE_DATA_D3D12_OPTIONS16::GPUUploadHeapSupported` to be true. Otherwise creation fails.<!-- d3d12-review-inline:end:resources:editor-20261218:2163:modified:prose --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-recheck-20261218:143:modified:equivalence -->On a discrete GPU that supports GPU upload heaps, a custom heap with `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE` and `D3D12_MEMORY_POOL_L1` is equivalent to a GPU upload heap.<!-- d3d12-review-inline:end:resources:destination-recheck-20261218:143:modified:equivalence --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:48:modified:resources -->[GetCustomHeapProperties](#get-custom-heap-properties) reports the equivalent custom heap properties for the adapter even when GPU upload heap creation is unsupported.<!-- d3d12-review-inline:end:resources:destination-20261218:48:modified:resources --></ins>
 
 Since GPU upload heaps are CPU-accessible heaps, they do not support shared heap flags such as:
 ```c++
@@ -2430,22 +2278,6 @@ D3D12_HEAP_FLAG_SHARED
 D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER
 D3D12_HEAP_FLAG_ALLOW_DISPLAY
 ```
-
-<a id="generic-resource-model"></a>
-
-### GENERIC accelerator resources
-
-<ins><!-- d3d12-review-inline:begin:resources:feature-level-generic-resource-dimensions:0:authored:profile-restructure -->A device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) supports buffers and Texture2D resources when the driver reports support for the format and resource dimension. Placed resources are optional and use [`D3D12_FEATURE_DATA_PLACED_RESOURCE_SUPPORT_INFO`](devices-and-capabilities.md#d3d12_feature_data_placed_resource_support_info). Reserved resources are optional; the reported tiled-resource tier is either `D3D12_TILED_RESOURCES_TIER_NOT_SUPPORTED` or `D3D12_TILED_RESOURCES_TIER_1`. If neither placed nor reserved resources are supported, explicit heaps are optional.<!-- d3d12-review-inline:end:resources:feature-level-generic-resource-dimensions:0:authored:profile-restructure --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:feature-level-generic-cpu-transfers:0:authored:profile-restructure -->When a device whose maximum supported feature level is [GENERIC](devices-and-capabilities.md#generic-feature-level) does not support hardware copies, transfers use CPU-accessible backing and the [mapping](#resource-map) and [CPU texture-access APIs](#resource-write-to-subresource). An accelerator with dedicated L1 memory must instead support hardware copies, as defined by [`D3D12_FEATURE_DATA_HARDWARE_COPY`](devices-and-capabilities.md#d3d12_feature_data_hardware_copy).<!-- d3d12-review-inline:end:resources:feature-level-generic-cpu-transfers:0:authored:profile-restructure --></ins>
-
-<a id="core-resource-model"></a>
-
-### CORE compute resources
-
-<ins><!-- d3d12-review-inline:begin:resources:feature-level-core-resource-requirements:0:authored:profile-restructure -->On a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), shader resources are raw and structured buffers rather than typed buffers or sampled textures. Texture2D resources can also be supported for the accelerator's reported workloads, including video. Reserved-buffer support is optional and reports either no tiled-resource support or Tier 1.<!-- d3d12-review-inline:end:resources:feature-level-core-resource-requirements:0:authored:profile-restructure --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:feature-level-core-buffer-alignment:0:authored:profile-restructure -->On a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), raw-buffer base addresses require 4-byte alignment. Structured-buffer base addresses also require 4-byte alignment; the structure stride is 2 bytes or a multiple of 4 bytes, and must match the stride declared by the shader.<!-- d3d12-review-inline:end:resources:feature-level-core-buffer-alignment:0:authored:profile-restructure --></ins>
 
 <a id="compute-only-heap-support"></a>
 
@@ -2489,7 +2321,7 @@ The alignment value for the heap. Valid values:
 
 ### `Flags`
 
-A combination of [`D3D12_HEAP_FLAGS`](resources.md#heap-flags)-typed values that are combined by using a bitwise-OR operation. The resulting value identifies heap options. When creating heaps to support adapters with resource heap tier 1, an application must choose some flags.
+A combination of [`D3D12_HEAP_FLAGS`](resources.md#heap-flags)-typed values that are combined by using a bitwise-OR operation. The resulting value identifies heap options. <ins><!-- d3d12-review-inline:begin:resources:destination-recheck-20261218:142:modified:heap-tier -->See [resource heap tiers](#resource-heap-tiers) for the category flags and the cross-adapter exception.<!-- d3d12-review-inline:end:resources:destination-recheck-20261218:142:modified:heap-tier --></ins>
 
 <a id="heap-flags"></a>
 
@@ -2524,60 +2356,60 @@ typedef enum D3D12_HEAP_FLAGS
 
 ### D3D12_HEAP_FLAG_NONE
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_NONE:0 -->No options are specified.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_NONE:0 --></ins>
+No options are specified.
 
 ### D3D12_HEAP_FLAG_SHARED
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_SHARED:0 -->The heap is shared. Refer to [Shared Heaps](sharing-and-interoperability.md#shared-heaps).<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_SHARED:0 --></ins>
+The heap is shared. Refer to [Shared Heaps](sharing-and-interoperability.md#shared-heaps).
 
 ### D3D12_HEAP_FLAG_DENY_BUFFERS
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_DENY_BUFFERS:0:modified:migration-07a956175f7b2e99-0 -->The heap isn't allowed to contain buffers.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_DENY_BUFFERS:0:modified:migration-07a956175f7b2e99-0 --></ins>
+The heap isn't allowed to contain buffers.
 
 ### D3D12_HEAP_FLAG_ALLOW_DISPLAY
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_DISPLAY:0:modified:migration-bf4d16790dcfe8e2-0 -->The heap is allowed to contain swap-chain surfaces.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_DISPLAY:0:modified:migration-bf4d16790dcfe8e2-0 --></ins>
+The heap is allowed to contain swap-chain surfaces.
 
 ### D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER:0 -->The heap is allowed to share resources across adapters. Refer to [Shared Heaps](sharing-and-interoperability.md#cross-adapter-heaps). A protected session cannot be mixed with resources that are shared across adapters.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER:0 --></ins>
+The heap is allowed to share resources across adapters. Refer to [Shared Heaps](sharing-and-interoperability.md#cross-adapter-heaps). A protected session cannot be mixed with resources that are shared across adapters.
 
 ### D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES:0:modified:migration-62f2079aa28d8212-0 -->The heap is not allowed to store Render Target (RT) and/or Depth-Stencil (DS) textures.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES:0:modified:migration-62f2079aa28d8212-0 --></ins>
+The heap is not allowed to store Render Target (RT) and/or Depth-Stencil (DS) textures.
 
 ### D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES:0 -->The heap is not allowed to contain resources with `D3D12_RESOURCE_DIMENSION_TEXTURE1D`, `D3D12_RESOURCE_DIMENSION_TEXTURE2D`, or `D3D12_RESOURCE_DIMENSION_TEXTURE3D` unless either `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` are present. Refer to [`D3D12_RESOURCE_DIMENSION`](resources.md#resource-dimensions) and [`D3D12_RESOURCE_FLAGS`](resources.md#resource-flags).<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES:0 --></ins>
+The heap is not allowed to contain resources with `D3D12_RESOURCE_DIMENSION_TEXTURE1D`, `D3D12_RESOURCE_DIMENSION_TEXTURE2D`, or `D3D12_RESOURCE_DIMENSION_TEXTURE3D` unless either `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` are present. Refer to [`D3D12_RESOURCE_DIMENSION`](resources.md#resource-dimensions) and [`D3D12_RESOURCE_FLAGS`](resources.md#resource-flags).
 
 ### D3D12_HEAP_FLAG_HARDWARE_PROTECTED
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_HARDWARE_PROTECTED:0 -->Unsupported.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_HARDWARE_PROTECTED:0 --></ins>
+Unsupported.
 
 ### D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH:0 -->The heap supports MEM\_WRITE\_WATCH functionality, which causes the system to track the pages that are written to in the committed memory region. This flag can't be combined with the `D3D12_HEAP_TYPE_DEFAULT` or `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` flags. Applications are discouraged from using this flag themselves because it prevents tools from using this functionality.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_WRITE_WATCH:0 --></ins>
+The heap supports MEM\_WRITE\_WATCH functionality, which causes the system to track the pages that are written to in the committed memory region. This flag can't be combined with the `D3D12_HEAP_TYPE_DEFAULT` or `D3D12_CPU_PAGE_PROPERTY_UNKNOWN` flags. Applications are discouraged from using this flag themselves because it prevents tools from using this functionality.
 
 ### D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:0 -->Ensures that atomic operations will be atomic on this heap's memory, according to components able to see the memory.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:0 --></ins>
+Ensures that atomic operations will be atomic on this heap's memory, according to components able to see the memory.
 
 <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:1 -->Creating a heap with this flag will fail under either of these conditions:<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:1 --></ins>
 
-- <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:2:occurrence:ed6da3c9155a-0 -->The heap type is `D3D12_HEAP_TYPE_DEFAULT`, and the heap can be visible on multiple nodes, but the device does *not* support [`D3D12_CROSS_NODE_SHARING_TIER_3`](sharing-and-interoperability.md#cross-node-sharing-tier).<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:2:occurrence:ed6da3c9155a-0 --></ins>
-- <ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:2:occurrence:5d74ed49feae-1 -->The heap is CPU-visible, but the heap type is *not* `D3D12_HEAP_TYPE_CUSTOM`.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:2:occurrence:5d74ed49feae-1 --></ins>
+- The heap type is `D3D12_HEAP_TYPE_DEFAULT`, and the heap can be visible on multiple nodes, but the device does *not* support [`D3D12_CROSS_NODE_SHARING_TIER_3`](sharing-and-interoperability.md#cross-node-sharing-tier).
+- The heap is CPU-visible, but the heap type is *not* `D3D12_HEAP_TYPE_CUSTOM`.
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:3 -->Note that heaps with this flag might be a limited resource on some systems.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS:3 --></ins>
+Note that heaps with this flag might be a limited resource on some systems.
 
 ### D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT:0 -->The heap is created in a non-resident state and must be made resident using [ID3D12Device::MakeResident](#make-resident) or [ID3D12Device3::EnqueueMakeResident](#enqueue-make-resident).<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT:0 --></ins>
+The heap is created in a non-resident state and must be made resident using [ID3D12Device::MakeResident](#make-resident) or [ID3D12Device3::EnqueueMakeResident](#enqueue-make-resident).
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT:1 -->By default, the final step of heap creation is to make the heap resident, so this flag skips this step and allows the application to decide when to do so.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT:1 --></ins>
+By default, the final step of heap creation is to make the heap resident, so this flag skips this step and allows the application to decide when to do so.
 
 ### D3D12_HEAP_FLAG_CREATE_NOT_ZEROED
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_HEAP_FLAG_CREATE_NOT_ZEROED:0:modified:migration-65e473113d09d3a4-0 -->Allows the OS to not zero the heap created. By default, committed resources and heaps are almost always zeroed upon creation. This flag allows this to be elided in some scenarios. However, it doesn't guarantee it. For example, memory coming from other processes still needs to be zeroed for data protection and process isolation. This can lower the overhead of creating the heap.<!-- d3d12-review-inline:end:resources:CONST-D3D12_HEAP_FLAG_CREATE_NOT_ZEROED:0:modified:migration-65e473113d09d3a4-0 --></ins>
+Allows the OS to not zero the heap created. By default, committed resources and heaps are almost always zeroed upon creation. This flag allows this to be elided in some scenarios. However, it doesn't guarantee it. For example, memory coming from other processes still needs to be zeroed for data protection and process isolation. This can lower the overhead of creating the heap.
 
 ### D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES
 
@@ -2599,24 +2431,16 @@ typedef enum D3D12_HEAP_FLAGS
 
 ### Resource heap tiers
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2340:modified:prose -->For ordinary heaps on [heap tier 1](#resource-heap-tiers), applications must set two of the three category flags below when calling [CreateHeap](resources.md#create-heap). The runtime selects the category flags for implicit heaps created by [CreateCommittedResource](resources.md#create-committed-resource). [Shared cross-adapter heaps](#aliases) use a zero category mask.<!-- d3d12-review-inline:end:resources:editor-20261218:2340:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:49:modified:resources -->On [resource heap tier 1](devices-and-capabilities.md#d3d12_feature_data_d3d12_options), applications must set two of the three category denial flags for an ordinary heap created with [CreateHeap](#create-heap). The runtime selects the category flags for implicit heaps created by [CreateCommittedResource](#create-committed-resource). On tier 2 or higher, applications may leave all three flags clear.<!-- d3d12-review-inline:end:resources:destination-20261218:49:modified:resources --></ins>
 
-| Value | Description |
-| --- | --- |
-| `D3D12_HEAP_FLAG_DENY_BUFFERS` | The heap isn't allowed to contain resources with `D3D12_RESOURCE_DIMENSION_BUFFER` (which is a [`D3D12_RESOURCE_DIMENSION`](resources.md#resource-dimensions) enumeration constant). |
-| `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES` | The heap isn't allowed to contain resources with `D3D12_RESOURCE_DIMENSION_TEXTURE1D`, `D3D12_RESOURCE_DIMENSION_TEXTURE2D`, or `D3D12_RESOURCE_DIMENSION_TEXTURE3D` together with either `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`. (The latter two items are [`D3D12_RESOURCE_FLAGS`](resources.md#resource-flags) enumeration constants.) |
-| `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES` | The heap isn't allowed to contain resources with `D3D12_RESOURCE_DIMENSION_TEXTURE1D`, `D3D12_RESOURCE_DIMENSION_TEXTURE2D`, or `D3D12_RESOURCE_DIMENSION_TEXTURE3D` <ins><!-- d3d12-review-inline:begin:resources:editor-recheck-20261218:2305:modified:prose -->unless `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` is present.<!-- d3d12-review-inline:end:resources:editor-recheck-20261218:2305:modified:prose --></ins> |
+<ins><!-- d3d12-review-inline:begin:resources:P-cross-adapter-categories:0:authored:migration-5c68db14aa7a8571-0 -->Heaps with `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER` must leave `D3D12_HEAP_FLAG_DENY_BUFFERS`, `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES` and `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES` clear. This category mask exception does not remove the [cross-adapter resource restrictions](sharing-and-interoperability.md#cross-adapter-heaps).<!-- d3d12-review-inline:end:resources:P-cross-adapter-categories:0:authored:migration-5c68db14aa7a8571-0 --></ins>
 
 ### Aliases
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2349:modified:prose -->On [heap tier 2](#resource-heap-tiers) or higher, applications may leave all three category flags clear. The following aliases name the permitted resource categories.<!-- d3d12-review-inline:end:resources:editor-20261218:2349:modified:prose --></ins>
-
-- <ins><!-- d3d12-review-inline:begin:resources:P-heap-tiers:4:occurrence:e9fc060659f8-0 -->`D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES` = 0 and is supported for ordinary heaps on [heap tier 2](#resource-heap-tiers) and greater; shared cross-adapter heaps also use this zero category mask.<!-- d3d12-review-inline:end:resources:P-heap-tiers:4:occurrence:e9fc060659f8-0 --></ins>
-- <ins><!-- d3d12-review-inline:begin:resources:P-heap-tiers:4:occurrence:f9b40a8465df-1 -->`D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS` = `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES` | `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES`<!-- d3d12-review-inline:end:resources:P-heap-tiers:4:occurrence:f9b40a8465df-1 --></ins>
-- <ins><!-- d3d12-review-inline:begin:resources:P-heap-tiers:4:occurrence:b9976c1c785e-2 -->`D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES` = `D3D12_HEAP_FLAG_DENY_BUFFERS` | `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES`<!-- d3d12-review-inline:end:resources:P-heap-tiers:4:occurrence:b9976c1c785e-2 --></ins>
-- <ins><!-- d3d12-review-inline:begin:resources:P-heap-tiers:4:occurrence:da0477b68ff7-3 -->`D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES` = `D3D12_HEAP_FLAG_DENY_BUFFERS` | `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES`<!-- d3d12-review-inline:end:resources:P-heap-tiers:4:occurrence:da0477b68ff7-3 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:P-cross-adapter-categories:0:authored:migration-5c68db14aa7a8571-0 -->Heaps with `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER` must leave `D3D12_HEAP_FLAG_DENY_BUFFERS`, `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES` and `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES` clear. This category mask exception does not remove the [cross-adapter resource restrictions](sharing-and-interoperability.md#cross-adapter-heaps).<!-- d3d12-review-inline:end:resources:P-cross-adapter-categories:0:authored:migration-5c68db14aa7a8571-0 --></ins>
+- <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:50:modified:resources -->`D3D12_HEAP_FLAG_ALLOW_ALL_BUFFERS_AND_TEXTURES` = 0<!-- d3d12-review-inline:end:resources:destination-20261218:50:modified:resources --></ins>
+- `D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS` = `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES` | `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES`
+- `D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES` = `D3D12_HEAP_FLAG_DENY_BUFFERS` | `D3D12_HEAP_FLAG_DENY_RT_DS_TEXTURES`
+- `D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES` = `D3D12_HEAP_FLAG_DENY_BUFFERS` | `D3D12_HEAP_FLAG_DENY_NON_RT_DS_TEXTURES`
 
 ### Displayable heaps
 
@@ -2651,6 +2475,8 @@ ID3D12ManualWriteTrackingResource can be used with any type of CPU writeable res
 <a id="residency"></a>
 
 ## Residency and memory budgets
+
+D3D12's heap eviction interface gives applications the ability to reduce their memory footprint by evicting without actually destroying the heap. The application can then "make the heap resident" again to make it available for rendering.
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2393:modified:prose -->The graphics kernel sets a video memory budget for each process to limit thrashing. Budgets are generally large when memory pressure is low. As pressure increases, the kernel reduces budgets and gives the Desktop Window Manager (DWM) and foreground application priority over background applications.<!-- d3d12-review-inline:end:resources:editor-20261218:2393:modified:prose --></ins>
 
@@ -2690,6 +2516,7 @@ typedef struct DXGI_QUERY_VIDEO_MEMORY_INFO
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-budget-not-hard-limit:0:authored:migration-d944d38d2d0162e7-0 -->The residency budget is not a guarantee that an allocation will succeed, nor is it an unconditional prohibition on allocations above the budget. `D3D12_RESIDENCY_FLAG_DENY_OVERBUDGET` selects the stricter queued-residency policy.<!-- d3d12-review-inline:end:resources:RH-budget-not-hard-limit:0:authored:migration-d944d38d2d0162e7-0 --></ins>
 
+<a id="backing-storage-ownership"></a>
 <a id="resident-objects"></a>
 
 ### Residency ownership
@@ -2719,12 +2546,6 @@ typedef struct DXGI_QUERY_VIDEO_MEMORY_INFO
 <!-- d3d12-review-alert:end:resources:RH-resident-objects:1:authored:migration-96a4ab38ae4d13a3-0 -->
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-resident-objects:2:authored:migration-277e92a7659cb264-0 -->A placed resource borrows its heap's memory. A reserved resource's tile mappings refer to heaps. Residency of that backing memory is managed through its owning heap rather than by treating each mapping as an independent allocation. Inheritance from `ID3D12Pageable` is not by itself permission to call application residency methods: command allocators, command queues, pipeline state objects, meta commands and state objects are not direct application residency targets.<!-- d3d12-review-inline:end:resources:RH-resident-objects:2:authored:migration-277e92a7659cb264-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:D160-motion-residency-forward:0:authored:migration-f983a78927a8f7b5-0 -->See [motion estimator private-object allocation](video-motion-estimation.md#motion-driver-objects) and [motion estimator GPU memory pool sizes](video-motion-estimation.md#d3d12-feature-data-video-motion-estimator-size).<!-- d3d12-review-inline:end:resources:D160-motion-residency-forward:0:authored:migration-f983a78927a8f7b5-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:D161-extension-residency-forward:0:authored:migration-3c00749494296170-0 -->See [video extension command objects](video-extension-commands.md#extension-objects) and [allocation size qualifications](video-extension-commands.md#extension-qualifications).<!-- d3d12-review-inline:end:resources:D161-extension-residency-forward:0:authored:migration-3c00749494296170-0 --></ins>
-
-D3D12's heap eviction interface gives applications the ability to reduce their memory footprint by evicting without actually destroying the heap. The application can then "make the heap resident" again to make it available for rendering.
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-residency-counts:0 -->`MakeResident` acquires a residency reference and `Evict` releases one; eviction becomes possible when the residency reference count reaches zero. Objects created resident have an initial residency reference; `D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT` omits that initial residency.<!-- d3d12-review-inline:end:resources:RH-residency-counts:0 --></ins>
 
@@ -2805,10 +2626,6 @@ A pointer to a memory block that contains an array of [ID3D12Pageable](#residenc
 #### Return values
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
-
-#### Backing storage ownership
-
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2542:modified:prose -->For resource data, call `Evict` on the committed resource or on the heap that backs a placed resource or reserved resource tiles. See [residency ownership](#resident-objects) for the other eligible objects.<!-- d3d12-review-inline:end:resources:editor-20261218:2542:modified:prose --></ins>
 
 <a id="enqueue-make-resident"></a>
 
@@ -2966,7 +2783,7 @@ priority request.<!-- d3d12-review-inline:end:resources:RM-priority-errors:1:aut
 
 ## CPU access and mapping
 
-<ins><!-- d3d12-review-inline:begin:resources:RH-map-api-model:0:modified:opus-api-map-model -->Applications map resources, not heaps: `ID3D12Resource` has a `Map` method, but `ID3D12Heap` does not.<!-- d3d12-review-inline:end:resources:RH-map-api-model:0:modified:opus-api-map-model --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:51:modified:resources -->[`ID3D12Resource::Map`](#resource-map) maps a subresource for CPU access. Applications map resources, not heaps.<!-- d3d12-review-inline:end:resources:destination-20261218:51:modified:resources --></ins>
 
 1. <ins><!-- d3d12-review-inline:begin:resources:RH-mapping-no-discard:0:modified:opus-no-discard -->`Map` has no discard mode. Applications must implement resource renaming themselves.<!-- d3d12-review-inline:end:resources:RH-mapping-no-discard:0:modified:opus-no-discard --></ins>
 2. <ins><!-- d3d12-review-inline:begin:resources:RH-mapping-no-discard:0:modified:opus-no-gpu-sync -->`Map` calls are implicitly `NO_OVERWRITE`, can be called from multiple threads and do not synchronize with the GPU.<!-- d3d12-review-inline:end:resources:RH-mapping-no-discard:0:modified:opus-no-gpu-sync --></ins>
@@ -3064,12 +2881,7 @@ Resources on CPU-accessible heaps can be persistently mapped, meaning **Map** ca
 
 #### Opaque texture layouts
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2796:modified:prose -->For an opaque layout, `Map` can succeed only if `ppData` is null. This lets the runtime cache information across [CPU subresource copies](#cpu-subresource-transfers). These copies have the following restrictions on opaque resources:<!-- d3d12-review-inline:end:resources:editor-20261218:2796:modified:prose --></ins>
-
-- No MSAA resources
-- No depth-stencil resources
-- Formats must have a power-of-two element size
-- Volume textures must have only a single mip-level
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:52:modified:resources -->For an opaque layout, `Map` can succeed only if `ppData` is null. This lets the runtime cache information across [CPU subresource copies](#cpu-subresource-transfers).<!-- d3d12-review-inline:end:resources:destination-20261218:52:modified:resources --></ins>
 
 Ranges must be NULL or empty when the layout is opaque.
 
@@ -3257,21 +3069,21 @@ mip region fields.<!-- d3d12-review-inline:end:resources:RQ-N009:0:authored:migr
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N010:0:authored:migration-220a874917db5ad7-0 -->`visibleMask`
+`visibleMask`
 
-See `visibleMask` in [GetResourceAllocationInfo1](#get-resource-allocation-info1).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:54:modified:resources -->See `visibleMask` in [base query](#get-resource-allocation-info).<!-- d3d12-review-inline:end:resources:destination-20261218:54:modified:resources --></ins>
 
 `numResourceDescs`
 
-See `numResourceDescs` in [GetResourceAllocationInfo1](#get-resource-allocation-info1).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:55:modified:resources -->See `numResourceDescs` in [base query](#get-resource-allocation-info).<!-- d3d12-review-inline:end:resources:destination-20261218:55:modified:resources --></ins>
 
 `pResourceDescs`
 
-Input array of `numResourceDescs` [`D3D12_RESOURCE_DESC1`](#extended-description) structures.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:56:modified:resources -->Input array of `numResourceDescs` [`D3D12_RESOURCE_DESC1`](#extended-description) structures.<!-- d3d12-review-inline:end:resources:destination-20261218:56:modified:resources --></ins>
 
 `pResourceAllocationInfo1`
 
-See `pResourceAllocationInfo1` in [GetResourceAllocationInfo1](#get-resource-allocation-info1).<!-- d3d12-review-inline:end:resources:RQ-N010:0:authored:migration-220a874917db5ad7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:57:modified:resources -->Optional array that receives the [per-resource results](#allocation-info-variants), in input order.<!-- d3d12-review-inline:end:resources:destination-20261218:57:modified:resources --></ins>
 
 #### Return values
 
@@ -3303,29 +3115,29 @@ resource creation.<!-- d3d12-review-inline:end:resources:RQ-N013:0:authored:migr
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N014:0:authored:migration-84a084d4e60a164b-0 -->`visibleMask`
+`visibleMask`
 
-See `visibleMask` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:58:modified:resources -->See `visibleMask` in [base query](#get-resource-allocation-info).<!-- d3d12-review-inline:end:resources:destination-20261218:58:modified:resources --></ins>
 
 `numResourceDescs`
 
-See `numResourceDescs` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:59:modified:resources -->See `numResourceDescs` in [base query](#get-resource-allocation-info).<!-- d3d12-review-inline:end:resources:destination-20261218:59:modified:resources --></ins>
 
 `pResourceDescs`
 
-See `pResourceDescs` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:60:modified:resources -->See `pResourceDescs` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).<!-- d3d12-review-inline:end:resources:destination-20261218:60:modified:resources --></ins>
 
 `pNumCastableFormats`
 
-When supplied, has one count per resource description.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:61:modified:resources -->When supplied, has one count per resource description.<!-- d3d12-review-inline:end:resources:destination-20261218:61:modified:resources --></ins>
 
 `ppCastableFormats`
 
-When supplied, has one pointer to each resource's contiguous `DXGI_FORMAT` list. Each count and list must agree and satisfy the [resource format-casting contract](formats.md#cast-lists). Omitted lists use the ordinary no-explicit-list rules.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:62:modified:resources -->When supplied, has one pointer to each resource's contiguous `DXGI_FORMAT` list. Each count and list must agree and satisfy the [resource format-casting contract](formats.md#cast-lists). Omitted lists use the ordinary no-explicit-list rules.<!-- d3d12-review-inline:end:resources:destination-20261218:62:modified:resources --></ins>
 
 `pResourceAllocationInfo1`
 
-See `pResourceAllocationInfo1` in [GetResourceAllocationInfo2](#get-resource-allocation-info2).<!-- d3d12-review-inline:end:resources:RQ-N014:0:authored:migration-84a084d4e60a164b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:63:modified:resources -->Optional array that receives the [per-resource results](#allocation-info-variants), in input order.<!-- d3d12-review-inline:end:resources:destination-20261218:63:modified:resources --></ins>
 
 #### Return values
 
@@ -3356,7 +3168,7 @@ D3D12_RESOURCE_ALLOCATION_INFO GetResourceAllocationInfo4(
 
 `visibleMask`
 
-<ins><!-- d3d12-review-inline:begin:resources:layout621:26:authored:visibleMask -->Node visibility mask as in [GetResourceAllocationInfo3](#get-resource-allocation-info3).<!-- d3d12-review-inline:end:resources:layout621:26:authored:visibleMask --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:64:modified:resources -->Node visibility mask as in [GetResourceAllocationInfo](#get-resource-allocation-info).<!-- d3d12-review-inline:end:resources:destination-20261218:64:modified:resources --></ins>
 
 `numResourceDescs`
 
@@ -3380,13 +3192,13 @@ D3D12_RESOURCE_ALLOCATION_INFO GetResourceAllocationInfo4(
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:layout621:32:authored:allocation-results -->Returns the aggregate allocation information. The [GetResourceAllocationInfo3](#get-resource-allocation-info3) result rules apply.<!-- d3d12-review-inline:end:resources:layout621:32:authored:allocation-results --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:65:modified:resources -->Returns the [aggregate allocation information](#allocation-info-variants).<!-- d3d12-review-inline:end:resources:destination-20261218:65:modified:resources --></ins>
 
 <a id="resource-query-helpers"></a>
 
 ## Resource query and CPU transfer helpers
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:3068:modified:prose -->[Allocation queries](#allocation-info) report adapter-specific storage requirements. [Copyable footprints](#copyable-footprints) describe an adapter-independent transfer layout. Description and heap property queries report public resource and heap properties. [CPU subresource transfers](#cpu-subresource-transfers) copy bytes synchronously without submitting a GPU copy command.<!-- d3d12-review-inline:end:resources:editor-20261218:3068:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:66:modified:resources -->[Allocation queries](#allocation-info) report adapter-specific storage requirements. [Copyable footprints](#copyable-footprints) describe an adapter-independent transfer layout. [CPU subresource transfers](#cpu-subresource-transfers) copy bytes synchronously without submitting a GPU copy command.<!-- d3d12-review-inline:end:resources:destination-20261218:66:modified:resources --></ins>
 
 <a id="copyable-footprints"></a>
 
@@ -3574,7 +3386,7 @@ void GetCopyableFootprints2(
 
 #### Parameters
 
-First parameter
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:67:modified:resources -->First parameter (unnamed)<!-- d3d12-review-inline:end:resources:destination-20261218:67:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:layout621:34:authored:first-input -->Required input. Points to a [`D3D12_RESOURCE_DESC2`](#resource-desc2).<!-- d3d12-review-inline:end:resources:layout621:34:authored:first-input --></ins>
 
@@ -3590,7 +3402,7 @@ First parameter
 
 <ins><!-- d3d12-review-inline:begin:resources:layout621:37:authored:BaseOffset -->Byte offset added to each placed footprint’s offset.<!-- d3d12-review-inline:end:resources:layout621:37:authored:BaseOffset --></ins>
 
-Fifth parameter
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:68:modified:resources -->Fifth parameter (unnamed)<!-- d3d12-review-inline:end:resources:destination-20261218:68:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:layout621:38:authored:fifth-output -->Optional output array of `NumSubresources` [placed footprints](#copyable-footprints).<!-- d3d12-review-inline:end:resources:layout621:38:authored:fifth-output --></ins>
 
@@ -3656,6 +3468,10 @@ HRESULT GetRowMajorTextureLayoutInfo(
     D3D12_ROW_MAJOR_TEXTURE_LAYOUT_INFO* pLayoutInfo);
 ```
 
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:69:modified:resources -->Reports the texture’s physical row pitches and subresource offsets, not [copy buffer footprints](#copyable-footprints).<!-- d3d12-review-inline:end:resources:destination-20261218:69:modified:resources --></ins>
+
 #### Parameters
 
 `pResourceDesc`
@@ -3712,19 +3528,12 @@ node's architecture.<!-- d3d12-review-inline:end:resources:RQ-N030:0:authored:mi
 Creation and visibility masks identify the selected node, including normalized
 one-bit masks for input zero. The CPU-page property and memory pool are:<!-- d3d12-review-inline:end:resources:RQ-N031:0:authored:migration-0a37775b0558d1ef-0 --></ins>
 
-<!-- d3d12-review-alert:begin:resources:RQ-N032:0:authored:migration-5b6650104206b9b2-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Input heap type | Discrete / non-UMA | UMA, not cache-coherent | Cache-coherent UMA |
-> |---|---|---|---|
-> | `DEFAULT` | `NOT_AVAILABLE`, `L1` | `NOT_AVAILABLE`, `L0` | `NOT_AVAILABLE`, `L0` |
-> | `UPLOAD` | `WRITE_COMBINE`, `L0` | `WRITE_COMBINE`, `L0` | `WRITE_BACK`, `L0` |
-> | `READBACK` | `WRITE_BACK`, `L0` | `WRITE_BACK`, `L0` | `WRITE_BACK`, `L0` |
-> | `GPU_UPLOAD` | `WRITE_COMBINE`, `L1` | `WRITE_COMBINE`, `L0` | `WRITE_BACK`, `L0` |
-
-<!-- d3d12-review-alert:end:resources:RQ-N032:0:authored:migration-5b6650104206b9b2-0 -->
+| Input heap type | Discrete / non-UMA | UMA, not cache-coherent | Cache-coherent UMA |
+|---|---|---|---|
+| `DEFAULT` | `NOT_AVAILABLE`, `L1` | `NOT_AVAILABLE`, `L0` | `NOT_AVAILABLE`, `L0` |
+| `UPLOAD` | `WRITE_COMBINE`, `L0` | `WRITE_COMBINE`, `L0` | `WRITE_BACK`, `L0` |
+| `READBACK` | `WRITE_BACK`, `L0` | `WRITE_BACK`, `L0` | `WRITE_BACK`, `L0` |
+| `GPU_UPLOAD` | `WRITE_COMBINE`, `L1` | `WRITE_COMBINE`, `L0` | `WRITE_BACK`, `L0` |
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-N033:0:authored:migration-0dd3b72615845b77-0 -->The table uses the corresponding `D3D12_CPU_PAGE_PROPERTY_*` and
 `D3D12_MEMORY_POOL_*` values. Reflecting GPU upload properties is separate
@@ -3842,11 +3651,15 @@ UINT32 GetCastableFormatsCount();
 HRESULT GetCastableFormats(DXGI_FORMAT* pCastableFormats);
 ```
 
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:70:modified:resources -->Copies the resource’s [castable formats](formats.md#cast-lists) into the supplied array in list order.<!-- d3d12-review-inline:end:resources:destination-20261218:70:modified:resources --></ins>
+
 #### Parameters
 
 `pCastableFormats`
 
-<ins><!-- d3d12-review-inline:begin:resources:layout621:54:authored:pCastableFormats -->Input/output. Supply a non-null array with room for the number of entries returned by [GetCastableFormatsCount](#get-castable-formats-count). The method copies the formats into the array in list order.<!-- d3d12-review-inline:end:resources:layout621:54:authored:pCastableFormats --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:71:modified:resources -->Input/output. Supply a non-null array with room for the number of entries returned by [GetCastableFormatsCount](#get-castable-formats-count).<!-- d3d12-review-inline:end:resources:destination-20261218:71:modified:resources --></ins>
 
 #### Return values
 
@@ -3968,9 +3781,9 @@ outputs are omitted. Its tile mappings do not identify one backing heap.<!-- d3d
 application memory and a texture subresource. See [CPU access and mapping](#cpu-access).
 Buffers, reserved resources and heaps without CPU access are not supported.<!-- d3d12-review-inline:end:resources:RQ-N042:0:authored:migration-2c39b1073702b653-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N043:0:authored:migration-33319e6f9650346d-0 -->CPU transfers exclude multisampled, depth/stencil, video-reference-only and
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:53:modified:resources -->CPU transfers exclude multisampled, depth/stencil, video-reference-only and
 sampler feedback resources. The format must support CPU layout conversion.
-Opaque volume textures must have only one mip level.<!-- d3d12-review-inline:end:resources:RQ-N043:0:authored:migration-33319e6f9650346d-0 --></ins>
+For opaque layouts, the format must have a power-of-two element size and volume textures must have only one mip level.<!-- d3d12-review-inline:end:resources:destination-20261218:53:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-R03:0:authored:migration-9f686ea4c3a212c4-0 -->A texture in a custom, CPU-accessible `D3D12_MEMORY_POOL_L1` heap is also
 excluded on Resource Heap Tier 1 when GPU upload heaps are not supported.<!-- d3d12-review-inline:end:resources:RQ-R03:0:authored:migration-9f686ea4c3a212c4-0 --></ins>
@@ -4120,22 +3933,17 @@ typedef struct D3D12_FEATURE_DATA_TIGHT_ALIGNMENT
 
 ### Small resource alignment
 
-<!-- d3d12-review-alert:begin:resources:A-tight-small:0:modified:migration-1ea0bf0eceacbd99-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> For alignment selection, a "Small resource" is defined as:
-> 1. MUST have UNKNOWN layout.
-> 1. A non-MSAA texture MUST NOT be RENDER_TARGET or DEPTH_STENCIL.
-> 1. The estimated size of the most-detailed mip level MUST be a total of the larger alignment restriction or less.
-
-<!-- d3d12-review-alert:end:resources:A-tight-small:0:modified:migration-1ea0bf0eceacbd99-0 -->
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:45:modified:resources -->For alignment selection, a "Small resource" is defined as:<!-- d3d12-review-inline:end:resources:destination-20261218:45:modified:resources --></ins>
+1. MUST have UNKNOWN layout.
+1. A non-MSAA texture MUST NOT be RENDER_TARGET or DEPTH_STENCIL.
+1. The estimated size of the most-detailed mip level MUST be a total of the larger alignment restriction or less.
 
 <ins><!-- d3d12-review-inline:begin:resources:A-tight-small:1 -->The runtime will use an architecture-independent mechanism of size-estimation, that mimics the way standard swizzle and D3D12 tiled resources are sized.
 However, the tile sizes will be of the smaller alignment restriction for such calculations. Additional data associated with resources, which is typically associated with compression, will not be added into this size.
 For a non-MSAA texture, when this calculated size is <= 64 KiB, the alignment of 4 KiB is permitted.
 For an MSAA texture, when this calculated size is <= 4 MiB, the alignment of 64 KiB is permitted.<!-- d3d12-review-inline:end:resources:A-tight-small:1 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:36:modified:resources -->For example, for a non-MSAA texture without render target or depth-stencil flags, the runtime assumes near-equilateral 4 KiB tiles. If the most detailed mip level requires at most 16 tiles, the application can use 4 KiB alignment. For a Texture2D array, this test depends on the width, height and format of the most detailed mip, not the array size or mip count.<!-- d3d12-review-inline:end:resources:destination-20261218:36:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:A-tight-range-context:0:authored:migration-da68aeeca5828722-0 -->The placed and committed tables below describe tight driver-selected alignment ranges without an application-requested higher floor. [Nonzero alignment floors](#tight-input-floors) have separate input validation.<!-- d3d12-review-inline:end:resources:A-tight-range-context:0:authored:migration-da68aeeca5828722-0 --></ins>
 
@@ -4157,7 +3965,6 @@ Committed resources can also benefit from having their minimum alignment reduced
 There is some nuance here though due to the fact that a heap is implicitly created for each committed resource, and <ins><!-- d3d12-review-inline:begin:resources:A-tight-committed:0:modified:migration-80fcb7d552c97386-0 -->the Windows video memory manager's (VidMM's) minimum alignment<!-- d3d12-review-inline:end:resources:A-tight-committed:0:modified:migration-80fcb7d552c97386-0 --></ins> and size granularity for managing memory is 4KiB.
 <ins><!-- d3d12-review-inline:begin:resources:A-tight-committed:0:modified:migration-2e15abd140a2a7a5-1 -->Each committed resource creation call results in 1 allocation.<!-- d3d12-review-inline:end:resources:A-tight-committed:0:modified:migration-2e15abd140a2a7a5-1 --></ins>
 <ins><!-- d3d12-review-inline:begin:resources:A-tight-committed:0:modified:migration-7d6fdb8426c65a6a-2 -->The minimum alignment for committed resources is 4KiB or larger.<!-- d3d12-review-inline:end:resources:A-tight-committed:0:modified:migration-7d6fdb8426c65a6a-2 --></ins>
-
 
 |      Type        | MIN  | MAX                                                            |
 |------------------|------|----------------------------------------------------------------|
@@ -4182,7 +3989,7 @@ The runtime honors the app-supplied floor when it is a valid value (i.e. a power
 
 When the runtime has to clamp up, a debug-layer INFO message `D3D12_MESSAGE_ID_CREATERESOURCE_ALIGNMENT_OVERRIDDEN` is emitted so the override is discoverable without the app having to compare `Alignment` against `GetDesc()` afterwards.
 
-<ins><!-- d3d12-review-inline:begin:resources:A-tight-floors:0:modified:opus-present-state -->Because a nonzero `Alignment` is valid with tight alignment,<!-- d3d12-review-inline:end:resources:A-tight-floors:0:modified:opus-present-state --></ins> applications can round-trip a desc through `ID3D12Resource::GetDesc` and pass it back into `CreateCommittedResource*`, `CreatePlacedResource*`, `GetResourceAllocationInfo`, or `GetCopyableFootprints` without needing to reset `Alignment` to `0` first.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:72:modified:resources -->Applications can reuse a description returned by `ID3D12Resource::GetDesc` for creation, allocation queries or copyable footprints without resetting `Alignment` to zero if the description is otherwise compatible and the floor is valid for the destination operation.<!-- d3d12-review-inline:end:resources:destination-20261218:72:modified:resources --></ins>
 
 <a id="tight-input-floors"></a>
 
@@ -4215,8 +4022,6 @@ When the runtime has to clamp up, a debug-layer INFO message `D3D12_MESSAGE_ID_C
 Resource creation is free-threaded. The initial resource state must be valid for the resource type, or `E_INVALIDARG` occurs.
 
 <ins><!-- d3d12-review-inline:begin:resources:A-initial-state-link:0:authored:migration-dd7d0fb3c32faacf-0 -->The legacy creation methods specify an initial state valid for the resource description. The [legacy state model](synchronization.md#legacy-resource-states) and [common state promotion/decay](synchronization.md#legacy-promotion-and-decay) define subsequent state behavior. The [enhanced layout creation alternatives](#versioned-creation) specify `InitialLayout` instead.<!-- d3d12-review-inline:end:resources:A-initial-state-link:0:authored:migration-dd7d0fb3c32faacf-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:editor-recheck-20261218:3588:modified:prose -->For `CreateHeap` and `CreateCommittedResource`, a null output pointer selects parameter validation without object creation.<!-- d3d12-review-inline:end:resources:editor-recheck-20261218:3588:modified:prose --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:recreate-at-creation-request:0:authored:integration -->Capture/replay [fixed-address creation](#recreate-at-placement) consumes the calling thread's pending [`SetNextAllocationAddress`](devices-and-capabilities.md#api-id3d12devicetools-setnextallocationaddress) request when it reaches resource allocation.<!-- d3d12-review-inline:end:resources:recreate-at-creation-request:0:authored:integration --></ins>
 
@@ -4326,11 +4131,7 @@ When you create a resource together with a [`D3D12_HEAP_TYPE_READBACK`](resource
 
 [`pOptimizedClearValue`](#optimized-clear-value)
 
-Specifies a [`D3D12_CLEAR_VALUE`](resources.md#optimized-clear-value) structure that describes the default value for a clear color.
-
-*pOptimizedClearValue* specifies a value for which clear operations are most optimal. When the created resource is a texture with either the [`D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET`](resources.md#resource-flags) or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` flags, you should choose the value with which the clear operation will most commonly be called. You can call the clear operation with other values, but those operations won't be as efficient as when the value matches the one passed in to resource creation.
-
-When you use [`D3D12_RESOURCE_DIMENSION_BUFFER`](resources.md#resource-dimensions), you must set *pOptimizedClearValue* to `nullptr`.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:18:modified:resources -->The optimized value for subsequent clears, or null.<!-- d3d12-review-inline:end:resources:destination-20261218:18:modified:resources --></ins>
 
 `riidResource`
 
@@ -4356,13 +4157,11 @@ See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 #### Storage, residency and lifetime
 
-This method creates both a resource and a heap, such that the heap is big enough to contain the entire resource, and the resource is mapped to the heap. The created heap is known as an implicit heap, because the heap object can't be obtained by the application. Before releasing the final reference on the resource, your application must ensure that the GPU will no longer read nor write to this resource.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:73:modified:resources -->The created heap is known as an implicit heap, because the heap object can't be obtained by the application. Before releasing the final reference on the resource, your application must ensure that the GPU will no longer read nor write to this resource.<!-- d3d12-review-inline:end:resources:destination-20261218:73:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:A-committed-storage:1 -->Unless `D3D12_HEAP_FLAG_CREATE_NOT_RESIDENT` is specified, the implicit heap is made resident<!-- d3d12-review-inline:end:resources:A-committed-storage:1 --></ins> for GPU access before the method returns control to your application. Also see [Residency](#residency).
 
 The resource GPU VA mapping can't be changed. See [ID3D12CommandQueue::UpdateTileMappings](#update-tile-mappings) and <ins><!-- d3d12-review-inline:begin:resources:A-committed-storage:2:modified:opus-tiled-label -->[reserved resource tile organization](#tiled-resources)<!-- d3d12-review-inline:end:resources:A-committed-storage:2:modified:opus-tiled-label --></ins>.
-
-This method may be called by multiple threads concurrently.
 
 <a id="create-placed-resource"></a>
 
@@ -4403,17 +4202,11 @@ A pointer to a `D3D12_RESOURCE_DESC` structure that describes the resource.
 
 The initial state of the resource, as a bitwise-OR'd combination of `D3D12_RESOURCE_STATES` enumeration constants.
 
-When a resource is created together with a `D3D12_HEAP_TYPE_UPLOAD` heap, *InitialState* must be `D3D12_RESOURCE_STATE_GENERIC_READ`. When a resource is created together with a `D3D12_HEAP_TYPE_READBACK` heap, *InitialState* must be `D3D12_RESOURCE_STATE_COPY_DEST`.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:74:modified:resources -->When a resource is placed in a `D3D12_HEAP_TYPE_UPLOAD` heap, *InitialState* must be `D3D12_RESOURCE_STATE_GENERIC_READ`. When a resource is placed in a `D3D12_HEAP_TYPE_READBACK` heap, *InitialState* must be `D3D12_RESOURCE_STATE_COPY_DEST`.<!-- d3d12-review-inline:end:resources:destination-20261218:74:modified:resources --></ins>
 
 [`pOptimizedClearValue`](#optimized-clear-value)
 
-Specifies a [`D3D12_CLEAR_VALUE`](resources.md#optimized-clear-value) that describes the default value for a clear color.
-
-*pOptimizedClearValue* specifies a value for which clear operations are most optimal. When the created resource is a texture with either the `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET` or `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` flags, your application should choose the value that the clear operation will most commonly be called with.
-
-Clear operations can be called with other values, but those operations will not be as efficient as when the value matches the one passed into resource creation.
-
-*pOptimizedClearValue* must be NULL when used with `D3D12_RESOURCE_DIMENSION_BUFFER`.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:19:modified:resources -->The optimized value for subsequent clears, or null.<!-- d3d12-review-inline:end:resources:destination-20261218:19:modified:resources --></ins>
 
 `riid`
 
@@ -4426,6 +4219,8 @@ The **REFIID**, or **GUID**, of the interface to the resource can be obtained by
 <ins><!-- d3d12-review-inline:begin:resources:placed-output-20261218:0:modified:optional -->[out, optional] If the application supplies `ppvResource`, the method writes the requested resource interface pointer to `*ppvResource` on successful creation.<!-- d3d12-review-inline:end:resources:placed-output-20261218:0:modified:optional --></ins>
 
 #### Return values
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:75:modified:resources -->The method returns `S_OK` when it creates the resource. If `ppvResource` is null, the method validates the parameters without creating a resource and returns `S_FALSE` on successful validation.<!-- d3d12-review-inline:end:resources:destination-20261218:75:modified:resources --></ins>
 
 This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the resource. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
@@ -4535,7 +4330,7 @@ HRESULT CreatePlacedResource1(
 
 ##### Behavior
 
-<ins><!-- d3d12-review-inline:begin:resources:CONTRIB-ID3D12Device8-CreatePlacedResource1:0:authored:migration-a9f5d740ca23818e-0 -->Uses [`D3D12_RESOURCE_DESC1`](resources.md#extended-description) and retains `InitialState`. Placed resources inherit protection from their heap. The heap, offset, clear value, interface and output parameter contracts are those of [`CreatePlacedResource`](#create-placed-resource).<!-- d3d12-review-inline:end:resources:CONTRIB-ID3D12Device8-CreatePlacedResource1:0:authored:migration-a9f5d740ca23818e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:76:modified:resources -->Uses [`D3D12_RESOURCE_DESC1`](resources.md#extended-description) and retains `InitialState`. Placed resources inherit protection from their heap. The heap, offset, clear value, interface and non-null output parameter contracts are those of [`CreatePlacedResource`](#create-placed-resource).<!-- d3d12-review-inline:end:resources:destination-20261218:76:modified:resources --></ins>
 
 ##### Return values
 
@@ -4590,7 +4385,7 @@ HRESULT CreatePlacedResource2(
 
 ##### Behavior
 
-<ins><!-- d3d12-review-inline:begin:resources:CONTRIB-ID3D12Device10-CreatePlacedResource2:0:authored:migration-7fe474b12f196594-0 -->Uses [`D3D12_RESOURCE_DESC1`](resources.md#extended-description) and replaces the legacy initial state with `InitialLayout`. Adds `NumCastableFormats` and `pCastableFormats`. Protection is inherited from the heap. The heap, offset, clear value, interface and output parameter contracts are those of [`CreatePlacedResource`](#create-placed-resource). The initial layout and format list constraints are defined [below](#initial-layout-and-format-lists).<!-- d3d12-review-inline:end:resources:CONTRIB-ID3D12Device10-CreatePlacedResource2:0:authored:migration-7fe474b12f196594-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:77:modified:resources -->Uses [`D3D12_RESOURCE_DESC1`](resources.md#extended-description) and replaces the legacy initial state with `InitialLayout`. Adds `NumCastableFormats` and `pCastableFormats`. Protection is inherited from the heap. The heap, offset, clear value, interface and non-null output parameter contracts are those of [`CreatePlacedResource`](#create-placed-resource). The initial layout and format list constraints are defined [below](#initial-layout-and-format-lists).<!-- d3d12-review-inline:end:resources:destination-20261218:77:modified:resources --></ins>
 
 ##### Return values
 
@@ -4657,7 +4452,7 @@ HRESULT CreatePlacedResource3(
 
 <ins><!-- d3d12-review-inline:begin:resources:layout621:70:authored:usage -->When `Layout` is `D3D12_TEXTURE_LAYOUT_GUID`, `CreateCommittedResource4` and `CreatePlacedResource3` return `E_INVALIDARG` if the GUID is null or unsupported for the description, or if the description violates the [layout requirements](#texture-layout-guid). The [layout’s `Support1` mask](#guid-texture-support) must include `D3D12_FORMAT_SUPPORT1_TEXTURE1D`, `D3D12_FORMAT_SUPPORT1_TEXTURE2D` or `D3D12_FORMAT_SUPPORT1_TEXTURE3D` for the corresponding texture dimension. Multiple mip levels require `D3D12_FORMAT_SUPPORT1_MIP`. Multisampling requires `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET`.<!-- d3d12-review-inline:end:resources:layout621:70:authored:usage --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:layout621:71:authored:flags -->The render target and depth-stencil flags require `D3D12_FORMAT_SUPPORT1_RENDER_TARGET` and `D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL`, respectively. Unordered access requires `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD` or `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE`. If the layout supports neither `D3D12_FORMAT_SUPPORT1_SHADER_LOAD` nor `D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE`, set `D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE`. Both methods return `E_INVALIDARG` for violations.<!-- d3d12-review-inline:end:resources:layout621:71:authored:flags --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:78:modified:resources -->The render target and depth-stencil flags require `D3D12_FORMAT_SUPPORT1_RENDER_TARGET` and `D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL`, respectively. Unordered access requires `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD` or `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE`. If the layout supports neither `D3D12_FORMAT_SUPPORT1_SHADER_LOAD` nor `D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE`, the application must set [`D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE`](#d3d12_resource_flag_deny_shader_resource). This requires `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`, which the [public row-major GUID](#d3d12_guid_texture_layout_row_major_with_render_and_vpblt_capability) prohibits. Both methods return `E_INVALIDARG` for violations.<!-- d3d12-review-inline:end:resources:destination-20261218:78:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:layout621:72:authored:cross -->For `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`, see [sharing GUID layouts across adapters](sharing-and-interoperability.md#cross-adapter-guid-layouts).<!-- d3d12-review-inline:end:resources:layout621:72:authored:cross --></ins>
 
@@ -4665,15 +4460,15 @@ HRESULT CreatePlacedResource3(
 
 #### Mip region errors
 
-<ins><!-- d3d12-review-inline:begin:resources:creation-results-20261218:9:authored:mip -->When creating a texture, `CreateCommittedResource2`, `CreateCommittedResource3`, `CreatePlacedResource1` and `CreatePlacedResource2` return `E_INVALIDARG` if `SamplerFeedbackMipRegion` violates the [mip region dimension requirements](#sampler-feedback-resources). This includes a nonzero mip region for a texture whose format does not support sampler feedback.<!-- d3d12-review-inline:end:resources:creation-results-20261218:9:authored:mip --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:79:modified:resources -->When creating a texture from `D3D12_RESOURCE_DESC1` or `D3D12_RESOURCE_DESC2`, the committed and placed creation methods return `E_INVALIDARG` if `SamplerFeedbackMipRegion` violates the [mip region dimension requirements](#sampler-feedback-resources). This includes a nonzero mip region for a texture whose format does not support sampler feedback.<!-- d3d12-review-inline:end:resources:destination-20261218:79:modified:resources --></ins>
 
 <a id="creation-layout-format-errors"></a>
 
 #### Initial layout and format list errors
 
-<ins><!-- d3d12-review-inline:begin:resources:creation-results-20261218:10:authored:layout -->`CreateCommittedResource3` and `CreatePlacedResource2` return `E_INVALIDARG` if `InitialLayout` violates the [initial layout requirements for buffers or simultaneous-access textures](#initial-layout-and-format-lists), or if the layout requires a resource flag that is absent or prohibits a flag that is present.<!-- d3d12-review-inline:end:resources:creation-results-20261218:10:authored:layout --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:80:modified:resources -->Committed and placed creation methods that accept `InitialLayout` return `E_INVALIDARG` if `InitialLayout` violates the [initial layout requirements for buffers or simultaneous-access textures](#initial-layout-and-format-lists), or if the layout requires a resource flag that is absent or prohibits a flag that is present.<!-- d3d12-review-inline:end:resources:destination-20261218:80:modified:resources --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:creation-results-20261218:11:authored:formats -->If `pCastableFormats` is non-null, both methods return `E_INVALIDARG` if the device does not support [format list casting](formats.md#cast-lists) or the resource format is planar. They also return `E_INVALIDARG` if a listed format is planar, has a different unit size from the resource format, or is block-compressed when the resource format is not.<!-- d3d12-review-inline:end:resources:creation-results-20261218:11:authored:formats --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:81:modified:resources -->If `pCastableFormats` is non-null, these methods return `E_INVALIDARG` if the device does not support [format list casting](formats.md#cast-lists) or the resource format is planar. They also return `E_INVALIDARG` if a listed format is planar, has a different unit size from the resource format, or is block-compressed when the resource format is not.<!-- d3d12-review-inline:end:resources:destination-20261218:81:modified:resources --></ins>
 
 <a id="protected-creation"></a>
 
@@ -4711,6 +4506,8 @@ A contiguous array of `DXGI_FORMAT`s that this resource may be cast to
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:4061:modified:prose -->These methods wrap existing system memory as a D3D12 heap. They require [D3D12_FEATURE_DATA_EXISTING_HEAPS::Supported](devices-and-capabilities.md#d3d12_feature_data_existing_heaps). [OpenExistingHeapFromAddress](#id3d12device3-openexistingheapfromaddress) imports a complete allocation, [OpenExistingHeapFromAddress1](#api-id3d12device13-openexistingheapfromaddress1) imports an explicit byte range, and [OpenExistingHeapFromFileMapping](#id3d12device3-openexistingheapfromfilemapping) imports a complete file mapping section.<!-- d3d12-review-inline:end:resources:editor-20261218:4061:modified:prose --></ins>
 
+<ins><!-- d3d12-review-inline:begin:resources:destination-recheck-20261218:144:modified:persistence -->These heaps permit CPU access and can persist after a GPU fault or device removal.<!-- d3d12-review-inline:end:resources:destination-recheck-20261218:144:modified:persistence --></ins>
+
 <ins><!-- d3d12-review-inline:begin:resources:HI-model:1:authored:migration-6ab312de26f225e1-0 -->Persistence through device removal supports diagnostics. It does not
 make the removed device/its GPU work usable, guarantee that every last
 GPU write is visible, or replace CPU/GPU synchronization.<!-- d3d12-review-inline:end:resources:HI-model:1:authored:migration-6ab312de26f225e1-0 --></ins>
@@ -4738,14 +4535,9 @@ heap property/flag inputs. Address alignment is derived from the base;
 the mapping route reports 64-KiB alignment. Query [GetDesc](#heap-get-desc)
 and [allocation information](#allocation-info) for subsequent placement.<!-- d3d12-review-inline:end:resources:HI-properties:0:authored:migration-cf4e419ee487fcbb-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-properties:1:authored:migration-4a2e0b0b39d5c664-0 -->Current effective flags include SHARED, SHARED_CROSS_ADAPTER and
-ALLOW_SHADER_ATOMICS. The address route can also reflect WRITE_WATCH
-backing. These imported properties do not legalize CPU-accessible
-[shared flag heap creation](sharing-and-interoperability.md#shared-heaps)
-or grant arbitrary resource types, casting, atomics or cross-adapter
-usage. Placed and reserved resources in these heaps must meet the ordinary
-resource/heap compatibility and mapping requirements for those effective
-flags and capabilities.<!-- d3d12-review-inline:end:resources:HI-properties:1:authored:migration-4a2e0b0b39d5c664-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:82:modified:resources -->Current effective flags include SHARED, SHARED_CROSS_ADAPTER and
+ALLOW_SHADER_ATOMICS. `OpenExistingHeapFromAddress` can also reflect WRITE_WATCH
+backing. Placed and reserved resources must meet the ordinary compatibility and mapping requirements for the effective flags and capabilities. See [shared heap creation](sharing-and-interoperability.md#shared-heaps).<!-- d3d12-review-inline:end:resources:destination-20261218:82:modified:resources --></ins>
 
 <a id="existing-heap-lifetime"></a>
 
@@ -4777,7 +4569,9 @@ HRESULT OpenExistingHeapFromAddress( const void* pAddress, REFIID riid, void** p
 
 #### Behavior
 
-Creates a special-purpose diagnostic heap in system memory from an address. The created heap can persist even in the event of a GPU-fault or device-removed scenario.
+<a id="backing-and-resource-use"></a>
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:83:modified:resources -->Wraps the entire VirtualAlloc allocation as a diagnostic heap in system memory.<!-- d3d12-review-inline:end:resources:destination-20261218:83:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-shared:0:authored:migration-ed4e3b9d6483e154-0 -->See [backing validation and effective properties](#existing-heap-properties)
 and [ownership, validation-only results and driver opening](#existing-heap-lifetime).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-shared:0:authored:migration-ed4e3b9d6483e154-0 --></ins>
@@ -4792,8 +4586,6 @@ The address used to create the heap.
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-iid:0 -->The globally unique identifier (`GUID`) for the heap interface (`ID3D12Heap`).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-iid:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-iid:1 -->The `REFIID`, or `GUID`, of the interface to the heap can be obtained by using the `__uuidof()` macro. For example, `__uuidof(ID3D12Heap)` will retrieve the `GUID` of the interface to a heap.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-iid:1 --></ins>
-
 `ppvHeap`
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-output:0:modified:migration-e8bb02c9b7f67382-0 -->A pointer to a memory block. On success, the D3D12 runtime will write a pointer to the newly-opened heap into the memory block. The type of the pointer depends on the provided `riid` parameter.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-output:0:modified:migration-e8bb02c9b7f67382-0 --></ins>
@@ -4801,12 +4593,6 @@ The address used to create the heap.
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-return:0 -->This method returns `E_OUTOFMEMORY` if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-return:0 --></ins>
-
-#### Backing and resource use
-
-The heap is created in system memory and permits CPU access. It wraps the entire VirtualAlloc region.
-
-Heaps can be used for placed and reserved resources, as orthogonally as other heaps. Restrictions may still exist based on the flags that cannot be app-chosen.
 
 <a id="existing-heap-explicit-range"></a>
 <a id="api-id3d12device13-openexistingheapfromaddress1"></a>
@@ -4839,7 +4625,7 @@ does not reject otherwise valid write-watch memory.<!-- d3d12-review-inline:end:
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device13-openexistingheapfromaddress1-contract:2:authored:migration-c058a3d3f7212504-0 -->`pAddress`
+<ins><!-- d3d12-review-inline:begin:resources:destination-recheck-20261218:141:modified:range-output -->`pAddress`
 
 Supplies the page/region-aligned address, not necessarily the VirtualAlloc allocation base required by `OpenExistingHeapFromAddress`.
 
@@ -4853,11 +4639,11 @@ Selects the heap interface.
 
 `ppvHeap`
 
-Receives it. A null output supports validation-only.<!-- d3d12-review-inline:end:resources:AB-id3d12device13-openexistingheapfromaddress1-contract:2:authored:migration-c058a3d3f7212504-0 --></ins>
+On success, receives the requested heap interface pointer. A null output supports validation-only.<!-- d3d12-review-inline:end:resources:destination-recheck-20261218:141:modified:range-output --></ins>
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:4221:modified:prose -->The method returns `E_INVALIDARG` if `size` is zero and a failure `HRESULT` for invalid backing or an invalid range. Successful validation with a null output pointer returns `S_FALSE` without creating an object. On successful opening, the method writes the requested heap interface pointer to `*ppvHeap`.<!-- d3d12-review-inline:end:resources:editor-20261218:4221:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:85:modified:resources -->The method returns `E_INVALIDARG` if `size` is zero and a failure `HRESULT` for invalid backing or an invalid range. See [import results and ownership](#existing-heap-lifetime).<!-- d3d12-review-inline:end:resources:destination-20261218:85:modified:resources --></ins>
 
 <a id="id3d12device3-openexistingheapfromfilemapping"></a>
 
@@ -4871,7 +4657,9 @@ HRESULT OpenExistingHeapFromFileMapping( HANDLE hFileMapping, REFIID riid, void*
 
 #### Behavior
 
-Creates a special-purpose diagnostic heap in system memory from a file mapping object. The created heap can persist even in the event of a GPU-fault or device-removed scenario.
+<a id="backing-and-resource-use-1"></a>
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:84:modified:resources -->Wraps the entire file mapping section as a diagnostic heap in system memory.<!-- d3d12-review-inline:end:resources:destination-20261218:84:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-shared:0:authored:migration-1ebde0ec4c943eee-0 -->See [backing validation and effective properties](#existing-heap-properties)
 and [ownership, validation-only results and driver opening](#existing-heap-lifetime).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-shared:0:authored:migration-1ebde0ec4c943eee-0 --></ins>
@@ -4886,8 +4674,6 @@ The handle to the file mapping object to use to create the heap.
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-iid:0 -->The globally unique identifier (**GUID**) for the heap interface (`ID3D12Heap`).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-iid:0 --></ins>
 
-The **REFIID**, or **GUID**, of the interface to the heap can be obtained by using the **__uuidof()** macro. For example, **__uuidof(ID3D12Heap)** will retrieve the **GUID** of the interface to a heap.
-
 `ppvHeap`
 
 A pointer to a memory block. On success, the D3D12 runtime will write a pointer to the newly-opened heap into the memory block. The type of the pointer depends on the provided **riid** parameter.
@@ -4895,12 +4681,6 @@ A pointer to a memory block. On success, the D3D12 runtime will write a pointer 
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-return:0 -->This method returns **E_OUTOFMEMORY** if there is insufficient memory to open the existing heap. See [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-return:0 --></ins>
-
-#### Backing and resource use
-
-The heap is created in system memory, and it permits CPU access. It wraps the entire <ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromFileMapping-backing:0:modified:source-71139458cf084133-0-0 -->file mapping object's backing<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromFileMapping-backing:0:modified:source-71139458cf084133-0-0 --></ins>.
-
-Heaps can be used for placed and reserved resources, as orthogonally as other heaps. Restrictions may still exist based on the flags that cannot be app-chosen.
 
 <a id="resource-queries"></a>
 
@@ -5002,10 +4782,6 @@ ordinary bindings under [the canonical state rule](command-list-state.md#protect
 Optional video support and its reference/output/selection rules are defined
 by the [protected-video model](video.md#protected-video-support).<!-- d3d12-review-inline:end:resources:AB-protection-model:2:authored:migration-cead3e7b01c76452-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-protection-model:3:authored:migration-6f039cc2175a4572-0 -->Protected resource storage/access does not define license negotiation or a
-generic bitstream decryption protocol. Protected resource/session handles do not grant
-permission to copy protected contents into unprotected destinations.<!-- d3d12-review-inline:end:resources:AB-protection-model:3:authored:migration-6f039cc2175a4572-0 --></ins>
-
 <a id="api-id3d12device4-createprotectedresourcesession"></a>
 
 ### ID3D12Device4::CreateProtectedResourceSession
@@ -5020,18 +4796,6 @@ HRESULT CreateProtectedResourceSession(
 ```
 
 #### Behavior
-
-Creates an object that represents a session for content protection. You can then provide that session when you're creating resource or heap objects, to indicate that they should be protected.
-
-<!-- d3d12-review-context:begin:resources:AB-primary-id3d12device4-createprotectedresourcesession:1:modified:migration-8d4b014e96eef63a-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> **Note:**
-> Memory contents can't be transferred from a protected resource to an unprotected resource.
-
-<!-- d3d12-review-context:end:resources:AB-primary-id3d12device4-createprotectedresourcesession:1:modified:migration-8d4b014e96eef63a-0 -->
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device4-createprotectedresourcesession-contract:0:authored:migration-1501b30904c69248-0 -->Creates the standard hardware-protected session described by `pDesc`.
 Repeated calls for a node can return the same session rather than a fresh
@@ -5074,10 +4838,6 @@ HRESULT CreateProtectedResourceSession1(
 
 Calling **ID3D12Device4::CreateProtectedResourceSession** is equivalent to calling **ID3D12Device7::CreateProtectedResourceSession1** with the **D3D12_PROTECTED_RESOURCES_SESSION_HARDWARE_PROTECTED** GUID.
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device7-createprotectedresourcesession1-contract:0:authored:migration-3ce4797fcf38f70c-0 -->Creates a session for the requested node and protection type GUID.
-Other reported/approved types retain their own support requirements. The output is
-a session association, not allocation of application picture resources.<!-- d3d12-review-inline:end:resources:AB-id3d12device7-createprotectedresourcesession1-contract:0:authored:migration-3ce4797fcf38f70c-0 --></ins>
-
 #### Parameters
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 -->`pDesc`
@@ -5094,7 +4854,7 @@ Receives its reference.<!-- d3d12-review-inline:end:resources:AB-id3d12device7-c
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device7-createprotectedresourcesession1-contract:4:authored:migration-2e5c526e2a7fed56-0 -->Returns an HRESULT for creation/interface retrieval. `E_NOINTERFACE` means the requested interface is not supported. No universal mapping from other failure causes to particular HRESULT values is established.<!-- d3d12-review-inline:end:resources:AB-id3d12device7-createprotectedresourcesession1-contract:4:authored:migration-2e5c526e2a7fed56-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:87:modified:resources -->Returns an HRESULT for creation/interface retrieval. `E_NOINTERFACE` means the requested interface is not supported.<!-- d3d12-review-inline:end:resources:destination-20261218:87:modified:resources --></ins>
 
 <a id="api-id3d12protectedresourcesession-getdesc"></a>
 
@@ -5107,8 +4867,6 @@ D3D12_PROTECTED_RESOURCE_SESSION_DESC GetDesc();
 ```
 
 #### Behavior
-
-Retrieves a description of the protected resource session.
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-id3d12protectedresourcesession-getdesc-contract:0:authored:migration-ddc3f863fbc1bc92-0 -->Returns the session's immutable creation properties by value.<!-- d3d12-review-inline:end:resources:AB-id3d12protectedresourcesession-getdesc-contract:0:authored:migration-ddc3f863fbc1bc92-0 --></ins>
 
@@ -5128,8 +4886,6 @@ D3D12_PROTECTED_RESOURCE_SESSION_DESC1 GetDesc1();
 
 #### Behavior
 
-Retrieves a description of the protected resource session.
-
 <ins><!-- d3d12-review-inline:begin:resources:AB-id3d12protectedresourcesession1-getdesc1-contract:0:authored:migration-0f76d8e435529ae5-0 -->Returns the session's immutable creation properties by value.<!-- d3d12-review-inline:end:resources:AB-id3d12protectedresourcesession1-getdesc1-contract:0:authored:migration-0f76d8e435529ae5-0 --></ins>
 
 #### Return values
@@ -5147,8 +4903,6 @@ D3D12_PROTECTED_SESSION_STATUS GetSessionStatus();
 ```
 
 #### Behavior
-
-Gets the status of the protected session.
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-id3d12protectedsession-getsessionstatus-contract:0:authored:migration-c655bd18a926929b-0 -->Queries the current validity status. `OK` indicates the session is currently
 valid; `INVALID` indicates invalidation or inability to establish validity.
@@ -5266,6 +5020,10 @@ Receives the StartAddress and byte SizeInBytes of [`D3D12_GPU_VIRTUAL_ADDRESS_RA
 
 ## Periodic residency trim notifications
 
+<ins><!-- d3d12-review-inline:begin:resources:AB-trim-model:0:authored:migration-afd1f442c1a34187-0 -->Periodic trim notifications advise an application/residency layer to reduce
+unused or over-budget storage. They do not automatically evict resources or
+replace application residency and GPU completion tracking.<!-- d3d12-review-inline:end:resources:AB-trim-model:0:authored:migration-afd1f442c1a34187-0 --></ins>
+
 ```cpp
 typedef
 enum D3D12_TRIM_NOTIFICATION_FLAGS
@@ -5293,10 +5051,6 @@ typedef struct D3D12_REGISTER_TRIM_NOTIFICATION
     DWORD CallbackCookie;
     } 	D3D12_REGISTER_TRIM_NOTIFICATION;
 ```
-
-<ins><!-- d3d12-review-inline:begin:resources:AB-trim-model:0:authored:migration-afd1f442c1a34187-0 -->Periodic trim notifications advise an application/residency layer to reduce
-unused or over-budget storage. They do not automatically evict resources or
-replace application residency and GPU completion tracking.<!-- d3d12-review-inline:end:resources:AB-trim-model:0:authored:migration-afd1f442c1a34187-0 --></ins>
 
 `D3D12_TRIM_NOTIFICATION_FLAG_PERIODIC_TRIM`
 
@@ -5401,20 +5155,20 @@ Creating a heap is equivalent to creating backing store, just like a section doe
 
 ### Heap/resource lifecycle DDIs
 
-<!-- d3d12-review-alert:begin:resources:RL-associations:1:authored:migration-d9a86c2145a53b1a-0 -->
+<!-- d3d12-review-alert:begin:resources:destination-20261218:88:modified:resources -->
 
 > [!WARNING]
-> **Authored synthesis - human review pending.**
+> **Mixed source and authored adaptation - human review pending.**
 >
 > | Driver entry | Logical API/storage contract |
 > |---|---|
 > | `PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111` | Private CPU storage for the heap/resource creation paths below; not [GPU allocation information](#allocation-info) |
-> | `PFND3D12DDI_CREATEHEAPANDRESOURCE_0111` | [CreateHeap](#create-heap), [CreateHeap1](#create-heap1); [CreateCommittedResource](#create-committed-resource), [CreateCommittedResource1](#create-committed-resource1), [CreateCommittedResource2](#create-committed-resource2), [CreateCommittedResource3](#create-committed-resource3); [CreatePlacedResource](#create-placed-resource), [CreatePlacedResource1](#create-placed-resource1), [CreatePlacedResource2](#create-placed-resource2); [CreateReservedResource](#create-reserved-resource), [CreateReservedResource1](#create-reserved-resource1), [CreateReservedResource2](#create-reserved-resource2) |
+> | `PFND3D12DDI_CREATEHEAPANDRESOURCE_0111` | [Heap](#create-heap), [committed](#create-committed-resource), [placed](#create-placed-resource) and [reserved resource creation](#reserved-resource-apis), including [versioned creation methods](#versioned-creation) |
 > | `PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043` | Private CPU storage for opening existing heap/resource backing |
-> | `PFND3D12DDI_OPENHEAPANDRESOURCE_0043` | Heap/committed resource branches of [OpenSharedHandle](sharing-and-interoperability.md#id3d12device-opensharedhandle); not fence/session opening |
+> | `PFND3D12DDI_OPENHEAPANDRESOURCE_0043` | Heap and committed resource branches of [OpenSharedHandle](sharing-and-interoperability.md#id3d12device-opensharedhandle) and [imported heap opening](#existing-heap-lifetime) |
 > | `PFND3D12DDI_DESTROYHEAPANDRESOURCE` | [Resource/heap ownership and destruction](#resource-heap-ownership) |
 
-<!-- d3d12-review-alert:end:resources:RL-associations:1:authored:migration-d9a86c2145a53b1a-0 -->
+<!-- d3d12-review-alert:end:resources:destination-20261218:88:modified:resources -->
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-associations:2:authored:migration-164ce6638365df54-0 -->The runtime may use an internal resource to represent heap VA storage. An API heap-only result therefore need not correspond to a driver call with a null resource description.<!-- d3d12-review-inline:end:resources:RL-associations:2:authored:migration-164ce6638365df54-0 --></ins>
 
@@ -5430,6 +5184,12 @@ typedef struct D3D12DDI_HEAP_AND_RESOURCE_SIZES
 } D3D12DDI_HEAP_AND_RESOURCE_SIZES;
 ```
 
+<ins><!-- d3d12-review-inline:begin:resources:RL-sizing:1:authored:migration-25a6d35f439e28dc-0 -->`D3D12DDI_HEAP_AND_RESOURCE_SIZES` reports separate private CPU object sizes for the heap and resource.<!-- d3d12-review-inline:end:resources:RL-sizing:1:authored:migration-25a6d35f439e28dc-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:RL-sizing:2:authored:migration-ef2a99c0e968ccf2-0 -->The runtime allocates these private regions. The driver initializes them and must not free them during destruction. Size queries and creation/opening must use matching descriptions and protection contexts.<!-- d3d12-review-inline:end:resources:RL-sizing:2:authored:migration-ef2a99c0e968ccf2-0 --></ins>
+
+##### PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111
+
 ```cpp
 typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111)(
     D3D12DDI_HDEVICE hDevice,
@@ -5439,6 +5199,18 @@ typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEHEAP
 );
 ```
 
+###### Parameters
+
+`pHeapArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:93:modified:resources -->[in, optional] Heap creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:93:modified:resources --></ins>
+
+`pResourceArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:94:modified:resources -->[in, optional] Resource creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:94:modified:resources --></ins>
+
+##### PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043
+
 ```cpp
 typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043 )(
     D3D12DDI_HDEVICE hDevice,
@@ -5447,13 +5219,17 @@ typedef D3D12DDI_HEAP_AND_RESOURCE_SIZES ( APIENTRY* PFND3D12DDI_CALCPRIVATEOPEN
 );
 ```
 
-<ins><!-- d3d12-review-inline:begin:resources:RL-sizing:1:authored:migration-25a6d35f439e28dc-0 -->`D3D12DDI_HEAP_AND_RESOURCE_SIZES` reports separate private CPU object sizes for the heap and resource.<!-- d3d12-review-inline:end:resources:RL-sizing:1:authored:migration-25a6d35f439e28dc-0 --></ins>
+###### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:RL-sizing:2:authored:migration-ef2a99c0e968ccf2-0 -->The runtime allocates these private regions. The driver initializes them and must not free them during destruction. Size queries and creation/opening must use matching descriptions and protection contexts.<!-- d3d12-review-inline:end:resources:RL-sizing:2:authored:migration-ef2a99c0e968ccf2-0 --></ins>
+`pOpenArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:95:modified:resources -->[in] Description of the heap/resource objects being opened.<!-- d3d12-review-inline:end:resources:destination-20261218:95:modified:resources --></ins>
 
 <a id="create-heap-resource-ddi"></a>
 
 #### Heap/resource creation
+
+##### PFND3D12DDI_CREATEHEAPANDRESOURCE_0111
 
 ```cpp
 typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEHEAPANDRESOURCE_0111)(
@@ -5476,20 +5252,27 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEHEAPANDRESOURCE_0111)(
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-create:3:authored:migration-a983fe4edfc9bb10-0 -->On failed creation, the driver releases partial state and additional allocations. A successfully created object receives destruction before its runtime-owned private storage is released, including when later runtime initialization fails.<!-- d3d12-review-inline:end:resources:RL-create:3:authored:migration-a983fe4edfc9bb10-0 --></ins>
 
+###### Parameters
+
+`pHeapArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:96:modified:resources -->[in, optional] Heap creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:96:modified:resources --></ins>
+
+`hRTResource`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:97:modified:resources -->Runtime resource handle.<!-- d3d12-review-inline:end:resources:destination-20261218:97:modified:resources --></ins>
+
+`pResourceArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:98:modified:resources -->[in, optional] Resource creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:98:modified:resources --></ins>
+
+`pClearValues`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:99:modified:resources -->[in, optional] Optimized clear values associated with the resource.<!-- d3d12-review-inline:end:resources:destination-20261218:99:modified:resources --></ins>
+
 <a id="open-heap-resource-ddi"></a>
 
 #### Opening existing backing
-
-```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_OPENHEAPANDRESOURCE_0043 )(
-    D3D12DDI_HDEVICE hDevice,
-    _In_ CONST D3D12DDIARG_OPENHEAP_0003* pOpenArgs,
-    D3D12DDI_HHEAP hHeap,
-    D3D12DDI_HRTRESOURCE hRTResource,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession,
-    D3D12DDI_HRESOURCE hResource
-);
-```
 
 ```cpp
 typedef struct D3D12DDIARG_OPENHEAP_0003
@@ -5503,15 +5286,36 @@ typedef struct D3D12DDIARG_OPENHEAP_0003
 } D3D12DDIARG_OPENHEAP_0003;
 ```
 
+##### PFND3D12DDI_OPENHEAPANDRESOURCE_0043
+
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_OPENHEAPANDRESOURCE_0043 )(
+    D3D12DDI_HDEVICE hDevice,
+    _In_ CONST D3D12DDIARG_OPENHEAP_0003* pOpenArgs,
+    D3D12DDI_HHEAP hHeap,
+    D3D12DDI_HRTRESOURCE hRTResource,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession,
+    D3D12DDI_HRESOURCE hResource
+);
+```
+
 <ins><!-- d3d12-review-inline:begin:resources:RL-open:1:authored:migration-2bdf8ab03c9043df-0 -->The open description supplies kernel allocation records and driver-private metadata. `InitialResourceState` supplies the initial driver state.<!-- d3d12-review-inline:end:resources:RL-open:1:authored:migration-2bdf8ab03c9043df-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-open:2:authored:migration-8cd0356fae29fa1b-0 -->The driver copies the open metadata it needs for the local object. Open reconstructs a local driver representation of existing backing.<!-- d3d12-review-inline:end:resources:RL-open:2:authored:migration-8cd0356fae29fa1b-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-open:3:authored:migration-3582a8c78150b0c4-0 -->Open has the same failed-construction and successful-object cleanup obligations as creation.<!-- d3d12-review-inline:end:resources:RL-open:3:authored:migration-3582a8c78150b0c4-0 --></ins>
 
+###### Parameters
+
+`pOpenArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:100:modified:resources -->[in] Description of the heap/resource objects being opened.<!-- d3d12-review-inline:end:resources:destination-20261218:100:modified:resources --></ins>
+
 <a id="destroy-heap-resource-ddi"></a>
 
 #### Destruction
+
+##### PFND3D12DDI_DESTROYHEAPANDRESOURCE
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYHEAPANDRESOURCE )(
@@ -5700,11 +5504,9 @@ typedef struct D3D12DDIARG_CREATERESOURCE_0111
 
 ##### Video processing lookup table flags
 
-<ins><!-- d3d12-review-inline:begin:resources:video-lut621:4:authored:translation -->The runtime maps the [3D table flag](#video-process-3dlut-only) to `D3D12DDI_RESOURCE_FLAG_0106_VIDEO_PROCESS_3DLUT_ONLY` and the [1D table flag](#video-process-1dlut-only) to `D3D12DDI_RESOURCE_FLAG_0106_VIDEO_PROCESS_1DLUT_ONLY`.<!-- d3d12-review-inline:end:resources:video-lut621:4:authored:translation --></ins>
-
 <ins><!-- d3d12-review-inline:begin:resources:video-lut621:5:authored:allocation -->If the hardware requires additional stride or allocation alignment along any axis of a 3D lookup table, the driver must allocate the extra storage. The driver must account for the strides and layout or swizzle so that all accesses within the declared dimensions use the same logical texel coordinates.<!-- d3d12-review-inline:end:resources:video-lut621:5:authored:allocation --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:video-lut621:6:authored:transition -->When a [transition](synchronization.md#legacy-resource-barrier) to `D3D12_RESOURCE_STATE_COMMON` follows a write to either table, the driver can convert its layout or compression to a hardware-specific form during that transition.<!-- d3d12-review-inline:end:resources:video-lut621:6:authored:transition --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:89:modified:resources -->When a [transition](synchronization.md#legacy-resource-barrier) to `D3D12_RESOURCE_STATE_COMMON` follows a write to a [1D](#video-process-1dlut-only) or [3D](#video-process-3dlut-only) lookup table, the driver can convert its layout or compression to a hardware-specific form during that transition.<!-- d3d12-review-inline:end:resources:destination-20261218:89:modified:resources --></ins>
 
 <a id="heap-resource-va-reuse"></a>
 
@@ -5723,132 +5525,6 @@ typedef struct D3D12DDIARG_CREATERESOURCE_0111
 <ins><!-- d3d12-review-inline:begin:resources:recreate-at-driver-address:0:authored:integration -->The [capture/replay placement contract](#recreate-at-placement) is conveyed by `CreateAtVirtualAddress` in `D3D12DDIARG_CREATERESOURCE_0111`. Zero selects ordinary creation behavior. A nonzero value is valid only for heaps and buffer resources, and the required GPUVA range must already be reserved. The debug layer validates the non-buffer resource restriction. RecreateAt functionality requires negotiated DDI 0111 or later; the earlier introduction of the field at revision 0109 does not establish support.<!-- d3d12-review-inline:end:resources:recreate-at-driver-address:0:authored:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:recreate-at-driver-failure:0:authored:integration -->If the requested address cannot be honored, `PFND3D12DDI_CREATEHEAPANDRESOURCE_0111` must return a failing `HRESULT`. The driver must not substitute another address, fault or trigger a TDR.<!-- d3d12-review-inline:end:resources:recreate-at-driver-failure:0:authored:integration --></ins>
-
-#### PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pHeapArgs`
-
-[in, optional] Heap creation description.
-
-`pResourceArgs`
-
-[in, optional] Resource creation description.
-
-`hProtectedResourceSession`
-
-Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEHEAPANDRESOURCESIZES_0111:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pOpenArgs`
-
-[in] Description of the heap/resource objects being opened.
-
-`hProtectedResourceSession`
-
-Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDHEAPANDRESOURCESIZES_0043:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_CREATEHEAPANDRESOURCE_0111
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CREATEHEAPANDRESOURCE_0111:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pHeapArgs`
-
-[in, optional] Heap creation description.
-
-`hHeap`
-
-Driver heap handle.
-
-`hRTResource`
-
-Runtime resource handle.
-
-`pResourceArgs`
-
-[in, optional] Resource creation description.
-
-`pClearValues`
-
-[in, optional] Optimized clear values associated with the resource.
-
-`hProtectedResourceSession`
-
-Driver protected resource session handle.
-
-`hResource`
-
-Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CREATEHEAPANDRESOURCE_0111:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_OPENHEAPANDRESOURCE_0043
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OPENHEAPANDRESOURCE_0043:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pOpenArgs`
-
-[in] Description of the heap/resource objects being opened.
-
-`hHeap`
-
-Driver heap handle.
-
-`hRTResource`
-
-Runtime resource handle.
-
-`hProtectedResourceSession`
-
-Driver protected resource session handle.
-
-`hResource`
-
-Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OPENHEAPANDRESOURCE_0043:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_DESTROYHEAPANDRESOURCE
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_DESTROYHEAPANDRESOURCE:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hHeap`
-
-Driver heap handle.
-
-`hResource`
-
-Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_DESTROYHEAPANDRESOURCE:0:authored:reference-completion --></ins>
-
-
 
 <a id="allocation-reflection-driver"></a>
 
@@ -5872,6 +5548,52 @@ Sizes must be <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-full-allocati
 The alignment fields must be a power of two, and the alignment requirements must not be larger than 64KiB, unless the number of MSAA samples is greater than 1.
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-optimization:0:modified:source-bf63ad901547dac5-0-0 -->Resource optimization flags<!-- d3d12-review-inline:end:resources:RH-ddi-optimization:0:modified:source-bf63ad901547dac5-0-0 --></ins> are intentionally separated from resource creation flags to highlight how they are intended to be used by the driver. They should only influence the driver's choice of device-dependent swizzle pattern. <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-optimization:0:modified:source-bf63ad901547dac5-1-0 -->Resource optimization flags<!-- d3d12-review-inline:end:resources:RH-ddi-optimization:0:modified:source-bf63ad901547dac5-1-0 --></ins> cannot choose a resource layout which would preclude orthogonally supporting such other resource properties, like resource misc flags, in general.
+
+<a id="resource-query-ddis"></a>
+
+### Allocation query driver interface
+
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N052:0:authored:migration-07830c675689e890-0 -->The runtime queries per-resource driver information and combines it into the API's aggregate size, alignment and placement offset results.<!-- d3d12-review-inline:end:resources:RQ-N052:0:authored:migration-07830c675689e890-0 --></ins>
+
+```cpp
+typedef struct D3D12DDI_RESOURCE_ALLOCATION_INFO_0022
+{
+    UINT64 ResourceDataSize;
+    UINT64 AdditionalDataHeaderSize;
+    UINT64 AdditionalDataSize;
+    UINT32 ResourceDataAlignment;
+    UINT32 AdditionalDataHeaderAlignment;
+    UINT32 AdditionalDataAlignment;
+    D3D12DDI_TEXTURE_LAYOUT Layout;
+    UINT8 MipLevelSwizzleTransition[5];
+    UINT8 PlaneSliceSwizzleTransition[2];
+} D3D12DDI_RESOURCE_ALLOCATION_INFO_0022;
+```
+
+#### PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111)(
+    D3D12DDI_HDEVICE hDevice,
+    _In_ CONST D3D12DDIARG_CREATERESOURCE_0111* pResourceArgs,
+    D3D12DDI_RESOURCE_OPTIMIZATION_FLAGS OptimizationFlags,
+    UINT32 AlignmentRestriction,
+    UINT VisibleNodeMask,
+    _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* pAllocationInfo
+);
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:RQ-N054:0:authored:migration-dbd6ee03be91f7b1-0 -->This query also prepares resource creation. Its output describes resource storage and optional additional-data regions, including resolved layout and swizzle transitions.<!-- d3d12-review-inline:end:resources:RQ-N054:0:authored:migration-dbd6ee03be91f7b1-0 --></ins>
+
+##### Parameters
+
+`pResourceArgs`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:117:modified:resources -->[in] Resource creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:117:modified:resources --></ins>
+
+`pAllocationInfo`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:118:modified:resources -->[out] Receives the resource allocation requirements.<!-- d3d12-review-inline:end:resources:destination-20261218:118:modified:resources --></ins>
 
 ### Tight alignment DDI requirements
 
@@ -5983,31 +5705,6 @@ typedef struct D3D12DDIARG_EVICT
 } D3D12DDIARG_EVICT;
 ```
 
-```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_MAKERESIDENT_0001 )(
-     D3D12DDI_HDEVICE hDevice, D3D12DDIARG_MAKERESIDENT_0001* pArgs );
-```
-
-```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_EVICT2 )(
-     D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_EVICT* pArgs );
-```
-
-```cpp
-typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_MAKERESIDENT_CB)(
-    _In_    D3D12DDI_HRTDEVICE hRTDevice,
-    _In_    D3D12DDI_HRTPAGINGQUEUE hRTPagingQueue,
-    _Inout_ D3DDDI_MAKERESIDENT* pArgs
-    );
-```
-
-```cpp
-typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_EVICT_CB)(
-    _In_    D3D12DDI_HRTDEVICE hRTDevice,
-    _In_ const D3DDDICB_EVICT* pArgs
-    );
-```
-
 <ins><!-- d3d12-review-inline:begin:resources:RM-residency-roles:0:authored:migration-4a4c6ec35792e3a9-0 -->`pObjects` pairs driver-private handles with `D3D12DDI_HANDLETYPE` discriminators. The runtime may replace committed resources with their owning heap and batch residency work.<!-- d3d12-review-inline:end:resources:RM-residency-roles:0:authored:migration-4a4c6ec35792e3a9-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RM-residency-roles:1:authored:migration-53c278c6ce0f5349-0 -->MakeResident receives `NumAdapters` runtime paging queue handles and an
@@ -6043,65 +5740,62 @@ paging wait. Other failed `HRESULT`s report failure.<!-- d3d12-review-inline:end
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:5385:modified:prose -->The requirement to roll back earlier batches when a residency batch fails covers the residency work, not a later failure to submit an asynchronous completion signal.<!-- d3d12-review-inline:end:resources:editor-20261218:5385:modified:prose --></ins>
 
+##### PFND3D12DDI_MAKERESIDENT_0001
 
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_MAKERESIDENT_0001 )(
+     D3D12DDI_HDEVICE hDevice, D3D12DDIARG_MAKERESIDENT_0001* pArgs );
+```
+
+##### PFND3D12DDI_EVICT2
+
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_EVICT2 )(
+     D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_EVICT* pArgs );
+```
 
 ##### PFND3D12DDI_MAKERESIDENT_CB
 
+```cpp
+typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_MAKERESIDENT_CB)(
+    _In_    D3D12DDI_HRTDEVICE hRTDevice,
+    _In_    D3D12DDI_HRTPAGINGQUEUE hRTPagingQueue,
+    _Inout_ D3DDDI_MAKERESIDENT* pArgs
+    );
+```
+
 ###### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_CB:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-[in] Runtime device callback context.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:101:modified:resources -->[in] Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:101:modified:resources --></ins>
 
 `hRTPagingQueue`
 
-[in] Runtime paging queue for the allocation residency work.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:102:modified:resources -->[in] Runtime paging queue for the allocation residency work.<!-- d3d12-review-inline:end:resources:destination-20261218:102:modified:resources --></ins>
 
 `pArgs`
 
-[in, out] Kernel allocation residency request and returned paging fence information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_CB:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:103:modified:resources -->[in, out] Kernel allocation residency request and returned paging fence information.<!-- d3d12-review-inline:end:resources:destination-20261218:103:modified:resources --></ins>
 
 ##### PFND3D12DDI_EVICT_CB
 
+```cpp
+typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_EVICT_CB)(
+    _In_    D3D12DDI_HRTDEVICE hRTDevice,
+    _In_ const D3DDDICB_EVICT* pArgs
+    );
+```
+
 ###### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_EVICT_CB:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-[in] Runtime device callback context.
-
-`pArgs`
-
-[in] Kernel allocation eviction request.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_EVICT_CB:0:authored:reference-completion --></ins>
-
-#### PFND3D12DDI_MAKERESIDENT_0001
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_0001:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:104:modified:resources -->[in] Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:104:modified:resources --></ins>
 
 `pArgs`
 
-Residency request and result storage.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_MAKERESIDENT_0001:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_EVICT2
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_EVICT2:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-Eviction request.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_EVICT2:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:105:modified:resources -->[in] Kernel allocation eviction request.<!-- d3d12-review-inline:end:resources:destination-20261218:105:modified:resources --></ins>
 
 <a id="resident-destruction-driver"></a>
 
@@ -6111,27 +5805,17 @@ The driver must set the `AssumeNotInUse` and `SynchronousDestroy` flags when cal
 
 The driver should be able to set these flags for all DXGK allocations; but it's possible a few internal UMD allocations may still require different flag settings.
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:5455:modified:prose -->Applications synchronize CPU and GPU access to persistently mapped resources and manage [residency](#resident-objects) and [object lifetime](execution.md#lifetime).<!-- d3d12-review-inline:end:resources:editor-20261218:5455:modified:prose --></ins>
-
 The application expects the residency budget to be immediately affected by the destruction of heaps & resources, and keeps tighter control of CPU work with these flags always set. If the flags are not used, a two-second compute task can cause large heap destructions to be wastefully deferred when that compute task is known to not use those heaps. And, DXGK asynchronous processing for deallocation can cause glitches on the render thread.
 
 <a id="hardware-memory-access"></a>
 
 ### Hardware memory access requirements
 
-1. <ins><!-- d3d12-review-inline:begin:resources:RH-hardware-page-access:0 -->The GPU must read and write data to and from memory pages. When such pages are accessible by the CPU, they must be able to be marked as write-back or write-combine for the CPU.<!-- d3d12-review-inline:end:resources:RH-hardware-page-access:0 --></ins>
-    1. The GPU must be able to read and write single-dimensional buffer data & multi-dimensional texture data to and from such pages for all GPU operations, like copying, constant reads, vertex reads, index reads, indirect draw reads, buffer & texture loading and sampling, buffer & texture rendering, UAV processing, and even depth-stencil. Resource restrictions and undefined behavior still apply.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:90:modified:resources -->The GPU must read and write data to and from memory pages. When such pages are accessible by the CPU, they must be able to be marked as write-back or write-combine for the CPU. The GPU must support single-dimensional buffer and multidimensional texture accesses on these pages for all GPU operations, subject to resource restrictions and undefined behavior.<!-- d3d12-review-inline:end:resources:destination-20261218:90:modified:resources --></ins>
 
-<!-- d3d12-review-alert:begin:resources:RH-hardware-write-bytes:0:modified:migration-ad71b87c2b63d2cd-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The following GPU write operations are well-defined, such that the CPU and/ or other GPU engines can guarantee writes to heaps without losing memory write operations. Bytes within row padding must not be modified.
-> 1. Copy, resolve, stream output, decoder, encoder, and capture GPU-write operations modify only the bytes in the destination resource where each copied texel data resides, as specified by the operation.
-> 2. UAV write operations modify only the bytes in the destination resource in which the modified UAV element resides.
-
-<!-- d3d12-review-alert:end:resources:RH-hardware-write-bytes:0:modified:migration-ad71b87c2b63d2cd-0 -->
+The following GPU write operations are well-defined, such that the CPU and/ or other GPU engines can guarantee writes to heaps without losing memory write operations. Bytes within row padding must not be modified.
+1. Copy, resolve, stream output, decoder, encoder, and capture GPU-write operations modify only the bytes in the destination resource where each copied texel data resides, as specified by the operation.
+2. UAV write operations modify only the bytes in the destination resource in which the modified UAV element resides.
 
 <ins><!-- d3d12-review-inline:begin:resources:N-resource-operations-memory-boundary:0:authored:migration-37bd2589abb94598-0 -->These write boundaries apply to the [ordinary resource operations](resource-operations.md#resource-operations), including their copy, clear, resolve and discard regions. See [formatted transfer footprints](resource-operations.md#copy-representation) and [pitch/dimension capabilities](resource-operations.md#copy-pitch). Transfer footprints do not expose opaque texture allocation layout.<!-- d3d12-review-inline:end:resources:N-resource-operations-memory-boundary:0:authored:migration-37bd2589abb94598-0 --></ins>
 
@@ -6143,7 +5827,7 @@ D3D12 allows metadata on all textures, not just those with `RENDER_TARGET` or `D
 
 ### Tiled resource driver contract
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-ddi-introduction:0:authored:migration-29da2cfefc9db32d-0 -->`GetMipPacking` reports the packed mip count and packed tile count. The runtime combines them with standard tile shapes and subresource traversal to answer GetResourceTiling.<!-- d3d12-review-inline:end:resources:TILED-ddi-introduction:0:authored:migration-29da2cfefc9db32d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:91:modified:resources -->The runtime combines the results of `GetMipPacking` with standard tile shapes and subresource traversal to answer [GetResourceTiling](#get-resource-tiling).<!-- d3d12-review-inline:end:resources:destination-20261218:91:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-ddi-introduction:1:authored:migration-cb89ff87ea0de2dd-0 -->Reserved creation uses the common heap/resource DDIs without allocating physical heap storage.<!-- d3d12-review-inline:end:resources:TILED-ddi-introduction:1:authored:migration-cb89ff87ea0de2dd-0 --></ins>
 
@@ -6174,12 +5858,7 @@ D3D12 allows metadata on all textures, not just those with `RENDER_TARGET` or `D
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:5502:modified:prose -->For mapping updates and copies, the driver reports errors through [`pfnSetErrorCb`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb). Valid errors are out of memory and device removed. On an out-of-memory error, for example when allocating page table storage, the driver must leave the mappings unchanged.<!-- d3d12-review-inline:end:resources:editor-20261218:5502:modified:prose --></ins>
 
-
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.5.4:2 -->For a given tiled resource, `PFND3D12DDI_GETMIPPACKING` returns how many mips
-are packed and how many tiles are needed to store all the packed mips.
-Packed mips include cases where multiple small mips share tile(s) and
-also mips for which a given device cannot use standard tile shapes.  It is possible
-for an entire resource to be considered packed.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.5.4:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:92:modified:resources -->Packed mips include cases where multiple small mips share tiles and mips for which a device cannot use standard tile shapes. An entire resource can be packed.<!-- d3d12-review-inline:end:resources:destination-20261218:92:modified:resources --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:5514:modified:prose -->The driver reports counts rather than the pixel layout of the packed tiles. See [packed mip mapping requirements](#tiled-mipmap-packing).<!-- d3d12-review-inline:end:resources:editor-20261218:5514:modified:prose --></ins>
 
@@ -6237,34 +5916,6 @@ typedef struct D3D12DDI_TILE_REGION_SIZE
 #### Mapping, mip packing and capability DDIs
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_UPDATETILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDI_HRESOURCE hResource,
-    UINT NumTiledResourceRegions,
-    _In_reads_(NumTiledResourceRegions) const D3D12DDI_TILED_RESOURCE_COORDINATE* pResourceRegionStartCoords,
-    _In_reads_opt_(NumTiledResourceRegions) const D3D12DDI_TILE_REGION_SIZE* pResourceRegionSizes,
-    D3D12DDI_HHEAP hHeap, UINT NumRanges,
-    _In_reads_opt_(NumRanges) const D3D12DDI_TILE_RANGE_FLAGS* pRangeFlags,
-    _In_reads_opt_(NumRanges) const UINT* pHeapStartOffsets,
-    _In_reads_opt_(NumRanges) const UINT* pRangeTileCounts,
-    D3D12DDI_TILE_MAPPING_FLAGS Flags );
-```
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_COPYTILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE hCommandQueue,
-    D3D12DDI_HRESOURCE hDstResource, _In_ const D3D12DDI_TILED_RESOURCE_COORDINATE* pDstRegionStartCoord,
-    D3D12DDI_HRESOURCE hSrcResource, _In_ const D3D12DDI_TILED_RESOURCE_COORDINATE* pSrcRegionStartCoord,
-    _In_ const D3D12DDI_TILE_REGION_SIZE* pRegionSize, D3D12DDI_TILE_MAPPING_FLAGS Flags );
-```
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_GETMIPPACKING )(
-    D3D12DDI_HDEVICE hDevice,
-    D3D12DDI_HRESOURCE hTiledResource,
-    _Out_ UINT* pNumPackedMips,
-    _Out_ UINT* pNumTilesForPackedMips
-);
-```
-
-```cpp
 typedef enum D3D12DDI_TILED_RESOURCES_TIER
 {
     D3D12DDI_TILED_RESOURCES_TIER_NOT_SUPPORTED  = 0,
@@ -6317,123 +5968,89 @@ typedef enum D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:resources:RL-tiled-creation-forward:0:authored:migration-a5c3aa286bfeeed7-0 -->Tiled resource creation uses the common [creation payload](#heap-resource-driver-types), [lifecycle](#heap-resource-lifecycle-ddis) and [allocation query](#resource-query-ddis).<!-- d3d12-review-inline:end:resources:RL-tiled-creation-forward:0:authored:migration-a5c3aa286bfeeed7-0 --></ins>
 
-#### PFND3D12DDI_UPDATETILEMAPPINGS
+##### PFND3D12DDI_UPDATETILEMAPPINGS
 
-##### Parameters
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_UPDATETILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDI_HRESOURCE hResource,
+    UINT NumTiledResourceRegions,
+    _In_reads_(NumTiledResourceRegions) const D3D12DDI_TILED_RESOURCE_COORDINATE* pResourceRegionStartCoords,
+    _In_reads_opt_(NumTiledResourceRegions) const D3D12DDI_TILE_REGION_SIZE* pResourceRegionSizes,
+    D3D12DDI_HHEAP hHeap, UINT NumRanges,
+    _In_reads_opt_(NumRanges) const D3D12DDI_TILE_RANGE_FLAGS* pRangeFlags,
+    _In_reads_opt_(NumRanges) const UINT* pHeapStartOffsets,
+    _In_reads_opt_(NumRanges) const UINT* pRangeTileCounts,
+    D3D12DDI_TILE_MAPPING_FLAGS Flags );
+```
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_UPDATETILEMAPPINGS:0:authored:reference-completion -->`hCommandQueue`
-
-Driver command queue for the operation.
-
-`hResource`
-
-Driver resource handle.
-
-`NumTiledResourceRegions`
-
-Number of tiled-resource regions.
+###### Parameters
 
 `pResourceRegionStartCoords`
 
-[in] Starting coordinate of each tiled-resource region.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:106:modified:resources -->[in] Starting coordinate of each tiled-resource region.<!-- d3d12-review-inline:end:resources:destination-20261218:106:modified:resources --></ins>
 
 `pResourceRegionSizes`
 
-[in, optional] Extent of each tiled-resource region.
-
-`hHeap`
-
-Driver heap handle.
-
-`NumRanges`
-
-Number of heap tile ranges.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:107:modified:resources -->[in, optional] Extent of each tiled-resource region.<!-- d3d12-review-inline:end:resources:destination-20261218:107:modified:resources --></ins>
 
 `pRangeFlags`
 
-[in, optional] Tile range flags for each heap range.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:108:modified:resources -->[in, optional] Tile range flags for each heap range.<!-- d3d12-review-inline:end:resources:destination-20261218:108:modified:resources --></ins>
 
 `pHeapStartOffsets`
 
-[in, optional] Starting heap tile offset for each range.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:109:modified:resources -->[in, optional] Starting heap tile offset for each range.<!-- d3d12-review-inline:end:resources:destination-20261218:109:modified:resources --></ins>
 
 `pRangeTileCounts`
 
-[in, optional] Number of tiles in each heap range.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:110:modified:resources -->[in, optional] Number of tiles in each heap range.<!-- d3d12-review-inline:end:resources:destination-20261218:110:modified:resources --></ins>
 
-`Flags`
+##### PFND3D12DDI_COPYTILEMAPPINGS
 
-Tile mapping flags.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_UPDATETILEMAPPINGS:0:authored:reference-completion --></ins>
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_COPYTILEMAPPINGS )( D3D12DDI_HCOMMANDQUEUE hCommandQueue,
+    D3D12DDI_HRESOURCE hDstResource, _In_ const D3D12DDI_TILED_RESOURCE_COORDINATE* pDstRegionStartCoord,
+    D3D12DDI_HRESOURCE hSrcResource, _In_ const D3D12DDI_TILED_RESOURCE_COORDINATE* pSrcRegionStartCoord,
+    _In_ const D3D12DDI_TILE_REGION_SIZE* pRegionSize, D3D12DDI_TILE_MAPPING_FLAGS Flags );
+```
 
-
-
-#### PFND3D12DDI_COPYTILEMAPPINGS
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_COPYTILEMAPPINGS:0:authored:reference-completion -->`hCommandQueue`
-
-Driver command queue for the operation.
-
-`hDstResource`
-
-Driver resource handle.
+###### Parameters
 
 `pDstRegionStartCoord`
 
-[in] Starting coordinate of the destination tiled-resource region.
-
-`hSrcResource`
-
-Driver resource handle.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:111:modified:resources -->[in] Starting coordinate of the destination tiled-resource region.<!-- d3d12-review-inline:end:resources:destination-20261218:111:modified:resources --></ins>
 
 `pSrcRegionStartCoord`
 
-[in] Starting coordinate of the source tiled-resource region.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:112:modified:resources -->[in] Starting coordinate of the source tiled-resource region.<!-- d3d12-review-inline:end:resources:destination-20261218:112:modified:resources --></ins>
 
 `pRegionSize`
 
-[in] Extent of the tiled-resource region.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:113:modified:resources -->[in] Extent of the tiled-resource region.<!-- d3d12-review-inline:end:resources:destination-20261218:113:modified:resources --></ins>
 
-`Flags`
+##### PFND3D12DDI_GETMIPPACKING
 
-Tile mapping flags.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_COPYTILEMAPPINGS:0:authored:reference-completion --></ins>
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_GETMIPPACKING )(
+    D3D12DDI_HDEVICE hDevice,
+    D3D12DDI_HRESOURCE hTiledResource,
+    _Out_ UINT* pNumPackedMips,
+    _Out_ UINT* pNumTilesForPackedMips
+);
+```
 
-
-
-#### PFND3D12DDI_GETMIPPACKING
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_GETMIPPACKING:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hTiledResource`
-
-Driver resource handle.
+###### Parameters
 
 `pNumPackedMips`
 
-[out] Receives the number of packed mip levels.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:114:modified:resources -->[out] Receives the number of packed mip levels.<!-- d3d12-review-inline:end:resources:destination-20261218:114:modified:resources --></ins>
 
 `pNumTilesForPackedMips`
 
-[out] Receives the number of tiles occupied by packed mip levels.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_GETMIPPACKING:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:115:modified:resources -->[out] Receives the number of tiles occupied by packed mip levels.<!-- d3d12-review-inline:end:resources:destination-20261218:115:modified:resources --></ins>
 
 <a id="heap-mapping-ddis"></a>
 
 ### Heap mapping driver interfaces
-
-```cpp
-typedef HRESULT ( APIENTRY* PFND3D12DDI_MAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HHEAP hHeap, _Out_ VOID** ppData );
-```
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HHEAP hHeap );
-```
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:5779:modified:prose -->The runtime caches successful heap mappings and serializes updates to the mapping reference count. Nested [`Map`](#resource-map) calls need not repeat `MapHeap`. The runtime calls `UnmapHeap` when [`Unmap`](#resource-unmap) releases the final mapping reference.<!-- d3d12-review-inline:end:resources:editor-20261218:5779:modified:prose --></ins>
 
@@ -6443,86 +6060,21 @@ typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D1
 
 #### PFND3D12DDI_MAPHEAP
 
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_MAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HHEAP hHeap, _Out_ VOID** ppData );
+```
+
 ##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_MAPHEAP:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hHeap`
-
-Driver heap handle.
 
 `ppData`
 
-[out] Receives the CPU address of the mapped heap.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_MAPHEAP:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:116:modified:resources -->[out] Receives the CPU address of the mapped heap.<!-- d3d12-review-inline:end:resources:destination-20261218:116:modified:resources --></ins>
 
 #### PFND3D12DDI_UNMAPHEAP
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_UNMAPHEAP:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hHeap`
-
-Driver heap handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_UNMAPHEAP:0:authored:reference-completion --></ins>
-
-
-
-<a id="resource-query-ddis"></a>
-
-### Allocation query driver interface
-
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N052:0:authored:migration-07830c675689e890-0 -->The runtime queries per-resource driver information and combines it into the API's aggregate size, alignment and placement offset results.<!-- d3d12-review-inline:end:resources:RQ-N052:0:authored:migration-07830c675689e890-0 --></ins>
-
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111)(
-    D3D12DDI_HDEVICE hDevice,
-    _In_ CONST D3D12DDIARG_CREATERESOURCE_0111* pResourceArgs,
-    D3D12DDI_RESOURCE_OPTIMIZATION_FLAGS OptimizationFlags,
-    UINT32 AlignmentRestriction,
-    UINT VisibleNodeMask,
-    _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* pAllocationInfo
-);
+typedef VOID ( APIENTRY* PFND3D12DDI_UNMAPHEAP )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HHEAP hHeap );
 ```
-
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N054:0:authored:migration-dbd6ee03be91f7b1-0 -->This query also prepares resource creation. Its output describes resource storage and optional additional-data regions, including resolved layout and swizzle transitions.<!-- d3d12-review-inline:end:resources:RQ-N054:0:authored:migration-dbd6ee03be91f7b1-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:RQ-N055:0:authored:migration-d2a28bbc73c67ce3-0 -->The query shares `D3D12DDIARG_CREATERESOURCE_0111` with creation and receives a 32-bit alignment restriction.<!-- d3d12-review-inline:end:resources:RQ-N055:0:authored:migration-d2a28bbc73c67ce3-0 --></ins>
-
-#### PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pResourceArgs`
-
-[in] Resource creation description.
-
-`OptimizationFlags`
-
-Resource optimization flags used for the allocation query.
-
-`AlignmentRestriction`
-
-Alignment restriction for the resource allocation query.
-
-`VisibleNodeMask`
-
-Visibility mask for the allocation query.
-
-`pAllocationInfo`
-
-[out] Receives the resource allocation requirements.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONINFO_0111:0:authored:reference-completion --></ins>
-
-
 
 <a id="subresource-info-ddi"></a>
 
@@ -6552,35 +6104,34 @@ no corresponding one-to-one ReadFromSubresource or WriteToSubresource copy DDI.<
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKSUBRESOURCEINFO:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hResource`
-
-Driver resource handle.
-
-`Subresource`
-
-Subresource index being queried.
-
 `pSubresourceInfo`
 
-[out] Receives the subresource layout information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKSUBRESOURCEINFO:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:119:modified:resources -->[out] Receives the subresource layout information.<!-- d3d12-review-inline:end:resources:destination-20261218:119:modified:resources --></ins>
 
 <a id="driver-allocation-services"></a>
 
 ### Driver allocation, offer/reclaim and allocation queries
 
+<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-boundary:0:authored:migration-d05e49f6ab3c637b-0 -->Allocation, deallocation and allocation-offer/reclaim callbacks run from driver to runtime. They use runtime device/paging queue handles and kernel allocation packets.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:0:authored:migration-d05e49f6ab3c637b-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-boundary:1:authored:migration-86363fa8eb66f22d-0 -->`AllocateCb` uses `NumAllocations` and the allocation info array, with
+driver-private byte payloads, optional supplied system memory and per-allocation
+outputs. Deallocation
+identifies the runtime resource/allocation handle list and flags. Packet/private metadata consumption is separate from the
+lifetime of backing system memory and the resulting allocation objects.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:1:authored:migration-86363fa8eb66f22d-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-boundary:2:authored:migration-fe3a506f2d57b63b-0 -->Driver `OfferResources` and `ReclaimResources` operate on tagged driver
+objects. Their allocation callbacks instead use kernel handle lists.
+Offering storage permits its contents to be discarded; reclaim reports
+per-object/per-allocation discard results rather than reconstructing lost
+data. Before subsequent use, discarded contents must be reestablished.
+The reclaim resource packet associates paging queues/fence values with
+adapter entries and reports valid waits through its mask; paging counters
+from different queues are not one globally ordered sequence.
+[Residency](#residency-driver-interfaces) ordering and lifetime rules
+are separate from whether contents survived an offer.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:2:authored:migration-fe3a506f2d57b63b-0 --></ins>
+
 ```cpp
-typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_ALLOCATE_CB_0022)(
-    _In_ D3D12DDI_HRTDEVICE hRTDevice, _Inout_ D3D12DDICB_ALLOCATE_0022* pArgs );
-
-typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_DEALLOCATE_CB_0022)(
-    _In_ D3D12DDI_HRTDEVICE hRTDevice, _In_ CONST D3D12DDICB_DEALLOCATE_0022* pArgs );
-
 typedef struct D3D12DDICB_ALLOCATE_0022
 {
     CONST VOID* pPrivateDriverData;
@@ -6629,18 +6180,9 @@ typedef enum D3D12DDI_DEALLOCATE_FLAGS_0022
     D3D12DDI_DEALLOCATE_FLAGS_0022_SYNCHRONOUS_DESTROY = 0x2,
 
 } D3D12DDI_DEALLOCATE_FLAGS_0022;
+```
 
-typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_OFFERALLOCATIONS_CB)(
-    _In_ D3D12DDI_HRTDEVICE hRTDevice,
-    _In_ CONST D3D12DDICB_OFFERALLOCATIONS* pArgs
-    );
-
-typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_RECLAIMALLOCATIONS2_CB)(
-    _In_    D3D12DDI_HRTDEVICE hRTDevice,
-    _In_    D3D12DDI_HRTPAGINGQUEUE hRTPagingQueue,
-    _Inout_ D3D12DDICB_RECLAIMALLOCATIONS2* pArgs
-    );
-
+```cpp
 typedef struct _D3D12DDICB_OFFERALLOCATIONS
 {
     _In_ UINT                                       NumAllocations;
@@ -6656,13 +6198,9 @@ typedef struct _D3D12DDICB_RECLAIMALLOCATIONS2
     _Out_ UINT64                                    PagingFenceValue;      // out: The paging fence to synchronize against before submitting work to the GPU which
                                                                            //      references any of the resources or allocations in the provided arrays
 } D3D12DDICB_RECLAIMALLOCATIONS2;
+```
 
-typedef HRESULT ( APIENTRY* PFND3D12DDI_OFFERRESOURCES )(
-     D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_OFFERRESOURCES* pArgs );
-
-typedef HRESULT ( APIENTRY* PFND3D12DDI_RECLAIMRESOURCES_0001 )(
-     D3D12DDI_HDEVICE hDevice, D3D12DDIARG_RECLAIMRESOURCES_0001* pArgs );
-
+```cpp
 typedef struct D3D12DDIARG_OFFERRESOURCES
 {
     UINT NumObjects;
@@ -6684,30 +6222,9 @@ typedef struct D3D12DDIARG_RECLAIMRESOURCES_0001
     _Field_size_(NumAdapters) UINT64* pPagingFenceValue;    // out: Fence to wait on
     UINT WaitMask;                                          // out: Bit "i" is set if PagingFenceValue[i] is valid.  Valid when ReclaimResources returns E_PENDING.
 } D3D12DDIARG_RECLAIMRESOURCES_0001;
+```
 
-typedef D3D12DDI_GPU_VIRTUAL_ADDRESS ( APIENTRY* PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource  );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022 )(
-    D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource, _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* pAllocationInfo );
-
-typedef D3DKMT_HANDLE ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE )( D3D12DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE hResource );
-
-typedef struct D3D12DDI_RESOURCE_ALLOCATION_INFO_0022
-{
-    UINT64 ResourceDataSize;
-    UINT64 AdditionalDataHeaderSize;
-    UINT64 AdditionalDataSize;
-    UINT32 ResourceDataAlignment;
-    UINT32 AdditionalDataHeaderAlignment;
-    UINT32 AdditionalDataAlignment;
-    D3D12DDI_TEXTURE_LAYOUT Layout;
-    UINT8 MipLevelSwizzleTransition[5];
-    UINT8 PlaneSliceSwizzleTransition[2];
-} D3D12DDI_RESOURCE_ALLOCATION_INFO_0022;
-
-typedef void (APIENTRY* PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054)(
-    D3D12DDI_HDEVICE hDevice, UINT NodeIndex, D3D12DDI_MEMORY_SEGMENT_GROUP_0054 MemorySegmentGroup, _Out_ D3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054* pVideoMemoryInfo);
-
+```cpp
 typedef struct D3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054
 {
     UINT64 Budget;
@@ -6721,188 +6238,144 @@ typedef enum D3D12DDI_MEMORY_SEGMENT_GROUP_0054
 } D3D12DDI_MEMORY_SEGMENT_GROUP_0054;
 ```
 
-<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-boundary:0:authored:migration-d05e49f6ab3c637b-0 -->Allocation, deallocation and allocation-offer/reclaim callbacks run from driver to runtime. They use runtime device/paging queue handles and kernel allocation packets.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:0:authored:migration-d05e49f6ab3c637b-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-boundary:1:authored:migration-86363fa8eb66f22d-0 -->`AllocateCb` uses `NumAllocations` and the allocation info array, with
-driver-private byte payloads, optional supplied system memory and per-allocation
-outputs. Deallocation
-identifies the runtime resource/allocation handle list and flags. Packet/private metadata consumption is separate from the
-lifetime of backing system memory and the resulting allocation objects.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:1:authored:migration-86363fa8eb66f22d-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-boundary:2:authored:migration-fe3a506f2d57b63b-0 -->Driver `OfferResources` and `ReclaimResources` operate on tagged driver
-objects. Their allocation callbacks instead use kernel handle lists.
-Offering storage permits its contents to be discarded; reclaim reports
-per-object/per-allocation discard results rather than reconstructing lost
-data. Before subsequent use, discarded contents must be reestablished.
-The reclaim resource packet associates paging queues/fence values with
-adapter entries and reports valid waits through its mask; paging counters
-from different queues are not one globally ordered sequence.
-[Residency](#residency-driver-interfaces) ordering and lifetime rules
-are separate from whether contents survived an offer.<!-- d3d12-review-inline:end:resources:CS-allocation-boundary:2:authored:migration-fe3a506f2d57b63b-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:0:authored:migration-c6edcf181d6b5ca1-0 -->CheckResourceVirtualAddress returns a driver resource's GPU address. CheckExistingResourceAllocationInfo reports the existing allocation's resolved sizes, alignments, layout and swizzle transitions.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:0:authored:migration-c6edcf181d6b5ca1-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:recreate-at-capture-size:0:authored:integration -->For capture/replay, `ResourceDataSize` returned by `PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022` supplies the allocation size recorded for [startup GPUVA reservation](devices-and-capabilities.md#api-id3d12tools1-reservegpuvarangesatcreate).<!-- d3d12-review-inline:end:resources:recreate-at-capture-size:0:authored:integration --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 -->CheckResourceAllocationHandle returns a kernel allocation handle and retains the published `D3D10DDI_HRESOURCE` parameter type.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:2:authored:migration-457c0892bf74c268-0 -->The downlevel QueryVideoMemoryInfo output consists of `Budget` and `CurrentUsage` byte counts, rather than the larger DXGI result structure.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:2:authored:migration-457c0892bf74c268-0 --></ins>
-
-#### PFND3D12DDI_OFFERRESOURCES
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OFFERRESOURCES:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-Resource offer request.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OFFERRESOURCES:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_RECLAIMRESOURCES_0001
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_RECLAIMRESOURCES_0001:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-Resource reclaim request and result storage.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_RECLAIMRESOURCES_0001:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hResource`
-
-Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hResource`
-
-Driver resource handle.
-
-`pAllocationInfo`
-
-[out] Receives the resource allocation requirements.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`hResource`
-
-Driver resource handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054:0:authored:reference-completion -->`hDevice`
-
-Driver device receiving the call.
-
-`NodeIndex`
-
-Node whose video memory information is queried.
-
-`MemorySegmentGroup`
-
-Memory segment group whose budget and usage are queried.
-
-`pVideoMemoryInfo`
-
-[out] Receives video memory budget and usage information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054:0:authored:reference-completion --></ins>
-
 #### PFND3D12DDI_ALLOCATE_CB_0022
 
+```cpp
+typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_ALLOCATE_CB_0022)(
+    _In_ D3D12DDI_HRTDEVICE hRTDevice, _Inout_ D3D12DDICB_ALLOCATE_0022* pArgs );
+```
+
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_ALLOCATE_CB_0022:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-[in] Runtime device callback context.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:120:modified:resources -->[in] Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:120:modified:resources --></ins>
 
 `pArgs`
 
-[in, out] Allocation inputs and returned kernel allocation information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_ALLOCATE_CB_0022:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:121:modified:resources -->[in, out] Allocation inputs and returned kernel allocation information.<!-- d3d12-review-inline:end:resources:destination-20261218:121:modified:resources --></ins>
 
 #### PFND3D12DDI_DEALLOCATE_CB_0022
 
+```cpp
+typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_DEALLOCATE_CB_0022)(
+    _In_ D3D12DDI_HRTDEVICE hRTDevice, _In_ CONST D3D12DDICB_DEALLOCATE_0022* pArgs );
+```
+
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_DEALLOCATE_CB_0022:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-[in] Runtime device callback context.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:122:modified:resources -->[in] Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:122:modified:resources --></ins>
 
 `pArgs`
 
-[in] Resource and allocation handles and deallocation flags.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_DEALLOCATE_CB_0022:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:123:modified:resources -->[in] Resource and allocation handles and deallocation flags.<!-- d3d12-review-inline:end:resources:destination-20261218:123:modified:resources --></ins>
 
 #### PFND3D12DDI_OFFERALLOCATIONS_CB
 
+```cpp
+typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_OFFERALLOCATIONS_CB)(
+    _In_ D3D12DDI_HRTDEVICE hRTDevice,
+    _In_ CONST D3D12DDICB_OFFERALLOCATIONS* pArgs
+    );
+```
+
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OFFERALLOCATIONS_CB:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-[in] Runtime device callback context.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:124:modified:resources -->[in] Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:124:modified:resources --></ins>
 
 `pArgs`
 
-[in] Allocation handles and offer priority.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OFFERALLOCATIONS_CB:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:125:modified:resources -->[in] Allocation handles and offer priority.<!-- d3d12-review-inline:end:resources:destination-20261218:125:modified:resources --></ins>
 
 #### PFND3D12DDI_RECLAIMALLOCATIONS2_CB
 
+```cpp
+typedef _Check_return_ HRESULT(APIENTRY CALLBACK *PFND3D12DDI_RECLAIMALLOCATIONS2_CB)(
+    _In_    D3D12DDI_HRTDEVICE hRTDevice,
+    _In_    D3D12DDI_HRTPAGINGQUEUE hRTPagingQueue,
+    _Inout_ D3D12DDICB_RECLAIMALLOCATIONS2* pArgs
+    );
+```
+
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_RECLAIMALLOCATIONS2_CB:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-[in] Runtime device callback context.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:126:modified:resources -->[in] Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:126:modified:resources --></ins>
 
 `hRTPagingQueue`
 
-[in] Runtime paging queue for the allocation residency work.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:127:modified:resources -->[in] Runtime paging queue for the allocation residency work.<!-- d3d12-review-inline:end:resources:destination-20261218:127:modified:resources --></ins>
 
 `pArgs`
 
-[in, out] Allocation handles and returned discard and paging fence information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_RECLAIMALLOCATIONS2_CB:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:128:modified:resources -->[in, out] Allocation handles and returned discard and paging fence information.<!-- d3d12-review-inline:end:resources:destination-20261218:128:modified:resources --></ins>
 
+#### PFND3D12DDI_OFFERRESOURCES
 
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_OFFERRESOURCES )(
+     D3D12DDI_HDEVICE hDevice, CONST D3D12DDIARG_OFFERRESOURCES* pArgs );
+```
 
+#### PFND3D12DDI_RECLAIMRESOURCES_0001
 
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_RECLAIMRESOURCES_0001 )(
+     D3D12DDI_HDEVICE hDevice, D3D12DDIARG_RECLAIMRESOURCES_0001* pArgs );
+```
+
+#### PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS
+
+```cpp
+typedef D3D12DDI_GPU_VIRTUAL_ADDRESS ( APIENTRY* PFND3D12DDI_CHECKRESOURCEVIRTUALADDRESS )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource  );
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:129:modified:resources -->CheckResourceVirtualAddress returns a driver resource's GPU address.<!-- d3d12-review-inline:end:resources:destination-20261218:129:modified:resources --></ins>
+
+#### PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022 )(
+    D3D12DDI_HDEVICE hDevice, D3D12DDI_HRESOURCE hResource, _Out_ D3D12DDI_RESOURCE_ALLOCATION_INFO_0022* pAllocationInfo );
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:130:modified:resources -->CheckExistingResourceAllocationInfo reports the existing allocation's resolved sizes, alignments, layout and swizzle transitions.<!-- d3d12-review-inline:end:resources:destination-20261218:130:modified:resources --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:recreate-at-capture-size:0:authored:integration -->For capture/replay, `ResourceDataSize` returned by `PFND3D12DDI_CHECKEXISITINGRESOURCEALLOCATIONINFO_0022` supplies the allocation size recorded for [startup GPUVA reservation](devices-and-capabilities.md#api-id3d12tools1-reservegpuvarangesatcreate).<!-- d3d12-review-inline:end:resources:recreate-at-capture-size:0:authored:integration --></ins>
+
+##### Parameters
+
+`pAllocationInfo`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:131:modified:resources -->[out] Receives the resource allocation requirements.<!-- d3d12-review-inline:end:resources:destination-20261218:131:modified:resources --></ins>
+
+#### PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE
+
+```cpp
+typedef D3DKMT_HANDLE ( APIENTRY* PFND3D12DDI_CHECKRESOURCEALLOCATIONHANDLE )( D3D12DDI_HDEVICE hDevice, D3D10DDI_HRESOURCE hResource );
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 -->CheckResourceAllocationHandle returns a kernel allocation handle and retains the published `D3D10DDI_HRESOURCE` parameter type.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:1:authored:migration-0f20b6727a9b3553-0 --></ins>
+
+#### PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054
+
+```cpp
+typedef void (APIENTRY* PFND3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054)(
+    D3D12DDI_HDEVICE hDevice, UINT NodeIndex, D3D12DDI_MEMORY_SEGMENT_GROUP_0054 MemorySegmentGroup, _Out_ D3D12DDI_QUERY_VIDEO_MEMORY_INFO_0054* pVideoMemoryInfo);
+```
+
+<ins><!-- d3d12-review-inline:begin:resources:CS-allocation-queries:2:authored:migration-457c0892bf74c268-0 -->The downlevel QueryVideoMemoryInfo output consists of `Budget` and `CurrentUsage` byte counts, rather than the larger DXGI result structure.<!-- d3d12-review-inline:end:resources:CS-allocation-queries:2:authored:migration-457c0892bf74c268-0 --></ins>
+
+##### Parameters
+
+`pVideoMemoryInfo`
+
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:132:modified:resources -->[out] Receives video memory budget and usage information.<!-- d3d12-review-inline:end:resources:destination-20261218:132:modified:resources --></ins>
 
 <a id="protected-session-driver-lifecycle"></a>
 
@@ -6951,39 +6424,6 @@ typedef struct D3D12DDICB_CREATE_PROTECTED_SESSION_0030
     CONST VOID*                                 pPrivateDriverData;
     UINT                                        PrivateDriverDataSize;
 } D3D12DDICB_CREATE_PROTECTED_SESSION_0030;
-
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074 )(
-    D3D12DDI_HDEVICE hDrvDevice,
-    _In_ CONST D3D12DDIARG_CREATE_PROTECTED_RESOURCE_SESSION_0074* pArgs
-    );
-
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074 )(
-    D3D12DDI_HDEVICE hDrvDevice,
-    _In_ CONST D3D12DDIARG_CREATE_PROTECTED_RESOURCE_SESSION_0074* pArgs,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hDrvProtectedResourceSession,
-    D3D12DDI_HRTPROTECTEDSESSION_0030 hRtProtectedSession
-    );
-
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030)(
-    D3D12DDI_HDEVICE hDrvDevice,
-    _In_ CONST D3D12DDIARG_OPEN_PROTECTED_RESOURCE_SESSION_0030* pArgs
-    );
-
-typedef HRESULT ( APIENTRY* PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030 )(
-    D3D12DDI_HDEVICE hDrvDevice,
-    _In_ CONST D3D12DDIARG_OPEN_PROTECTED_RESOURCE_SESSION_0030* pArgs,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hDrvProtectedResourceSession
-    );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030 )(
-    D3D12DDI_HDEVICE hDrvDevice,
-    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hDrvProtectedResourceSession
-    );
-
-typedef HRESULT(APIENTRY CALLBACK* PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030)(
-    D3D12DDI_HRTDEVICE hRTDevice,
-    D3D12DDI_HRTPROTECTEDSESSION_0030 hRTProtectedSession,
-    _In_ D3D12DDICB_CREATE_PROTECTED_SESSION_0030* pArgs );
 ```
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-protected-driver-roles:0:authored:migration-24867d39d81819d8-0 -->The effective resource protection table is
@@ -7003,102 +6443,101 @@ The separate `D3D12DDI_CONTENT_PROTECTION_CALLBACKS_0030` table supplies
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-protected-driver-lifetime:3:authored:migration-154071f08eb67baa-0 -->Opening uses the shared session's kernel-provided private bytes to reconstruct a local driver object for that session.<!-- d3d12-review-inline:end:resources:AB-protected-driver-lifetime:3:authored:migration-154071f08eb67baa-0 --></ins>
 
-
 #### PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074
+
+```cpp
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074 )(
+    D3D12DDI_HDEVICE hDrvDevice,
+    _In_ CONST D3D12DDIARG_CREATE_PROTECTED_RESOURCE_SESSION_0074* pArgs
+    );
+```
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074:0:authored:reference-completion -->`hDrvDevice`
-
-Driver device receiving the call.
-
 `pArgs`
 
-[in] Protected resource session creation description.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEPROTECTEDRESOURCESESSIONSIZE_0074:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:133:modified:resources -->[in] Protected resource session creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:133:modified:resources --></ins>
 
 #### PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074
 
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074 )(
+    D3D12DDI_HDEVICE hDrvDevice,
+    _In_ CONST D3D12DDIARG_CREATE_PROTECTED_RESOURCE_SESSION_0074* pArgs,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hDrvProtectedResourceSession,
+    D3D12DDI_HRTPROTECTEDSESSION_0030 hRtProtectedSession
+    );
+```
+
 ##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074:0:authored:reference-completion -->`hDrvDevice`
-
-Driver device receiving the call.
 
 `pArgs`
 
-[in] Protected resource session creation description.
-
-`hDrvProtectedResourceSession`
-
-Driver protected resource session handle.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:134:modified:resources -->[in] Protected resource session creation description.<!-- d3d12-review-inline:end:resources:destination-20261218:134:modified:resources --></ins>
 
 `hRtProtectedSession`
 
-Runtime protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CREATEPROTECTEDRESOURCESESSION_0074:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:135:modified:resources -->Runtime protected resource session handle.<!-- d3d12-review-inline:end:resources:destination-20261218:135:modified:resources --></ins>
 
 #### PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030
 
+```cpp
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030)(
+    D3D12DDI_HDEVICE hDrvDevice,
+    _In_ CONST D3D12DDIARG_OPEN_PROTECTED_RESOURCE_SESSION_0030* pArgs
+    );
+```
+
 ##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030:0:authored:reference-completion -->`hDrvDevice`
-
-Driver device receiving the call.
 
 `pArgs`
 
-[in] Protected resource session opening description.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CALCPRIVATEOPENEDPROTECTEDRESOURCESESSIONSIZE_0030:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:136:modified:resources -->[in] Protected resource session opening description.<!-- d3d12-review-inline:end:resources:destination-20261218:136:modified:resources --></ins>
 
 #### PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030
 
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030 )(
+    D3D12DDI_HDEVICE hDrvDevice,
+    _In_ CONST D3D12DDIARG_OPEN_PROTECTED_RESOURCE_SESSION_0030* pArgs,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hDrvProtectedResourceSession
+    );
+```
+
 ##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion -->`hDrvDevice`
-
-Driver device receiving the call.
 
 `pArgs`
 
-[in] Protected resource session opening description.
-
-`hDrvProtectedResourceSession`
-
-Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_OPENPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:137:modified:resources -->[in] Protected resource session opening description.<!-- d3d12-review-inline:end:resources:destination-20261218:137:modified:resources --></ins>
 
 #### PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion -->`hDrvDevice`
-
-Driver device receiving the call.
-
-`hDrvProtectedResourceSession`
-
-Driver protected resource session handle.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030:0:authored:reference-completion --></ins>
-
-
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYPROTECTEDRESOURCESESSION_0030 )(
+    D3D12DDI_HDEVICE hDrvDevice,
+    D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hDrvProtectedResourceSession
+    );
+```
 
 #### PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030
 
+```cpp
+typedef HRESULT(APIENTRY CALLBACK* PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030)(
+    D3D12DDI_HRTDEVICE hRTDevice,
+    D3D12DDI_HRTPROTECTEDSESSION_0030 hRTProtectedSession,
+    _In_ D3D12DDICB_CREATE_PROTECTED_SESSION_0030* pArgs );
+```
+
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:ddi-parameters-PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030:0:authored:reference-completion -->`hRTDevice`
+`hRTDevice`
 
-Runtime device callback context.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:138:modified:resources -->Runtime device callback context.<!-- d3d12-review-inline:end:resources:destination-20261218:138:modified:resources --></ins>
 
 `hRTProtectedSession`
 
-Runtime protected resource session handle.
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:139:modified:resources -->Runtime protected resource session handle.<!-- d3d12-review-inline:end:resources:destination-20261218:139:modified:resources --></ins>
 
 `pArgs`
 
-[in] Protected session creation inputs and returned OS session information.<!-- d3d12-review-inline:end:resources:ddi-parameters-PFND3D12DDI_CREATE_PROTECTED_SESSION_CB_0030:0:authored:reference-completion --></ins>
-
+<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:140:modified:resources -->[in] Driver-private data and its byte count for kernel session creation.<!-- d3d12-review-inline:end:resources:destination-20261218:140:modified:resources --></ins>

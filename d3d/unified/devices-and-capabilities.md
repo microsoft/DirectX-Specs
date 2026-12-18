@@ -3073,6 +3073,8 @@ typedef struct D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT
 
 ##### Remarks
 
+<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:cache-abi:0:authored:unsupported -->If the driver does not support shader caching feature version `D3D12DDI_FEATURE_VERSION_SHADERCACHE_0114_0` or later, `ID3D12Device::CheckFeatureSupport` returns `E_FAIL` for an otherwise valid `D3D12_FEATURE_SHADER_CACHE_ABI_SUPPORT` query.<!-- d3d12-review-inline:end:devices-and-capabilities:cache-abi:0:authored:unsupported --></ins>
+
 See [compiler and driver version domains](offline-compilation.md#version-domains).
 
 <a id="d3d12_feature_data_barrier_layout"></a>

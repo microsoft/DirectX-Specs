@@ -2,73 +2,46 @@
 
 # Pixel shaders
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-stage:0:authored:migration-36b1964e2a68401b-0 -->A pixel shader receives interpolated primitive attributes and system values from the rasterizer. It can supply color, depth, coverage and a stencil reference to the output merger. It can also access shader resources and unordered access views (UAVs), even when it declares no outputs.<!-- d3d12-review-inline:end:pixel-shaders:N-stage:0:authored:migration-36b1964e2a68401b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-stage:0:authored:migration-36b1964e2a68401b-0 -->A pixel shader receives interpolated primitive attributes and system values from the rasterizer. It can supply color, depth, coverage and a stencil reference to the output merger. It can also access shader resources and unordered access views (UAVs), even when it declares no outputs.<!-- d3d12-review-inline:end:pixel-shaders:N-stage:0:authored:migration-36b1964e2a68401b-0 --></ins> <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-dxil-model:2:authored:migration-5747b3bde7360df9-0 -->For ray queries in a pixel shader, see [Inline raytracing](ray-traversal.md#inline-raytracing).<!-- d3d12-review-inline:end:pixel-shaders:N-dxil-model:2:authored:migration-5747b3bde7360df9-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-stage:1:authored:migration-144213c1dd108e9a-0 -->Pixel shaders use DXBC for SM5.0 and SM5.1 or DXIL for SM6.x.<!-- d3d12-review-inline:end:pixel-shaders:N-stage:1:authored:migration-144213c1dd108e9a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-dxil-model:2:authored:migration-5747b3bde7360df9-0 -->For ray queries in a pixel shader, see [Inline raytracing](ray-traversal.md#inline-raytracing).<!-- d3d12-review-inline:end:pixel-shaders:N-dxil-model:2:authored:migration-5747b3bde7360df9-0 --></ins>
-
 <a id="representations"></a>
 
-## Capabilities and representations
+<a id="capabilities-and-representations"></a>
 
-<!-- d3d12-review-alert:begin:pixel-shaders:N-caps:0:authored:migration-235640afebf40f67-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Contribution | Availability |
-> |---|---|
-> | Shader stencil reference | `OPTIONS.PSSpecifiedStencilRefSupported` |
-> | Rasterizer ordered views | `OPTIONS.ROVsSupported` |
-> | Barycentric inputs and vertex-attribute access | SM6.1 and `OPTIONS3.BarycentricsSupported` |
-> | Shading rate semantic | SM6.4; PS input requires VRS Tier 2 |
-> | Helper query | SM6.6 native operation; earlier supported DXIL profiles use compiler fallback |
-> | Helper participation attribute | SM6.7. Wave operations require `WaveOps` |
-> | Native quad votes | SM6.7 and `WaveOps` |
-> | Variable rate shading | `OPTIONS6.VariableShadingRateTier`; additional/viewport-indexed rates have separate bits |
-> | SUM combiner | VRS Tier 2 and `OPTIONS10.VariableRateShadingSumCombinerSupported` |
-> | Mesh shader rate output | VRS Tier 2 and `OPTIONS10.MeshShaderPerPrimitiveShadingRateSupported` |
-
-<!-- d3d12-review-alert:end:pixel-shaders:N-caps:0:authored:migration-235640afebf40f67-0 -->
+## Shader representations
 
 ### DXIL signatures
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-dxil-model:0:authored:migration-bbe6a776c3d88812-0 -->The `ps` shader model declaration and `dx.entryPoints` identify a final DXIL pixel shader. Input and output signature metadata describe user attributes and system values carried in the signatures. `LoadInput` and `StoreOutput` access the declared signature elements. `IsFrontFace` requires a scalar 32-bit integer signature element despite its HLSL `bool` spelling. Private computations use typed SSA values rather than a fixed bank of DXBC temporary registers.<!-- d3d12-review-inline:end:pixel-shaders:N-dxil-model:0:authored:migration-bbe6a776c3d88812-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-dxil-model:1:authored:migration-1de1796fc853f573-0 -->`SampleIndex`, `Coverage`, `InnerCoverage` and `ViewID` are obtained by their operations, not ordinary packed input signature elements. Barycentric inputs are declared in the signature but do not reserve ordinary interpolator storage.<!-- d3d12-review-inline:end:pixel-shaders:N-dxil-model:1:authored:migration-1de1796fc853f573-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-dxil-model:1:authored:migration-1de1796fc853f573-0 -->`SampleIndex`, `Coverage`, `InnerCoverage` and `ViewID` are obtained by their operations, not ordinary packed input signature elements. Barycentric inputs are declared in the signature but do not reserve ordinary interpolator storage.<!-- d3d12-review-inline:end:pixel-shaders:N-dxil-model:1:authored:migration-1de1796fc853f573-0 --></ins> <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:32:authored:0 -->A DXIL pixel shader must not use both `Coverage` and `InnerCoverage` as inputs.<!-- d3d12-review-inline:end:pixel-shaders:destination:32:authored:0 --></ins>
 
 <a id="dxbc-storage"></a>
 
 ### DXBC logical storage
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-registers:0 -->The following registers are available in the ps_5_0 model:<!-- d3d12-review-inline:end:pixel-shaders:A-registers:0 --></ins>
+The following registers are available in the ps_5_0 model:
 
-<!-- d3d12-review-alert:begin:pixel-shaders:A-registers:1:modified:migration-f1d5b1b2faed210c-0 -->
+| Register Type | Count | r/w | Dimension | Indexable by r# | Defaults | Requires DCL |
+| --- | --- | --- | --- | --- | --- | --- |
+| 32-bit Temp (r#) | 4096 (r# + x#[n]) | r/w | 4 | n | none | y |
+| 32-bit Indexable Temp Array (x#[n]) | 4096 (r# + x#[n]) | r/w | 4 | y | none | y |
+| 32-bit Input Attribute (v#) | 32 | r | 4 | y | none | y |
+| Element in an input resource (t#) | 128 | r | 1 | n | none | y |
+| Sampler (s#) | 16 | r | 1 | n | none | y |
+| ConstantBuffer reference (cb#[index]) | 15 | r | 4 | y(contents) | none | y |
+| Immediate ConstantBuffer reference (icb[index]) | 1 | r | 4 | y(contents) | none | y |
+| **Output Registers:** | | | | | | |
+| NULL (discard result, useful for ops with multiple results) | n/a | w | n/a | n/a | n/a | n |
+| 32-bit output Element (o#) | 8 | w | 4 | n/a | n/a | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:51:modified:1 -->y<!-- d3d12-review-inline:end:pixel-shaders:destination:51:modified:1 --></ins> |
+| Unordered Access View (u#) | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:52:modified:2 -->Profile/register ranges and binding tiers<!-- d3d12-review-inline:end:pixel-shaders:destination:52:modified:2 --></ins> | r/w | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:52:modified:3 -->Resource-defined<!-- d3d12-review-inline:end:pixel-shaders:destination:52:modified:3 --></ins> | n | n | y |
+| <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:53:modified:4 -->32-bit float output depth (oDepth)<!-- d3d12-review-inline:end:pixel-shaders:destination:53:modified:4 --></ins> | 1 | w | 1 | n/a | n/a | y |
+| 32-bit UINT output sample mask (oMask) | 1 | w | 1 | n/a | n/a | y |
+| <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:55:authored:5 -->32-bit UINT stencil reference output<!-- d3d12-review-inline:end:pixel-shaders:destination:55:authored:5 --></ins> | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:authored:stencil-count -->1<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:authored:stencil-count --></ins> | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:authored:stencil-access -->w<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:authored:stencil-access --></ins> | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:authored:stencil-dimension -->1<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:authored:stencil-dimension --></ins> | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:authored:stencil-indexing -->n/a<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:authored:stencil-indexing --></ins> | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:authored:stencil-defaults -->n/a<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:authored:stencil-defaults --></ins> | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:authored:stencil-declaration -->y<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:authored:stencil-declaration --></ins> |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Register Type | Count | r/w | Dimension | Indexable by r# | Defaults | Requires DCL |
-> | --- | --- | --- | --- | --- | --- | --- |
-> | 32-bit Temp (r#) | 4096 (r# + x#[n]) | r/w | 4 | n | none | y |
-> | 32-bit Indexable Temp Array (x#[n]) | 4096 (r# + x#[n]) | r/w | 4 | y | none | y |
-> | 32-bit Input Attribute (v#) | 32 | r | 4 | y | none | y |
-> | Element in an input resource (t#) | 128 | r | 1 | n | none | y |
-> | Sampler (s#) | 16 | r | 1 | n | none | y |
-> | ConstantBuffer reference (cb#[index]) | 15 | r | 4 | y(contents) | none | y |
-> | Immediate ConstantBuffer reference (icb[index]) | 1 | r | 4 | y(contents) | none | y |
-> | **Output Registers:** | | | | | | |
-> | NULL (discard result, useful for ops with multiple results) | n/a | w | n/a | n/a | n/a | n |
-> | 32-bit output Element (o#) | 8 | w | 4 | n/a | n/a | y |
-> | Unordered Access View (u#) | Profile/register ranges and binding tiers | r/w | Resource-defined | n | n | y |
-> | 32-bit float output depth (oDepth) | 1 | w | 1 | n/a | n/a | y |
-> | 32-bit UINT output sample mask (oMask) | 1 | w | 1 | n/a | n/a | y |
-> | 32-bit UINT stencil reference output | 1 | w | 1 | n/a | n/a | y |
-
-<!-- d3d12-review-alert:end:pixel-shaders:A-registers:1:modified:migration-f1d5b1b2faed210c-0 -->
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-register-scope:0:authored:migration-9b8e45706539f865-0 -->The table describes the DXBC logical interface. SM5.1 register spaces/ranges and [binding tiers](binding.md#binding-capabilities) govern descriptors. The number of bound RTVs does not reduce the API UAV slot count available to a pixel shader. Ordinary declared shader inputs use the [graphics interface capacities](vertex-processing.md#geometry-interface-capacities). Native/minimum-precision types do not by themselves double those slot budgets.<!-- d3d12-review-inline:end:pixel-shaders:N-register-scope:0:authored:migration-9b8e45706539f865-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:57:modified:6 -->SM5.1 register spaces/ranges and [binding tiers](binding.md#binding-capabilities) govern descriptors. The number of bound RTVs does not reduce the API UAV slot count available to a pixel shader. Ordinary declared shader inputs use the [graphics interface capacities](vertex-processing.md#geometry-interface-capacities). Native/minimum-precision types do not by themselves double those slot budgets.<!-- d3d12-review-inline:end:pixel-shaders:destination:57:modified:6 --></ins>
 
 <a id="invocation"></a>
 
@@ -76,7 +49,7 @@
 
 For each primitive entering the rasterizer, the Pixel Shader is invoked once for each pixel
 covered by the primitive (pixel-frequency), or once per sample (sample-frequency). Sample-frequency execution is chosen
-if the Pixel Shader declares any input as needing sample-frequency evaluation (described in more detail later).
+if the Pixel Shader declares any input as needing [sample-frequency evaluation](#pixel-quads).
 
 In either pixel- or sample-frequency execution, note the minimum atom size for shader execution is actually 2x2 blocks of shaders,
 to support derivative calculations via x/y deltas between shader invocations. This means there may be dummy invocations off the
@@ -88,9 +61,7 @@ output color(s). In contrast, for sample-frequency execution, since the Pixel Sh
 each covered sample, there is a unique set of Pixel Shader outputs to go with the unique depth/stencil operation for each sample - this
 is pure "supersampling".
 
-In either execution frequency, early depth/stencil culling may be performed by hardware,
-preventing the need to run the Pixel Shader in cases where the outputs would be guaranteed to be
-discarded anyway.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:77:modified:7 -->In either execution frequency, hardware may cull invocations early subject to the [depth/stencil execution mode](#execution-control).<!-- d3d12-review-inline:end:pixel-shaders:destination:77:modified:7 --></ins>
 
 <a id="pixel-quads"></a>
 
@@ -98,21 +69,21 @@ discarded anyway.
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-frequency-scope:0:authored:migration-4ae590a8d3c35220-0 -->The pixel-frequency and sample-frequency descriptions in [Invocation frequencies](#invocation) use fine 1x1 pixels. [VRS](#vrs) can shade several fine pixels as one coarse invocation while retaining fine pixel/sample coverage and depth/stencil storage. A derivative quad consists of a 2x2 set of pixel shader invocations at the applicable shading frequency. Sample-frequency execution forms quads for the relevant sample index; helper invocations fill required neighboring positions.<!-- d3d12-review-inline:end:pixel-shaders:N-frequency-scope:0:authored:migration-4ae590a8d3c35220-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-frequency-scope:1:authored:migration-fd416be7fb753194-0 -->Reading `SV_SampleIndex` or requesting sample-frequency input evaluation selects sample-frequency execution. See [Early and late depth/stencil execution](#execution-control) and [Discard and helper invocations](#helper-lanes). [Pipeline statistics](counters-queries-and-predication.md#pipeline-statistics) count actual pixel shader invocations, not every geometric candidate.<!-- d3d12-review-inline:end:pixel-shaders:N-frequency-scope:1:authored:migration-fd416be7fb753194-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:modified:forced-count -->Reading `SV_SampleIndex` or requesting sample-frequency input evaluation selects sample-frequency execution. A shader must not request sample-frequency execution with a [forced sample count](rasterization.md#forced-pattern-behavior). Otherwise rendering results are undefined. See [Early and late depth/stencil execution](#execution-control) and [Discard and helper invocations](#helper-lanes). [Pipeline statistics](counters-queries-and-predication.md#pipeline-statistics) count actual pixel shader invocations, not every geometric candidate.<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:modified:forced-count --></ins>
 
 <a id="sample-frequency"></a>
 
 ### Sample-frequency primitive behavior
 
-Note that [points](../archive/D3D11_3_FunctionalSpec.htm#Points) and [quadrilateral lines](../archive/D3D11_3_FunctionalSpec.htm#QuadrilateralLines) are functionally equivalent to drawing
+Note that [points](rasterization.md#point-coverage) and [quadrilateral lines](rasterization.md#quadrilateral-lines) are functionally equivalent to drawing
 their area with triangles. So Sample-Frequency execution is easily defined for all of these primitives. For points, the samples
-covered by the point area (and in the RasterizerState's SampleMask) each get Pixel Shader invocations with attributes replicated from its single vertex (except one parameter
+covered by the point area (and in <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:95:modified:8 -->the [sample mask](output-merger.md#sample-mask)<!-- d3d12-review-inline:end:pixel-shaders:destination:95:modified:8 --></ins>) each get Pixel Shader invocations with attributes replicated from its single vertex (except one parameter
 is available that is varying - an ID identifying each sample from the total set of samples in the pixel). For quadrilateral lines,
 the two end vertices define how attributes interpolate along the length, staying constant across the perpendicular. Again, the samples covered by
 the area of the primitive (and in the SampleMask) each get a Pixel Shader invocation in Sample-Frequency execution mode, with unique input attributes per sample, including
 an ID identifying which sample it is.
 
-[Alpha-Antialiased Lines](../archive/D3D11_3_FunctionalSpec.htm#AALines) and [Aliased Lines](../archive/D3D11_3_FunctionalSpec.htm#AliasedLines) are algorithms that inherently do not
+[Alpha-Antialiased Lines](rasterization.md#alpha-lines) and [Aliased Lines](rasterization.md#aliased-lines) are algorithms that inherently do not
 deal with discrete sample locations within a pixel's area, and thus it is illegal/undefined to request Sample-Frequency
 execution for these primitives, unless the sample count is 1, which is identical to Pixel-Frequency execution.
 
@@ -120,12 +91,11 @@ execution for these primitives, unless the sample count is 1, which is identical
 
 ### Pixel-frequency input invariance
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-invariance:0 -->Consider a Pixel Shader that operates only on pixel-frequency inputs (e.g. all attributes have one of the following [interpolation
-modes](#interpolation): constant, linear, linear_centroid, linear_noperspective or linear_noperspective_centroid).
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:109:modified:9 -->Consider a Pixel Shader that operates only on [pixel-frequency inputs](#interpolation).
 Implementations need only execute the shader once per pixel and replicate the results to all samples in the pixel.
 Now suppose code is added to the shader that generates new outputs based on reading sample-frequency inputs. The existing
 pixel-frequency part of the shader behaves identically to before. Even though the shader will now execute at sample-frequency
-(so the new outputs can vary per-sample), each invocation produces the same result for the original outputs.<!-- d3d12-review-inline:end:pixel-shaders:A-invariance:0 --></ins>
+(so the new outputs can vary per-sample), each invocation produces the same result for the original outputs.<!-- d3d12-review-inline:end:pixel-shaders:destination:109:modified:9 --></ins>
 
 Though this example happens to separate out the different interpolation frequencies to highlight their invariance,
 of course it is perfectly valid in general for shader code to mix together inputs with any different interpolation modes.
@@ -134,9 +104,11 @@ of course it is perfectly valid in general for shader code to mix together input
 
 ## Inputs
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:inputs -->In DXBC notation, a pixel shader can receive up to 32 four-component vectors of 32-bit values in `v#` registers. The rasterizer interpolates vertex attributes according to the [interpolation mode](#interpolation) declared in the pixel shader. For DXIL signature elements and operations, see [Capabilities and representations](#representations).<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:inputs --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:123:modified:10 -->In DXBC notation, a pixel shader can receive up to 32 four-component vectors of 32-bit values in `v#` registers. The rasterizer interpolates vertex attributes according to the [interpolation mode](#interpolation) declared in the pixel shader. For DXIL signature elements and operations, see [DXIL signatures](#dxil-signatures).<!-- d3d12-review-inline:end:pixel-shaders:destination:123:modified:10 --></ins>
 
 If the primitive gets clipped before rasterization, the interpolation mode is honored during the clipping process as well.
+
+### DXBC input registers
 
 A per-primitive value that can be [declared](../archive/D3D11_3_FunctionalSpec.htm#inst_vDCL_SV) for hardware to initialize in an input register component is the [IsFrontFace](rasterization.md#front-face) value, generated by the Rasterizer.
 
@@ -151,11 +123,9 @@ which means it will be initialized with the pixel's float32 xyzw position. Note 
 1/w value. The position location can be chosen by appropriate choice of [interpolation mode](#interpolation):
 LINEAR_NOPERSPECTIVE yields the pixel center, in which the xy components will have a fraction of 0.5f.
 LINEAR_NOPERSPECTIVE_CENTROID yields the pixel [centroid](#centroid) location. LINEAR_NOPERSPECTIVE_SAMPLE yields the
-sample location (and forces sample-frequency execution). Note: Separately the [samplepos](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLEPOS) instruction can also be used to query the location
-of any given sample (including the current) within the pixel in terms of a delta from the pixel center, where the absolute location can
-be obtained by adding the delta to the pixel center position.
+sample location (and forces sample-frequency execution). <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:140:modified:11 -->For standard sample positions, [samplepos](rasterization.md#sample-shader-samplepos) gives the offset of a sample from the pixel center. Adding the offset to the pixel center gives the absolute location. With programmable sample positions the result is undefined.<!-- d3d12-review-inline:end:pixel-shaders:destination:140:modified:11 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-input-scope:0:authored:migration-c2f7c7417acb756a-0 -->For coarse shading, see [VRS interpolation](#vrs-center). For sample locations, see [sample pattern operations](rasterization.md#sample-shader-samplepos).<!-- d3d12-review-inline:end:pixel-shaders:N-input-scope:0:authored:migration-c2f7c7417acb756a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:144:modified:12 -->For coarse shading, see [VRS interpolation](#vrs-center).<!-- d3d12-review-inline:end:pixel-shaders:destination:144:modified:12 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-input-scope:1:authored:migration-33edeae69b91b287-0 -->For primitive and view identification, see [primitive ID](vertex-processing.md#primitive-id) and [view instancing](vertex-processing.md#geometry-view-instancing). View, layer and viewport values follow [rasterizer selection](rasterization.md#viewport-selection). For inner coverage, see [conservative rasterization](rasterization.md#conservative-innercoverage) and its [interaction with coarse shading](rasterization.md#conservative-vrs).<!-- d3d12-review-inline:end:pixel-shaders:N-input-scope:1:authored:migration-33edeae69b91b287-0 --></ins>
 
@@ -173,31 +143,27 @@ do with what is in RenderTarget(s)/depth/stencil buffers.
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-input-depth:2 -->Pixel Shader Input Z is required to NOT be clamped to the interval between the viewport depth endpoints (see also [viewport transform](rasterization.md#viewport-transform)), and required to not reflect any quantization to depth
 format that is done before depth testing. Otherwise, Pixel Shader Input Z must exactly match the way fixed function Z interpolation is performed.<!-- d3d12-review-inline:end:pixel-shaders:A-input-depth:2 --></ins>
 
-Here is an example of the implications of this requirement: Suppose we have single sample RenderTarget(s), or multi sample RenderTargets under
-sample-frequency Pixel Shader execution. In this case, if a Pixel Shader inputs Z and writes it out unmodified, the resulting per-sample depth test
-and any update to the depth buffer must be identical to what would have happened if the shader did not input and output Z.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:162:modified:13 -->With fine shading, suppose the shader reads Z at the same location used for fixed-function depth interpolation and writes it out unmodified. The resulting depth test and any update to the depth buffer must be identical to what would have happened if the shader did not input and output Z. For multisampling this comparison uses the corresponding sample location.<!-- d3d12-review-inline:end:pixel-shaders:destination:162:modified:13 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-input-depth:4 -->This does **not** mean that if a Pixel Shader reads a depth buffer generated with an identical rendering in a previous pass as an input Shader Resource View (SRV),
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:166:modified:14 -->This does **not** mean that if a Pixel Shader reads a depth buffer generated with an identical rendering in a previous pass as an input Shader Resource View (SRV),
 the PS input Z will match the value read from the SRV given the same primitive and location. The reason is that the values in the depth SRV reflect quantization/clamping which
-has not been performed on the PS input Z. However, if the SRV format is float32, then it will exactly match the PS input Z except for clamping to the interval between the viewport depth endpoints.<!-- d3d12-review-inline:end:pixel-shaders:A-input-depth:4 --></ins>
+has not been performed on the PS input Z. However, if the SRV format is float32, the interpolation locations match and the stored depth came from that unmodified interpolated Z, then it will exactly match the PS input Z except for clamping to the interval between the viewport depth endpoints.<!-- d3d12-review-inline:end:pixel-shaders:destination:166:modified:14 --></ins>
 
 <a id="input-coverage"></a>
 
 ### Input coverage
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-input-coverage:0 -->The Pixel Shader has an input 32-bit scalar integer System Generated Value available:
-[InputCoverage](../archive/D3D11_3_FunctionalSpec.htm#generatedvalue_INPUTCOVERAGE). This is a bitfield, where bit i from the LSB indicates (with 1) if the current primitive covers sample
-i in the current pixel on the RenderTarget.<!-- d3d12-review-inline:end:pixel-shaders:A-input-coverage:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:174:modified:15 -->The pixel shader input `InputCoverage` is a 32-bit integer bitfield. Bit *i*, counting from the least significant bit, indicates whether the primitive covers sample *i*.<!-- d3d12-review-inline:end:pixel-shaders:destination:174:modified:15 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-input-coverage:1:authored:migration-d08b772ce45c5c6d-0 -->For a fine pixel with an *n*-sample render target or depth/stencil buffer, the low *n* bits of InputCoverage indicate primitive coverage. The remaining bits are zero. This applies at both pixel and sample frequency. For a coarse pixel, the mask includes [the samples of all its fine pixels](#vrs-sv_coverage).<!-- d3d12-review-inline:end:pixel-shaders:A-input-coverage:1:authored:migration-d08b772ce45c5c6d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:178:modified:16 -->For a fine pixel with an *n*-sample rasterization pattern, the low *n* bits of InputCoverage indicate primitive coverage. The remaining bits are zero. This applies at both pixel and sample frequency. For a coarse pixel, the mask includes [the samples of all its fine pixels](#vrs-sv_coverage).<!-- d3d12-review-inline:end:pixel-shaders:destination:178:modified:16 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-input-coverage:2 -->DXBC declares InputCoverage as one input register component with constant interpolation. DXIL obtains it through the `Coverage` operation (`NotInSig`).<!-- d3d12-review-inline:end:pixel-shaders:A-input-coverage:2 --></ins>
 
-The InputCoverage bitfield is not affected by depth/stencil tests, but it is ANDed with the SampleMask Rasterizer state.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:182:modified:17 -->Depth/stencil tests do not affect InputCoverage. With `ForcedSampleCount` zero, coverage is ANDed with [`SampleMask`](output-merger.md#sample-mask). With a [forced sample count](rasterization.md#forced-pattern-behavior), InputCoverage describes the forced pattern. `SampleMask` applies only to the output samples.<!-- d3d12-review-inline:end:pixel-shaders:destination:182:modified:17 --></ins>
 
 If no samples are covered, such as on helper pixels executed off the bounds of a primitive to fill out 2x2 pixel stamps, InputCoverage is 0.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-coverage-scope:0:authored:migration-e48b4b6e8416181b-0 -->For example, with fine pixel shading, four covered samples with SampleMask `0x5` give InputCoverage `0x5`, not `0xf`. See [forced-count rasterization](rasterization.md#forced-pattern-behavior), [conservative coverage](rasterization.md#conservative-inputcoverage-interaction), and [VRS packing](#vrs-sv_coverage).<!-- d3d12-review-inline:end:pixel-shaders:N-coverage-scope:0:authored:migration-e48b4b6e8416181b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:186:modified:18 -->See [conservative coverage](rasterization.md#conservative-inputcoverage-interaction).<!-- d3d12-review-inline:end:pixel-shaders:destination:186:modified:18 --></ins>
 
 <a id="interpolation"></a>
 
@@ -215,36 +181,15 @@ the bits in the attribute are untouched, with no type interpretation).
 
 Interpolation modes with sample in the name cause sample-frequency execution of the Pixel Shader.
 
-<!-- d3d12-review-alert:begin:pixel-shaders:A-interpolation:3 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Logical mode | Value | HLSL modifier |
-> |---|---|---|
-> | Constant | 1 | `nointerpolation` |
-> | Linear | 2 | `linear` (default) |
-> | Linear centroid | 3 | `centroid` |
-> | Linear no-perspective | 4 | `noperspective` |
-> | Linear no-perspective centroid | 5 | `noperspective centroid` |
-> | Linear sample | 6 | `sample` |
-> | Linear no-perspective sample | 7 | `noperspective sample` |
->
-> - Constant : data from the [leading vertex](vertex-processing.md#leading-vertex) is provided to all pixels in the primitive.
->
-> - Linear : linear interpolation with perspective correction.
->
-> - LinearCentroid : same as linear, but [centroid](#centroid) clamped.
->
-> - LinearNoPerspective: linear interpolation without perspective correction.
->
-> - LinearNoPerspectiveCentroid: same as LinearNoPerspective, but [centroid](#centroid) clamped when multisampling.
->
-> - LinearSample: same as linear, but evaluated at each covered sample.
->
-> - LinearNoPerspectiveSample: same as LinearNoPerspective, but evaluated at each covered sample.
-
-<!-- d3d12-review-alert:end:pixel-shaders:A-interpolation:3 -->
+| Logical mode | Value | HLSL modifier | Evaluation |
+|---|---|---|---|
+| Constant | 1 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:206:authored:19 -->`nointerpolation`<!-- d3d12-review-inline:end:pixel-shaders:destination:206:authored:19 --></ins> | data from the [leading vertex](vertex-processing.md#leading-vertex) is provided to all pixels in the primitive. |
+| Linear | 2 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:207:authored:20 -->`linear` (default)<!-- d3d12-review-inline:end:pixel-shaders:destination:207:authored:20 --></ins> | linear interpolation with perspective correction. |
+| Linear centroid | 3 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:208:authored:21 -->`centroid`<!-- d3d12-review-inline:end:pixel-shaders:destination:208:authored:21 --></ins> | same as linear, but [centroid](#centroid) clamped. |
+| Linear no-perspective | 4 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:209:authored:22 -->`noperspective`<!-- d3d12-review-inline:end:pixel-shaders:destination:209:authored:22 --></ins> | linear interpolation without perspective correction. |
+| Linear no-perspective centroid | 5 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:210:authored:23 -->`noperspective centroid`<!-- d3d12-review-inline:end:pixel-shaders:destination:210:authored:23 --></ins> | same as linear no-perspective, but [centroid](#centroid) clamped when multisampling. |
+| Linear sample | 6 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:211:authored:24 -->`sample`<!-- d3d12-review-inline:end:pixel-shaders:destination:211:authored:24 --></ins> | same as linear, but evaluated at each covered sample. |
+| Linear no-perspective sample | 7 | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:212:authored:25 -->`noperspective sample`<!-- d3d12-review-inline:end:pixel-shaders:destination:212:authored:25 --></ins> | same as linear no-perspective, but evaluated at each covered sample. |
 
 <a id="centroid"></a>
 
@@ -260,13 +205,13 @@ Centroid behaves exactly as follows:
 
 - <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-centroid:2:modified:section-20261117-1 -->(1) If all samples in the pixel are covered after the applicable SampleMask, the attribute is evaluated at the pixel center (even if the sample pattern does not happen to have a sample location there).<!-- d3d12-review-inline:end:pixel-shaders:A-centroid:2:modified:section-20261117-1 --></ins>
 
-- (2) Else the attribute is evaluated at the first covered sample, in increasing order of sample index, where sample coverage is after ANDing the coverage with the SampleMask Rasterizer State.
+- <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:242:modified:26 -->(2) Else the attribute is evaluated at the first covered sample, in increasing order of sample index, where sample coverage is after ANDing the coverage with the `SampleMask`.<!-- d3d12-review-inline:end:pixel-shaders:destination:242:modified:26 --></ins>
 
-- (3) If no samples are covered, such as on helper pixels executed off the bounds of a primitive to fill out 2x2 pixel stamps, the attribute is evaluated as follows: If the SampleMask Rasterizer state is a subset of the samples in the pixel, then the first sample covered by the SampleMask Rasterizer State is the evaluation point. Otherwise (full SampleMask), the pixel center is the evaluation point.
+- <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:244:modified:27 -->(3) If no samples are covered, such as on helper pixels executed off the bounds of a primitive to fill out 2x2 pixel stamps, the attribute is evaluated as follows: If the `SampleMask` is a subset of the samples in the pixel, then the first sample covered by the `SampleMask` is the evaluation point. Otherwise (full SampleMask), the pixel center is the evaluation point.<!-- d3d12-review-inline:end:pixel-shaders:destination:244:modified:27 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-programmed-centroid:0:authored:migration-a761c30b5e7fe4ed-0 -->In fine pixel centroid evaluation, rule (1) also applies when sample positions are programmed. Rule (1) compares the SampleMask-filtered coverage with the entire sample set, not only with the samples that SampleMask enables. For example, four geometrically covered samples with SampleMask `0x5` do not satisfy rule (1). With programmed positions, rule (2) selects the first covered sample in the programmed order, and rule (3) applies when no samples are covered.<!-- d3d12-review-inline:end:pixel-shaders:N-programmed-centroid:0:authored:migration-a761c30b5e7fe4ed-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-programmed-centroid:1:authored:migration-d3a6763978dc7737-0 -->See [coarse centroid evaluation](#vrs-centroid), [centroid evaluation under conservative rasterization](rasterization.md#conservative-attribute-interpolation-interaction) and [TIR's centroid and SampleMask interaction](rasterization.md#forced-pattern-behavior).<!-- d3d12-review-inline:end:pixel-shaders:N-programmed-centroid:1:authored:migration-d3a6763978dc7737-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:248:modified:28 -->See [coarse centroid evaluation](#vrs-centroid) and [centroid evaluation under conservative rasterization](rasterization.md#conservative-attribute-interpolation-interaction). With a [forced sample count](rasterization.md#forced-pattern-behavior), centroid evaluation ignores `SampleMask`.<!-- d3d12-review-inline:end:pixel-shaders:destination:248:modified:28 --></ins>
 
 <a id="pull-model"></a>
 
@@ -275,14 +220,13 @@ Centroid behaves exactly as follows:
 Pull model attribute evaluation enables programmable interpolation of inputs in pixel shaders. This functionality allows the programmer to choose how an
 input is interpolated at runtime, to use multiple interpolation modes on the same input, and to change where the input is evaluated.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-pull:4 -->When using programmable locations for evaluation, the only aspect of the interpolation mode declaration that is honored is choice of constant/linear/linearNoPerspective.
-On the other hand, location based modifiers on the attribute declaration, centroid or sample, are ignored during pull-model evaluation. Such modifiers have to do with
-where evaluation happens spatially, and in pull-model, spatial positioning comes from the instruction.<!-- d3d12-review-inline:end:pixel-shaders:A-pull:4 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:257:modified:29 -->In DXBC, pull-model evaluation honors the choice of constant, linear or linearNoPerspective interpolation. Location based modifiers on the attribute declaration, centroid or sample, are ignored during pull-model evaluation. Such modifiers have to do with
+where evaluation happens spatially, and in pull-model, spatial positioning comes from the instruction.<!-- d3d12-review-inline:end:pixel-shaders:destination:257:modified:29 --></ins>
 
 If attributes are referenced directly from a shader, all properties of the attribute declaration are honored – the type (constant/linear/linearNoPerspective)
 and any location modifiers – centroid or sample.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-pull:6 -->Due to a limitation in some hardware, position is the one attribute that cannot be "pulled".<!-- d3d12-review-inline:end:pixel-shaders:A-pull:6 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:264:modified:30 -->Position cannot be pulled.<!-- d3d12-review-inline:end:pixel-shaders:destination:264:modified:30 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-pull:0:authored:migration-9febca66d7dde035-0 -->The following signatures are generic intrinsic notation (`numeric` is the input type; `attrib` identifies an interpolated input), not complete HLSL declarations.<!-- d3d12-review-inline:end:pixel-shaders:A-pull:0:authored:migration-9febca66d7dde035-0 --></ins>
 
@@ -292,15 +236,13 @@ EvaluateAttributeAtSample(attrib numeric value, uint sampleindex)
 EvaluateAttributeAtCentroid(attrib numeric value)
 ```
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-pull:7 -->For all three intrinsics, the evaluation location has no effect on a constant attribute.<!-- d3d12-review-inline:end:pixel-shaders:A-pull:7 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:274:modified:31 -->In DXBC, the evaluation location has no effect on a constant attribute. DXIL `eval_*` operations require a [linear interpolation mode](#interpolation), including its centroid, sample and no-perspective variants. See [DXIL validation rules](dxil.md#validation-rules).<!-- d3d12-review-inline:end:pixel-shaders:destination:274:modified:31 --></ins>
 
-<!-- d3d12-review-context:begin:pixel-shaders:iteration1:0:modified:pull -->
 | Intrinsic | Evaluation location | DXBC instruction |
 | --- | --- | --- |
-| `EvaluateAttributeSnapped` | Offset from the pixel center on a [16x16 grid per fine pixel](#pull-offsets). See also [coarse offsets](#vrs-snapped). | `eval_snapped` |
+| `EvaluateAttributeSnapped` | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:278:authored:32 -->Offset from the pixel center on a [16x16 grid per fine pixel](#pull-offsets). See also [coarse offsets](#vrs-snapped).<!-- d3d12-review-inline:end:pixel-shaders:destination:278:authored:32 --></ins> | `eval_snapped` |
 | `EvaluateAttributeAtSample` | Sample selected by [index](#pull-bounds) within the pixel | `eval_sample_index` |
-| `EvaluateAttributeAtCentroid` | Centroid of the [fine pixel](#centroid) or [coarse pixel](#vrs-centroid) | `eval_centroid` |
-<!-- d3d12-review-context:end:pixel-shaders:iteration1:0:modified:pull -->
+| `EvaluateAttributeAtCentroid` | <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:280:authored:33 -->Centroid of the [fine pixel](#centroid) or [coarse pixel](#vrs-centroid)<!-- d3d12-review-inline:end:pixel-shaders:destination:280:authored:33 --></ins> | `eval_centroid` |
 
 <a id="pull-indexing"></a>
 
@@ -316,8 +258,7 @@ elements in the range being declared is identical.
 
 ### Sample index bounds
 
-For index based addressing, if the sample index is out of the range of the number of samples per pixel in the RenderTarget,
-results for the pull model evaluation are undefined.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:296:modified:34 -->`EvaluateAttributeAtSample` gives undefined results if the index is outside the rasterization sample count or if [programmable sample positions](rasterization.md#sample-shader-samplepos) are used. A [forced sample count](rasterization.md#forced-pattern-behavior) selects the corresponding standard sample pattern. With [no output views](rasterization.md#no-output-samples) and `ForcedSampleCount` zero, the PSO sample count applies.<!-- d3d12-review-inline:end:pixel-shaders:destination:296:modified:34 --></ins>
 
 For offset based addressing, by definition no out of bounds index can be produced.
 
@@ -326,7 +267,7 @@ For offset based addressing, by definition no out of bounds index can be produce
 ### Fine pixel fixed-point offsets
 
 Consider the mode where the address comes in as an offset. This mode allows full access to the grid (256 available sample locations),
-as opposed to the sample index mode, which only chooses from among the renderTarget sample locations.
+as opposed to the sample index mode, <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:modified:pattern -->which selects a location in the [rasterization sample pattern](#pull-bounds)<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:modified:pattern --></ins>.
 
 In the offset mode, the offset is an integer tuple (U,V). Grid coordinates on each axis span the integer range [-8, 7],
 where 0 is the center. The left and top edges of a pixel are included, but the bottom and right edges are not.
@@ -372,26 +313,26 @@ fU = ((float)iU)/16
 
 ## Barycentric and per-vertex inputs
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-bary-gate:0:authored:migration-21c04bb7347661c2-0 -->SM6.1 barycentric inputs and `GetAttributeAtVertex` require `OPTIONS3.BarycentricsSupported`.<!-- d3d12-review-inline:end:pixel-shaders:N-bary-gate:0:authored:migration-21c04bb7347661c2-0 --></ins>
-
 <a id="bary-system-generated-barycentric-coordinates"></a>
 
 ### System Generated Barycentric Coordinates
 
 Pixel shaders can access barycentric weights in their input attribute declaration via the SV_Barycentrics semantic system value, following the standard attribute declaration syntax:
 
-    float4 PSMain(float3 baryWeights : SV_Barycentrics) : SV_Target {
-       ...
-    }
+```hlsl
+float4 PSMain(float3 baryWeights : SV_Barycentrics) : SV_Target {
+   ...
+}
+```
 
-Attributes declared with the SV_Barycentrics system-generated value must be a vector of three 32-bit floating point numbers, representing the barycentric weights of the current pixel relative to the vertices of the original API primitive prior to clipping (see later re. interactions with clipping).
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:352:modified:35 -->SM6.1 barycentric inputs and `GetAttributeAtVertex` require [`OPTIONS3.BarycentricsSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3).<!-- d3d12-review-inline:end:pixel-shaders:destination:352:modified:35 --></ins>
+
+Attributes declared with the SV_Barycentrics system-generated value must be a vector of three 32-bit floating point numbers, representing the barycentric weights of the current pixel relative to the vertices of the original API primitive prior to clipping (see [Interactions with Clipping](#bary-interactions-with-clipping)).
 
 The 3 values are NOT guaranteed to add up to floating-point 1.0 exactly. If it is desired for the pixel shader to ensure that the weights have this property, it can reconstruct the third coordinate per fragment by subtracting the sum of the other two from 1.0.
 
 Also note, that individual barycentric weights may take on arbitrarily large or arbitrarily small values, and are not constrained to be within [0...1] range necessarily – this may happen for screen-space (non-perspective-correct) barycentric interpolants, <ins><!-- d3d12-review-inline:begin:pixel-shaders:B-bary-system-generated-barycentric-coordinates:4:modified:source-f85d1d1132ddddbb-0-0 -->extrapolated locations<!-- d3d12-review-inline:end:pixel-shaders:B-bary-system-generated-barycentric-coordinates:4:modified:source-f85d1d1132ddddbb-0-0 --></ins>.
 For triangle primitives, all 3 weights will typically contain non-zero values, but for line primitives the third barycentric weight (e.g. myBaryWeights.z) is guaranteed to be exactly 0.0. With this definition, pixel shaders can remain agnostic to the primitive type being rasterized (i.e. they can evaluate barycentric sums using all 3 barycentric weights for both triangles and lines).
-
-Implementers note: attributes declared as barycentrics will not have space reserved in the pixel shader signature storage.
 
 <a id="bary-barycentric-coordinate-interpolation-types"></a>
 
@@ -399,20 +340,24 @@ Implementers note: attributes declared as barycentrics will not have space reser
 
 For the most part, barycentric coordinates behave just like any other regular attribute, in the sense of allowing either affine (screen-space) or perspective-correct interpolation, and optional centroid adjustment. Interpolation type is specified using existing syntax, e.g.:
 
-    // perspective-correct barycentrics: (default)
-    linear float3 BaryLinear : SV_Barycentrics;
+```hlsl
+// perspective-correct barycentrics: (default)
+linear float3 BaryLinear : SV_Barycentrics;
 
-    // centroid-adjusted affine (screen-space) barycentrics:
-    centroid noperspective float3 BaryAffine : SV_Barycentrics;
+// centroid-adjusted affine (screen-space) barycentrics:
+centroid noperspective float3 BaryAffine : SV_Barycentrics;
 
-    // force shader to run at supersampling rate (one invocation per MSAA sample)
-    sample noperspective float3 BaryAffineSample : SV_Barycentrics;
+// force shader to run at supersampling rate (one invocation per MSAA sample)
+sample noperspective float3 BaryAffineSample : SV_Barycentrics;
+```
 
 The nointerpolation interpolation modifier is disallowed for barycentric attributes.
 As an exception to the current attribute specification rules, it is allowed for the pixel shader to declare **at most two** input attributes with the SV_Barycentrics system semantics, provided that one declaration uses **perspective-correct** interpolation type, and the other uses **noperspective**(affine, screen-space) interpolation type. These two system semantics should have different indices with value either 0 or 1.  For example, the following is a valid attribute syntax:
 
-    float4 PSMain(float3 PerspectiveBaryWeights : SV_Barycentrics,
-       noperspective float3 NoPerspectiveBaryWeights : SV_Barycentrics1) : SV_Target
+```hlsl
+float4 PSMain(float3 PerspectiveBaryWeights : SV_Barycentrics,
+   noperspective float3 NoPerspectiveBaryWeights : SV_Barycentrics1) : SV_Target
+```
 
 This allows the pixel shader to get access to both perspective-correct and affine versions of barycentric coordinates.
 
@@ -433,47 +378,50 @@ Triangle 1: [x:1, y:3, z:2], 1 is the provoking vertex
 
 Note how barycentric weights corresponding to vertices 2 and 3 of the second triangle have been flipped relative to their API specification order.
 
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-mesh-bary:0:authored:fragment-prefix -->For mesh output, the <!-- d3d12-review-inline:end:pixel-shaders:N-mesh-bary:0:authored:fragment-prefix --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:GRI10:0:modified:reference -->[mesh primitive-vertex order](amplification-and-mesh-shaders.md#overview)<!-- d3d12-review-inline:end:pixel-shaders:GRI10:0:modified:reference --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:N-mesh-bary:0:authored:fragment-suffix --> controls barycentric components and vertex-attribute lookup.<!-- d3d12-review-inline:end:pixel-shaders:N-mesh-bary:0:authored:fragment-suffix --></ins>
+
 <a id="bary-per-vertex-attributes"></a>
 
 ### Per-Vertex Attributes
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:B-bary-per-vertex-attributes:0 -->For pixel shaders to perform attribute interpolation using the system-generated barycentric weights, the attribute values at the vertices must be provided.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:417:modified:36 -->For pixel shaders to perform attribute interpolation using the system-generated barycentric weights, the attribute values at the vertices must be provided.
 These can be accessed by declaring the attribute as nointerpolation, and using intrinsics to read the values at the 3 vertices.
-Attributes declared as nointerpolation do not participate in the clipping and interpolation setup stages, but rather their per-vertex values are provided as is to the pixel shader. Implementations are required to preserve all bits in the binary representation of such attributes through the VS/DS/GS-to-PS interface – so that applications can treat them essentially as sets of 32-bit bitfields with application-specific interpretation.
-To use the above barycentric weights to interpolate attributes, the values of the attributes at the vertices are provided by the following routine:<!-- d3d12-review-inline:end:pixel-shaders:B-bary-per-vertex-attributes:0 --></ins>
+Attributes declared as nointerpolation do not participate in the clipping and interpolation setup stages, but rather their per-vertex values are provided as is to the pixel shader. Implementations are required to preserve all bits in the binary representation of such attributes through the VS/DS/GS-to-PS interface – so that applications can treat them essentially as sets of 32-bit bitfields with application-specific interpretation.<!-- d3d12-review-inline:end:pixel-shaders:destination:417:modified:36 --></ins>
 
-    <attributeType> GetAttributeAtVertex( nointerpolation <attributeType> attribute,
-                                                                      uint VertexID );
+```hlsl
+<attributeType> GetAttributeAtVertex( nointerpolation <attributeType> attribute,
+                                                                  uint VertexID );
+```
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:vertex -->`VertexID` must be in the range 0 through 2. The shader must declare `attribute` with `nointerpolation`.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:vertex --></ins>
 
 This routine can be used in the following way:
 
-    // enum available in HLSL 2017
-    enum VertexID {
-        FIRST = 0,
-        SECOND = 1,
-        THIRD = 2
-    };
+```hlsl
+// enum available in HLSL 2017
+enum VertexID {
+    FIRST = 0,
+    SECOND = 1,
+    THIRD = 2
+};
 
-    // Linear perspective-correct interpolation of the COLOR attribute
-    float3 main( float3 vBaryWeights : SV_Barycentrics,
-         nointerpolation float3 Color : COLOR ) : SV_Target
-    {
-        float3 vColor;
+// Linear perspective-correct interpolation of the COLOR attribute
+float3 main( float3 vBaryWeights : SV_Barycentrics,
+     nointerpolation float3 Color : COLOR ) : SV_Target
+{
+    float3 vColor;
 
-        float3 vColor0 = GetAttributeAtVertex( Color, VertexID::FIRST );  // color at provoking vertex
-        float3 vColor1 = GetAttributeAtVertex( Color, VertexID::SECOND ); // color at 2nd vertex
-        float3 vColor2 = GetAttributeAtVertex( Color, VertexID::THIRD );  // color at last vertex
+    float3 vColor0 = GetAttributeAtVertex( Color, VertexID::FIRST );  // color at provoking vertex
+    float3 vColor1 = GetAttributeAtVertex( Color, VertexID::SECOND ); // color at 2nd vertex
+    float3 vColor2 = GetAttributeAtVertex( Color, VertexID::THIRD );  // color at last vertex
 
-        vColor = vBaryWeights.x*vColor0 + vBaryWeights.y*vColor1 + vBaryWeights.z*vColor2;
+    vColor = vBaryWeights.x*vColor0 + vBaryWeights.y*vColor1 + vBaryWeights.z*vColor2;
 
-        return vColor;
-    }
+    return vColor;
+}
+```
 
 The triangle indices specified follow the order of the original triangle vertices as specified in the API stream, (taking the behavior of strips into account). This also means that the order of barycentric weights and the order of per-vertex attributes always match, so that the pixel shader can always assume that the per-vertex attribute at VertexID= 0 corresponds to the barycentric weight placed in the x component of the SV_Barycentrics vector, etc. This also means that the value of a per vertex attribute at VertexID 0 always corresponds to its value at the “provoking vertex”.
-
-As a consequence, it should be possible for pixel shaders to read attributes directly from a vertex buffer and interpolate them in a manner consistent with the fixed-function interpolator.
 
 As always, it is illegal to combine nointerpolation mode with centroid or sample specifiers on the same parameter.
 
@@ -488,8 +436,6 @@ Per-vertex attributes are never clipped, and always passed along unmodified, so 
 ### Wireframe mode
 
 When drawing primitives with wireframe rasterizer mode (i.e., D3D12_FILL_MODE_WIREFRAME), barycentric co-ordinates follow the same order as the input vertices. This means that when drawing triangle primitives for example, where a barycentric co-ordinate in a wireframe tends to have a zero component and two non-zero ones, the 3rd component isn't necessarily zero.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-mesh-bary:0:authored:fragment-prefix -->For mesh output, the <!-- d3d12-review-inline:end:pixel-shaders:N-mesh-bary:0:authored:fragment-prefix --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:GRI10:0:modified:reference -->[mesh primitive-vertex order](amplification-and-mesh-shaders.md#overview)<!-- d3d12-review-inline:end:pixel-shaders:GRI10:0:modified:reference --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:N-mesh-bary:0:authored:fragment-suffix --> controls barycentric components and vertex-attribute lookup.<!-- d3d12-review-inline:end:pixel-shaders:N-mesh-bary:0:authored:fragment-suffix --></ins>
 
 <a id="derivative-flow"></a>
 
@@ -509,14 +455,12 @@ invocations to take different paths, the result of a derivative calculation on
 registers inside a branch is ambiguous if these registers are updated in any
 of the branches.
 
-The following restriction is in place to help applications avoid producing such ambiguous cases in shader code.
-Actually, the restriction is even tighter than minimally necessary to stop the scenario described above.
-The restriction is conservatively defined to permit some implementation flexibility for hardware.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:489:modified:37 -->For DXIL, derivatives of shader-computed values require [quad-uniform control flow](common-shader-internals.md#quad-uniformity), which can diverge across a primitive or wave. This restriction does not apply to derivatives of direct shader inputs. A shader must not compute a derivative from an uninitialized or inactive neighboring temporary value.<!-- d3d12-review-inline:end:pixel-shaders:destination:489:modified:37 --></ins>
 
-The high level shading language compiler will attempt to emit warnings (but will not fail) when these restrictions are violated.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:821:modified:38 -->Sampling operations that use implicit gradients, including `SampleCmpBias`, follow these source restrictions. SM6.7 `SampleCmpLevel` supplies an explicit LOD. SM6.8 `SampleCmpGrad` supplies explicit gradients. See [comparison sampling support for gradient and bias operations](common-shader-internals.md#expanded-comparison-sampling).<!-- d3d12-review-inline:end:pixel-shaders:destination:821:modified:38 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:496:modified:39 -->The varying register and control flow terms in [Legacy register/control flow terminology](#derivative-terms) describe the DXBC diagnostic model.<!-- d3d12-review-inline:end:pixel-shaders:destination:496:modified:39 --></ins> <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:modified:diagnostics -->For DXBC, the HLSL compiler attempts to warn about violations of the [derivative source restrictions](#derivative-restrictions) but does not fail compilation for them.<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:modified:diagnostics --></ins>
 Not all cases can be caught depending on how programs get compiled.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-derivative-scope:0:authored:migration-1be703b2b4084cc9-0 -->The varying register and control flow terms in [Legacy register/control flow terminology](#derivative-terms) describe the DXBC diagnostic model. For DXIL computed values, derivatives require [quad-uniform control flow](#quad-uniformity). Quad-uniform control flow can diverge across a primitive or wave. A shader must not compute a derivative from an uninitialized or inactive neighboring temporary value.<!-- d3d12-review-inline:end:pixel-shaders:N-derivative-scope:0:authored:migration-1be703b2b4084cc9-0 --></ins>
 
 <a id="derivative-terms"></a>
 
@@ -578,7 +522,7 @@ registers are not included.
 
 ### Derivative source restrictions
 
-(a) The following uses of sample or derivative instructions are not permitted inside varying flow control (though the HLSL compiler only attempts to warn about it):
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:558:modified:40 -->In DXBC varying flow control, a derivative must not use a shader-computed temporary as its source. This includes implicit derivatives of texture addresses. Examples of prohibited uses are:<!-- d3d12-review-inline:end:pixel-shaders:destination:558:modified:40 --></ins>
 
 - [sample](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLE), [sample_b](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLE_B), or [sample_c](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLE_C), or [lod](../archive/D3D11_3_FunctionalSpec.htm#inst_LOD) when the texture address is
 a shader-computed temporary.
@@ -586,7 +530,7 @@ a shader-computed temporary.
 - [deriv_rtx_coarse](../archive/D3D11_3_FunctionalSpec.htm#inst_DERIV_RTX_COARSE), [deriv_rty_coarse](../archive/D3D11_3_FunctionalSpec.htm#inst_DERIV_RTY_COARSE), [deriv_rtx_fine](../archive/D3D11_3_FunctionalSpec.htm#inst_DERIV_RTX_FINE), [deriv_rty_fine](../archive/D3D11_3_FunctionalSpec.htm#inst_DERIV_RTY_FINE), when the input is
 a shader-computed temporary.
 
-(b) Other uses of sample or derivative instructions have no restrictions with flow control. Examples are:
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:566:modified:41 -->Direct shader inputs and statically indexed constants can supply derivatives in varying flow control. Operations that require no derivative calculation are also permitted. For example:<!-- d3d12-review-inline:end:pixel-shaders:destination:566:modified:41 --></ins>
 
 - [sample](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLE), [sample_b](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLE_B), or [sample_c](../archive/D3D11_3_FunctionalSpec.htm#inst_SAMPLE_C), when the texture address is a shader input (regardless of interpolation mode) or statically indexed constant.
 
@@ -613,9 +557,9 @@ registers is not validated or enforced in general.
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:N-common-lod-algorithms:0:authored:migration-7a3379a09a33a648-0 -->Pixel shader derivatives feed the common [LOD/anisotropy calculation](common-shader-internals.md#lod-and-anisotropy) and [sampling/addressing precision rules](common-shader-internals.md#sampling-precision).<!-- d3d12-review-inline:end:pixel-shaders:N-common-lod-algorithms:0:authored:migration-7a3379a09a33a648-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-derivatives:0 -->Pixel Shaders always run in minimum 2x2 quanta to be able to support derivative calculations,
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:593:modified:42 -->Pixel Shaders always run in minimum 2x2 quanta to be able to support derivative calculations,
 regardless of the RenderTarget sample count. These Pixel Shader derivative calculations, used in texture filtering operations,
-but also available directly in shaders, are calculated by taking deltas of data in adjacent pixels. For fine shading this uses corresponding locations one pixel apart horizontally or vertically; coarse shading uses the [VRS spacing](#vrs-grid).<!-- d3d12-review-inline:end:pixel-shaders:A-derivatives:0 --></ins>
+but also available directly in shaders, are calculated by taking deltas of data in adjacent pixels. For fine shading this uses corresponding locations one pixel apart horizontally or vertically; coarse shading uses the [VRS spacing](#vrs-derivatives).<!-- d3d12-review-inline:end:pixel-shaders:destination:593:modified:42 --></ins>
 
 RenderTarget sample counts > 1 do not affect derivative calculation methods. If derivatives are requested on an attribute that
 has been Centroid sampled, the hardware calculation is not adjusted, and therefore incorrect derivatives will
@@ -634,8 +578,6 @@ one of the pixels participating in the 2x2 quad. For matching sample locations i
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-derivatives:4 -->It is left to the application's shader author to decide how to adjust for the fact that derivatives calculated from spacings of one unit may need to be scaled in some way to reflect higher frequency shader execution,
 depending on the sample pattern/count.<!-- d3d12-review-inline:end:pixel-shaders:A-derivatives:4 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-derivatives:5 -->For derivatives in divergent branches, see [Derivative source restrictions](#derivative-restrictions) and [Quad-uniform evaluation](#quad-uniformity).<!-- d3d12-review-inline:end:pixel-shaders:A-derivatives:5 --></ins>
 
 <a id="additional-dxil"></a>
 
@@ -690,11 +632,6 @@ There is no specification dictating how the 2x2 quads will be aligned/tiled over
 <a id="quad-gradient-examples"></a>
 
 #### Pixel shader gradient examples
-
-<!-- d3d12-review-context:begin:pixel-shaders:quad-gradient-examples:0:modified:source-integration -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
 
 The following examples demonstrate the utility of `QuadAny` by using `Sample`,
 which implies gradient operations on the coordinate argument,
@@ -843,10 +780,6 @@ float4 main(float2 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_Target
 }
 ```
 
-<!-- d3d12-review-context:end:pixel-shaders:quad-gradient-examples:0:modified:source-integration -->
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-later-sampling:0:authored:migration-036ffc0093dd97fa-0 -->Sampling instructions that use implicit gradients, including `SampleCmpBias`, are subject to the quad-uniform source restrictions. SM6.7 `SampleCmpLevel` supplies an explicit LOD. SM6.8 `SampleCmpGrad` supplies explicit gradients.<!-- d3d12-review-inline:end:pixel-shaders:N-later-sampling:0:authored:migration-036ffc0093dd97fa-0 --></ins>
-
 <a id="outputs"></a>
 
 ## Outputs
@@ -854,7 +787,7 @@ float4 main(float2 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_Target
 The Pixel Shader is capable of outputting up to 8 32-bit*4-component elements of data, in addition
 to an optional 32-bit float scalar depth value for the depth test.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-output-scope:0:authored:migration-6d836356ddbbf001-0 -->Color output component types follow HLSL/profile and render target compatibility. The four-component output register interface does not restrict color outputs to float types. Coverage and stencil reference are scalar integer outputs, and depth is scalar float. `earlydepthstencil` lowers to the PS early depth/stencil property for DXIL, with the same pre-shader tests/updates and ignored depth/stencil export semantics in [execution control](#execution-control).<!-- d3d12-review-inline:end:pixel-shaders:N-output-scope:0:authored:migration-6d836356ddbbf001-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:830:modified:43 -->Color output component types follow HLSL/profile and render target compatibility. The four-component output register interface does not restrict color outputs to float types. Coverage and stencil reference are scalar integer outputs, and depth is scalar float.<!-- d3d12-review-inline:end:pixel-shaders:destination:830:modified:43 --></ins>
 
 <a id="output-writes"></a>
 
@@ -867,7 +800,7 @@ If a given o# register has no components declared for output then the RenderTarg
 regardless of any other settings (such as write masks or blend modes).
 
 If a given o# register IS declared for output, then all the declared components are assumed to be output from the Shader,
-however separate write-enable [masks](../archive/D3D11_3_FunctionalSpec.htm#OutputWriteMasks), per-RenderTarget, per-component, can be set outside the Shader
+however separate write-enable [masks](output-merger.md#write-masks), per-RenderTarget, per-component, can be set outside the Shader
 at the Output Merger which ultimately decides which components get written to the RenderTarget (through the Output
 Merger blend if applicable). Therefore, hardware never needs to track during Shader execution which
 output registers/components are written, and can assume all declared ones are written, while relying on the masks
@@ -875,10 +808,7 @@ defined outside the Shader to determine which portions of the RenderTarget(s) ge
 
 Partial writes to a given o# output register (writing a nonempty proper subset of the declared components)
 will produce undefined results in the unwritten component(s) that were declared for output.
-i.e. Declaring o0.rga but only writing o0.r means the RenderTarget location for o0.ga will be written with
-undefined values. However the application can take advantage of the write-enable masks to prevent undefined
-values from being written out and thus vary outputs with flow control in a Shader, as long as the condition
-doesn't vary within a given Draw*() (since the write-enable masks can only be updated between Draw*() calls).
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:851:modified:44 -->For example, declaring `o0.rga` but writing only `o0.r` leaves `o0.ga` undefined. For unblended output, only enabled components of surviving samples are written. The application can mask off unwritten components when the choice is uniform for the draw, since write masks can change only between draws. With blending, an enabled component can depend on a masked component, for example source alpha. See [write masks](output-merger.md#write-masks) and [dual-source blending](output-merger.md#dual-source-blending).<!-- d3d12-review-inline:end:pixel-shaders:destination:851:modified:44 --></ins>
 
 Note that o# registers may be written multiple times in a Shader; the defined output of the Shader is the
 contents of the declared o# register components at the end of Shader
@@ -896,25 +826,21 @@ rasterizer-related counters, CInvocations and CPrimitives, will not update.<!-- 
 ### Depth output
 
 If a Shader intends to write to oDepth, it must be [declared](../archive/D3D11_3_FunctionalSpec.htm#inst_oDepthDCL) statically in the Shader, just as o# registers.
-The Shader is then assumed to always write oDepth (replacing the interpolated depth value), and the oDepth value is always used
-in the depth comparison (if depth compare is enabled). Failure to write oDepth when declared results in undefined behavior
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:872:modified:45 -->A DXIL pixel shader may declare only one [depth semantic](dxil.md#validation-rules). Under [default testing](#default-depth-stencil), the declared depth replaces the interpolated depth for the depth comparison, if enabled. [Forced early testing](#early-depth-stencil) ignores the depth export. Failure to write oDepth when declared results in undefined behavior
 (which may or may not include discard of the pixel/sample). This is consistent with the undefined behavior when not writing to
 declared o#. In pixel-frequency execution, the single oDepth output is replicated to all samples for their unique depth tests. In
-sample-frequency execution, each sample gets a Pixel Shader invocation, so oDepth can provide unique values per-sample.
+sample-frequency execution, each sample gets a Pixel Shader invocation, so oDepth can provide unique values per-sample.<!-- d3d12-review-inline:end:pixel-shaders:destination:872:modified:45 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-depth-output:1 -->If a developer wants to control whether depth gets written to the depth buffer, the Output Merger has a depth write enable state,
 which at Draw*() granularity can control the write, which is consistent with the handling of o# register writes as well.
 If a developer wishes to obtain the behavior where not writing to oDepth results in discard of the pixel, the application can always
 use the [discard](../archive/D3D11_3_FunctionalSpec.htm#inst_DISCARD) instruction explicitly.<!-- d3d12-review-inline:end:pixel-shaders:A-depth-output:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-depth-output:2 -->Note that this undefined behavior for not writing oDepth when declared means it is not possible for an 'uber-Shader' to
-dynamically select between fixed-function depth or Shader depth.<!-- d3d12-review-inline:end:pixel-shaders:A-depth-output:2 --></ins>
-
 <a id="depth-range"></a>
 
 #### Depth value range
 
-Any float32 value including +/-INF and NaN can be written to oDepth.
+Any float32 value including +/-INF and NaN can be written to oDepth. <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:890:authored:46 -->See [depth clamping and conversion](output-merger.md#depth-clamp).<!-- d3d12-review-inline:end:pixel-shaders:destination:890:authored:46 --></ins>
 
 <a id="conservative-depth"></a>
 
@@ -955,8 +881,12 @@ Using SV_DepthGreaterEqual and SV_DepthLessEqual is valid with any depth mode, b
 Implementations may choose to pick a particular behavior when the app breaks the promises described above by clamping to the
 rasterizer depth. The rasterizer depth value that would be used to clamp against is the centroid depth value if the shader is executing at pixel-frequency
 or sample depth at sample-frequency.
-To help enable this, it is enforced by the HLSL compiler that if the shader inputs depth and outputs one of the above depth values,
-the input depth must be interpolated as linear_noperspective_centroid or linear_noperspective_sample (if position is input at all).
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:931:modified:47 -->If a shader declares conservative depth and inputs position, the HLSL compiler requires linear_noperspective_centroid or linear_noperspective_sample interpolation unless the shader already runs at sample frequency.<!-- d3d12-review-inline:end:pixel-shaders:destination:931:modified:47 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-conservative-depth-clamp:4 -->The shader can also ask for position to be interpolated with linear_noperspective_sample, but that makes the shader run at sample-frequency,
+so the situation is simpler given there is a depth per sample and thus a clamp per sample. Similarly, if the shader is running at sample
+frequency for some other reason (such as inputting sample index), input depth can be interpolated in any valid way, unaffected by
+whether or not the shader is outputting conservative depth.<!-- d3d12-review-inline:end:pixel-shaders:A-conservative-depth-clamp:4 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-conservative-depth-clamp:1 -->**History (2025).** This clamping was originally intended to be performed by either the HLSL compiler or by the driver (spec was ambiguous), avoiding undefined behavior.
 But it appears tests weren't authored to verify clamping, so it turns out the compiler and many implementations haven't performed clamping for years (and it isn't worth starting to clamp now that this was noticed in 2025).<!-- d3d12-review-inline:end:pixel-shaders:A-conservative-depth-clamp:1 --></ins>
@@ -968,26 +898,21 @@ within the gamut of the covered samples, thus not violating any traditional dept
 pick the min or max covered sample, depending on which conservative depth mode is chosen, but that would have been too costly
 to require hardware to compute for the benefit. It was deemed adequate to use an existing interpolation mode – centroid.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-conservative-depth-clamp:4 -->The shader can also ask for position to be interpolated with linear_noperspective_sample, but that makes the shader run at sample-frequency,
-so the situation is simpler given there is a depth per sample and thus a clamp per sample. Similarly, if the shader is running at sample
-frequency for some other reason (such as inputting sample index), input depth can be interpolated in any valid way, unaffected by
-whether or not the shader is outputting conservative depth.<!-- d3d12-review-inline:end:pixel-shaders:A-conservative-depth-clamp:4 --></ins>
-
 <a id="output-coverage"></a>
 
 ### Output coverage
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-output-mask:0 -->The pixel shader writes its output coverage mask to `oMask`. Like the rasterizer's `SampleMask`, this mask can remove samples from coverage. The final coverage values
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:953:modified:48 -->The pixel shader writes its output coverage mask to `oMask`. Like [`SampleMask`](output-merger.md#sample-mask), this mask can remove samples from coverage. Without a [forced sample count](rasterization.md#forced-pattern-behavior), the final coverage values
 are the result of ANDing the sample mask with the coverage mask, followed by the output coverage mask if one is written.
-Alpha to Coverage is disabled if this register is written in a shader.<!-- d3d12-review-inline:end:pixel-shaders:A-output-mask:0 --></ins>
+Alpha to Coverage is disabled if this register is written in a shader.<!-- d3d12-review-inline:end:pixel-shaders:destination:953:modified:48 --></ins>
 
 When the Pixel Shader runs at sample-frequency, the coverage mask is also ANDed with a mask that selects the sample currently being
 processed. As a result, sample N is always masked by bit N of oMask. This allows a shader to run at either sample-frequency or
 pixel-frequency with identical oMask behavior. The same rule applies to Alpha To Coverage when the shader runs at sample-frequency.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-output-mask:2:authored:migration-12aac155839e87a5-0 -->If a Shader intends to write to oMask, it must be [declared](../archive/D3D11_3_FunctionalSpec.htm#inst_oMaskDCL) statically in the Shader, just as o# registers.
+If a Shader intends to write to oMask, it must be [declared](../archive/D3D11_3_FunctionalSpec.htm#inst_oMaskDCL) statically in the Shader, just as o# registers.
 The Shader is then assumed to always write oMask. Failure to write oMask means its contents are undefined as with any other output register
-(which may or may not cause random samples to disappear).<!-- d3d12-review-inline:end:pixel-shaders:A-output-mask:2:authored:migration-12aac155839e87a5-0 --></ins>
+(which may or may not cause random samples to disappear).
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-output-mask:3 -->It is valid for a Pixel Shader to not have any outputs other than oMask, such as for a z-prepass. This is similar to outputting
 nothing but using [discard](../archive/D3D11_3_FunctionalSpec.htm#inst_DISCARD), except with per-sample control.<!-- d3d12-review-inline:end:pixel-shaders:A-output-mask:3 --></ins>
@@ -996,15 +921,11 @@ nothing but using [discard](../archive/D3D11_3_FunctionalSpec.htm#inst_DISCARD),
 
 ### Shader stencil reference
 
-The Stencil Reference Value is normally specified by the [**ID3D12GraphicsCommandList::OMSetStencilRef**](output-merger.md#omsetstencilref) method. This method sets the stencil reference value on a per-draw granularity. However, this value can be overwritten by the pixel shader.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:972:modified:49 -->`SV_StencilRef` is a scalar `uint` output. At pixel frequency its reference is used for the covered samples of that invocation. Sample-frequency execution can provide separate values.<!-- d3d12-review-inline:end:pixel-shaders:destination:972:modified:49 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:stencil-reference:0:modified:delta-framing-1 -->This feature enables developers<!-- d3d12-review-inline:end:pixel-shaders:stencil-reference:0:modified:delta-framing-1 --></ins> to read and use the Stencil Reference Value (*SV\_StencilRef*) that is output from a pixel shader, enabling a per-pixel or per-sample granularity.
-
-The shader specified value replaces the API-specified reference value for that invocation, which means the change affects both the stencil test, and when the stencil operation D3D12\_STENCIL\_OP\_REPLACE (one member of [**D3D12\_STENCIL\_OP**](pipeline-state.md#d3d12-stencil-op)) is used to write the reference value to the stencil buffer.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:976:modified:50 -->Under [default testing](#default-depth-stencil), the shader replaces the [stencil reference for the selected face](output-merger.md#stencil) for both the stencil test and `D3D12_STENCIL_OP_REPLACE`. The stencil write mask still applies. [Forced early tests and updates](#early-depth-stencil) ignore the shader reference.<!-- d3d12-review-inline:end:pixel-shaders:destination:976:modified:50 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:stencil-reference:0:modified:delta-framing-2 -->This feature is optional.<!-- d3d12-review-inline:end:pixel-shaders:stencil-reference:0:modified:delta-framing-2 --></ins> To test for its support, check the *PSSpecifiedStencilRefSupported* boolean field of [**D3D12\_FEATURE\_DATA\_D3D12\_OPTIONS**](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) using [**CheckFeatureSupport**](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-stencil-interface:0:authored:migration-b45a0d743a3219a2-0 -->`SV_StencilRef` is a scalar `uint` output. At pixel frequency its reference is used for the covered samples of that invocation; sample-frequency execution can provide separate values. It replaces the API reference used by stencil testing/REPLACE, not a direct unmasked write to stencil storage. See [Forced early tests and updates](#early-depth-stencil).<!-- d3d12-review-inline:end:pixel-shaders:N-stencil-interface:0:authored:migration-b45a0d743a3219a2-0 --></ins>
 
 <a id="unordered-access"></a>
 
@@ -1055,42 +976,38 @@ is not going to affect the result of the depth/stencil test. This saves executin
 
 If a Pixel Shader has any UAVs declared for access, the decision about whether to run the PS or not based on depth/stencil must be under the control of the application.
 
-As such, there are 2 modes the Pixel Shader can be declared to run in. One of the modes is selectable by passing a flag to the [dcl_globalFlags](../archive/D3D11_3_FunctionalSpec.htm#inst_globalFlagsDCL) declaration in the shader bytecode.
-The other mode is implied by the absence of the flag. The following two sections describe each mode. Note that selection between these modes is available to Pixel Shaders independent of
-the use of UAVs by the shader.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1024:modified:51 -->The shader selects forced early testing with `FORCE_EARLY_DEPTH_STENCIL` in the DXBC [dcl_globalFlags](../archive/D3D11_3_FunctionalSpec.htm#inst_globalFlagsDCL) declaration or the corresponding DXIL early depth/stencil property set by `earlydepthstencil`. Otherwise, default testing applies. Both modes are available independently of UAV use.<!-- d3d12-review-inline:end:pixel-shaders:destination:1024:modified:51 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1027:authored:52 -->In both modes the tests include the [depth bounds test](output-merger.md#depth-bounds) when enabled. The occlusion counts below apply when `ForcedSampleCount` is zero. For other counts, see [forced sample count and occlusion](counters-queries-and-predication.md#occlusion), including the implementation choice when all output samples are suppressed.<!-- d3d12-review-inline:end:pixel-shaders:destination:1027:authored:52 --></ins>
 
 <a id="early-depth-stencil"></a>
 
 ### Forced early tests and updates
 
-Specifying the FORCE_EARLY_DEPTH_STENCIL flag in the dcl_globalFlags declaration for a Pixel Shader indicates that the implementation must perform Depth/Stencil tests and
-depth/stencil writes before executing the Pixel Shader.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1032:modified:53 -->With forced early testing, the implementation must perform the tests and depth/stencil writes before executing the pixel shader.<!-- d3d12-review-inline:end:pixel-shaders:destination:1032:modified:53 --></ins>
 
-If the tests do not pass, the Pixel Shader is not invoked unless it is a helper (see further below). If the Pixel Shader is in Sample-Frequency mode, the same applies based
+If the tests do not pass, the Pixel Shader is not invoked unless it is a [helper](#helper-lanes). If the Pixel Shader is in Sample-Frequency mode, the same applies based
 on per-sample Depth/Stencil tests.
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-force-early:2 -->If the tests pass, the Pixel Shader is invoked, and it may perform operations with external effects such as accessing UAVs (Unordered Access Views), outputting to RenderTargets,
 output Coverage etc. Attempts to write Depth and/or Stencil  from the PS are simply ignored with no effect, since Depth/Stencil processing has already happened.<!-- d3d12-review-inline:end:pixel-shaders:A-force-early:2 --></ins>
 
-The D3D12 [Occlusion Query](counters-queries-and-predication.md#occlusion) counts the number of MultiSamples which passed Depth and Stencil. In the FORCE_EARLY_DEPTH_STENCIL mode, a sample is counted for the query if
-it passes the Depth/Stencil tests that happen before the Pixel Shader invocation, and nothing downstream further impacts the count.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1041:modified:54 -->The [occlusion query](counters-queries-and-predication.md#occlusion) counts each sample that passes the tests before pixel shader execution. Nothing downstream changes the count.<!-- d3d12-review-inline:end:pixel-shaders:destination:1041:modified:54 --></ins>
 
 <a id="default-depth-stencil"></a>
 
 ### Default final-value testing
 
-The absence of the FORCE_EARLY_DEPTH_STENCIL flag indicates Depth/Stencil testing must occur based on the final state of the Depth/Stencil values, appearing as if the tests
-occur after the Pixel Shader runs.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1048:modified:55 -->By default, the tests must appear to occur after the pixel shader runs, using the final depth and stencil values for depth and stencil testing. The depth bounds test uses the stored depth before this invocation’s writes.<!-- d3d12-review-inline:end:pixel-shaders:destination:1048:modified:55 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:A-default-tests:1 -->Implementations may perform optimizations that maintain this behavior but which do not execute "unnecessary" Pixel Shader invocations. However, if, for instance, a Pixel Shader declares
 that it might output arbitrary Depth (subject to the [conservative depth exception](#conservative-depth)), or it might access a [UAV](binding.md#buffer-uav) (Unordered Access View), any optimizations the hardware may be capable of which seek to cull the Pixel Early by performing an early
 Depth/Stencil test must be disabled. This enables applications to rely on a deterministic set of Pixel Shader invocations which can perform actions that have external side effects,
 such as manipulating UAV memory.<!-- d3d12-review-inline:end:pixel-shaders:A-default-tests:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:A-default-tests:2 -->As in the previous section, helper pixels/samples, which only exist to fill out 2x2 quanta for derivatives, have their access to UAVs ignored, and immediate atomics that return a value return an undefined value.<!-- d3d12-review-inline:end:pixel-shaders:A-default-tests:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1056:modified:56 -->For ignored UAV accesses and undefined atomic results on helper invocations, see [Discard and helper invocations](#helper-lanes).<!-- d3d12-review-inline:end:pixel-shaders:destination:1056:modified:56 --></ins>
 
-The D3D12 [Occlusion Query](counters-queries-and-predication.md#occlusion) counts the number of MultiSamples which passed Depth and Stencil and also were not masked in any other ways such as SampleMask,
-Pixel Shader Output Coverage, or discarding of the Pixel.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1058:modified:57 -->The [occlusion query](counters-queries-and-predication.md#occlusion) counts samples that pass the tests and survive `SampleMask`, pixel shader output coverage, alpha-to-coverage and discard.<!-- d3d12-review-inline:end:pixel-shaders:destination:1058:modified:57 --></ins>
 
 <a id="helper-lanes"></a>
 
@@ -1111,6 +1028,20 @@ fence that prevents operations from being reordered before or after the discard.
 This will be enforced to the extent possible by the HLSL compiler. This is a conservative restriction,
 but it is a safe and simple way to mitigate pollution of active pixel shader invocations through derivatives with undefined results returned
 when helper or discarded pixels access UAVs.<!-- d3d12-review-inline:end:pixel-shaders:A-helpers:3 --></ins>
+
+A helper lane is a lane in a pixel shader quad that is not covered by a primitive
+(where at least one lane in the quad is covered by the primitive),  or a lane
+ that has been demoted with `discard`.
+In other words, a pixel shader lane is considered a helper lane
+if it is part of a scheduled quad, but masked from writes.
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:H-inclusion:2 -->Helper lanes exist only in pixel shaders and are present only if the shader contains
+a quad or derivative operation (gradient/Sample) that requires all four lanes of a quad.
+After the last quad or derivative operation in the shader code the helper lanes are not
+ guaranteed to exist. Consequently, there might actually be no helper lanes at all if
+ the shader does not have any quad or derivative operations.<!-- d3d12-review-inline:end:pixel-shaders:H-inclusion:2 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1140:modified:58 -->By default, most [wave operations](common-shader-internals.md#waves) exclude helper lanes.<!-- d3d12-review-inline:end:pixel-shaders:destination:1140:modified:58 --></ins>
 
 <a id="is-helper-lane"></a>
 
@@ -1140,41 +1071,15 @@ bool IsHelperLane()
 
 ### Wave helper participation
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:H-inclusion:0 -->In Shader Model 6.7 and later, `WaveOpsIncludeHelperLanes` specifies that helper lanes participate in wave intrinsics.<!-- d3d12-review-inline:end:pixel-shaders:H-inclusion:0 --></ins>
-
-A helper lane is a lane in a pixel shader quad that is not covered by a primitive
-(where at least one lane in the quad is covered by the primitive),  or a lane
- that has been demoted with `discard`.
-In other words, a pixel shader lane is considered a helper lane
-if it is part of a scheduled quad, but masked from writes.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:H-inclusion:2 -->Helper lanes exist only in pixel shaders and are present only if the shader contains
-a quad or derivative operation (gradient/Sample) that requires all four lanes of a quad.
-After the last quad or derivative operation in the shader code the helper lanes are not
- guaranteed to exist. Consequently, there might actually be no helper lanes at all if
- the shader does not have any quad or derivative operations.<!-- d3d12-review-inline:end:pixel-shaders:H-inclusion:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1109:modified:59 -->Shader Model 6.7 and later require support for the optional `WaveOpsIncludeHelperLanes` attribute. If the pixel shader specifies it, the device must include helper lanes in all wave operations.<!-- d3d12-review-inline:end:pixel-shaders:destination:1109:modified:59 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:H-inclusion:3 -->For shaders using the `WaveOpsIncludeHelperLanes` option, the helper lanes will be
  guaranteed to exist until the last wave operation in the shader code, in addition to
   quad and derivative ops. The attribute will never activate any helper lanes.<!-- d3d12-review-inline:end:pixel-shaders:H-inclusion:3 --></ins>
 
-The [`IsHelperLane`](#is-helper-lane) intrinsic can be used to
- determine if a lane is a helper lane.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:wave-helper-participation:0:modified:link-label -->See [Wave Intrinsics](https://github.com/microsoft/DirectXShaderCompiler/wiki/Wave-Intrinsics).<!-- d3d12-review-inline:end:pixel-shaders:wave-helper-participation:0:modified:link-label --></ins>
-
-The device must include helper lanes in all wave operations in pixel shaders that have `WaveOpsIncludeHelperLanes` attribute specified.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-wave-helper-default:0:authored:migration-1fb4c8ef7cf9ab75-0 -->`[WaveOpsIncludeHelperLanes]` does not make helpers' resource writes or discarded outputs visible. Quad vote and quad read operations have their own all-quad-lane requirements, independent of this attribute.<!-- d3d12-review-inline:end:pixel-shaders:N-wave-helper-default:0:authored:migration-1fb4c8ef7cf9ab75-0 --></ins>
-
 <a id="helper-attribute"></a>
 
 #### Attribute scope and libraries
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:H-attribute:0 -->The function attribute `WaveOpsIncludeHelperLanes` is introduced in HLSL for shader model 6.7 as a
-non-optional feature. The attribute  indicates that the shader code requires helper lanes to
-participate in wave intrinsics. By default and when this attribute is not present only non-helper
-lanes participate in wave operations.<!-- d3d12-review-inline:end:pixel-shaders:H-attribute:0 --></ins>
 
 See [compiled shader feature flag](dxil.md#helper-feature).
 
@@ -1220,6 +1125,8 @@ not generally ordered by the fixed-order pipeline output guarantees.<!-- d3d12-r
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:R-semantics:0:modified:challenge-ps1-mesh-route -->For mesh workloads, see [Rasterization order](amplification-and-mesh-shaders.md#rasterization-order) for ordering guarantees and the exception for child mesh shader groups of one amplification shader group.<!-- d3d12-review-inline:end:pixel-shaders:R-semantics:0:modified:challenge-ps1-mesh-route --></ins>
 
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1207:modified:60 -->See [ROV interlocks under variable rate shading](#vrs-raster-order-views) and [effects of helper and discarded invocations](#helper-lanes).<!-- d3d12-review-inline:end:pixel-shaders:destination:1207:modified:60 --></ins>
+
 <a id="rov-declarations"></a>
 
 ### Shader declarations
@@ -1236,9 +1143,7 @@ Objects, and are only allowed in the Pixel Shader:<!-- d3d12-review-inline:end:p
 - `RasterizerOrderedTexture2DArray`
 - `RasterizerOrderedTexture3D`
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-rov-contract:0:authored:fragment-prefix -->ROVs require `OPTIONS.ROVsSupported`<!-- d3d12-review-inline:end:pixel-shaders:N-rov-contract:0:authored:fragment-prefix --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:SG3:0:modified:punctuation -->.<!-- d3d12-review-inline:end:pixel-shaders:SG3:0:modified:punctuation --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:N-rov-contract:0:authored:fragment-middle --> PSO creation validates the shader's requirement. They use ordinary UAV resources/descriptors with shader-declared rasterizer ordering. DXBC marks ordered UAV declarations<!-- d3d12-review-inline:end:pixel-shaders:N-rov-contract:0:authored:fragment-middle --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:SG3:1:modified:punctuation -->.<!-- d3d12-review-inline:end:pixel-shaders:SG3:1:modified:punctuation --></ins><ins><!-- d3d12-review-inline:begin:pixel-shaders:N-rov-contract:0:authored:fragment-suffix --> DXIL resource properties carry the ordered requirement.<!-- d3d12-review-inline:end:pixel-shaders:N-rov-contract:0:authored:fragment-suffix --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-rov-contract:1:authored:migration-3ad1bb61672501df-0 -->Under [variable rate shading](#vrs-raster-order-views), ROV interlocks operate at fine pixel or sample granularity. For the effects of writes by helper and discarded invocations, see [Discard and helper invocations](#helper-lanes).<!-- d3d12-review-inline:end:pixel-shaders:N-rov-contract:1:authored:migration-3ad1bb61672501df-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:modified:rov-query -->ROVs require [`OPTIONS.ROVsSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options)<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:modified:rov-query --></ins>.<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-rov-contract:0:authored:fragment-middle --> PSO creation validates the shader's requirement. They use ordinary UAV resources/descriptors with shader-declared rasterizer ordering. DXBC marks ordered UAV declarations<!-- d3d12-review-inline:end:pixel-shaders:N-rov-contract:0:authored:fragment-middle --></ins>.<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-rov-contract:0:authored:fragment-suffix --> DXIL resource properties carry the ordered requirement.<!-- d3d12-review-inline:end:pixel-shaders:N-rov-contract:0:authored:fragment-suffix --></ins>
 
 <a id="vrs"></a>
 
@@ -1285,7 +1190,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS10
 
 `MeshShaderPerPrimitiveShadingRateSupported`
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:feature-query-layout-options10-mesh:0:authored:reference-normalization -->[out] Indicates support for [per-primitive shading rates from mesh shaders](#vrs-tiering).<!-- d3d12-review-inline:end:pixel-shaders:feature-query-layout-options10-mesh:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1254:modified:61 -->[out] Indicates support for [per-primitive shading rates from mesh shaders](#vrs-primitive).<!-- d3d12-review-inline:end:pixel-shaders:destination:1254:modified:61 --></ins>
 
 #### D3D12_SHADING_RATE_COMBINER
 
@@ -1302,16 +1207,11 @@ typedef enum D3D12_SHADING_RATE_COMBINER
 
 <a id="vrs-support"></a>
 
+<a id="coarse-pixel-size-support"></a>
+
 ### Coarse size and MSAA support
 
-Following is a table describing which MSAA level is supported with which coarse pixel size; some are not supported on any platform, while others are conditionally enabled based on a cap
-(AdditionalShadingRatesSupported).
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-model:3 -->![CoarsePixelSizeSupport](../images/VariableRateShading/CoarsePixelSizeSupport.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-model:3 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-model:4 -->At 2x MSAA, `AdditionalShadingRatesSupported` enables 2x4 but not 4x2.<!-- d3d12-review-inline:end:pixel-shaders:V-model:4 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-model:5:modified:source-c3e2d8c1c78d29ad-0-0 -->Neither tier supports combinations that require tracking more than 16 samples per pixel shader invocation. The figure marks those combinations in halftone.<!-- d3d12-review-inline:end:pixel-shaders:V-model:5:modified:source-c3e2d8c1c78d29ad-0-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1273:modified:62 -->Both tiers accept requests for the basic coarse rates below. The additional rates require [`AdditionalShadingRatesSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options6). Neither tier supports combinations that require tracking more than 16 samples per pixel shader invocation.<!-- d3d12-review-inline:end:pixel-shaders:destination:1273:modified:62 --></ins>
 
 <!-- d3d12-review-alert:begin:pixel-shaders:N-vrs-msaa-matrix:0:authored:migration-d90637e3929b463b-0 -->
 
@@ -1331,78 +1231,39 @@ Following is a table describing which MSAA level is supported with which coarse 
 
 <a id="vrs-tiering"></a>
 
+<a id="tier-1"></a>
+<a id="tier-2"></a>
+<a id="list-of-caps"></a>
+
 ### Tiers and capabilities
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-tiers:0:modified:source-b7c68c742ce68c3d-0-0 -->Two variable rate shading tiers are exposed, with separate capability flags<!-- d3d12-review-inline:end:pixel-shaders:V-tiers:0:modified:source-b7c68c742ce68c3d-0-0 --></ins>.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1295:modified:63 -->Tier 1 applies one rate uniformly to the draw. Requesting 1x2, programming sample positions or using conservative rasterization may cause a fallback to fine shading.<!-- d3d12-review-inline:end:pixel-shaders:destination:1295:modified:63 --></ins>
 
-Features for each tier are described in greater detail below the table.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1326:modified:64 -->Tier 2 guarantees the [requested rate](#vrs-grid) for supported combinations. [Depth or stencil export](#vrs-depth) and [sample-frequency execution](#vrs-sample) require fine shading.<!-- d3d12-review-inline:end:pixel-shaders:destination:1326:modified:64 --></ins>
 
-<!-- d3d12-review-alert:begin:pixel-shaders:V-tiers:2:modified:migration-38d55a32ce3242f1-0 -->
+| **Feature** | **Tier 1** | **Tier 2** |
+| --- | --- | --- |
+| Per draw rate selection | Y | Y |
+| Supports request for <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1302:modified:65 -->1x1 and [basic coarse rates](#vrs-support)<!-- d3d12-review-inline:end:pixel-shaders:destination:1302:modified:65 --></ins> | Y | Y |
+| Shading rate 1x2 is guaranteed available if requested | N | Y |
+| Coarse shading is guaranteed available when programmable sample positions are used | N | Y |
+| Coarse shading is guaranteed available when conservative rasterization is used | N | Y |
+| [Additional coarse pixel sizes](#vrs-support) | CAP (AdditionalShadingRatesSupported) | CAP (AdditionalShadingRatesSupported) |
+| Per provoking vertex rate selection when one viewport is used<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1307:authored:66 --> without writing `SV_ViewportArrayIndex`<!-- d3d12-review-inline:end:pixel-shaders:destination:1307:authored:66 --></ins> | N | Y |
+| Per provoking vertex rate selection when multiple viewports are used<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1308:authored:67 --> or `SV_ViewportArrayIndex` is written<!-- d3d12-review-inline:end:pixel-shaders:destination:1308:authored:67 --></ins> | N | CAP (<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1308:modified:68 -->PerPrimitiveShadingRateSupportedWithViewportIndexing<!-- d3d12-review-inline:end:pixel-shaders:destination:1308:modified:68 --></ins>) |
+| Screenspace image-based rate selection | N | Y |
+| SV_ShadingRate PS input | N | Y |
+| Shader can get or set SV_Coverage when coarse pixel shading is used | N | Y |
+| SampleMask may be something other than full mask when coarse pixel shading is used | N | Y |
+| Pull model can be used when coarse pixel shading is used | N | Y |
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | **Feature** | **Tier 1** | **Tier 2** |
-> | --- | --- | --- |
-> | Per draw rate selection | Y | Y |
-> | Supports request for 1x1, 1x2, 2x1 and 2x2 coarse pixel size | Y | Y |
-> | Shading rate 1x2 is guaranteed available if requested | N | Y |
-> | Coarse shading is guaranteed available when programmable sample positions are used | N | Y |
-> | Coarse shading is guaranteed available when conservative rasterization is used | N | Y |
-> | Additional coarse pixel sizes (see above) | CAP (AdditionalShadingRatesSupported) | CAP (AdditionalShadingRatesSupported) |
-> | Per provoking vertex rate selection when one viewport is used | N | Y |
-> | Per provoking vertex rate selection when multiple viewports are used | N | CAP (PerPrimitiveShadingRateSupportedWithViewportIndexing) |
-> | Screenspace image-based rate selection | N | Y |
-> | SV_ShadingRate PS input | N | Y |
-> | Shader can get or set SV_Coverage when coarse pixel shading is used | N | Y |
-> | SampleMask may be something other than full mask when coarse pixel shading is used | N | Y |
-> | Pull model can be used when coarse pixel shading is used | N | Y |
-
-<!-- d3d12-review-alert:end:pixel-shaders:V-tiers:2:modified:migration-38d55a32ce3242f1-0 -->
-
-#### Tier 1
-* Shading rate can only be specified on a per-draw-basis; nothing more granular than that
-* Shading rate applies uniformly to what is drawn independently of where it lies within the rendertarget
-* Use of 1x2, programmable sample positions, or conservative rasterization may cause fall-back into fine shading
-
-#### Tier 2
-* Shading rate can be specified on a per-draw-basis, as in Tier 1. It can also be specified by a combination of per-draw-basis, and of:
-  * Semantic from the per-provoking-vertex, and
-  * a screenspace image
-* Shading rates from the three sources are combined using a set of combiners
-* <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-tiers:6:modified:section-20261117-1 -->Screen space image tile size is 8x8, 16x16 or 32x32<!-- d3d12-review-inline:end:pixel-shaders:V-tiers:6:modified:section-20261117-1 --></ins>
-* Shading rate requested by the app is guaranteed to be delivered exactly (for precision of temporal and other reconstruction filters)
-* SV_ShadingRate PS input is supported
-* <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-tiers:6:modified:section-20261117-2 -->The per-provoking vertex rate, also referred to here as a per-primitive rate, is valid when one viewport is used and SV_ViewportArrayIndex is not written to.<!-- d3d12-review-inline:end:pixel-shaders:V-tiers:6:modified:section-20261117-2 --></ins>
-* <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-tiers:6:modified:section-20261117-3 -->The per-provoking vertex rate, also referred to as a per-primitive rate, can be used with more than one viewport if the PerPrimitiveShadingRateSupportedWithViewportIndexing cap is marked *true*. Additionally, in that case, it can be used when SV_ViewportArrayIndex is written to.<!-- d3d12-review-inline:end:pixel-shaders:V-tiers:6:modified:section-20261117-3 --></ins>
-
-#### List of Caps
-* AdditionalShadingRatesSupported
-  * Boolean type
-  * Indicates whether 2X4, 4X2, and 4X4 coarse pixel sizes are supported for single sampled rendering, and whether coarse pixel size 2X4 is supported for 2xMSAA.
-* <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-tiers:8 -->PerPrimitiveShadingRateSupportedWithViewportIndexing<!-- d3d12-review-inline:end:pixel-shaders:V-tiers:8 --></ins>
-  * Boolean type
-  * Indicates that an application can both
-     * use more than one viewport, and
-     * use the per-vertex (also referred to as ‘per-primitive’) shading rate
-  * at the same time. If this cap is FALSE, and per-vertex shading rates are used, then only one viewport can be used at a time. The cap does *not* pertain to the idea of using different shading rates for different viewports. Variable rate shading does not expose a way to use different shading rates for different viewports.
-* VariableRateShadingSumCombinerSupported
-  * Boolean type
-  * Indicates whether the SUM combiner can be used. This cap is pertaining to variable rate shading Tier 2.
-* MeshShaderPerPrimitiveShadingRateSupported
-  * Boolean type
-  * Indicates that the SV_ShadingRate can be set from a mesh shader. This cap is pertaining to variable rate shading Tier 2. Note that SV_ShadingRate can always be set <ins><!-- d3d12-review-inline:begin:pixel-shaders:vrs-caps:0:modified:grammar -->from vertex and geometry shaders<!-- d3d12-review-inline:end:pixel-shaders:vrs-caps:0:modified:grammar --></ins> irrespective of any cap on variable rate shading Tier 2 platforms.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1315:modified:69 -->`PerPrimitiveShadingRateSupportedWithViewportIndexing` does not enable different shading rates per viewport. A shader can vary the primitive rate [by view instance](#vrs-primitive).<!-- d3d12-review-inline:end:pixel-shaders:destination:1315:modified:69 --></ins>
 
 <a id="vrs-command"></a>
 
 ### Command level contribution
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-rate:1 -->The application sets the per-draw rate with [RSSetShadingRate](#rssetshadingrate). The method takes a [D3D12_SHADING_RATE](#vrs-encodings) value and an optional pair of [combiners](#vrs-combiners) that control the other contributions.<!-- d3d12-review-inline:end:pixel-shaders:V-rate:1 --></ins>
-
-#### Coarse pixel size support
-The shading rates 1x1, 1x2, 2x1 and 2x2 can be requested on all tiers.
-
-There is a cap, AdditionalShadingRatesSupported, to indicate whether 2x4, 4x2, and 4x4 are available on the device.
 
 <a id="vrs-image"></a>
 
@@ -1413,23 +1274,16 @@ On Tier 2 and higher, pixel shading rate can be specified by a screen-space imag
 The screen-space image allows the app to create an “LOD mask” image indicating regions of varying quality, such as areas which will be covered by motion blur, depth-of-field blur, transparent objects, or HUD UI elements. The resolution of the image is in macroblocks, not the resolution of the render target. In other words, the subsampling data is specified at a granularity of 8x8<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-image:1:modified:source-7ba66acede55ffd2-0-0 -->, 16x16 or 32x32<!-- d3d12-review-inline:end:pixel-shaders:V-image:1:modified:source-7ba66acede55ffd2-0-0 --></ins> pixel tiles as indicated by the VRS tile size.
 
 #### Tile size
-The app can query an API to know the supported VRS tile size for its device.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1368:modified:70 -->[`OPTIONS6.ShadingRateImageTileSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options6) reports the supported tile size.<!-- d3d12-review-inline:end:pixel-shaders:destination:1368:modified:70 --></ins>
 
 Tiles are square, and the size refers to the tile’s width or height in texels.
 
 If the hardware does not support Tier 2 variable rate shading, the capability query for the tile size will yield 0.
 
-<!-- d3d12-review-alert:begin:pixel-shaders:V-image:6:modified:migration-d69702139bffbcd5-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> If the hardware does support Tier 2 variable rate shading, the tile size is one of
-> * 8
-> * 16
-> * 32
-
-<!-- d3d12-review-alert:end:pixel-shaders:V-image:6:modified:migration-d69702139bffbcd5-0 -->
+If the hardware does support Tier 2 variable rate shading, the tile size is one of
+* 8
+* 16
+* <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1377:authored:71 -->32<!-- d3d12-review-inline:end:pixel-shaders:destination:1377:authored:71 --></ins>
 
 #### Screen space image size
 For a render target of size {rtWidth, rtHeight}, using a given tile size called VRSTileSize, the screen space image that will cover it is of dimensions
@@ -1444,7 +1298,7 @@ To look up the (x,y) co-ordinate of a tile that corresponds to a particular loca
 
 If the screen space image is larger than it needs to be for a given render target, the extra portions at the right and/or bottom are not used.
 
-If the screen space image is too small for a given render target, any attempted read from the image beyond its actual extents yields a default shading rate of 1x1.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1392:modified:72 -->If a read is outside the image, the image contributes 1x1 before [combination](#vrs-combiners), rather than forcing the final rate to 1x1.<!-- d3d12-review-inline:end:pixel-shaders:destination:1392:modified:72 --></ins>
 
 #### Format, layout, resource properties
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:image -->The application must use a non-array `TEXTURE2D` resource with format `DXGI_FORMAT_R8_UINT` and texture layout `UNKNOWN`. It must explicitly specify one mip level, a sample count of 1 and sample quality 0. The resource must not reside on an `UPLOAD` or `READBACK` heap.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:image --></ins>
@@ -1466,7 +1320,7 @@ The following flags are not permitted:
 * VIDEO_DECODE_REFERENCE_ONLY
 
 #### Data
-Each byte of the screen space image corresponds to a value of the D3D12_SHADING_RATE enum.
+Each byte of the screen space image corresponds to a value of the [`D3D12_SHADING_RATE`](#vrs-encodings) enum.
 
 #### Resource state
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:state -->With legacy barriers, the application must ensure that the image is in the read-only `D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE` state when a draw executes with the image bound. Validation checks the state at draw time. The resource can be in another state when the application calls [RSSetShadingRateImage](#rssetshadingrateimage). The application must transition the image out of the read-only state before writing it again.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:state --></ins>
@@ -1491,12 +1345,16 @@ A system value provides the ability to specify a shading rate term as either a p
 
 The SV_ShadingRate attribute is flat-shaded— that is, propagated to all pixels in the current triangle or line primitive. Use of SV_ShadingRate can enable finer-grained control of image quality compared to the other shading rate specifiers.
 
-Setting SV_ShadingRate is permitted from VS, GS or MS stages. It is not permitted from other stages, for example DS.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1439:modified:73 -->On Tier 2, VS and GS can set `SV_ShadingRate` independently of mesh shader rate support. MS can also set it subject to the capability below. No other stage can set it.<!-- d3d12-review-inline:end:pixel-shaders:destination:1439:modified:73 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:mesh -->The application must not set `SV_ShadingRate` from a mesh shader unless [`MeshShaderPerPrimitiveShadingRateSupported`](#d3d12_feature_data_d3d12_options10) is `TRUE`. Violating this requirement results in undefined rendering behavior.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:mesh --></ins>
 
-> #### Remark
+> **Remark**
 > <ins><!-- d3d12-review-inline:begin:pixel-shaders:GRI11:2:modified:current-validation -->The runtime does not strictly validate setting of MS per-primitive shading rates against the cap. SDK layers produce a softer-than-error message if the application tries to set a per-primitive shading rate from MS but the cap does not permit it.<!-- d3d12-review-inline:end:pixel-shaders:GRI11:2:modified:current-validation --></ins>
+
+When specifying a shader rate by vertex attribute:
+* If a geometry shader or mesh shader is used, shading rate can be specified through that.
+* If a geometry shader or mesh shader is not used, the shading rate is specified by the provoking vertex.
 
 If a VS, GS or MS sets SV_ShadingRate but no per-primitive contribution is enabled through the combiners, the semantic-setting has no effect.
 If no value for SV_ShadingRate is specified per-primitive, a shading rate value of 1x1 is assumed as the per-primitive contribution.
@@ -1508,20 +1366,9 @@ Applications can output SV_ShadingRate in a view-dependent manner. To put it ano
 
 ### Combining contributions
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-combiner-state:0:authored:migration-00f32425c95df54c-0 -->`combiners[0]` combines the command list rate (A) with the primitive rate (B). `combiners[1]` combines that result (A) with the image rate (B). Each combiner operates on the logarithmic exponents for each axis: X is `rate >> 2` and Y is `rate & 3`. For example, `SUM` of 2x1 and 1x2 gives 2x2.<!-- d3d12-review-inline:end:pixel-shaders:N-combiner-state:0:authored:migration-00f32425c95df54c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1456:modified:74 -->`combiners[0]` combines the command list rate (A) with the primitive rate (B). `combiners[1]` combines that result (A) with the image rate (B). Each combiner operates on the logarithmic exponents for each axis: X is `(rate >> 2) & 3` and Y is `rate & 3`. For example, `SUM` of 2x1 and 1x2 gives 2x2.<!-- d3d12-review-inline:end:pixel-shaders:destination:1456:modified:74 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-combiners:1 -->![Combiners](../images/VariableRateShading/Combiners.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-combiners:1 --></ins>
-
-<!-- d3d12-review-alert:begin:pixel-shaders:V-combiners:3:modified:migration-0763efc5e5f8adf6-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> When specifying a shader rate by vertex attribute:
-> * If a geometry shader or mesh shader is used, shading rate can be specified through that.
-> * If a geometry shader or mesh shader is not used, the shading rate is specified by the provoking vertex.
-
-<!-- d3d12-review-alert:end:pixel-shaders:V-combiners:3:modified:migration-0763efc5e5f8adf6-0 -->
+![Combiners](../images/VariableRateShading/Combiners.PNG)
 
 #### List of combiners
 The following combiners are supported. Using a Combiner (C) and two inputs (A and B):
@@ -1535,8 +1382,6 @@ where *maxRate* is the largest permitted <ins><!-- d3d12-review-inline:begin:pix
 * D3D12_AXIS_SHADING_RATE_2X (i.e., a value of 1), if AdditionalShadingRatesSupported is false
 * D3D12_AXIS_SHADING_RATE_4X (i.e., a value of 2), if AdditionalShadingRatesSupported is true
 
-Combiners operate on the x and y D3D12_AXIS_SHADING_RATEs of the coarse pixel separately, not the enum value as a whole. For example, when evaluating the MIN of 1X2 and 2X1, the result is 1x1.
-
 The choice of combiner for variable rate shading is set on the command list through RSSetShadingRate.
 
 If no combiners are ever set, they stay at the default which is passthrough.
@@ -1545,26 +1390,26 @@ If the source to a combiner is a D3D12_AXIS_SHADING_RATE which is not allowed in
 
 If the output of a combiner does not correspond to a shading rate supported on the platform, the result is sanitized to a shading rate that is supported.
 
-Application usage of the "sum" combiner is only permitted when the VariableRateShadingSumCombinerSupported capability is TRUE. <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-combiners:11:modified:source-fe8d37bdaf3ce979-0-0 -->Using<!-- d3d12-review-inline:end:pixel-shaders:V-combiners:11:modified:source-fe8d37bdaf3ce979-0-0 --></ins> the "sum" combiner when the VariableRateShadingSumCombinerSupported is FALSE means undefined rendering behavior.
+Application usage of the "sum" combiner is only permitted <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1486:authored:75 -->on Tier 2<!-- d3d12-review-inline:end:pixel-shaders:destination:1486:authored:75 --></ins> when the VariableRateShadingSumCombinerSupported capability is TRUE. <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-combiners:11:modified:source-fe8d37bdaf3ce979-0-0 -->Using<!-- d3d12-review-inline:end:pixel-shaders:V-combiners:11:modified:source-fe8d37bdaf3ce979-0-0 --></ins> the "sum" combiner when the VariableRateShadingSumCombinerSupported is FALSE means undefined rendering behavior.
 
-> ##### Remark
+> **Remark**
 > <ins><!-- d3d12-review-inline:begin:pixel-shaders:GRI11:3:modified:current-validation -->The runtime does not strictly validate usage of the combiner against the cap. SDK layers produce a softer-than-error message if the SUM combiner is used but the cap does not permit it.<!-- d3d12-review-inline:end:pixel-shaders:GRI11:3:modified:current-validation --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:tier -->Tier 1 supports only the command list source. Selecting a combiner other than `PASSTHROUGH` is not by itself an API error on Tier 1.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:tier --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-combiner-state:1:authored:migration-823a52433d64b5bf-0 -->The sanitization rules in this section apply to unsupported contributions from shaders and images and to unsupported combiner results. They do not make an invalid API enumeration value valid or guarantee how retail execution treats invalid API arguments.<!-- d3d12-review-inline:end:pixel-shaders:N-combiner-state:1:authored:migration-823a52433d64b5bf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1493:modified:76 -->The sanitization rules in this section apply to unsupported contributions from shaders and images and to unsupported combiner results.<!-- d3d12-review-inline:end:pixel-shaders:destination:1493:modified:76 --></ins>
 
 <a id="vrs-query"></a>
 
 ### Reading the effective shading rate
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:read-rate -->On Tier 2, the pixel shader can read the effective rate for its invocation through `SV_ShadingRate`. This `uint` input uses the [D3D12_SHADING_RATE encoding](#vrs-encodings). It reports 1x1 when coarse shading is not in use. A pixel shader that declares this input and requests sample-frequency execution, for example through `SV_SampleIndex` or the `sample` interpolation modifier, fails compilation.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:read-rate --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1499:modified:77 -->On Tier 2, a pixel shader using SM6.4 or later can read the effective rate for its invocation through `SV_ShadingRate`. This `uint` input uses the [D3D12_SHADING_RATE encoding](#vrs-encodings). It reports 1x1 when coarse shading is not in use. A pixel shader that declares this input and requests sample-frequency execution, for example through `SV_SampleIndex` or the `sample` interpolation modifier, fails compilation.<!-- d3d12-review-inline:end:pixel-shaders:destination:1499:modified:77 --></ins>
 
-> ### Remarks on Deferred Shading
+> **Remarks on Deferred Shading**
 >
 > Deferred shading applications’ lighting passes may need to know which shading rate was used for which area of the screen. This is so their lighting pass dispatches can launch at a coarser rate. The SV_ShadingRate variable can be used to accomplish this if it is written out to the gbuffer.
 
-> ### Remark on Tier 1 devices
+> **Remark on Tier 1 devices**
 > Tier 1 devices do not support SV_ShadingRate. But, if an application needs to query the shading rate on Tier 1 hardware, it could work around this limitation by taking X and Y screen-position gradients to ascertain coarse pixel width and height respectively.
 
 <a id="vrs-depth"></a>
@@ -1573,15 +1418,8 @@ Application usage of the "sum" combiner is only permitted when the VariableRateS
 
 When coarse pixel shading is used, depth and stencil and coverage are always computed and emitted at the full sample resolution.
 
-<!-- d3d12-review-context:begin:pixel-shaders:V-depth:1:modified:migration-214e569e4ef7a643-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> ### Remark: Reading depth from pixel shaders
+> **Remark: Reading depth from pixel shaders**
 > When SV_Position.z is read from a pixel shader, the value read is an interpolated position value. This value may differ from the corresponding depth buffer contents. See [input depth requirements](#input-depth). Reading SV_Position.z from a pixel shader does not affect coarse shading.
-
-<!-- d3d12-review-context:end:pixel-shaders:V-depth:1:modified:migration-214e569e4ef7a643-0 -->
 
 #### Export of Depth and Stencil
 If a pixel shader exports depth or stencil (for example, by writing SV_Depth or SV_StencilRef) then shading occurs at fine rate. That is to say, coarse shading is disabled.
@@ -1594,22 +1432,12 @@ For all tiers, it is expected that if a shading rate is requested, and it is sup
 
 A requested shading rate means a shading rate computed as an output of the combiners (see <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-grid-interpolation:1:modified:source-ce7c276b72f46c54-0-0 -->[combiners](#vrs-combiners)<!-- d3d12-review-inline:end:pixel-shaders:V-grid-interpolation:1:modified:source-ce7c276b72f46c54-0-0 --></ins>).
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-grid-interpolation:2 -->A supported shading rate is 1x1, 1x2, 2x1, or 2x2 in a rendering operation where the sample count is less than or equal to four. If the *AdditionalShadingRatesSupported* cap is true, then 2x4, 4x2, 4x4 are also supported shading rates for some sample counts (see [coarse size support table](#vrs-support)). On some VRS Tier 1 platforms, coarse shading is not guaranteed in certain situations (see [feature tiering](#vrs-tiering)).<!-- d3d12-review-inline:end:pixel-shaders:V-grid-interpolation:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1531:modified:78 -->See [coarse size and MSAA support](#vrs-support) and [Tier 1 fallback conditions](#vrs-tiering).<!-- d3d12-review-inline:end:pixel-shaders:destination:1531:modified:78 --></ins>
 
-### Positioning of the Coarse Pixel Grid
+#### Positioning of the Coarse Pixel Grid
 When coarse pixel shading is used, the exact positioning of the coarse pixel grid (i.e., relative to the top left of the render target) may vary across different platforms.
 
-<!-- d3d12-review-context:begin:pixel-shaders:V-grid-interpolation:5:modified:migration-1ba8c5c55f0643f5-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
->### Remark
-> This is reminiscent of how the positioning of the 2x2 rasterizer quad stamp grid may vary across platforms.
-
-<!-- d3d12-review-context:end:pixel-shaders:V-grid-interpolation:5:modified:migration-1ba8c5c55f0643f5-0 -->
-
-### VRS Tiles
+#### VRS Tiles
 On Tier 2 platforms, there is the notion of a "VRS Tile". VRS tile size determines
 * The width and height of the render target area described by one texel of the screenspace image; it is likely to affect the size of the screenspace image an application will want to allocate
 * The width and height of the region of a target having uniform shading rate when drawing one primitive
@@ -1618,49 +1446,53 @@ Because of this, "VRS tile size" is synonymous with "shading rate image tile siz
 
 An application may specify shading rates through the screenspace image or per-primitive or any type of combiners thereof, but it is not possible to have more than one shading rate used within the same VRS tile for one primitive.
 
-#### Tiles and coarse pixels: sizing
+##### Tiles and coarse pixels: sizing
 VRS tiles are sized such that their dimensions are an even multiple of coarse pixel sizes.
 
-#### Tiles and coarse pixels: positioning
+##### Tiles and coarse pixels: positioning
 The coarse pixel grid is locked to the VRS tile grid; that is, coarse pixels cannot straddle VRS tile boundaries.
 
-### Screen-space Derivatives
-Calculations of pixel-to-adjacent-pixel gradients are affected by coarse pixel shading. For example, when 2x2 coarse pixels are used, a gradient will be twice the size as compared to when coarse pixels are not used. Apps may want to adjust shaders to compensate for this— or not, depending on the desired functionality.
+<a id="vrs-derivatives"></a>
 
-Because mips are chosen based on a screen-space derivative, the usage of coarse pixel shading affects mip selection. Usage of coarse pixel shading will cause lesser-detailed mips to be selected compared to when coarse pixels are not used.
+#### Screen-space Derivatives
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1558:modified:79 -->Coarse shading increases the spacing between adjacent pixel shader invocations. For example, with a constant spatial gradient, 2x2 coarse pixels double the corresponding differences in both directions.<!-- d3d12-review-inline:end:pixel-shaders:destination:1558:modified:79 --></ins>
 
-### Attribute Interpolation
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1560:modified:80 -->Larger implicit gradients can select less detailed mips. See [LOD and anisotropy](common-shader-internals.md#lod-and-anisotropy).<!-- d3d12-review-inline:end:pixel-shaders:destination:1560:modified:80 --></ins>
+
+#### Attribute Interpolation
 Inputs to a pixel shader are interpolated based on their source vertices. Because variable rate shading affects the areas of the target written by each invocation of the pixel shader, it interacts with attribute interpolation. The three types of interpolation are center, centroid and sample.
 
 <a id="vrs-center"></a>
 
-#### Center
+##### Center
 The center interpolation location for a coarse pixel is the geometric center of the full coarse pixel area.
 SV_Position is always interpolated at center of the coarse pixel region.
 
-> ### Remark about non-covered interpolation locations
+> **Remark about non-covered interpolation locations**
 > Center interpolation behavior for coarse shading makes it possible to interpolate things at a location not covered by the geometry. This general idea has special implications for texture co-ordinate interpolation.
 >
-> Suppose, for example, you're using 2x2 coarse pixels. You're interpolating all your stuff as center. You have a tiny, sub-pixel-sized geometry which covers part of one fine pixel of that coarse pixel. Because one fine pixel is covered, we invoke the pixel shader-- remember, coverage is at full resolution. Because we interpolate as center, we interpolate at a location which doesn't overlap the actual geometry. In many situations, this is completely fine- textures can be sampled from any location across a coarse pixel and yield something good. However, if you have a situation involving very precise relationships between coverage location and texture coordinate location, you may want to consider using centroid interpolation instead, whereupon you'll have a guarantee that you won't interpolate at any non-covered location.
+> Suppose, for example, you're using 2x2 coarse pixels. You're interpolating all your stuff as center. You have a tiny, sub-pixel-sized geometry which covers part of one fine pixel of that coarse pixel. Because one fine pixel is covered, we invoke the pixel shader-- remember, coverage is at full resolution. Because we interpolate as center, we interpolate at a location which doesn't overlap the actual geometry. In many situations, this is completely fine- textures can be sampled from any location across a coarse pixel and yield something good. However, if you have a situation involving very precise relationships between coverage location and texture coordinate location, you may want to consider using centroid interpolation instead, <ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1574:modified:81 -->except that [conservative rasterization](rasterization.md#conservative-vrs) treats centroid as center.<!-- d3d12-review-inline:end:pixel-shaders:destination:1574:modified:81 --></ins>
 
 <a id="vrs-centroid"></a>
 
-#### Centroid
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:coarse-centroid -->With MSAA, each fine pixel in a coarse pixel retains the target's full sample count. Centroid evaluation considers all of these samples and selects the first covered sample in increasing sample index order after applying the rasterizer's `SampleMask`.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:coarse-centroid --></ins>
+##### Centroid
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1579:modified:82 -->With MSAA, each fine pixel in a coarse pixel retains the target's full sample count. Except with [conservative rasterization](rasterization.md#conservative-vrs), centroid evaluation considers all of these samples and selects the first covered sample in increasing sample index order after applying [`SampleMask`](output-merger.md#sample-mask).<!-- d3d12-review-inline:end:pixel-shaders:destination:1579:modified:82 --></ins>
 
 There is an ordering of sample indices within a coarse pixel. It's the same as the ordering of sample indices in the coverage mask. See <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-grid-interpolation:26:modified:source-fac2999242ee988b-0-0 -->[packed coverage order](#vrs-sv_coverage)<!-- d3d12-review-inline:end:pixel-shaders:V-grid-interpolation:26:modified:source-fac2999242ee988b-0-0 --></ins>.
 
-> ### Note
+> **Note**
 >
 > When coarse pixel shading is used on Tier 1, SampleMask is always a full mask. If SampleMask is configured to not be a full mask, coarse pixel shading is disabled on Tier 1.
 
-#### Sample-based execution
+<a id="vrs-sample"></a>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-grid-interpolation:29 -->A shader can request [sample-frequency execution](#pixel-quads) even when the application requests a coarse rate. The shader then runs per covered fine pixel sample. For example, a fully covered fine pixel on an *N*-sample target has *N* sample invocations before [early culling](#execution-control).<!-- d3d12-review-inline:end:pixel-shaders:V-grid-interpolation:29 --></ins>
+##### Sample-based execution
+
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination-recheck:0:modified:sample-mask -->A shader can request [sample-frequency execution](#pixel-quads) even when the application requests a coarse rate. The shader then runs per covered fine pixel sample. For example, a fine pixel with all *N* samples covered after applying `SampleMask` has *N* sample invocations before [early culling](#execution-control).<!-- d3d12-review-inline:end:pixel-shaders:destination-recheck:0:modified:sample-mask --></ins>
 
 <a id="vrs-snapped"></a>
 
-#### EvaluateAttributeSnapped
+##### EvaluateAttributeSnapped
 Pull-model intrinsics are not compatible with coarse pixel shading on Tier 1. If there is an attempt to use pull-model intrinsics with coarse pixel shading on Tier 1, then coarse pixel shading is automatically disabled.
 
 The intrinsic EvaluateAttributeSnapped is allowed to be used with coarse pixel shading on Tier 2. <ins><!-- d3d12-review-inline:begin:pixel-shaders:vrs-snapped:0:modified:delta-framing -->Its syntax is:<!-- d3d12-review-inline:end:pixel-shaders:vrs-snapped:0:modified:delta-framing --></ins>
@@ -1671,13 +1503,13 @@ numeric EvaluateAttributeSnapped(
     in int2 offset);
 ```
 
-For context: EvaluateAttributeSnapped has an offset parameter with two fields. When used without coarse pixel shading, just the lower-order four bits out of the full thirty-two are used. These four bits represent the range [-8, 7]. This range spans a 16x16 grid within a pixel. The range is such that the top and left edges of the pixel are included, and the bottom and right edges are not. Offset (-8, -8) is at the top-left corner, and offset (7, 7) is by the bottom-right corner. Offset (0, 0) is the center of the pixel.
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1604:modified:83 -->For the four-bit offsets used without coarse shading, see [fine pixel fixed-point offsets](#pull-offsets).<!-- d3d12-review-inline:end:pixel-shaders:destination:1604:modified:83 --></ins>
 
 When used with coarse pixel shading, EvaluateAttributeSnapped’s offset parameter is capable of specifying a wider range of locations. The offset parameter selects a 16x16 grid for each fine pixel, and there are multiple fine pixels. The expressible range and consequent number of bits used depends on the coarse pixel size. The top and left edges of the coarse pixel are included, and the bottom and right edges are not.
 
 The table below describes the interpretation of EvaluateAttributeSnapped’s offset parameter for each coarse pixel size.
 
-##### EvaluateAttributeSnapped’s Offset Range
+###### EvaluateAttributeSnapped’s Offset Range
 
 |Coarse pixel size  |Indexable range             |Representable range size  |Number of bits needed {x, y}  |Binary mask of usable bits          |
 |------------------:|---------------------------:|-------------------------:|-----------------------------:|-----------------------------------:|
@@ -1690,36 +1522,6 @@ The table below describes the interpretation of EvaluateAttributeSnapped’s off
 |4x4                |{\[-32, 31\], \[-32, 31\]}  |{64, 64}                  |{6, 6}                        |{0000000000xxxxxx, 0000000000xxxxxx}|
 
 The tables below are a guide for <ins><!-- d3d12-review-inline:begin:pixel-shaders:GRI11:4:modified:grammar -->conversion from fixed-point to decimal and fractional representation<!-- d3d12-review-inline:end:pixel-shaders:GRI11:4:modified:grammar --></ins>. The first usable bit in the binary mask is the sign bit, and the rest of the binary mask comprise the numerical portion.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-grid-interpolation:41 -->The four-bit conversion used by fine pixels is repeated here alongside the wider coarse pixel conversions.<!-- d3d12-review-inline:end:pixel-shaders:V-grid-interpolation:41 --></ins>
-
-For four-bit values:
-
-<!-- d3d12-review-alert:begin:pixel-shaders:V-grid-interpolation:43:modified:migration-a62b9b5b5a070ccb-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Binary value | Decimal  | Fractional |
-> |-------------:|---------:|-----------:|
-> |         1000 |-0.5f     |-8 / 16     |
-> |         1001 |-0.4375f  |-7 / 16     |
-> |         1010 |-0.375f   |-6 / 16     |
-> |         1011 |-0.3125f  |-5 / 16     |
-> |         1100 |-0.25f    |-4 / 16     |
-> |         1101 |-0.1875f  |-3 / 16     |
-> |         1110 |-0.125f   |-2 / 16     |
-> |         1111 |-0.0625f  |-1 /16      |
-> |         0000 |0.0f      |0 / 16      |
-> |         0001 |0.0625f   |1 / 16      |
-> |         0010 |0.125f    |2 / 16      |
-> |         0011 |0.1875f   |3 / 16      |
-> |         0100 |0.25f     |4 / 16      |
-> |         0101 |0.3125f   |5 / 16      |
-> |         0110 |0.375f    |6 / 16      |
-> |         0111 |0.4375f   |7 / 16      |
-
-<!-- d3d12-review-alert:end:pixel-shaders:V-grid-interpolation:43:modified:migration-a62b9b5b5a070ccb-0 -->
 
 For five-bit values:
 
@@ -1849,7 +1651,7 @@ The following table indicates how many coverage bits are needed for each combina
 
 ##### Number of Coverage Bits Needed
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:9 -->![NumberOfCoverageBits](../images/VariableRateShading/NumberOfCoverageBits.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:9 --></ins>
+![NumberOfCoverageBits](../images/VariableRateShading/NumberOfCoverageBits.PNG)
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:10 -->As indicated in the above table, it is not possible to use coarse pixels to write to more than 16 samples at a time using the variable rate shading feature exposed through D3D12. This restriction is brought about by D3D12’s constraints regarding which MSAA levels are allowed with which coarse pixel size (see [coarse size support table](#vrs-support)).<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:10 --></ins>
 
@@ -1858,17 +1660,17 @@ The following table indicates how many coverage bits are needed for each combina
 
 The table below shows the coverage mask format for supported combinations of coarse pixel size and MSAA level.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:14 -->![Coverage1x](../images/VariableRateShading/Coverage1x.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:14 --></ins>
+![Coverage1x](../images/VariableRateShading/Coverage1x.PNG)
 
 The following table portrays 2xMSAA pixels, where each pixel has two samples of indices 0 and 1.
 
 The positioning of the labels of samples on the pixels are for illustrative purposes and do not necessarily convey the spatial {X, Y} locations of samples on that pixel; especially given sample positions can be programmatically changed. Samples are referred to by their 0-based index.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:17 -->![Coverage2x](../images/VariableRateShading/Coverage2x.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:17 --></ins>
+![Coverage2x](../images/VariableRateShading/Coverage2x.PNG)
 
 The following table shows 4xMSAA pixels, where each pixel has four samples of indices 0, 1, 2, and 3.
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:V-samples-coverage:19 -->![Coverage4x](../images/VariableRateShading/Coverage4x.PNG)<!-- d3d12-review-inline:end:pixel-shaders:V-samples-coverage:19 --></ins>
+![Coverage4x](../images/VariableRateShading/Coverage4x.PNG)
 
 <a id="vrs-raster-order-views"></a>
 
@@ -1882,8 +1684,6 @@ TIR is not supported when subsampling is used.
 
 #### Raster Order Views
 ROV interlocks are specified as operating at fine pixel granularity. If shading is performed per sample then interlocks are operating at sample granularity.
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-vrs-conservative:0:authored:migration-5dfa94d2a2148ac1-0 -->See [conservative rasterization with coarse shading](rasterization.md#conservative-vrs).<!-- d3d12-review-inline:end:pixel-shaders:N-vrs-conservative:0:authored:migration-5dfa94d2a2148ac1-0 --></ins>
 
 <a id="vrs-encodings"></a>
 
@@ -1915,7 +1715,9 @@ enum D3D12_AXIS_SHADING_RATE
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:pack -->For example, the following expression encodes a 2x1 rate:<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:pack --></ins>
 
 ```cpp
-#define D3D12_MAKE_COARSE_SHADING_RATE(x,y) ((x) << 2 | (y))
+#define D3D12_SHADING_RATE_X_AXIS_SHIFT 2
+#define D3D12_SHADING_RATE_VALID_MASK 3
+#define D3D12_MAKE_COARSE_SHADING_RATE(x,y) ((x) << D3D12_SHADING_RATE_X_AXIS_SHIFT | (y))
 D3D12_MAKE_COARSE_SHADING_RATE(
     D3D12_AXIS_SHADING_RATE_2X,
     D3D12_AXIS_SHADING_RATE_1X)
@@ -1924,11 +1726,9 @@ D3D12_MAKE_COARSE_SHADING_RATE(
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:unpack -->These macros extract the two axis values from a packed rate such as<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:unpack --></ins> <ins><!-- d3d12-review-inline:begin:pixel-shaders:V-rate-encoding:7:modified:source-72a2b686bde1a504-0-0 -->SV_ShadingRate<!-- d3d12-review-inline:end:pixel-shaders:V-rate-encoding:7:modified:source-72a2b686bde1a504-0-0 --></ins>:
 
 ```cpp
-#define D3D12_GET_COARSE_SHADING_RATE_X_AXIS(x) ((x) >> 2 )
-#define D3D12_GET_COARSE_SHADING_RATE_Y_AXIS(y) ((y) & 3 )
+#define D3D12_GET_COARSE_SHADING_RATE_X_AXIS(x) (((x) >> D3D12_SHADING_RATE_X_AXIS_SHIFT) & D3D12_SHADING_RATE_VALID_MASK)
+#define D3D12_GET_COARSE_SHADING_RATE_Y_AXIS(y) ((y) & D3D12_SHADING_RATE_VALID_MASK)
 ```
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:iteration1:0:modified:encoding -->The [shading rate image](#vrs-image) and [command list rate](#vrs-command) use the same encoding.<!-- d3d12-review-inline:end:pixel-shaders:iteration1:0:modified:encoding --></ins>
 
 <a id="rssetshadingrate"></a>
 
@@ -1953,19 +1753,19 @@ void RSSetShadingRate(
 
 <a id="rssetshadingrate-validation"></a>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:requirements-20261218:0:modified:shading-rate -->The application must specify a supported shading rate and valid combiner values. Validation diagnoses invalid values. Applications must not rely on the retail runtime to correct them. If `VariableRateShadingSumCombinerSupported` is `FALSE`, using `SUM` produces undefined rendering behavior and the SDK layers issue a diagnostic below error severity. See [Combining contributions](#vrs-combiners).<!-- d3d12-review-inline:end:pixel-shaders:requirements-20261218:0:modified:shading-rate --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1879:modified:84 -->Validation diagnoses invalid rate and combiner values. See [Combining contributions](#vrs-combiners) for the `SUM` capability requirement and diagnostic.<!-- d3d12-review-inline:end:pixel-shaders:destination:1879:modified:84 --></ins>
 
 <a id="rssetshadingrate-parameters"></a>
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-parameters:0:authored:migration-0de657ffecbeff04-0 -->`baseShadingRate`
+[`baseShadingRate`](#vrs-encodings)
 
-A `D3D12_SHADING_RATE` value selecting the command level contribution.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:0:authored:migration-0de657ffecbeff04-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1885:modified:85 -->The application must specify a supported shading rate for the command list.<!-- d3d12-review-inline:end:pixel-shaders:destination:1885:modified:85 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 -->`combiners`
+[`combiners`](#d3d12_shading_rate_combiner)
 
-Optional. If non-NULL, `combiners` must point to exactly two elements (`D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT`). The first combines the command list and primitive rates. The second combines that result with the image rate. NULL sets both to `PASSTHROUGH` rather than retaining the previous pair. The [SUM capability](#vrs-combiners) is independent of `AdditionalShadingRatesSupported`.<!-- d3d12-review-inline:end:pixel-shaders:N-set-rate-parameters:1:authored:migration-f6cdb66ca659a548-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1889:modified:86 -->Optional. If non-NULL, `combiners` must point to exactly two valid combiner values (`D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT`). NULL sets both to `PASSTHROUGH` rather than retaining the previous pair. The [SUM capability](#vrs-combiners) is independent of `AdditionalShadingRatesSupported`.<!-- d3d12-review-inline:end:pixel-shaders:destination:1889:modified:86 --></ins>
 
 #### Return values
 
@@ -1998,9 +1798,9 @@ void RSSetShadingRateImage(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:N-set-image-parameters:0:authored:migration-82e91b413349726c-0 -->`shadingRateImage`
+[`shadingRateImage`](#vrs-image)
 
-If non-NULL, `shadingRateImage` must point to a resource that meets the [image requirements](#vrs-image). `OPTIONS6.ShadingRateImageTileSize` determines how image texels map to the render target. NULL contributes 1x1 everywhere. Reads outside the image also contribute 1x1 before combination, rather than forcing the final rate to 1x1. Extra texels at the right or bottom are unused.<!-- d3d12-review-inline:end:pixel-shaders:N-set-image-parameters:0:authored:migration-82e91b413349726c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1924:modified:87 -->If non-NULL, `shadingRateImage` must point to a resource that meets the image requirements. NULL contributes 1x1 everywhere.<!-- d3d12-review-inline:end:pixel-shaders:destination:1924:modified:87 --></ins>
 
 #### Return values
 
@@ -2021,12 +1821,10 @@ Returns no value.
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:latest-table:0:modified:vrs -->In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, shading rate selection participates in [runtime bypass](execution.md#work-command-handles). Shading rate image binding uses driver handles.<!-- d3d12-review-inline:end:pixel-shaders:latest-table:0:modified:vrs --></ins>
 
-<!-- d3d12-review-context:begin:pixel-shaders:latest-table:0:modified:vrs-slots -->
 | Member | Signature | API contract |
 | --- | --- | --- |
 | `pfnRSSetShadingRate` | `PFND3D12DDI_RS_SET_SHADING_RATE_0114` | [RSSetShadingRate](#rssetshadingrate) |
 | `pfnRSSetShadingRateImage` | `PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062` | [RSSetShadingRateImage](#rssetshadingrateimage) |
-<!-- d3d12-review-context:end:pixel-shaders:latest-table:0:modified:vrs-slots -->
 
 <a id="d3d12ddi-shading-rate-0062"></a>
 <a id="d3d12ddi-shading-rate-combiner-0062"></a>
@@ -2053,8 +1851,6 @@ typedef enum D3D12DDI_SHADING_RATE_COMBINER_0062
 } D3D12DDI_SHADING_RATE_COMBINER_0062;
 ```
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:VR-rate-values:0:authored:migration-e7ab67fb97b5b266-0 -->The driver rate and combiner enums use the API numeric encodings.<!-- d3d12-review-inline:end:pixel-shaders:VR-rate-values:0:authored:migration-e7ab67fb97b5b266-0 --></ins>
-
 <a id="ddi-rate"></a>
 
 #### PFND3D12DDI_RS_SET_SHADING_RATE_0114
@@ -2069,37 +1865,18 @@ typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_0114 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:ddi-parameters-PFND3D12DDI_RS_SET_SHADING_RATE_0114:0:authored:reference-completion -->`hApiCommandList`
+[`Combiners`](#d3d12ddi-shading-rate-combiner-0062)
 
-Runtime API command list handle.
-
-`ShadingRate`
-
-Command-level shading rate.
-
-`Combiners`
-
-[in, optional] Shading rate combiners for the command/primitive and image contributions.<!-- d3d12-review-inline:end:pixel-shaders:ddi-parameters-PFND3D12DDI_RS_SET_SHADING_RATE_0114:0:authored:reference-completion --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:VR-rate-values:1:authored:migration-058c926e0b0d3910-0 -->If `Combiners` is non-null, the driver must capture both values during the call. A null pointer selects two `PASSTHROUGH` values.<!-- d3d12-review-inline:end:pixel-shaders:VR-rate-values:1:authored:migration-058c926e0b0d3910-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:destination:1993:modified:88 -->[in, optional]<!-- d3d12-review-inline:end:pixel-shaders:destination:1993:modified:88 --></ins> <ins><!-- d3d12-review-inline:begin:pixel-shaders:VR-rate-values:1:authored:migration-058c926e0b0d3910-0 -->If `Combiners` is non-null, the driver must capture both values during the call. A null pointer selects two `PASSTHROUGH` values.<!-- d3d12-review-inline:end:pixel-shaders:VR-rate-values:1:authored:migration-058c926e0b0d3910-0 --></ins>
 
 <a id="ddi-image"></a>
 
 #### PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062
+
+<a id="parameters-3"></a>
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 )(
     D3D12DDI_HCOMMANDLIST hCommandList,
     D3D12DDI_HRESOURCE hShadingRateImage);
 ```
-
-##### Parameters
-
-`hCommandList`
-
-A handle to the command list.
-
-`hShadingRateImage`
-
-A handle to the resource that contains the shading rate image.
-

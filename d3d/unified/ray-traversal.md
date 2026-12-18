@@ -13,7 +13,7 @@
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
 
-A ray has an origin, a direction and a parametric interval. The position at `T` is `Origin + T * Direction`. The direction is not normalized. Whether an intersection at `TMin` or `TMax` counts depends on the geometry type. See [Ray extents](#ray-extents).
+A ray has an origin, a direction and a parametric interval. The position at `T` is `Origin + T * Direction`. Using a world-space origin and direction gives a world-space position. Using both in object space gives an object-space position. The direction is not normalized. Whether an intersection at `TMin` or `TMax` counts depends on the geometry type. See [Ray extents](#ray-extents).
 
 [TraceRay()](raytracing-pipelines.md#traceray) takes a user-defined payload that shaders can modify as the ray interacts with geometry. The caller sees the modified payload when `TraceRay()` returns. With [inline raytracing](#inline-raytracing), the caller of [RayQuery::TraceRayInline()](#rayquery-tracerayinline) uses its own variables instead of an explicit payload.
 
@@ -124,6 +124,14 @@ In SM6.10 and later, a shader can retrieve the three object-space vertex positio
 The returned coordinates exactly match the build input converted to 32-bit floating point. If the build specifies a nonidentity [per-geometry transform](acceleration-structures.md#d3d12_raytracing_geometry_triangles_desc), the driver applies it before storing the positions. The resulting coordinates may differ from those computed by applying the same transform in application code.
 <!-- d3d12-review-context:end:ray-traversal:triangle-positions:0:authored:vertices -->
 
+<!-- d3d12-review-context:begin:ray-traversal:destination-20261218:0:modified:positions -->
+```hlsl
+struct BuiltInTrianglePositions {
+  float3 p0, p1, p2;
+};
+```
+<!-- d3d12-review-context:end:ray-traversal:destination-20261218:0:modified:positions -->
+
 <!-- d3d12-review-context:begin:ray-traversal:triangle-positions:0:authored:access -->
 Retrieving positions without a triangle hit or without geometry data access enabled for the hit triangle results in undefined behavior. A conventional BLAS enables geometry data access with [`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS`](acceleration-structures.md#blas-triangle-data-access).
 <!-- d3d12-review-context:end:ray-traversal:triangle-positions:0:authored:access -->
@@ -141,10 +149,6 @@ triangle is chosen may vary for different rays intersecting the same
 edge.
 
 ![sharedEdge](../images/raytracing/sharedEdge.png)![sharedVertex](../images/raytracing/sharedVertex.png)
-
-In the above examples of a shared edge intersection and a shared vertex
-intersection, only one triangle must be reported as intersected in each
-case.
 
 For non-manifold geometry:
 
@@ -174,11 +178,6 @@ The following is another example focused on being efficient with an
 acceleration structure implementation while maintaining watertightness:
 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<https://www.intel.com/content/dam/develop/external/us/en/documents/rptraversal.pdf>
-
-It is expected that implementations of watertight ray triangle
-intersections are possible without having to resort to costly paths such
-as double precision fallbacks. <ins><!-- d3d12-review-inline:begin:ray-traversal:R-triangle-math:12:modified:migration-a886599c55c05a5c-0 -->This includes following a form<!-- d3d12-review-inline:end:ray-traversal:R-triangle-math:12:modified:migration-a886599c55c05a5c-0 --></ins>
-of top-left rule discussed below to remove double hits on edges.
 
 #### Top-left rule
 
@@ -307,12 +306,6 @@ the AND is zero, the intersection is ignored.
 > This feature allows apps to represent different subsets of geometry within a single acceleration structure as opposed to having to build separate acceleration structures for each subset. The app can choose how to trade traversal performance versus overhead for maintaining multiple acceleration structures.
 >
 > An example would be culling objects that an app doesn't want to contribute to a shadow determination but otherwise remain visible.
->
-> Another way to look at this is:
->
-> The bits in `InstanceMask` define which "groups" an instance belongs to. (If it is set to zero the instance will always be rejected\!)
->
-> The bits in the ray's `InstanceInclusionMask` define which groups to include during traversal.
 
 <a id="ray-flags"></a>
 
@@ -325,6 +318,8 @@ Ray flags are also a template parameter to [RayQuery](#rayquery) objects to enab
 
 Shaders that interact with rays can query the
 current flags via [RayFlags()](raytracing-pipelines.md#rayflags) or [RayQuery::RayFlags()](#rayquery-rayflags) intrinsics.
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:authored:omm-exception -->For a triangle with an enabled [opacity micromap (OMM)](#opacity-micromaps), micromap classification replaces the geometry opacity flag. Neither ray nor instance flags can turn a transparent miss into a hit.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:authored:omm-exception --></ins>
 
 ```hlsl
 enum RAY_FLAG : uint
@@ -351,15 +346,15 @@ enum RAY_FLAG : uint
 | `RAY_FLAG_NONE` | No options selected. |
 | `RAY_FLAG_FORCE_OPAQUE` | All ray-primitive intersections encountered in a raytrace are treated as opaque. So no [any hit](raytracing-pipelines.md#any-hit-shaders) shaders will be executed regardless of whether or not the hit geometry specifies [D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE](acceleration-structures.md#d3d12_raytracing_geometry_flags), and regardless of the [instance flags](acceleration-structures.md#d3d12_raytracing_instance_flags) on the instance that was hit.<br><br>In the case of [RayQuery::TraceRayInline()](#rayquery-tracerayinline), the impact of opacity isn't on shader invocations but instead on [TraceRayInline control flow](#tracerayinline-control-flow). <br><br>Mutually exclusive to `RAY_FLAG_FORCE_NON_OPAQUE`, `RAY_FLAG_CULL_OPAQUE` and `RAY_FLAG_CULL_NON_OPAQUE`. |
 | `RAY_FLAG_FORCE_NON_OPAQUE` | All ray-primitive intersections encountered in a raytrace are treated as non-opaque. So [any hit](raytracing-pipelines.md#any-hit-shaders) shaders, if present, will be executed regardless of whether or not the hit geometry specifies [D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE](acceleration-structures.md#d3d12_raytracing_geometry_flags), and regardless of the [instance flags](acceleration-structures.md#d3d12_raytracing_instance_flags) on the instance that was hit.<br><br>In the case of [RayQuery::TraceRayInline()](#rayquery-tracerayinline), the impact of opacity isn't on shader invocations but instead on [TraceRayInline control flow](#tracerayinline-control-flow). <br><br>Mutually exclusive to `RAY_FLAG_FORCE_OPAQUE`, `RAY_FLAG_CULL_OPAQUE` and `RAY_FLAG_CULL_NON_OPAQUE`. |
-| `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` | The first ray-primitive intersection encountered in a raytrace automatically causes [AcceptHitAndEndSearch()](raytracing-pipelines.md#accepthitandendsearch) to be called immediately after the any hit shader (including if there is no any hit shader).<br><br>The only exception is when the preceding [any hit](raytracing-pipelines.md#any-hit-shaders) shader calls [IgnoreHit()](raytracing-pipelines.md#ignorehit), in which case the ray continues unaffected (such that the next hit becomes another candidate to be the first hit). For this exception to apply, the any hit shader has to actually be executed. So if the any hit shader is skipped because the hit is treated as opaque (e.g. due to `RAY_FLAG_FORCE_OPAQUE` or [D3D12_RAYTRACING_GEOMETRY_FLAG_OPAQUE](acceleration-structures.md#d3d12_raytracing_geometry_flags) or [D3D12_RAYTRACING_INSTANCE_FLAG_FORCE_OPAQUE](acceleration-structures.md#d3d12_raytracing_instance_flags) being set), then [AcceptHitAndEndSearch()](raytracing-pipelines.md#accepthitandendsearch) is called.<br><br>If a [closest hit](raytracing-pipelines.md#closest-hit-shaders) shader is present at the first hit, it gets invoked (unless `RAY_FLAG_SKIP_CLOSEST_HIT_SHADER` is also present). The one hit that was found is considered "closest", even though other potential hits that might be closer on the ray may not have been visited.<br><br>A typical use for this flag is for shadows, where only a single hit needs to be found.<br><br>In the case of [RayQuery::TraceRayInline()](#rayquery-tracerayinline), the impact of this flag is similar to the above, except applied to [TraceRayInline control flow](#tracerayinline-control-flow), where after the first committed hit, either from fixed function intersection or from the shader, traversal completes. |
-| `RAY_FLAG_SKIP_CLOSEST_HIT_SHADER` | Even if at least one hit has been committed, and the hit group for the closest hit contains a closest hit shader, skip execution of that shader.<br><br>See [Flags per ray](#flags-per-ray).<br><br><ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:inline -->This flag is not allowed for [RayQuery::TraceRayInline()](#rayquery-tracerayinline) or in [RayQuery](#rayquery)'s template parameter, where it has no meaning.<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:inline --></ins> |
-| `RAY_FLAG_CULL_BACK_FACING_TRIANGLES` | Enables culling of back facing triangles. See [instance triangle-facing flags](acceleration-structures.md#d3d12_raytracing_instance_flags).<br><br>On instances that specify [D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_CULL_DISABLE](acceleration-structures.md#d3d12_raytracing_instance_flags), this flag has no effect.<br><br>On <ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:back -->[procedural primitive geometry](acceleration-structures.md#d3d12_raytracing_geometry_type)<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:back --></ins>, this flag has no effect.<br><br>This flag is mutually exclusive to `RAY_FLAG_CULL_FRONT_FACING_TRIANGLES`. |
-| `RAY_FLAG_CULL_FRONT_FACING_TRIANGLES` | Enables culling of front facing triangles. See [instance triangle-facing flags](acceleration-structures.md#d3d12_raytracing_instance_flags).<br><br>On instances that specify [D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_CULL_DISABLE](acceleration-structures.md#d3d12_raytracing_instance_flags), this flag has no effect.<br><br> On <ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:front -->[procedural primitive geometry](acceleration-structures.md#d3d12_raytracing_geometry_type)<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:front --></ins>, this flag has no effect.<br><br>This flag is mutually exclusive to `RAY_FLAG_CULL_BACK_FACING_TRIANGLES`. |
+| `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` | The first ray-primitive intersection encountered in a raytrace automatically causes [AcceptHitAndEndSearch()](raytracing-pipelines.md#accepthitandendsearch) to be called immediately after the any hit shader (including if there is no any hit shader).<br><br>The only exception is when the preceding [any hit](raytracing-pipelines.md#any-hit-shaders) shader calls [IgnoreHit()](raytracing-pipelines.md#ignorehit), in which case the ray continues unaffected (such that the next hit becomes another candidate to be the first hit).<br><br>If a [closest hit](raytracing-pipelines.md#closest-hit-shaders) shader is present at the first hit, it gets invoked (unless `RAY_FLAG_SKIP_CLOSEST_HIT_SHADER` is also present). The one hit that was found is considered "closest", even though other potential hits that might be closer on the ray may not have been visited.<br><br>A typical use for this flag is for shadows, where only a single hit needs to be found.<br><br>In the case of [RayQuery::TraceRayInline()](#rayquery-tracerayinline), the impact of this flag is similar to the above, except applied to [TraceRayInline control flow](#tracerayinline-control-flow), where after the first committed hit, either from fixed function intersection or from the shader, traversal completes. |
+| `RAY_FLAG_SKIP_CLOSEST_HIT_SHADER` | Even if at least one hit has been committed, and the hit group for the closest hit contains a closest hit shader, skip execution of that shader.<br><br>See [Flags per ray](#flags-per-ray).<br><br>This flag is not allowed <ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:inline -->for<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:inline --></ins> [RayQuery::TraceRayInline()](#rayquery-tracerayinline) <ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:inline-template -->or in<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:inline-template --></ins> [RayQuery](#rayquery)'s template parameter. |
+| `RAY_FLAG_CULL_BACK_FACING_TRIANGLES` | Enables culling of back facing triangles. See [instance triangle-facing flags](#instance-flag-traversal-behavior).<br><br>On instances that specify [D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_CULL_DISABLE](acceleration-structures.md#d3d12_raytracing_instance_flags), this flag has no effect.<br><br>On <ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:back -->[procedural primitive geometry](acceleration-structures.md#d3d12_raytracing_geometry_type)<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:back --></ins>, this flag has no effect.<br><br>This flag is mutually exclusive to `RAY_FLAG_CULL_FRONT_FACING_TRIANGLES`. |
+| `RAY_FLAG_CULL_FRONT_FACING_TRIANGLES` | Enables culling of front facing triangles. See [instance triangle-facing flags](#instance-flag-traversal-behavior).<br><br>On instances that specify [D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_CULL_DISABLE](acceleration-structures.md#d3d12_raytracing_instance_flags), this flag has no effect.<br><br> On <ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:front -->[procedural primitive geometry](acceleration-structures.md#d3d12_raytracing_geometry_type)<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:front --></ins>, this flag has no effect.<br><br>This flag is mutually exclusive to `RAY_FLAG_CULL_BACK_FACING_TRIANGLES`. |
 | `RAY_FLAG_CULL_OPAQUE` | Culls all primitives that are considered opaque based on their [geometry](acceleration-structures.md#d3d12_raytracing_geometry_flags) and [instance](acceleration-structures.md#d3d12_raytracing_instance_flags) flags.<br><br>This flag is mutually exclusive to `RAY_FLAG_FORCE_OPAQUE`, `RAY_FLAG_FORCE_NON_OPAQUE`, and `RAY_FLAG_CULL_NON_OPAQUE`. |
 | `RAY_FLAG_CULL_NON_OPAQUE` | Culls all primitives that are considered non-opaque based on their [geometry](acceleration-structures.md#d3d12_raytracing_geometry_flags) and [instance](acceleration-structures.md#d3d12_raytracing_instance_flags) flags.<br><br>This flag is mutually exclusive to `RAY_FLAG_FORCE_OPAQUE`, `RAY_FLAG_FORCE_NON_OPAQUE`, and `RAY_FLAG_CULL_OPAQUE`. |
-| `RAY_FLAG_SKIP_TRIANGLES` | Culls all triangles.<br><br>This flag is mutually exclusive to `RAY_FLAG_CULL_FRONT_FACING_TRIANGLES`, `RAY_FLAG_CULL_BACK_FACING_TRIANGLES` and `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES`.<br><br>If instances specify [D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_CULL_DISABLE](acceleration-structures.md#d3d12_raytracing_instance_flags) it has no effect, as that flag is meant for disabling front or back culling only.  In other words `RAY_FLAG_SKIP_TRIANGLES` cannot be overruled.<br><br>This flag is only supported as of [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) implementations. |
+| `RAY_FLAG_SKIP_TRIANGLES` | Culls all triangles.<br><br>This flag is mutually exclusive to `RAY_FLAG_CULL_FRONT_FACING_TRIANGLES`, `RAY_FLAG_CULL_BACK_FACING_TRIANGLES` and `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES`.<br><br><ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:skip -->[D3D12_RAYTRACING_INSTANCE_FLAG_TRIANGLE_CULL_DISABLE](#instance-flag-traversal-behavior) disables only front and back face culling. It cannot override `RAY_FLAG_SKIP_TRIANGLES`.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:skip --></ins><br><br>This flag is only supported as of [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) implementations. |
 | `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES` | Culls all procedural primitives.<br><br>This flag is mutually exclusive to `RAY_FLAG_SKIP_TRIANGLES`.<br><br>This flag is only supported as of [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) implementations. |
-| `RAY_FLAG_FORCE_OMM_2_STATE` | Treat unknown opaque and unknown transparent as opaque and transparent, respectively during traversal. If an instance is flagged with [D3D12_RAYTRACING_INSTANCE_FLAG_DISABLE_OMMS](acceleration-structures.md#d3d12_raytracing_instance_flags) that takes precedence over this flag.<br><br><ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:unsupported -->Applications must not set this flag without OMM capability; this is the [provisional conservative condition](#omm-force-two-state-provisional-condition).<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:unsupported --></ins> This flag is also documented in a separate [HLSL Opacity Micromaps](https://github.com/microsoft/hlsl-specs/blob/main/proposals/0024-opacity-micromaps.md) spec. |
+| `RAY_FLAG_FORCE_OMM_2_STATE` | Treat unknown opaque and unknown transparent as opaque and transparent, respectively during traversal. If an instance is flagged with [D3D12_RAYTRACING_INSTANCE_FLAG_DISABLE_OMMS](acceleration-structures.md#d3d12_raytracing_instance_flags) that takes precedence over this flag.<br><br><ins><!-- d3d12-review-inline:begin:ray-traversal:cells-20261218:0:modified:unsupported -->See the [provisional caller restriction on devices without OMM support](#omm-force-two-state-provisional-condition).<!-- d3d12-review-inline:end:ray-traversal:cells-20261218:0:modified:unsupported --></ins> This flag is also documented in a separate [HLSL Opacity Micromaps](https://github.com/microsoft/hlsl-specs/blob/main/proposals/0024-opacity-micromaps.md) spec. |
 
 <a id="flags-per-ray"></a>
 
@@ -406,10 +401,12 @@ enum RAY_FLAG : uint
 
 ### Pipeline flag traversal behavior
 
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:pipeline-skip -->For every [TraceRay()](raytracing-pipelines.md#traceray) call in the pipeline, each pipeline skip flag adds the corresponding [ray flag](#ray-flags) shown below. The combination must be valid. [RayFlags()](raytracing-pipelines.md#rayflags) does not report the pipeline flags. Implementations may optimize traversal by excluding the skipped primitive type.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:pipeline-skip --></ins>
+
 | Value | Definition |
 | --------- | ---------- |
-| `D3D12_RAYTRACING_PIPELINE_FLAG_SKIP_TRIANGLES` | For any [TraceRay()](raytracing-pipelines.md#traceray) call within this raytracing pipeline, add in the `RAY_FLAG_SKIP_TRIANGLES` [Ray flag](#ray-flags). The resulting combination of ray flags must be valid.  The presence of this flag in a raytracing pipeline config does not show up in a [RayFlags()](raytracing-pipelines.md#rayflags) call from a shader.  Implementations may be able to optimize pipelines knowing that a particular primitive type need not be considered. |
-| `D3D12_RAYTRACING_PIPELINE_FLAG_SKIP_PROCEDURAL_PRIMITIVES` | For any [TraceRay()](raytracing-pipelines.md#traceray) call within this raytracing pipeline, add in the `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES` [Ray flag](#ray-flags). The resulting combination of ray flags must be valid.  The presence of this flag in a raytracing pipeline config does not show up in a [RayFlags()](raytracing-pipelines.md#rayflags) call from a shader. Implementations may be able to optimize pipelines knowing that a particular primitive type need not be considered. |
+| `D3D12_RAYTRACING_PIPELINE_FLAG_SKIP_TRIANGLES` | `RAY_FLAG_SKIP_TRIANGLES` |
+| `D3D12_RAYTRACING_PIPELINE_FLAG_SKIP_PROCEDURAL_PRIMITIVES` | `RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES` |
 | `D3D12_RAYTRACING_PIPELINE_FLAG_ALLOW_OPACITY_MICROMAPS` | If this flag is specified, the pipeline supports Opacity Micromaps. If a triangle with an OMM is encountered during traversal with this flag cleared, behavior is undefined. This flag should not be set if there are no OMMs present, since it may incur a small penalty on traversal performance overall.  This flag is part of the [Opacity Micromaps](#opacity-micromaps) feature. This flag applies to accessing OMMs via [TraceRay()](raytracing-pipelines.md#traceray), whereas for [RayQuery::TraceRayInline()](#rayquery-tracerayinline), the same is accomplished by specifying [RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS](#rayquery-flags) in the second template parameter to [RayQuery](#rayquery). |
 
 <a id="opacity-micromaps"></a>
@@ -418,9 +415,13 @@ enum RAY_FLAG : uint
 
 Opacity micromaps (OMMs) classify micro-triangles as opaque, transparent or unknown. When a ray intersects a triangle with a linked OMM, the intersection point within the barycentric space of the triangle is used to look up the opacity at that location.
 
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:omm-model -->OMM scene support requires raytracing [Tier 1.2](devices-and-capabilities.md#raytracing-tiers). The OMM shader flags are available starting at Shader Model 6.9.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:omm-model --></ins>
+
 The geometry opaque/non-opaque flag state is ignored for triangles which have linked OMMs (that aren't disabled via flags), as OMMs give much more fine-grained control and are intended to replace the geometry-wide state where possible.
 
 Ray flags and instance flags may still alter the state of opaque or unknown hits, but note that any such flags are only applied *after* the OMM hit classification has occurred. This means that once the OMM has been evaluated, there is no way to turn a transparent micro-triangle miss into a hit even by using force-opaque ray or instance flags.
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:omm-outcomes -->Traversal ignores a transparent intersection and continues the search. For hits that survive culling without a ray or instance flag overriding the classification, traversal commits opaque hits and handles unknown hits as described below.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:omm-outcomes --></ins>
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-pipeline:10:modified:disable-present-state -->Applications can disable OMMs for individual instances, reverting to the geometry-specified behavior, with the [D3D12_RAYTRACING_INSTANCE_FLAG_DISABLE_OMMS](acceleration-structures.md#d3d12_raytracing_instance_flags) instance flag.<!-- d3d12-review-inline:end:ray-traversal:R-omm-pipeline:10:modified:disable-present-state --></ins>
 This flag is only valid if the referenced BLAS was originally built with the [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DISABLE_OMMS](acceleration-structures.md#d3d12_raytracing_acceleration_structure_build_flags) build flag.
@@ -431,16 +432,9 @@ This flag is only valid if the referenced BLAS was originally built with the [D3
 
 ### Opacity micromaps and TraceRay
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:pipeline-omm -->For [TraceRay()](raytracing-pipelines.md#traceray), specify [D3D12_RAYTRACING_PIPELINE_FLAG_ALLOW_OPACITY_MICROMAPS](state-objects.md#d3d12_raytracing_pipeline_flags) in the pipeline configuration to enable opacity micromaps.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:pipeline-omm --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:pipeline-omm -->For [TraceRay()](raytracing-pipelines.md#traceray), specify [D3D12_RAYTRACING_PIPELINE_FLAG_ALLOW_OPACITY_MICROMAPS](#pipeline-flag-traversal-behavior) in the pipeline configuration to enable opacity micromaps.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:pipeline-omm --></ins>
 
-- If OMMs are known not to be used, it is more efficient to not specify the [D3D12_RAYTRACING_PIPELINE_FLAG_ALLOW_OPACITY_MICROMAPS](state-objects.md#d3d12_raytracing_pipeline_flags) flag.
-- If the flag is omitted and an OMM is encountered during ray traversal, behavior is undefined.
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-pipeline:3:authored:migration-3833b34b4d05896e-0 -->If no ray or instance flag overrides the classification, the outcomes are:<!-- d3d12-review-inline:end:ray-traversal:R-omm-pipeline:3:authored:migration-3833b34b4d05896e-0 --></ins>
-
-- If it is opaque, then the hit is committed.
-- If it is transparent, the hit is ignored and traversal resumes.
-- If it is unknown, the attached any hit shader is invoked.
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:authored:unknown-pipeline -->For an unknown hit, `TraceRay()` invokes the [any hit shader](raytracing-pipelines.md#any-hit-shaders) if present. [Without one](raytracing-pipelines.md#traceray-control-flow), traversal treats the hit as opaque.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:authored:unknown-pipeline --></ins>
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-pipeline:5:modified:diagram-intro -->The following diagram shows how opacity micromaps affect [TraceRay()](raytracing-pipelines.md#traceray) control flow:<!-- d3d12-review-inline:end:ray-traversal:R-omm-pipeline:5:modified:diagram-intro --></ins>
 
@@ -457,111 +451,9 @@ This flag is only valid if the referenced BLAS was originally built with the [D3
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-inline:0:modified:template-parameter -->For inline raytracing, specify [RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS](#rayquery-flags) in the second template argument of the [RayQuery](#rayquery) object.<!-- d3d12-review-inline:end:ray-traversal:R-omm-inline:0:modified:template-parameter --></ins>
 
-```hlsl
-RayQuery<RAY_FLAGS,RAYQUERY_FLAGS>
-```
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:unknown-inline -->For an unknown hit, [Proceed()](#rayquery-proceed) returns a [non-opaque triangle candidate](#candidate_type) to the calling shader.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:unknown-inline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-inline:2 -->A nonzero second template argument requires Shader Model 6.9 or later.<!-- d3d12-review-inline:end:ray-traversal:R-omm-inline:2 --></ins>
-
-- If OMMs are known not to be used, it is more efficient to not specify the `RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS` flag.
-- If the flag is omitted and an OMM is encountered during ray traversal, behavior is undefined.
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-inline:5:authored:migration-12bfdef9676aab34-0 -->If no ray or instance flag overrides the classification, the outcomes are:<!-- d3d12-review-inline:end:ray-traversal:R-omm-inline:5:authored:migration-12bfdef9676aab34-0 --></ins>
-
-- If it is opaque, then the hit is committed.
-- If it is transparent, the hit is ignored and traversal resumes.
-- If it is unknown, a candidate hit is returned.
-
-<a id="inline-raytracing"></a>
-
-## Inline raytracing
-
-<!-- d3d12-review-context:begin:ray-traversal:editorial-20261218:0:modified:inline -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-[TraceRayInline()](#rayquery-tracerayinline) and [TraceRay()](raytracing-pipelines.md#traceray) use the same acceleration structures. With inline raytracing, the calling shader handles all shading without invoking separate shaders. Any shader stage can use a [RayQuery](#rayquery), including raytracing stages such as any hit and closest hit.
-
-The shader declares a local `RayQuery` object and calls `TraceRayInline()` to initialize it. [Proceed()](#rayquery-proceed) advances traversal. The hardware handles acceleration structure accesses, including box and triangle intersection tests. The shader evaluates candidates that require its attention and uses [CommittedStatus()](#rayquery-committedstatus) to distinguish a hit from a miss when traversal finishes.
-
-<!-- d3d12-review-context:end:ray-traversal:editorial-20261218:0:modified:inline -->
-
-Inline raytracing is supported by [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) raytracing implementations.
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-overview:5:modified:examples-link -->See [TraceRayInline examples](#tracerayinline-examples).<!-- d3d12-review-inline:end:ray-traversal:R-inline-overview:5:modified:examples-link --></ins>
-
-<!-- d3d12-review-context:begin:ray-traversal:R-inline-overview:6 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> For a shadow test that needs only a hit or miss, a shader can specify `RAY_FLAG_CULL_NON_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES | RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH`. Only opaque triangles can produce hits, so the shader can finish traversal with one call to `Proceed()`. See [Example 1](#tracerayinline-example-1).
->
-> Inlining shading work gives the implementation fewer opportunities to optimize it. For complex shading, performance can depend heavily on coherence across threads and on how the application organizes its data.
-
-<!-- d3d12-review-context:end:ray-traversal:R-inline-overview:6 -->
-
-<a id="tracerayinline-control-flow"></a>
-
-### TraceRayInline control flow
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:diagram -->The orange boxes show fixed-function operations. The blue boxes show where the calling shader has control. The available [RayQuery methods](#rayquery-intrinsics) depend on the query state. Compare [TraceRay control flow](raytracing-pipelines.md#traceray-control-flow), where separate shaders can run.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:diagram --></ins>
-
-![traceRayInlineControlFlow](../images/raytracing/traceRayInlineControlFlow.png)
-
-\[1\] [RayQuery::Proceed()](#rayquery-proceed) searches the acceleration structure to enumerate
-primitives that may intersect the ray, conservatively: If a primitive is
-intersected by the ray and is within the current [ray extents](#ray-extents)
-interval, it is guaranteed to be enumerated eventually. If a primitive
-is not intersected by the ray or is outside the current [ray extents](#ray-extents), it may or may not be enumerated. Note that TMax is updated
-when a hit is committed <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:2:modified:migration-d2c04d70293f79ae-0 -->(available to the shader through [RayQuery::CommittedRayT()](#rayquery-committedrayt))<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:2:modified:migration-d2c04d70293f79ae-0 --></ins>.  [RayQuery::Proceed()](#rayquery-proceed) represents where the bulk of system acceleration structure traversal is implemented (including code inlining where applicable).  [RayQuery::Abort()](#rayquery-abort) is an optional shortcut for the shader to be able to cause traversal to appear to be complete, via [RayQuery::Proceed()](#rayquery-proceed) returning `FALSE`.  So it is just a convenient way to exit the shader's traversal loop.  A shader can instead choose to break out of its traversal logic manually as well with normal shader code branching (invisible to the system).  This works since, <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:2:modified:flow-seven-reference -->as discussed in \[7\]<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:2:modified:flow-seven-reference --></ins>, the shader can call [RayQuery::CommittedStatus()](#rayquery-committedstatus) and related methods for retrieving committed hit information at any time after a [RayQuery::TraceRayInline](#rayquery-tracerayinline) call.
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:3 -->\[2\] Consider the case where the geometry is not triangle based.  Instead of fixed function triangle intersection [RayQuery::Proceed()](#rayquery-proceed) returns control to the shader.  It is the responsibility of the shader to evaluate all procedural intersections for this acceleration structure node, including resolving transparency for them if necessary without the system seeing what's happening.  The net result in terms of traversal is to call [RayQuery::CommitProceduralPrimitiveHit()](#rayquery-commitproceduralprimitivehit) zero or more times for hits the shader determines are closest so far.<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:3 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:opacity -->\[3\] Opacity depends on geometry and instance flags and the combined static and dynamic [ray flags](#ray-flags). For a triangle with an enabled opacity micromap, [micromap classification](#opacity-micromaps) replaces the geometry opacity flag before ray and instance overrides.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:opacity --></ins>
-
-\[4\] While in `CANDIDATE_PROCEDURAL_PRIMITIVE` state it is ok to call [RayQuery::CommitProceduralPrimitiveHit()](#rayquery-commitproceduralprimitivehit) zero or more times for a given candidate, as long as each time called, the shader has manually ensured that the latest hit being committed is within the current [ray extents](#ray-extents).  The system does not do this work for procedural primitives.  So new committed hits will update TMax multiple times as they are encountered.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.  Alternatively the shader could enumerate all procedural hits for the current candidate and just call `CommitProceduralPrimitiveHit()` once for the closest hit found that the shader has calculated will be the new TMax.
-
-\[5\] While in `CANDIDATE_NON_OPAQUE_TRIANGLE` state, the system has already determined that the candidate would be the closest hit so far in the [ray extents](#ray-extents) (e.g. would be new TMax if committed).  It is ok for the shader to call [RayQuery::CommitNonOpaqueTriangleHit()](#rayquery-commitnonopaquetrianglehit) zero or more times for a given candidate.  If called more than once, subsequent calls simply have <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:6:modified:source-054f2746a626b7de-0-0 -->no<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:6:modified:source-054f2746a626b7de-0-0 --></ins> effect as the hit has already been committed.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.
-
-\[6\] The search for hits is ended at this point if the
-`RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` [ray flag](#ray-flags) is set.
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:status -->\[7\] A shader can call [RayQuery::CommittedStatus()](#rayquery-committedstatus) at any time after initialization. It reports the current result without ending traversal. For example, a shader can break out of a traversal loop without calling [Abort()](#rayquery-abort), inspect the result and resume traversal.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:status --></ins>
-
-\[8\] The endpoint of the graph is trivially reachable anytime the shader has control simply by not calling methods that advance `RayQuery` state.  The shader can arbitrarily choose to stop using the `RayQuery` object, or do final shading based on whatever the current state of the `RayQuery` object is.  The shader can even reset the query regardless of its current state at any time by calling [RayQuery::TraceRayInline()](#rayquery-tracerayinline) again to initialize a new trace.
-
-<a id="specialized-tracerayinline-control-flow"></a>
-
-### Specialized TraceRayInline control flow
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:specialize -->The [template flags in example 1](#tracerayinline-example-1) exclude non-opaque triangles and procedural primitives and end the search at the first hit. No candidate requires shader evaluation, so one call to [Proceed()](#rayquery-proceed) completes traversal. The implementation can specialize the traversal code for this combination.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:specialize --></ins>
-
-![traceRayInlineControlFlow2](../images/raytracing/traceRayInlineControlFlow2.png)
-
-<a id="rayquery"></a>
-
-## RayQuery
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:query -->`RayQuery` holds the state of one [inline trace](#inline-raytracing). The current state determines which [methods](#rayquery-intrinsics) the shader can call to inspect or advance the trace.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:query --></ins>
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:template -->The first [template argument](#rayquery-template-declaration) specifies compile-time [ray flags](#ray-flags). The implementation can specialize traversal for these flags. For example, `RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> myRayQuery` never enumerates procedural primitives, so the shader need not handle them. [TraceRayInline()](#rayquery-tracerayinline) combines the static and dynamic ray flags using bitwise OR. The optional second argument specifies separate [RayQuery flags](#rayquery-flags) starting with Shader Model 6.9.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:template --></ins>
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:T-RayQuery:3:modified:examples-link -->See [TraceRayInline examples](#tracerayinline-examples).<!-- d3d12-review-inline:end:ray-traversal:T-RayQuery:3:modified:examples-link --></ins>
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:storage -->The size of `RayQuery` is implementation-specific and opaque. A shader can have any number of live queries. Each can require substantial register storage, which can limit how many shaders run in parallel.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:storage --></ins>
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:assignment -->Assignment requires matching template arguments. It replaces the previous reference in the destination, so both variables refer to the same query rather than independent copies. A function receives a `RayQuery` argument by reference. See [Example 3](#tracerayinline-example-3).<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:assignment --></ins>
-
-<a id="rayquery-availability"></a>
-<a id="availability-and-implementation-responsibilities"></a>
-
-### Availability
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:N-query-availability:0:authored:migration-2df7154efce0b8fd-0 -->`RayQuery` and its baseline operations require Shader Model 6.5 and raytracing [Tier 1.1](devices-and-capabilities.md#raytracing-tiers). The calling shader needs neither a raytracing pipeline state object nor its pipeline stack to drive the query.<!-- d3d12-review-inline:end:ray-traversal:N-query-availability:0:authored:migration-2df7154efce0b8fd-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:ray-traversal:N-omm-availability:0:authored:migration-792ba79fb829f9a3-0 -->The nonzero `RAYQUERY_FLAGS` template argument and the OMM shader flags are available starting at Shader Model 6.9. OMM scene support is raytracing Tier 1.2. The HLSL contract requires `RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS` when `RAY_FLAG_FORCE_OMM_2_STATE` is specified in the query's static flags, and specifies a call-site check when the `TraceRayInline` ray flags argument is constant and contains this bit. Traversing OMM data requires `RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS`, whether the query's ray flags are static or dynamic.<!-- d3d12-review-inline:end:ray-traversal:N-omm-availability:0:authored:migration-792ba79fb829f9a3-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:N-omm-availability:0:authored:migration-792ba79fb829f9a3-0 -->A nonzero second template argument requires Shader Model 6.9 or later. The HLSL contract requires `RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS` when `RAY_FLAG_FORCE_OMM_2_STATE` is specified in the query's static flags, and specifies a call-site check when the `TraceRayInline` ray flags argument is constant and contains this bit. Traversing OMM data requires `RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS`, whether the query's ray flags are static or dynamic.<!-- d3d12-review-inline:end:ray-traversal:N-omm-availability:0:authored:migration-792ba79fb829f9a3-0 --></ins>
 
 <a id="shader-target-metadata"></a>
 
@@ -580,9 +472,9 @@ will not impact the shader model minimum.
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:R-omm-driver-ignore:0 -->The `AllocateRayQuery2` DXIL op is a required part of shader model 6.9.
 Drivers that do not support OMM must ignore the flags:
-`RAYTRACING_PIPELINE_FLAG_ALLOW_OPACITY_MICROMAPS` and
+`D3D12_RAYTRACING_PIPELINE_FLAG_ALLOW_OPACITY_MICROMAPS` and
 `RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS`.
-This is equivalent to a driver that does support OMM traversing a BVH built
+This is equivalent to a driver that does support OMM traversing an acceleration structure built
 without OMM data.<!-- d3d12-review-inline:end:ray-traversal:R-omm-driver-ignore:0 --></ins>
 
 <a id="omm-force-two-state-provisional-condition"></a>
@@ -597,6 +489,89 @@ without OMM data.<!-- d3d12-review-inline:end:ray-traversal:R-omm-driver-ignore:
 > **Provisional conservative caller condition:** applications must not set `RAY_FLAG_FORCE_OMM_2_STATE` when the device does not support OMM capability. This condition applies only to that ray flag. It is pending confirmation of the unsupported-device contract and is not a guarantee of how a driver handles the flag on an unsupported device.
 
 <!-- d3d12-review-context:end:ray-traversal:N-omm-provisional:0:authored:migration-efe939c5283ea0f9-0 -->
+
+<a id="inline-raytracing"></a>
+
+## Inline raytracing
+
+<!-- d3d12-review-context:begin:ray-traversal:editorial-20261218:0:modified:inline -->
+
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+[TraceRayInline()](#rayquery-tracerayinline) and [TraceRay()](raytracing-pipelines.md#traceray) use the same acceleration structures. With inline raytracing, the calling shader handles all shading without invoking separate shaders. Any shader stage can use a [RayQuery](#rayquery), including raytracing stages such as any hit and closest hit.
+
+The shader declares a local `RayQuery` object and calls `TraceRayInline()` to initialize it. [Proceed()](#rayquery-proceed) advances traversal. The hardware handles acceleration structure accesses, including box and triangle intersection tests. The shader evaluates candidates that require its attention and uses [CommittedStatus()](#rayquery-committedstatus) to distinguish a hit from a miss when traversal finishes.
+
+<!-- d3d12-review-context:end:ray-traversal:editorial-20261218:0:modified:inline -->
+
+Inline raytracing is supported by [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) raytracing implementations.
+
+<!-- d3d12-review-context:begin:ray-traversal:R-inline-overview:6 -->
+
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+> Inlining shading work gives the implementation fewer opportunities to optimize it. For complex shading, performance can depend heavily on coherence across threads and on how the application organizes its data.
+
+<!-- d3d12-review-context:end:ray-traversal:R-inline-overview:6 -->
+
+<a id="tracerayinline-control-flow"></a>
+
+### TraceRayInline control flow
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:diagram -->The orange boxes show fixed-function operations. The blue boxes show where the calling shader has control. The available [RayQuery methods](#rayquery-intrinsics) depend on the query state. Compare [TraceRay control flow](raytracing-pipelines.md#traceray-control-flow), where separate shaders can run.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:diagram --></ins>
+
+![traceRayInlineControlFlow](../images/raytracing/traceRayInlineControlFlow.png)
+
+\[1\] [RayQuery::Proceed()](#rayquery-proceed) searches the acceleration structure to enumerate
+primitives that may intersect the ray, conservatively: If a primitive is
+intersected by the ray and is within the current [ray extents](#ray-extents)
+interval, it is guaranteed to be enumerated eventually. If a primitive
+is not intersected by the ray or is outside the current [ray extents](#ray-extents), it may or may not be enumerated. Note that TMax is updated
+when a hit is committed <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:2:modified:migration-d2c04d70293f79ae-0 -->(available to the shader through [RayQuery::CommittedRayT()](#rayquery-committedrayt))<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:2:modified:migration-d2c04d70293f79ae-0 --></ins>.  [RayQuery::Proceed()](#rayquery-proceed) represents where the bulk of system acceleration structure traversal is implemented (including code inlining where applicable).
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:3 -->\[2\] Consider the case where the geometry is not triangle based.  Instead of fixed function triangle intersection [RayQuery::Proceed()](#rayquery-proceed) returns control to the shader.  It is the responsibility of the shader to evaluate all procedural intersections for this acceleration structure node, including resolving transparency for them if necessary without the system seeing what's happening.  The net result in terms of traversal is to call [RayQuery::CommitProceduralPrimitiveHit()](#rayquery-commitproceduralprimitivehit) zero or more times for hits the shader determines are closest so far.<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:3 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:opacity -->\[3\] Opacity depends on geometry and instance flags and the combined static and dynamic [ray flags](#ray-flags). For a triangle with an enabled opacity micromap, [micromap classification](#opacity-micromaps) replaces the geometry opacity flag before ray and instance overrides.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:opacity --></ins>
+
+\[4\] While in `CANDIDATE_PROCEDURAL_PRIMITIVE` state it is ok to call [RayQuery::CommitProceduralPrimitiveHit()](#rayquery-commitproceduralprimitivehit) zero or more times for a given candidate, as long as each time called, the shader has manually ensured that the latest hit being committed is within the current [ray extents](#ray-extents).  The system does not do this work for procedural primitives.  So new committed hits will update TMax multiple times as they are encountered.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.  Alternatively the shader could enumerate all procedural hits for the current candidate and just call `CommitProceduralPrimitiveHit()` once for the closest hit found that the shader has calculated will be the new TMax.
+
+\[5\] While in `CANDIDATE_NON_OPAQUE_TRIANGLE` state, the system has already determined that the candidate would be the closest hit so far in the [ray extents](#ray-extents) (e.g. would be new TMax if committed).  It is ok for the shader to call [RayQuery::CommitNonOpaqueTriangleHit()](#rayquery-commitnonopaquetrianglehit) zero or more times for a given candidate.  If called more than once, subsequent calls simply have <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:6:modified:source-054f2746a626b7de-0-0 -->no<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:6:modified:source-054f2746a626b7de-0-0 --></ins> effect as the hit has already been committed.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.
+
+\[6\] The search for hits is ended at this point if the
+`RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` [ray flag](#ray-flags) is set.
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:status -->\[7\] A shader can call [RayQuery::CommittedStatus()](#rayquery-committedstatus) at any time after initialization. It reports the current result without ending traversal. For example, a shader can break out of a traversal loop without calling [Abort()](#rayquery-abort), inspect the result and resume traversal.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:status --></ins>
+
+\[8\] <ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:reset -->The shader can stop using the query or shade the current result. Calling [RayQuery::TraceRayInline()](#rayquery-tracerayinline) again resets the query from any state.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:reset --></ins>
+
+<a id="specialized-tracerayinline-control-flow"></a>
+
+### Specialized TraceRayInline control flow
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:specialize -->The [template flags in example 1](#tracerayinline-example-1) exclude non-opaque triangles and procedural primitives and end the search at the first hit. No candidate requires shader evaluation, so one call to [Proceed()](#rayquery-proceed) completes traversal. The implementation can specialize the traversal code for this combination.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:specialize --></ins>
+
+![traceRayInlineControlFlow2](../images/raytracing/traceRayInlineControlFlow2.png)
+
+<a id="rayquery"></a>
+
+## RayQuery
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:query -->`RayQuery` holds the state of one [inline trace](#inline-raytracing). The current state determines which [methods](#rayquery-intrinsics) the shader can call to inspect or advance the trace.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:query --></ins>
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:template -->The first [template argument](#rayquery-template-declaration) specifies compile-time [ray flags](#ray-flags). The implementation can specialize traversal for these flags. For example, `RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> myRayQuery` never enumerates procedural primitives, so the shader need not handle them. [TraceRayInline()](#rayquery-tracerayinline) combines the static and dynamic ray flags using bitwise OR. The optional second argument specifies separate [RayQuery flags](#rayquery-flags) starting with Shader Model 6.9.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:template --></ins>
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:storage -->The size of `RayQuery` is implementation-specific and opaque. A shader can have any number of live queries. Each can require substantial register storage, which can limit how many shaders run in parallel.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:storage --></ins>
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:assignment -->Assignment requires matching template arguments. It replaces the previous reference in the destination, so both variables refer to the same query rather than independent copies. A function receives a `RayQuery` argument by reference. See [Example 3](#tracerayinline-example-3).<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:assignment --></ins>
+
+<a id="rayquery-availability"></a>
+<a id="availability-and-implementation-responsibilities"></a>
+
+### Availability
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:N-query-availability:0:authored:migration-2df7154efce0b8fd-0 -->`RayQuery` and its baseline operations require Shader Model 6.5 and raytracing [Tier 1.1](devices-and-capabilities.md#raytracing-tiers). The calling shader needs neither a raytracing pipeline state object nor its pipeline stack to drive the query.<!-- d3d12-review-inline:end:ray-traversal:N-query-availability:0:authored:migration-2df7154efce0b8fd-0 --></ins>
 
 <a id="rayquery-template-declaration"></a>
 
@@ -663,8 +638,9 @@ enum RAYQUERY_FLAG : uint
 | [CandidateWorldToObject4x3()](#rayquery-candidateworldtoobject4x3) | \* | \* |
 | [CandidateTriangleBarycentrics()](#rayquery-candidatetrianglebarycentrics) | \* |  |
 | [CandidateTriangleFrontFace()](#rayquery-candidatetrianglefrontface) | \* |  |
+| <ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:authored:CandidateState -->[CandidateTriangleObjectPositions()](#rayquery-candidatetriangleobjectpositions) (SM6.10)<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:authored:CandidateState --></ins> | \* |  |
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-query-states:5 -->The following methods depend on [committed status](#committed_status). This table applies from initialization, including while a candidate is available and after traversal finishes.<!-- d3d12-review-inline:end:ray-traversal:R-query-states:5 --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:R-query-states:5 -->Use the column for the current [committed status](#committed_status) from initialization onward, including before the first `Proceed()`, while a candidate is available and after traversal finishes.<!-- d3d12-review-inline:end:ray-traversal:R-query-states:5 --></ins>
 
 | Method by [CommittedStatus()](#rayquery-committedstatus) | `COMMITTED_TRIANGLE_HIT` | `COMMITTED_PROCEDURAL_PRIMITIVE_HIT` | `COMMITTED_NOTHING` |
 | :-------------- | :-----------: | :-----------: | :-----------: |
@@ -686,14 +662,15 @@ enum RAYQUERY_FLAG : uint
 | [CommittedWorldToObject4x3()](#rayquery-committedworldtoobject4x3) | \* | \* |  |
 | [CommittedTriangleBarycentrics()](#rayquery-committedtrianglebarycentrics) | \* |  |  |
 | [CommittedTriangleFrontFace()](#rayquery-committedtrianglefrontface) | \* |  |  |
+| <ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:authored:CommittedState -->[CommittedTriangleObjectPositions()](#rayquery-committedtriangleobjectpositions) (SM6.10)<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:authored:CommittedState --></ins> | \* |  |  |
 
 <a id="state-table-interpretation"></a>
 
 ### State table interpretation
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:N-state-interpretation:0:authored:migration-01f46e0d998b3b37-0 -->Declaring the object does not initialize a trace: before `TraceRayInline`, only `TraceRayInline` is available. Initialization discards any prior trace and does not begin traversal. After `TraceRayInline`, the committed status table also applies before the first `Proceed`. In `COMMITTED_NOTHING`, the common ray getters are available and `CommittedRayT` returns the initialized `RayDesc::TMax`, but committed identity, object-space and triangle metadata are not available. Candidate getters require a current candidate from `Proceed`.<!-- d3d12-review-inline:end:ray-traversal:N-state-interpretation:0:authored:migration-01f46e0d998b3b37-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:N-state-interpretation:0:authored:migration-01f46e0d998b3b37-0 -->Candidate methods require a current candidate from [Proceed()](#rayquery-proceed).<!-- d3d12-review-inline:end:ray-traversal:N-state-interpretation:0:authored:migration-01f46e0d998b3b37-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:N-state-completion:0:authored:migration-9bd605705a323e67-0 -->`Proceed` returning `FALSE` means traversal has finished, not that it missed. Inspect `CommittedStatus` for the result. An opaque triangle can be committed internally without ever returning a triangle candidate. `Abort` forces the finished state and preserves the committed result reached so far. It is not a request to commit the current candidate. After `Proceed` has returned `FALSE` or after `Abort`, use the committed status table rather than the candidate table. A previous `TRUE` does not authorize getters for an old candidate after the query has advanced to another candidate, returned `FALSE`, been aborted or been reinitialized.<!-- d3d12-review-inline:end:ray-traversal:N-state-completion:0:authored:migration-9bd605705a323e67-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:N-state-completion:0:authored:migration-9bd605705a323e67-0 -->`Proceed` returning `FALSE` means traversal has finished, not that it missed. Inspect `CommittedStatus` for the result. An opaque triangle can be committed internally without ever returning a triangle candidate. `Abort` forces the finished state and preserves the committed result reached so far. It does not commit the current candidate.<!-- d3d12-review-inline:end:ray-traversal:N-state-completion:0:authored:migration-9bd605705a323e67-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:N-state-getters:0:authored:migration-63223cdccceda5a9-0 -->The candidate and committed tables in [RayQuery intrinsics](#rayquery-intrinsics) apply independently. A procedural candidate can coexist with a previously committed triangle, or vice versa.<!-- d3d12-review-inline:end:ray-traversal:N-state-getters:0:authored:migration-63223cdccceda5a9-0 --></ins>
 
@@ -761,7 +738,7 @@ void RayQuery::TraceRayInline(
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:B-TraceRayInline:0:modified:no-other-shaders -->Initialize parameters for an inline raytrace into an acceleration structure. No other shaders are invoked.<!-- d3d12-review-inline:end:ray-traversal:B-TraceRayInline:0:modified:no-other-shaders --></ins>  Actual traversal does not begin yet.  The calling shader manages the progress of the query via <ins><!-- d3d12-review-inline:begin:ray-traversal:B-TraceRayInline:0:modified:source-5c8b2606754f5dde-0-0 -->the<!-- d3d12-review-inline:end:ray-traversal:B-TraceRayInline:0:modified:source-5c8b2606754f5dde-0-0 --></ins> [RayQuery](#rayquery) object.
 
-See [Inline raytracing](#inline-raytracing) and [TraceRayInline() control flow](#tracerayinline-control-flow).  <ins><!-- d3d12-review-inline:begin:ray-traversal:B-TraceRayInline:1:modified:examples-link -->See [TraceRayInline examples](#tracerayinline-examples).<!-- d3d12-review-inline:end:ray-traversal:B-TraceRayInline:1:modified:examples-link --></ins>
+See [Inline raytracing](#inline-raytracing) and [TraceRayInline() control flow](#tracerayinline-control-flow).
 
 #### Parameters
 
@@ -780,7 +757,7 @@ The system combines these [ray flags](#ray-flags) with the static ray flags of t
 
 `InstanceInclusionMask`
 
-Only the low 8 bits participate in [instance masking](#instance-masking). Traversal ignores an instance if `(InstanceInclusionMask & InstanceMask & 0xff) == 0`.
+See [Instance masking](#instance-masking).
 
 [`Ray`](#ray-description-structure)
 
@@ -917,7 +894,7 @@ When [RayQuery::CandidateType()](#rayquery-candidatetype) has returned `CANDIDAT
 
 The system will have already determined this candidate hit T would <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommitNonOpaqueTriangleHit:1:modified:source-f65e0520f9d2bc5d-0-0 -->be <!-- d3d12-review-inline:end:ray-traversal:B-CommitNonOpaqueTriangleHit:1:modified:source-f65e0520f9d2bc5d-0-0 --></ins>\> the ray's TMin and \< TMax ([RayQuery::CommittedRayT()](#rayquery-committedrayt)), so the shader need not manually verify these conditions.
 
-Once committed, the system remembers hit properties like barycentrics, front/back facing of the hit, acceleration structure node information like PrimitiveIndex.  As long as this remains the closest hit, [RayQuery::CommittedTriangleBarycentrics()](#rayquery-committedtrianglebarycentrics) etc. will return the properties for this hit.
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:committed -->The [committed hit methods](#rayquery-intrinsics) return the properties of this triangle while it remains the closest committed hit.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:committed --></ins>
 
 <a id="rayquery-commitproceduralprimitivehit"></a>
 
@@ -931,7 +908,7 @@ void RayQuery::CommitProceduralPrimitiveHit(float tHit);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:procedural -->For a [procedural candidate](#candidate_type), the shader is responsible for finding all intersections and can accumulate transparency itself. It must verify that each hit it commits lies within the current [ray extents](#ray-extents).<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:procedural --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:procedural -->For a [procedural candidate](#candidate_type), the shader is responsible for finding all intersections and can accumulate transparency itself.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:procedural --></ins>
 
 The shader must manually store (e.g. in local variables) any hit information that it might want later.  The exception is data that the system tracks, such as the t value, or acceleration structure node information such as InstanceIndex, which can be retrieved via methods like [RayQuery::CommittedInstanceIndex()](#rayquery-committedinstanceindex) for whatever the current closest <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommitProceduralPrimitiveHit:1:modified:source-57c21932111b9b57-0-0 -->committed<!-- d3d12-review-inline:end:ray-traversal:B-CommitProceduralPrimitiveHit:1:modified:source-57c21932111b9b57-0-0 --></ins> hit is.
 
@@ -975,7 +952,7 @@ uint RayQuery::RayFlags();
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:flags-result -->The current [ray flags](#ray-flags), formed by combining the static ray flags and the dynamic ray flags with bitwise OR.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:flags-result --></ins>
 
-This can be useful if, for instance, during handling of a procedural primitive <ins><!-- d3d12-review-inline:begin:ray-traversal:B-RayFlags:1:modified:source-a31511f142c5d2f1-0-0 -->candidate an<!-- d3d12-review-inline:end:ray-traversal:B-RayFlags:1:modified:source-a31511f142c5d2f1-0-0 --></ins> app
+This can be useful if, for instance, during handling of a procedural primitive candidate an app
 wants to look at the current ray's culling flags and apply corresponding
 culling in its custom intersection code.
 
@@ -1021,11 +998,6 @@ float RayQuery::RayTMin();
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:distance-71 -->The parametric starting point of the ray.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:distance-71 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:B-RayTMin:1 -->RayTMin defines the starting point of the ray according to the following
-formula: `Origin + (Direction * RayTMin)`. `Origin` and `Direction` may be in
-either world or object space, which results in either a world or an
-object space starting point.<!-- d3d12-review-inline:end:ray-traversal:B-RayTMin:1 --></ins>
-
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:tmin -->`RayTMin` is set by [RayQuery::TraceRayInline()](#rayquery-tracerayinline) and remains constant for the lifetime of the ray.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:tmin --></ins>
 
 <a id="rayquery-candidatetrianglerayt"></a>
@@ -1042,11 +1014,6 @@ float RayQuery::CandidateTriangleRayT();
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:distance-110 -->The ray parameter at the candidate triangle intersection.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:distance-110 --></ins>
 
-`CandidateTriangleRayT()` defines the candidate point for non-opaque triangles along the ray according to the
-following formula: `Origin + (Direction * CandidateTriangleRayT)`. `Origin` and
-`Direction` may be in either world or object space, which results in
-either a world or an object space ending point.
-
 <a id="rayquery-committedrayt"></a>
 
 ### RayQuery::CommittedRayT
@@ -1061,13 +1028,8 @@ float RayQuery::CommittedRayT();
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:distance-100 -->The current `TMax`, which is the ray parameter of the closest committed hit if one exists.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:distance-100 --></ins>
 
-`CommittedRayT()` defines the current TMax point along the ray according to the
-following formula: `Origin + (Direction * CommittedRayT)`. `Origin` and
-`Direction` may be in either world or object space, which results in
-either a world or an object space ending point.
-
 `CommittedRayT()` is initialized by the [RayQuery::TraceRayInline()](#rayquery-tracerayinline) call to
-`RayDesc::TMax`, and updated during the trace query as new intersections are <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedRayT:2:modified:source-6c3756b45ecbeb82-0-0 -->committed<!-- d3d12-review-inline:end:ray-traversal:B-CommittedRayT:2:modified:source-6c3756b45ecbeb82-0-0 --></ins>.
+`RayDesc::TMax`, and updated during the trace query as new intersections are committed.
 
 <a id="rayquery-candidateinstanceindex"></a>
 
@@ -1145,7 +1107,7 @@ uint RayQuery::CandidatePrimitiveIndex();
 The autogenerated index of the primitive within the geometry inside the
 bottom-level acceleration structure instance for the current hit candidate.
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:B-CandidatePrimitiveIndex:1 -->For triangle geometry (`D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES` or `D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`), this is the triangle
+<ins><!-- d3d12-review-inline:begin:ray-traversal:B-CandidatePrimitiveIndex:1 -->For triangle geometry, this is the triangle
 index within the geometry object.<!-- d3d12-review-inline:end:ray-traversal:B-CandidatePrimitiveIndex:1 --></ins>
 
 For `D3D12_RAYTRACING_GEOMETRY_TYPE_PROCEDURAL_PRIMITIVE_AABBS`,
@@ -1197,7 +1159,7 @@ Matrix for transforming from object-space to world-space. Object-space
 refers to the space of the current bottom-level acceleration structure for the current hit candidate.
 
 The only difference between this and `CandidateObjectToWorld4x3()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-candidateobjecttoworld4x3"></a>
 
@@ -1215,7 +1177,7 @@ Matrix for transforming from object-space to world-space. Object-space
 refers to the space of the current bottom-level acceleration structure for the current hit candidate.
 
 The only difference between this and `CandidateObjectToWorld3x4()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-candidateworldtoobject3x4"></a>
 
@@ -1233,7 +1195,7 @@ float3x4 RayQuery::CandidateWorldToObject3x4();
 refers to the space of the current bottom-level acceleration structure for the current hit candidate.<!-- d3d12-review-inline:end:ray-traversal:B-CandidateWorldToObject3x4:0 --></ins>
 
 The only difference between this and `CandidateWorldToObject4x3()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-candidateworldtoobject4x3"></a>
 
@@ -1251,7 +1213,7 @@ Matrix for transforming from world-space to object-space. Object-space
 refers to the space of the current bottom-level acceleration structure for the current hit candidate.
 
 The only difference between this and `CandidateWorldToObject3x4()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-committedinstanceindex"></a>
 
@@ -1329,11 +1291,7 @@ uint RayQuery::CommittedPrimitiveIndex();
 The autogenerated index of the primitive within the geometry inside the
 bottom-level acceleration structure instance for the closest hit committed so far.
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedPrimitiveIndex:1 -->For triangle geometry (`D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES` or `D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`), this is the triangle
-index within the geometry object.<!-- d3d12-review-inline:end:ray-traversal:B-CommittedPrimitiveIndex:1 --></ins>
-
-For `D3D12_RAYTRACING_GEOMETRY_TYPE_PROCEDURAL_PRIMITIVE_AABBS`,
-this is the index into the AABB array defining the geometry object.
+<ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedPrimitiveIndex:1 -->The [primitive index mapping](#rayquery-candidateprimitiveindex) is the same for candidate and committed hits.<!-- d3d12-review-inline:end:ray-traversal:B-CommittedPrimitiveIndex:1 --></ins>
 
 <a id="rayquery-committedobjectrayorigin"></a>
 
@@ -1381,7 +1339,7 @@ Matrix for transforming from object-space to world-space. Object-space
 refers to the space of the bottom-level acceleration structure for the closest hit committed so far.
 
 The only difference between this and `CommittedObjectToWorld4x3()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-committedobjecttoworld4x3"></a>
 
@@ -1399,7 +1357,7 @@ Matrix for transforming from object-space to world-space. Object-space
 refers to the space of the bottom-level acceleration structure for the closest hit committed so far.
 
 The only difference between this and `CommittedObjectToWorld3x4()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-committedworldtoobject3x4"></a>
 
@@ -1417,7 +1375,7 @@ Matrix for transforming from world-space to object-space. Object-space
 refers to the space of the bottom-level acceleration structure for the closest hit committed so far.
 
 The only difference between this and `CommittedWorldToObject4x3()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-committedworldtoobject4x3"></a>
 
@@ -1435,7 +1393,7 @@ Matrix for transforming from world-space to object-space. Object-space
 refers to the space of the bottom-level acceleration structure for the closest hit committed so far.
 
 The only difference between this and `CommittedWorldToObject3x4()` is that the matrix is
-transposed. Use whichever is convenient.
+transposed.
 
 <a id="rayquery-candidatetrianglebarycentrics"></a>
 
@@ -1446,10 +1404,6 @@ transposed. Use whichever is convenient.
 ```hlsl
 float2 RayQuery::CandidateTriangleBarycentrics();
 ```
-
-#### Behavior
-
-Applicable for the current hit candidate, if [RayQuery::CandidateType()](#rayquery-candidatetype) returns `CANDIDATE_NON_OPAQUE_TRIANGLE`.  Returns hit location barycentric coordinates.
 
 #### Return values
 
@@ -1465,13 +1419,25 @@ Applicable for the current hit candidate, if [RayQuery::CandidateType()](#rayque
 bool RayQuery::CandidateTriangleFrontFace();
 ```
 
-#### Behavior
-
-Applicable for the current hit candidate, if [RayQuery::CandidateType()](#rayquery-candidatetype) returns `CANDIDATE_NON_OPAQUE_TRIANGLE`.  Reveals whether the hit triangle is front <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CandidateTriangleFrontFace:0:modified:source-5a00ad8be025c8c9-0-0 -->or<!-- d3d12-review-inline:end:ray-traversal:B-CandidateTriangleFrontFace:0:modified:source-5a00ad8be025c8c9-0-0 --></ins> back facing.
-
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CandidateTriangleFrontFace:2 -->`TRUE` means front face, `FALSE` means back face. See [instance facing flags](#instance-flag-traversal-behavior).<!-- d3d12-review-inline:end:ray-traversal:B-CandidateTriangleFrontFace:2 --></ins>
+
+<a id="rayquery-candidatetriangleobjectpositions"></a>
+
+### RayQuery::CandidateTriangleObjectPositions
+
+#### Declaration
+
+<!-- d3d12-review-context:begin:ray-traversal:destination-20261218:0:modified:CandidateDecl -->
+```hlsl
+BuiltInTrianglePositions RayQuery::CandidateTriangleObjectPositions() const;
+```
+<!-- d3d12-review-context:end:ray-traversal:destination-20261218:0:modified:CandidateDecl -->
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:authored:CandidateResult -->The [object-space vertex positions](#triangle-object-space-positions) of the current candidate triangle.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:authored:CandidateResult --></ins>
 
 <a id="rayquery-committedtrianglebarycentrics"></a>
 
@@ -1482,10 +1448,6 @@ Applicable for the current hit candidate, if [RayQuery::CandidateType()](#rayque
 ```hlsl
 float2 RayQuery::CommittedTriangleBarycentrics();
 ```
-
-#### Behavior
-
-Applicable for the closest committed hit so far, if that hit is a triangle (which can be determined from [RayQuery::CommittedStatus()](#rayquery-committedstatus)<ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedTriangleBarycentrics:0:modified:source-7c7f57929c5a9cc2-0-0 -->)<!-- d3d12-review-inline:end:ray-traversal:B-CommittedTriangleBarycentrics:0:modified:source-7c7f57929c5a9cc2-0-0 --></ins>. Returns hit location barycentric coordinates.
 
 #### Return values
 
@@ -1501,13 +1463,25 @@ Applicable for the closest committed hit so far, if that hit is a triangle (whic
 bool RayQuery::CommittedTriangleFrontFace();
 ```
 
-#### Behavior
-
-Applicable for the closest committed hit so far, if that hit is a triangle (which can be determined from [RayQuery::CommittedStatus()](#rayquery-committedstatus)<ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedTriangleFrontFace:0:modified:source-89dcd987302cd182-0-0 -->)<!-- d3d12-review-inline:end:ray-traversal:B-CommittedTriangleFrontFace:0:modified:source-89dcd987302cd182-0-0 --></ins>. Reveals whether the hit triangle is front <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedTriangleFrontFace:0:modified:source-89dcd987302cd182-0-1 -->or<!-- d3d12-review-inline:end:ray-traversal:B-CommittedTriangleFrontFace:0:modified:source-89dcd987302cd182-0-1 --></ins> back facing.
-
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommittedTriangleFrontFace:2 -->`TRUE` means front face, `FALSE` means back face. See [instance facing flags](#instance-flag-traversal-behavior).<!-- d3d12-review-inline:end:ray-traversal:B-CommittedTriangleFrontFace:2 --></ins>
+
+<a id="rayquery-committedtriangleobjectpositions"></a>
+
+### RayQuery::CommittedTriangleObjectPositions
+
+#### Declaration
+
+<!-- d3d12-review-context:begin:ray-traversal:destination-20261218:0:modified:CommittedDecl -->
+```hlsl
+BuiltInTrianglePositions RayQuery::CommittedTriangleObjectPositions() const;
+```
+<!-- d3d12-review-context:end:ray-traversal:destination-20261218:0:modified:CommittedDecl -->
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:authored:CommittedResult -->The [object-space vertex positions](#triangle-object-space-positions) of the closest committed triangle.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:authored:CommittedResult --></ins>
 
 <a id="tracerayinline-examples"></a>
 
@@ -1763,14 +1737,14 @@ float4 MyPixelShader(float2 uv : TEXCOORD) : SV_Target0
 
 ## Stored hit, miss and no-operation results
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:stored -->[Shader Execution Reordering](raytracing-pipelines.md#shader-execution-reordering) uses `dx::HitObject` to store a traversal result for later shading.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:stored --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:stored -->Starting with Shader Model 6.9, [Shader Execution Reordering](raytracing-pipelines.md#shader-execution-reordering) uses [`dx::HitObject`](raytracing-pipelines.md#hitobject) to store a traversal result for later shading.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:stored --></ins>
 
-The `HitObject` type encapsulates information about a hit or a miss. It is constructed using [HitObject::TraceRay](raytracing-pipelines.md#hitobject-traceray), [HitObject::FromRayQuery](raytracing-pipelines.md#hitobject-fromrayquery), [HitObject::MakeMiss](raytracing-pipelines.md#hitobject-makemiss), or [HitObject::MakeNop](raytracing-pipelines.md#hitobject-makenop). It can be used to invoke closesthit or miss shading using [HitObject::Invoke](raytracing-pipelines.md#hitobject-invoke), and to reorder threads for shading coherence with [MaybeReorderThread](raytracing-pipelines.md#maybereorderthread).
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:invocation -->A shader can use [HitObject::Invoke](raytracing-pipelines.md#hitobject-invoke) for closest hit or miss shading and [MaybeReorderThread](raytracing-pipelines.md#maybereorderthread) to reorder threads for shading coherence.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:invocation --></ins>
 
 The `HitObject` has value semantics, so modifying one `HitObject` will not impact any other `HitObject` in the shader. A shader can have any number of active `HitObject`s at a time. Each `HitObject` will take up some hardware resources to hold information related to the hit or miss, including ray, intersection attributes and information about the shader to invoke. The size of a `HitObject` is unspecified, and thus considered intangible. As a consequence, `HitObject` cannot be stored in memory buffers, in groupshared memory, in ray payloads, or in intersection attributes. `HitObject` supports assignment (by-value copy) and can be passed as arguments to and returned from local inlined functions.
 
 A `HitObject` is default-initialized to encode a NOP-HitObject (see [HitObject::MakeNop](raytracing-pipelines.md#hitobject-makenop)). A NOP-HitObject can be used with [HitObject::Invoke](raytracing-pipelines.md#hitobject-invoke) and [MaybeReorderThread](raytracing-pipelines.md#maybereorderthread) but does not call shaders or provide additional information for reordering. Most accessors will return zero-initialized values for a NOP-HitObject.
 
-The `HitObject` type and related functions are available only in the following shader stages: raygeneration, closesthit, miss (the shader stages that may call [TraceRay](raytracing-pipelines.md#traceray)).
+<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:stages -->The `HitObject` type and related functions are available only in [shader stages that may call `TraceRay()`](raytracing-pipelines.md#intrinsics).<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:stages --></ins>
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:N-stored-boundary:0:authored:migration-b0fd42f9430b8391-0 -->A completed query with `COMMITTED_NOTHING` is a miss result for the inline caller. This is distinct from a no-operation stored object. In particular, [`HitObject::FromRayQuery`](raytracing-pipelines.md#hitobject-fromrayquery) returns a NOP object when no hit has been committed, not a stored miss. These types and operations are available with Shader Model 6.9.<!-- d3d12-review-inline:end:ray-traversal:N-stored-boundary:0:authored:migration-b0fd42f9430b8391-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:ray-traversal:N-stored-boundary:0:authored:migration-b0fd42f9430b8391-0 -->A completed query with `COMMITTED_NOTHING` is a miss result for the inline caller. This is distinct from a no-operation stored object. In particular, [`HitObject::FromRayQuery`](raytracing-pipelines.md#hitobject-fromrayquery) returns a NOP object when no hit has been committed, not a stored miss.<!-- d3d12-review-inline:end:ray-traversal:N-stored-boundary:0:authored:migration-b0fd42f9430b8391-0 --></ins>

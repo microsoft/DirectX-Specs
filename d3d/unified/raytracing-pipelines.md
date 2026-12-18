@@ -89,7 +89,7 @@ This is an any hit shader.
 
 Any hit shaders can read intersection attributes, modify ray payload,
 indicate a hit should be ignored ([IgnoreHit()](#ignorehit)), accept
-the hit and continue (by exiting execution) or accept the hit and tell
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:return -->the hit by returning normally<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:return --></ins> or accept the hit and tell
 the system to stop searching for more intersections
 ([AcceptHitAndEndSearch()](#accepthitandendsearch)).
 
@@ -110,12 +110,9 @@ where if the any hit shader finds that the current hit location is
 opaque it can tell the system to take this hit but stop searching for
 more intersections (just looking for anything in a ray's path). In
 many cases though, any hit shaders are not needed, yielding some
-execution efficiency: In the absence of an any hit shader for a given
-geometry instance that has an intersection T within the current ray
-interval, the implementation simply accepts the intersection and reduces
-TMax of the current ray interval to T.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:survival -->execution efficiency. If an intersection within the current ray interval survives culling and opacity testing and there is no any hit shader, the implementation accepts the intersection and reduces TMax to T.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:survival --></ins>
 
-Any hit shaders cannot trace new rays.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:anyhit -->Any hit shaders cannot call [TraceRay()](#traceray).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:anyhit --></ins>
 
 See [Any hit shader](#any-hit-shader).
 
@@ -161,7 +158,7 @@ procedural primitive geometry. If a hit group does not contain an
 intersection shader, it can only be used with triangle geometry.
 
 A hit group with no shaders at all is also possible, by simply using
-NULL as its [shader identifier](#shader-identifier). This counts as opaque geometry.
+NULL as its [shader identifier](#shader-identifier). <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:empty -->Intersections that survive culling and opacity testing follow the [opaque path](#traceray-control-flow).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:empty --></ins>
 
 > An empty hit group can be useful, for example, if the app doesn't want to do anything for hits and only cares about the [miss shader](#miss-shaders) running when nothing has been hit.
 
@@ -169,7 +166,7 @@ NULL as its [shader identifier](#shader-identifier). This counts as opaque geome
 
 ## TraceRay control flow
 
-This is what happens when a shader calls [TraceRay()](#traceray):
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:flow -->The diagram shows [TraceRay()](#traceray) without opacity micromaps. For the pipeline opt-in and control flow with micromaps, see [Opacity micromaps and TraceRay](ray-traversal.md#opacity-micromaps-and-traceray).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:flow --></ins>
 
 ![traceRayControlFlow](../images/raytracing/traceRayControlFlow.png)
 
@@ -181,11 +178,11 @@ when a hit is committed <ins><!-- d3d12-review-inline:begin:raytracing-pipelines
 
 \[2\] If the intersection shader is running and calls
 [ReportHit()](#reporthit), the subsequent logic handles the intersection
-and then returns to the intersection shader via \[5\].
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:resume -->and returns to the intersection shader via \[5\] unless the search ends at \[4\].<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:resume --></ins>
 
 \[3\] Opaqueness is determined by examining the geometry and instance
-flags of the intersection as well as the [ray flags](ray-traversal.md#ray-flags). Also
-if there is no any hit shader, the geometry is considered opaque.
+flags of the intersection as well as the [ray flags](ray-traversal.md#ray-flags).
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:opaque -->If there is no any hit shader, a surviving intersection follows the opaque path at this step.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:opaque --></ins>
 
 \[4\] The search for hits is ended at this point if either the
 `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` [ray flag](ray-traversal.md#ray-flags)
@@ -205,23 +202,24 @@ contain more calls to [ReportHit()](#reporthit).
 
 ## Callable shaders
 
-Callable shaders are meant to assist with pathological shader
-permutations or shader networks, at the potential expense of some
-execution efficiency.
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:241:modified:prose -->The application supplies the GPU virtual address of the callable [shader table](#shader-tables) in `CallableShaderTable` of the [D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc) passed to [DispatchRays](#id3d12graphicscommandlist4dispatchrays). It retrieves the shader identifiers for the table from [state objects](state-objects.md#object-model) with [GetShaderIdentifier](state-objects.md#id3d12stateobjectpropertiesgetshaderidentifier).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:241:modified:prose --></ins>
-
 A given callable shader is called (via [CallShader()](#callshader) in
 HLSL) by indexing into the shader table to pick which callable shader to
 call from <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-callable-shaders:2:modified:source-80f2d730fbdac740-0-0 -->raygeneration, closesthit, miss or callable<!-- d3d12-review-inline:end:raytracing-pipelines:R-callable-shaders:2:modified:source-80f2d730fbdac740-0-0 --></ins> shaders. A shader invocation making a
 call just produces one invocation of a callable shader, like a
-subroutine call with arbitrary in/out parameters. So when the call
-returns, the caller continues as would be expected. Callable shaders are
+subroutine call with arbitrary in/out parameters.
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:241:modified:prose -->The application supplies the GPU virtual address of the callable [shader table](#shader-tables) in `CallableShaderTable` of the [D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc) passed to [DispatchRays](#id3d12graphicscommandlist4dispatchrays). It retrieves the shader identifiers for the table from [state objects](state-objects.md#object-model) with [GetShaderIdentifier](state-objects.md#id3d12stateobjectpropertiesgetshaderidentifier).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:241:modified:prose --></ins>
+
+Callable shaders are
 separately compiled from other shaders, so compilers can't make any
 assumptions about caller/callee other than the agreed on function
 signature. The implementation chooses how to make use of a stack of user
 defined maximum size to store parameters (that it didn't decide to pass
 via registers) and/or live state -- see [Pipeline stack](#pipeline-stack).
+
+Callable shaders are meant to assist with pathological shader
+permutations or shader networks, at the potential expense of some
+execution efficiency.
 
 Implementations are expected to schedule callable shaders for execution
 separately from the calling shader, as opposed to the code being
@@ -232,6 +230,8 @@ shader to run.
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:268:modified:prose -->Applications must not expect callable shader invocation to be substantially faster than invoking a miss shader, apart from the cost of processing the ray.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:268:modified:prose --></ins>
 
+See [Callable shader](#callable-shader).
+
 <a id="shader-identifier"></a>
 
 ## Shader identifier
@@ -239,14 +239,14 @@ shader to run.
 A shader identifier is an opaque data blob of 32 bytes that uniquely
 identifies (within the current device / process) one of the raytracing
 shaders: ray generation shader, hit group, miss shader, callable shader.
-The application can request the shader identifier for any of these
+The application can [request](state-objects.md#id3d12stateobjectpropertiesgetshaderidentifier) the shader identifier for any of these
 shaders from the system. It can be thought of as a pointer to a shader.
 
 If the raytracing process encounters a NULL shader identifier from an
 app when looking for a shader to run, no shader is executed for that
 purpose, and the raytracing process continues. In the case of a [hit group](#hit-groups),
 a NULL shader identifier simply means no shader is executed for any of
-the types of shaders it contains.
+the types of shaders it contains. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:null -->For payload copy-back, see the [NULL shader exception to the `write` qualifier](#anyhitclosesthitmiss-stages).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:null --></ins>
 
 An application might create the same shader multiple times. This could
 be the same code but with same or different export names, potentially
@@ -287,20 +287,7 @@ running unique shaders and resource bindings for all the different parts
 of a scene. Only the particular shader records that will be accessed
 need to be validly populated.
 
-There is no API object for a shader table; the app merely identifies a
-region in memory as being a shader table. Rather, the parameters to
-[DispatchRays()](#id3d12graphicscommandlist4dispatchrays)
-include pointers to memory that let apps identify (among other things)
-the following types of shader tables:
-
-- [ray generation shader](#ray-generation-shaders) (single entry since only one shader record is
-needed)
-
-- [hit groups](#hit-groups)
-
-- [miss shaders](#miss-shaders)
-
-- [callable shaders](#callable-shaders)
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:ranges -->A shader table is not an API object. [D3D12_DISPATCH_RAYS_DESC](#d3d12_dispatch_rays_desc) identifies each table by its memory range and stride. It specifies the ray generation shader separately as a single record without a stride.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:ranges --></ins>
 
 <a id="indexing-into-shader-tables"></a>
 
@@ -471,7 +458,7 @@ This recursion depth limit does not include callable shaders, which are
 not bounded except in the context of overall [pipeline stack](#pipeline-stack)
 allocation.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:473:modified:prose -->Applications should select the lowest recursion limit they need. A limit of 0 permits no `TraceRay` calls. A limit of 1 permits single-bounce rays. Implementations may use different strategies for higher limits.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:473:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:473:modified:prose -->Applications should select the lowest recursion limit they need.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:473:modified:prose --></ins>
 
 <a id="pipeline-stack"></a>
 
@@ -572,6 +559,10 @@ DefaultPipelineStackSizeInBytes =
   // anyhit shaders can't recurse.
 ```
 
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-stack-cases:0:authored:migration-4f1142f701b23d6c-0 -->The default-stack expression is mathematical: at recursion depth zero, `max(MaxTraceRecursionDepth - 1, 0)` is zero, not an unsigned underflow.<!-- d3d12-review-inline:end:raytracing-pipelines:N-stack-cases:0:authored:migration-4f1142f701b23d6c-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-stack-cases:2:authored:migration-778e183dfd9ef5ff-0 -->The `ISMax + AHSMax` contribution accounts for an intersection shader suspended while its any-hit shader runs. Callable nesting beyond the default assumption requires an adequate explicit budget even at ray recursion depth zero.<!-- d3d12-review-inline:end:raytracing-pipelines:N-stack-cases:2:authored:migration-778e183dfd9ef5ff-0 --></ins>
+
 <a id="pipeline-stack-limit-behavior"></a>
 
 ### Pipeline stack limit behavior
@@ -579,29 +570,9 @@ DefaultPipelineStackSizeInBytes =
 If making a call exceeds the declared stack size the device goes into
 removed state, similar to ray recursion overflow.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:601:modified:prose -->The runtime drops calls to [SetPipelineStackSize](#id3d12stateobjectpropertiessetpipelinestacksize) with a size of `0xffffffff` bytes or more.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:601:modified:prose --></ins>
-
 <a id="default-stack-boundary-cases-and-incremental-addition"></a>
 
-### Default-stack boundary cases and incremental addition
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-stack-cases:0:authored:migration-4f1142f701b23d6c-0 -->The default-stack expression is mathematical: at recursion depth zero, `max(MaxTraceRecursionDepth - 1, 0)` is zero, not an unsigned underflow. Writing `H = max(CHSMax, MSMax, ISMax + AHSMax)` and `C = max(CHSMax, MSMax)`, the formula gives:<!-- d3d12-review-inline:end:raytracing-pipelines:N-stack-cases:0:authored:migration-4f1142f701b23d6c-0 --></ins>
-
-<!-- d3d12-review-alert:begin:raytracing-pipelines:N-stack-cases:1:authored:migration-fe5e529e4b1f131a-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | MaxTraceRecursionDepth | Default stack size |
-> | --- | --- |
-> | 0 | `RGSMax + 2 * CSMax` |
-> | 1 | `RGSMax + H + 2 * CSMax` |
-> | 2 | `RGSMax + H + C + 2 * CSMax` |
-> | 31 | `RGSMax + H + 30 * C + 2 * CSMax` |
-
-<!-- d3d12-review-alert:end:raytracing-pipelines:N-stack-cases:1:authored:migration-fe5e529e4b1f131a-0 -->
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-stack-cases:2:authored:migration-778e183dfd9ef5ff-0 -->The `ISMax + AHSMax` contribution accounts for an intersection shader suspended while its any-hit shader runs. The [default calculation](#default-pipeline-stack-size) includes this contribution only once because neither shader type recursively traces rays. Callable nesting beyond the default assumption requires an adequate explicit budget even at ray recursion depth zero.<!-- d3d12-review-inline:end:raytracing-pipelines:N-stack-cases:2:authored:migration-778e183dfd9ef5ff-0 --></ins>
+### Stack size after incremental addition
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-stack-cases:3:authored:migration-7f05747e730aa67b-0 -->A state object created by [AddToStateObject](state-objects.md#id3d12device7addtostateobject) inherits the stack setting of the existing state object it extends. The stack size is not recomputed for the newly added shaders.<!-- d3d12-review-inline:end:raytracing-pipelines:N-stack-cases:3:authored:migration-7f05747e730aa67b-0 --></ins>
 
@@ -680,7 +651,7 @@ void DispatchRays(const D3D12_DISPATCH_RAYS_DESC* pDesc);
 
 ### Behavior
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:709:modified:prose -->`DispatchRays` launches a grid of ray generation shader threads. See [Initiating raytracing](#initiating-raytracing) for the supported command list types. Behavior is undefined if the command list has no raytracing pipeline state or if `Width * Height * Depth` exceeds `2^30`.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:709:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:709:modified:prose -->`DispatchRays` launches a grid of ray generation shader threads. See [supported command list types](execution.md#list-types-dispatch). Behavior is undefined if the command list has no raytracing pipeline state or if `Width * Height * Depth` exceeds `2^30`.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:709:modified:prose --></ins>
 
 If any grid dimension is 0, no threads are launched.
 
@@ -708,7 +679,7 @@ Description of the ray dispatch.
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:745:modified:prose -->The GPU reads the ray generation record and shader tables as buffer shader resources. With enhanced barriers, the consumer access is `D3D12_BARRIER_ACCESS_SHADER_RESOURCE` and the execution scope is `D3D12_BARRIER_SYNC_RAYTRACING`. See [barrier access](synchronization.md#barrier-access) and [synchronization scopes](synchronization.md#barrier-sync).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:745:modified:prose --></ins>
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:747:modified:prose -->With legacy barriers, memory for the ray generation record and the miss, hit group and callable shader tables must be in `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`. See [Model interoperation](synchronization.md#model-interoperation).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:747:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:747:modified:prose -->With legacy barriers, memory for the ray generation record and shader tables must be in `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`. See [Model interoperation](synchronization.md#model-interoperation).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:747:modified:prose --></ins>
 
 <a id="d3d12_dispatch_rays_desc"></a>
 
@@ -813,7 +784,7 @@ than relying on the conservative default size.
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:849:modified:prose -->The application can query shader stack sizes only on collections and raytracing pipeline state objects. For [ray generation](#ray-generation-shaders), [miss](#miss-shaders) and [callable](#callable-shaders) shaders, specify the shader export name.
 
-For a [hit group](#hit-groups), query each [intersection](#intersection-shaders---procedural-primitive-geometry), [any hit](#any-hit-shaders) or [closest hit](#closest-hit-shaders) shader separately. The hit group can affect compilation and each shader can require a different stack size. Use the qualified name in `pExportName` rather than the shader export alone or the hit group alone.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:849:modified:prose --></ins>
+For a [hit group](#hit-groups), query each [intersection](#intersection-shaders---procedural-primitive-geometry), [any hit](#any-hit-shaders) or [closest hit](#closest-hit-shaders) shader separately. The hit group can affect compilation and each shader can require a different stack size.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:849:modified:prose --></ins>
 
 ### Parameters
 
@@ -946,7 +917,7 @@ callable shader must match the structure provided to the corresponding
 
 ## Shaders
 
-These shaders are functions compiled into a library (target lib_6_3),
+These shaders are functions compiled into a library (<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:profile -->target `lib_6_3` or later<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:profile --></ins>),
 and identified by an attribute \[shader("*shadertype*")\] on the shader
 function.
 
@@ -965,7 +936,7 @@ shader type: `raygeneration`
 
 See [Ray generation shaders](#ray-generation-shaders).
 
-Ray generation shaders call [TraceRay()](#traceray) to generate rays (aside: [RayQuery::TraceRayInline()](ray-traversal.md#rayquery-tracerayinline) works too, as it can be called from anywhere).
+Ray generation shaders call [TraceRay()](#traceray) to generate rays <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:inline -->or use [inline raytracing](ray-traversal.md#inline-raytracing) on [Tier 1.1](devices-and-capabilities.md#raytracing-tiers) or higher<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:inline --></ins>.
 The initial user-defined ray payload for each ray is provided to the
 [TraceRay()](#traceray) call site. [CallShader()](#callshader) may also
 be used in ray generation shaders to invoke [callable shaders](#callable-shaders).
@@ -1018,23 +989,20 @@ Used to implement custom intersection primitives, the intersection
 shader is invoked for rays intersecting an associated bounding volume
 (bounding box). The intersection shader does not have access to the ray
 payload, but defines the intersection attributes for each hit through
-the [ReportHit()](#reporthit) call. The handling of
-[ReportHit()](#reporthit) may stop the intersection shader early, if the
-[Ray Flag](ray-traversal.md#ray-flags) `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH`
-is set, or [AcceptHitAndEndSearch()](#accepthitandendsearch) is called
-from an [any hit](#any-hit-shaders) shader. Otherwise, it returns true if
-the hit was accepted or false if rejected (see [ReportHit()](#reporthit)). This means that an [any hit](#any-hit-shaders) shader, if
-present, must execute before control conditionally returns to the
-intersection shader.
+the [ReportHit()](#reporthit) call. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:eligible -->For an in-range, nonopaque intersection that survives culling, the [any hit shader](#any-hit-shaders), if present, executes before `ReportHit` can return. If the hit is accepted with `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` set or the any hit shader calls [AcceptHitAndEndSearch()](#accepthitandendsearch), the intersection shader terminates instead.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:eligible --></ins>
 
 Rough Example:
+
+<!-- d3d12-review-context:begin:raytracing-pipelines:destination-20261218:0:modified:iterator -->
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
 
 ```hlsl
 struct CustomPrimitiveDef { ... };
 struct MyAttributes { ... };
 struct CustomIntersectionIterator {...};
 
-void InitCustomIntersectionIterator(CustomIntersectionIterator it) {...}
+void InitCustomIntersectionIterator(out CustomIntersectionIterator it) {...}
 
 bool IntersectCustomPrimitiveFrontToBack(
     CustomPrimitiveDef prim,
@@ -1057,7 +1025,8 @@ void intersection_main()
           it, ObjectRayOrigin(), ObjectRayDirection(),
           RayTMin(), THit, attr))
     {
-        // Exit on the first hit. Note that if the ray has
+        // Break on the first accepted hit when RAY_FLAG_FORCE_OPAQUE is set.
+        // Note that if the ray has
         // RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH or an
         // anyhit shader is used and calls AcceptHitAndEndSearch(),
         // that would also fully exit this intersection shader (making
@@ -1068,6 +1037,7 @@ void intersection_main()
     }
 }
 ```
+<!-- d3d12-review-context:end:raytracing-pipelines:destination-20261218:0:modified:iterator -->
 
 <a id="any-hit-shader"></a>
 
@@ -1077,7 +1047,7 @@ shader type: `anyhit`
 
 See [Any hit shaders](#any-hit-shaders).
 
-The any hit shader is invoked when intersections are not opaque. The any
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:tested -->An any hit shader, if present, runs for nonopaque intersections that survive culling and opacity testing.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:tested --></ins> The any
 hit shaders must declare a payload parameter, followed by an attributes
 parameter. Each must be a user defined structure type matching types
 used for TraceRay and ReportHit respectively (or the
@@ -1100,11 +1070,7 @@ The any hit shader may do the following kinds of things:
   control to an [intersection shader](#intersection-shaders---procedural-primitive-geometry) (if currently executing) returning
   false from the [ReportHit()](#reporthit) call site.
 
-- Return without calling either of these intrinsics, which accepts the
-  current hit and tells the system to continue searching for hits,
-  including returning control to the [intersection shader](#intersection-shaders---procedural-primitive-geometry) (if any), returning
-  true at the [ReportHit()](#reporthit) call site to indicate that the
-  hit was accepted.
+- <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:first -->Return without calling either intrinsic to accept the current hit. With `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` set, the search ends. Otherwise the search continues and [ReportHit()](#reporthit) returns `true` to the intersection shader, if any.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:first --></ins>
 
 Even if an any hit shader invocation is ended by
 [IgnoreHit()](#ignorehit) or [AcceptHitAndEndSearch()](#accepthitandendsearch), any modifications
@@ -1162,6 +1128,10 @@ Closest hit shaders may:
 
 Rough Example:
 
+<!-- d3d12-review-context:begin:raytracing-pipelines:destination-20261218:0:modified:normal -->
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
 ```hlsl
 [shader("closesthit")]
 void closesthit_main(inout MyPayload payload, in MyAttributes attr)
@@ -1173,7 +1143,7 @@ void closesthit_main(inout MyPayload payload, in MyAttributes attr)
     float3 worldRayOrigin = WorldRayOrigin() + WorldRayDirection() *
         RayTCurrent();
 
-    float3 worldNormal = mul(attr.normal, (float3x3)ObjectToWorld3x4());
+    float3 worldNormal = normalize(mul(attr.normal, (float3x3)WorldToObject3x4()));
     RayDesc reflectedRay = { worldRayOrigin, SceneConstants.Epsilon,
                               ReflectRay(WorldRayDirection(), worldNormal),
                               SceneConstants.TMax };
@@ -1194,6 +1164,7 @@ void closesthit_main(inout MyPayload payload, in MyAttributes attr)
     // other TraceRay calls. No constraints on the code structure.
 }
 ```
+<!-- d3d12-review-context:end:raytracing-pipelines:destination-20261218:0:modified:normal -->
 
 Alternatively to the above example of calculating a current ray hit
 position via "rayOrigin + rayDirection * RayTCurrent()", it is possible
@@ -1218,7 +1189,7 @@ See [Miss shaders](#miss-shaders). The miss shader must include a user
 defined structure typed payload parameter matching the one supplied to
 [TraceRay()](#traceray).
 
-If no intersections are found or accepted, the miss shader is invoked.
+If no intersections are found or accepted, <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:miss -->the miss shader is invoked if present<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:miss --></ins>.
 This is useful for background or sky shading. The miss shader may use
 [CallShader()](#callshader) and [TraceRay()](#traceray) to schedule more
 work.
@@ -1285,8 +1256,7 @@ void callable_main(inout MyParams params)
 
 ### CallShader
 
-This intrinsic function definition is equivalent to the following
-function template:
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:call -->[CallShader](#callable-shaders) invokes the callable shader selected by `ShaderIndex` and returns its updates in `Parameter`.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:call --></ins>
 
 ```hlsl
 template<param_t>
@@ -1336,6 +1306,8 @@ Top-level acceleration structure to use. Specifying a NULL acceleration structur
 
 Valid combination of [Ray flags](ray-traversal.md#ray-flags). Only defined ray flags are propagated by the system, e.g. visible to the [RayFlags()](#rayflags) shader intrinsic.  Presence of unknown flags results in undefined behavior.
 
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-maturity:1:authored:migration-f48b421dce0476e6-0 -->The [provisional FORCE_OMM_2_STATE caller condition](ray-traversal.md#provisional-conservative-force-two-state-condition) applies to ray flags passed by pipeline operations as well as inline traversal.<!-- d3d12-review-inline:end:raytracing-pipelines:N-maturity:1:authored:migration-f48b421dce0476e6-0 --></ins>
+
 `InstanceInclusionMask`
 
 Bottom 8 bits of InstanceInclusionMask are used to include/reject geometry instances based on the InstanceMask in each [instance](acceleration-structures.md#d3d12_raytracing_instance_desc):
@@ -1366,8 +1338,7 @@ Miss shader index in [Addressing calculations within shader tables](#addressing-
 
 ### ReportHit
 
-This intrinsic definition is equivalent to the following function
-template:
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:report -->An [intersection shader](#intersection-shader) calls `ReportHit` to submit a procedural intersection and its attributes for consideration.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:report --></ins>
 
 ```hlsl
 template<attr_t>
@@ -1390,7 +1361,7 @@ Intersection attributes. The type attr_t is the user-defined intersection attrib
 
 #### Return values
 
-ReportHit returns true if the hit was accepted. A hit is rejected if
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:bool -->When control returns to the intersection shader, the result is `true` for an accepted hit and `false` for a rejected hit.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:bool --></ins> A hit is rejected if
 THit is outside the current ray interval, or the any hit shader calls
 [IgnoreHit()](#ignorehit). The current ray interval is defined by
 [RayTMin()](#raytmin) and [RayTCurrent()](#raytcurrent).
@@ -1458,6 +1429,7 @@ signature.
 | float4x3 [WorldToObject4x3()](#worldtoobject4x3)        |                |     \*       |   \*    |    \*   |            |      |
 | **Hit specific system values:**                         |                |              |         |         |            |      |
 | uint [HitKind()](#hitkind)                              |                |              |   \*    |    \*   |            |      |
+| <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:triangleobjectpositionsRow -->BuiltInTrianglePositions [TriangleObjectPositions()](#triangleobjectpositions) (SM6.10)<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:triangleobjectpositionsRow --></ins> | | | \* | \* | | |
 
 <a id="ray-dispatch-system-values"></a>
 
@@ -1622,9 +1594,6 @@ The autogenerated index of the current geometry in the bottom-level acceleration
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-maturity:1:authored:geometry-index-availability -->`GeometryIndex` requires Shader Model 6.5 and raytracing [tier 1.1](devices-and-capabilities.md#raytracing-tiers).<!-- d3d12-review-inline:end:raytracing-pipelines:N-maturity:1:authored:geometry-index-availability --></ins>
 
-
-The MultiplierForGeometryContributionToHitGroupIndex parameter to [TraceRay()](#traceray) can be set to 0 to stop the geometry index from contributing to shader table indexing if the shader just wants to rely on GeometryIndex() to distinguish geometries.
-
 ```hlsl
 uint GeometryIndex();
 ```
@@ -1746,6 +1715,21 @@ fixed-function triangle intersection, HitKind will be one of
 uint HitKind();
 ```
 
+<a id="triangleobjectpositions"></a>
+
+#### TriangleObjectPositions
+
+<!-- d3d12-review-context:begin:raytracing-pipelines:destination-20261218:0:modified:triangleobjectpositionsDecl -->
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+```hlsl
+BuiltInTrianglePositions TriangleObjectPositions();
+```
+<!-- d3d12-review-context:end:raytracing-pipelines:destination-20261218:0:modified:triangleobjectpositionsDecl -->
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:triangleobjectpositionsResult -->In SM6.10 and later, `TriangleObjectPositions` returns the [object-space triangle positions](ray-traversal.md#triangle-object-space-positions) for the current hit. Behavior is undefined unless [HitKind()](#hitkind) returns 254 or 255 and geometry data access is enabled for the triangle.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:triangleobjectpositionsResult --></ins>
+
 <a id="shader-execution-reordering"></a>
 
 ## Shader Execution Reordering
@@ -1778,8 +1762,10 @@ For the sake of legibility, this document only qualifies the namespace
 explicitly in the definition of [HitObject](#hitobject) and its members. An implicit `using namespace dx` is assumed
 elsewhere, such as code examples.
 
-The canonical use of the features in SER involves changing a `TraceRay` call to the
-following sequence that is functionally equivalent:
+<a id="maybereorderthread-example-1"></a>
+<a id="maybereorderthread-and-invoke-example-8-back-to-back-calls"></a>
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:raygen -->In a ray generation shader, the following sequence is functionally equivalent to a [TraceRay](#traceray) call:<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:raygen --></ins>
 
 ```hlsl
 HitObject Hit = HitObject::TraceRay( ..., Payload );
@@ -1789,13 +1775,11 @@ HitObject::Invoke( Hit, Payload );
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1825:modified:prose -->`HitObject::TraceRay` stores the result of traversal, intersection testing and any hit shading in `Hit`. [MaybeReorderThread](#maybereorderthread) requests reordering based on `Hit`. [HitObject::Invoke](#hitobject-invoke) then invokes closest hit or miss shading.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1825:modified:prose --></ins>
 
-Note that this is a very basic example. Among other things, it is possible to
-query information about the hit to influence [MaybeReorderThread](#maybereorderthread) with additional
-hints. See [Separation of MaybeReorderThread and HitObject::Invoke](#separation-of-maybereorderthread-and-hitobject-invoke).
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:performance -->Some architectures can recognize the back-to-back calls as a single reorder point, reducing call overhead. Add intervening logic only when necessary. See [Reorder points](#reorder-points).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:performance --></ins>
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:hint-overload -->The application can query information about the hit to supply a [coherence hint alongside the hit object](#maybereorderthread-with-hitobject-and-coherence-hint).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:hint-overload --></ins>
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1834:modified:prose -->The caller can use the result of [HitObject::TraceRay](#hitobject-traceray) without calling [MaybeReorderThread](#maybereorderthread) or [HitObject::Invoke](#hitobject-invoke). Devices that perform no reordering must also support this use. See [SER Device Support](#ser-device-support).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1834:modified:prose --></ins>
-
-See [HitObject](#hitobject) and [MaybeReorderThread](#maybereorderthread).
 
 <a id="ser-device-support"></a>
 
@@ -1816,20 +1800,13 @@ if (!Options.ShaderExecutionReorderingActuallyReorders) {
 }
 ```
 
-Even on devices that don't do reordering, the [HitObject](#hitobject) portion
-of SER can be useful.
-
-For instance, suppose an app wants to trace a ray, potentially including AnyHit
-shader invocations, and just wants the final `T` value without running
-the ClosestHit shader (even if it happens to exist in the HitGroup).
-
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1881:modified:prose -->The application can call [HitObject::TraceRay](#hitobject-traceray) and read the final `T` value with [HitObject::GetRayTCurrent](#hitobject-getraytcurrent). Omitting [HitObject::Invoke](#hitobject-invoke) skips closest hit or miss shading. The application can request reordering for subsequent work, as in the [unified shading example](#maybereorderthread-and-invoke-example-4-unified-shading).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1881:modified:prose --></ins>
 
 <a id="hitobject"></a>
 
 ## HitObject
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1894:modified:prose -->A `HitObject` represents a hit, a miss or no operation (NOP). See [Stored hit, miss and no-operation results](ray-traversal.md#stored-results). [RayQuery](ray-traversal.md#rayquery) has reference semantics. [HitObject::FromRayQuery](#hitobject-fromrayquery) converts `COMMITTED_NOTHING` to a NOP, not a miss.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1894:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1894:modified:prose -->A `HitObject` represents a hit, a miss or no operation (NOP). See [Stored hit, miss and no-operation results](ray-traversal.md#stored-results). The default is [NOP](#hitobject-makenop).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1894:modified:prose --></ins>
 
 |`HitObject` methods:|
 |---------------------|
@@ -1857,6 +1834,7 @@ the ClosestHit shader (even if it happens to exist in the HitGroup).
 |[HitObject::GetGeometryIndex](#hitobject-getgeometryindex)|
 |[HitObject::GetPrimitiveIndex](#hitobject-getprimitiveindex)|
 |[HitObject::GetHitKind](#hitobject-gethitkind)|
+|<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:hitobject-triangleobjectpositionsRow -->[HitObject::TriangleObjectPositions](#hitobject-triangleobjectpositions)<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:hitobject-triangleobjectpositionsRow --></ins>|
 |[HitObject::GetAttributes](#hitobject-getattributes)|
 |[HitObject::GetShaderTableIndex](#hitobject-getshadertableindex)|
 |[HitObject::SetShaderTableIndex](#hitobject-setshadertableindex)|
@@ -1866,15 +1844,7 @@ the ClosestHit shader (even if it happens to exist in the HitGroup).
 
 ### HitObject Interaction with Payload Access Qualifiers
 
-[Payload Access Qualifiers](#payload-access-qualifiers) (PAQs) are based on how information flows between shader stages in [TraceRay](#traceray):
-
-```text
-caller -> anyhit -> (closesthit|miss) -> caller
-           ^  |
-           |__|
-```
-
-With [HitObject](#hitobject), control is returned to the caller after [HitObject::TraceRay](#hitobject-traceray) completed and hence caller is inserted between anyhit and (closesthit|miss):
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:sequence -->In the ordinary [payload stage sequence](#shader-stage-sequence), anyhit precedes closesthit or miss. Splitting traversal and shading returns control to the caller between them.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:sequence --></ins>
 
 The flow for [HitObject::TraceRay](#hitobject-traceray) is:
 
@@ -1890,7 +1860,7 @@ The flow for [HitObject::Invoke](#hitobject-invoke) is:
 caller -> (closesthit|miss) -> caller
 ```
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules -->For payload types used with [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke), the following additional PAQ rules apply:<!-- d3d12-review-inline:end:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules -->For payload types used with [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke), the following additional [payload access qualifier](#payload-access-qualifiers) rules apply:<!-- d3d12-review-inline:end:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules --></ins>
 
 - At the call to [HitObject::TraceRay](#hitobject-traceray), any field declared as `read(miss)`  or `read(closesthit)` is treated as `read(caller)`
 - At the call to [HitObject::Invoke](#hitobject-invoke), any field declared as `write(anyhit)`  is treated as `write(caller)`
@@ -1926,7 +1896,7 @@ This function introduces a [reorder point](#reorder-points).
 
 ### HitObject FromRayQuery
 
-Construct a [HitObject](#hitobject) representing the committed hit in a [RayQuery](ray-traversal.md#rayquery). It is not bound to a [shader table](#shader-tables) entry and behaves as NOP (no operation) if invoked. It can be used for reordering based on hit information. If no hit is committed in the `RayQuery`, the `HitObject` returned is a [NOP](#hitobject-makenop) object. A shader table entry can be assigned separately, which in turn allows invoking a shader.
+Construct a [HitObject](#hitobject) representing the committed hit in a [RayQuery](ray-traversal.md#rayquery). It is not bound to a [shader table](#shader-tables) entry and behaves as NOP (no operation) if invoked. It can be used for reordering based on hit information. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:query -->Use [SetShaderTableIndex](#hitobject-setshadertableindex) to bind the hit for shader invocation. If the query has no committed hit (`COMMITTED_NOTHING`), the result is a [NOP](#hitobject-makenop), not a miss.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:query --></ins>
 
 An overload takes a user-defined hit kind and custom attributes associated with `COMMITTED_PROCEDURAL_PRIMITIVE_HIT`. It is ok to always use the overload, even for `COMMITTED_TRIANGLE_HIT`. For anything other than a procedural hit, the specified hit kind and attributes are ignored.
 
@@ -2014,7 +1984,7 @@ static void dx::HitObject::Invoke(
 
 [`Hit`](#hitobject)
 
-`HitObject` that encapsulates information about the closesthit or miss shader to be executed. If the `HitObject` is a NOP-HitObject or a `HitObject` constructed from a `RayQuery` without setting a shader table index, then neither a closesthit nor a miss shader will be executed.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:invoke -->`HitObject` that encapsulates information about the closesthit or miss shader to be executed.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:invoke --></ins>
 
 [`Payload`](#ray-payload-structure)
 
@@ -2268,6 +2238,21 @@ Returns the hit kind of a hit. See [HitKind](#hitkind).
 
 Returns 0 if the [HitObject](#hitobject) does not encode a hit.
 
+<a id="hitobject-triangleobjectpositions"></a>
+
+### HitObject TriangleObjectPositions
+
+<!-- d3d12-review-context:begin:raytracing-pipelines:destination-20261218:0:modified:hitobject-triangleobjectpositionsDecl -->
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+```hlsl
+BuiltInTrianglePositions dx::HitObject::TriangleObjectPositions() const;
+```
+<!-- d3d12-review-context:end:raytracing-pipelines:destination-20261218:0:modified:hitobject-triangleobjectpositionsDecl -->
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:hitobject-triangleobjectpositionsResult -->In SM6.10 and later, `HitObject::TriangleObjectPositions` returns the [object-space triangle positions](ray-traversal.md#triangle-object-space-positions) for the stored hit. Behavior is undefined unless [GetHitKind()](#hitobject-gethitkind) returns 254 or 255 and geometry data access is enabled for the triangle.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:hitobject-triangleobjectpositionsResult --></ins>
+
 <a id="hitobject-getattributes"></a>
 
 ### HitObject GetAttributes
@@ -2351,26 +2336,11 @@ If the [HitObject](#hitobject) is a NOP-HitObject, or a `HitObject` constructed 
 
 This function introduces a [reorder point](#reorder-points).
 
-Variants:
-
-- [MaybeReorderThread with HitObject](#maybereorderthread-with-hitobject)
-- [MaybeReorderThread with coherence hint](#maybereorderthread-with-coherence-hint)
-- [MaybeReorderThread with HitObject and coherence hint](#maybereorderthread-with-hitobject-and-coherence-hint)
-
-Example and other information:
-
-- [Examples](#maybereorderthread-example-1)
-- [Reorder Points](#reorder-points)
-- [Divergence behavior](#maybereorderthread-divergence-behavior)
-- [Memory coherence and visibility](#reorder-points---memory-coherence-and-visibility)
-- [Separation of MaybeReorderThread and HitObject::Invoke](#separation-of-maybereorderthread-and-hitobject-invoke)
-- [MaybeReorderThread and Invoke examples](#maybereorderthread-and-invoke-example-1-common-computations-that-rely-on-large-raygen-state)
-
 <a id="maybereorderthread-with-hitobject"></a>
 
 ### MaybeReorderThread with HitObject
 
-This variant of [MaybeReorderThread](#maybereorderthread) reorders calling threads based on the information contained in a [HitObject](#hitobject).
+This variant of [MaybeReorderThread](#maybereorderthread) <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:request2373 -->requests reordering of threads<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:request2373 --></ins> based on the information contained in a [HitObject](#hitobject).
 
 It is implementation defined which [HitObject](#hitobject) properties are taken into
 account when defining the ordering. For example, an implementation may decide
@@ -2400,7 +2370,7 @@ void dx::MaybeReorderThread( dx::HitObject Hit );
 
 ### MaybeReorderThread with coherence hint
 
-This variant of [MaybeReorderThread](#maybereorderthread) reorders threads based on a generic
+This variant of [MaybeReorderThread](#maybereorderthread) <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:request2403 -->requests reordering of threads<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:request2403 --></ins> based on a generic
 user-provided hint. Similarity of hint values should indicate expected
 similarity of subsequent work being performed by threads. More significant
 bits of the hint value are more important than less significant bits for
@@ -2429,9 +2399,9 @@ Indicates how many of the least significant bits in `CoherenceHint` the implemen
 
 ### MaybeReorderThread with HitObject and coherence hint
 
-This variant of [MaybeReorderThread](#maybereorderthread) reorders threads based on the information contained in a [HitObject](#hitobject), supplemented by additional information expressed as a user-defined hint. The user-provided hint should mainly map properties that an implementation cannot infer from the [HitObject](#hitobject) itself. This can represent material- or other application-specific behavior. Examples include stochastic behavior such as loop termination by russian roulette in path tracing, or a material specific trait that is handled in a branch within a <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-maybereorderthread-with-hitobject-and-coherence-hint:0:modified:source-ed4874795529f1d9-0-0 -->closesthit<!-- d3d12-review-inline:end:raytracing-pipelines:R-maybereorderthread-with-hitobject-and-coherence-hint:0:modified:source-ed4874795529f1d9-0-0 --></ins> shader.
+This variant of [MaybeReorderThread](#maybereorderthread) <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:request2432 -->requests reordering of threads<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:request2432 --></ins> based on the information contained in a [HitObject](#hitobject), supplemented by additional information expressed as a user-defined hint. The user-provided hint should mainly map properties that an implementation cannot infer from the [HitObject](#hitobject) itself. This can represent material- or other application-specific behavior. Examples include stochastic behavior such as loop termination by russian roulette in path tracing, or a material specific trait that is handled in a branch within a closesthit shader.
 
-An implementation <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-maybereorderthread-with-hitobject-and-coherence-hint:1:modified:source-19e32bf8559dab02-0-0 -->should<!-- d3d12-review-inline:end:raytracing-pipelines:R-maybereorderthread-with-hitobject-and-coherence-hint:1:modified:source-19e32bf8559dab02-0-0 --></ins> attempt to group threads both by information in the [HitObject](#hitobject) and by information in the coherence hint. The details of how this information is combined for reordering is implementation specific, but implementations should generally prioritize the hit group specified in the [HitObject](#hitobject) higher than the coherence hint. This lets applications use the coherence hint to reduce divergence from important branches within closesthit shaders, like the aforementioned material traits.
+An implementation should attempt to group threads both by information in the [HitObject](#hitobject) and by information in the coherence hint. The details of how this information is combined for reordering is implementation specific, but implementations should generally prioritize the hit group specified in the [HitObject](#hitobject) higher than the coherence hint. This lets applications use the coherence hint to reduce divergence from important branches within closesthit shaders, like the aforementioned material traits.
 
 Note that the number of coherence hint bits that the implementation actually
 honors can be smaller in this overload of `MaybeReorderThread` compared to the one
@@ -2458,125 +2428,6 @@ User-defined value that determines the desired ordering of a thread relative to 
 
 Indicates how many of the least significant bits in `CoherenceHint` the implementation should try to take into account. Applications should set this to the lowest value required to represent all possible values of `CoherenceHint` (at the given `MaybeReorderThread` call site). All threads should provide the same value at a given call site to achieve best performance.
 
-<a id="maybereorderthread-example-1"></a>
-
-### MaybeReorderThread Example 1
-
-The following example shows a common pattern of combining [HitObject](#hitobject) and [MaybeReorderThread](#maybereorderthread):
-
-```hlsl
-// Trace a ray without invoking closesthit/miss shading.
-HitObject hit = HitObject::TraceRay( ... );
-
-// Reorder by hit point to increase coherence of subsequent shading.
-MaybeReorderThread( hit );
-
-// Invoke shading.
-HitObject::Invoke( hit, ... );
-```
-
-<a id="maybereorderthread-example-2"></a>
-
-### MaybeReorderThread Example 2
-
-The following pseudocode shows an example of reordering with [coherence hints](#maybereorderthread-with-coherence-hint) as it might be used in a simple path tracer.
-
-<!-- d3d12-review-context:begin:raytracing-pipelines:editorial-20261218:2528:modified:prose -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-```hlsl
-for( int bounceCount=0; ; bounceCount++ )
-{
-    // Trace the next ray
-    HitObject hit = HitObject::TraceRay( ray, payload, ... );
-
-    // Assume we have per-geometry albedo information stored in the Shader Table
-    float albedo = asfloat( hit.LoadLocalRootTableConstant(0) );
-
-    // Use the albedo information and current bounce count to estimate whether
-    // we're likely to exit the loop after shading the current hit, and turn
-    // that estimate into a coherence hint for reordering. Note that whether
-    // this estimate is correct or not only affects performance, not
-    // correctness.
-    bool probablyFinished = russianRoulette(albedo) || bounceCount >= maxBounces;
-    uint coherenceHints = probablyFinished ? 1 : 0;
-
-    // Reorder based on the hit, while taking into account how likely we are to
-    // exit the loop this round.
-    MaybeReorderThread( hit, coherenceHints, 1 );
-
-    // Invoke shading. Reordering may improve coherence.
-    HitObject::Invoke( hit, payload );
-
-    // Test whether the loop should actually exit, or whether we should compute
-    // the next light bounce.
-    if( payload.needsNextBounce && bounceCount < maxBounces )
-        ray = sampleNextBounce( ... );
-    else
-        break;
-}
-```
-
-<!-- d3d12-review-context:end:raytracing-pipelines:editorial-20261218:2528:modified:prose -->
-
-<a id="maybereorderthread-example-3"></a>
-
-### MaybeReorderThread Example 3
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2566:modified:prose -->In this path tracer, threads that are about to leave the loop participate in reordering with NOP-HitObjects. Grouping these threads can improve coherence for work after the loop.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2566:modified:prose --></ins>
-
-<!-- d3d12-review-context:begin:raytracing-pipelines:editorial-20261218:2568:modified:prose -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-```hlsl
-for( int bounceCount=0; ; bounceCount++ )
-{
-    HitObject hit;    // initialize to NOP-hitobject
-
-    // Have threads conditionally participate in the next bounce depending on
-    // loop iteration count and path throughput. Instead of having
-    // non-participating threads break out of the loop here, we let them
-    // participate in the reordering with a NOP-hitobject first.
-    // This may group them together to execute the work after
-    // the loop with higher coherence. Note that the values of 'bounceCount'
-    // might differ between threads in a wave, because reordering may group
-    // threads from different iteration counts together if their hit locations
-    // are similar.
-    if( bounceCount < MaxBounces && throughput > ThroughputThreshold )
-    {
-        // Trace the next ray
-        hit = HitObject::TraceRay( ray, payload, ... );
-    }
-
-    // Reorder based on the ray hit. Some of the hit objects may be NOPs; these
-    // may be grouped together. Note that ordering by the type of hitobject
-    // (hit,miss,nop) can be expected to take precedence over ordering by the
-    // shader ID represented by the hitobject. This is as opposed to coherence
-    // hint bits, which have lower priority than the shader ID during
-    // reordering.
-    MaybeReorderThread( hit );
-
-    // After requesting reordering, break non-participating threads out of the
-    // loop.
-    if( hit.IsNop() )
-        break;
-
-    // Execute shading and update path throughput.
-    HitObject::Invoke( hit, payload );
-    throughput *= payload.brdfValue;
-}
-
-// Assume significant work here that benefits from waves breaking out of the
-// loop coherently.
-<...>
-```
-
-<!-- d3d12-review-context:end:raytracing-pipelines:editorial-20261218:2568:modified:prose -->
-
 <a id="reorder-points"></a>
 
 ### Reorder points
@@ -2592,12 +2443,13 @@ within waves or groups. Such migrations can be visible to the application if
 the application queries certain system state, such as group or thread IDs,
 wave lane indices, ballots, etc.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-reorder-list:0 -->The complete set of reorder points is:<!-- d3d12-review-inline:end:raytracing-pipelines:W-reorder-list:0 --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-reorder-list:0 -->Reorder points occur at the following calls and shader transitions:<!-- d3d12-review-inline:end:raytracing-pipelines:W-reorder-list:0 --></ins>
 
 - [TraceRay](#traceray): transitions to and from `anyhit`, `intersection`, `closesthit`, and `miss` shaders. In the case of multiple `anyhit` or `intersection` shader invocations, each shader stage transition is a separate reorder point.
 - [CallShader](#callshader): transitions to and from the `callable` shader.
+- <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:repack -->[ReportHit](#reporthit): the [repacking rule](#wave-intrinsics) applies during both `TraceRay` and `HitObject::TraceRay`, including transitions between `intersection` and `anyhit` shaders.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:repack --></ins>
 - [HitObject::TraceRay](#hitobject-traceray): transitions to and from `anyhit` and `intersection` shaders. In the case of multiple `anyhit` or `intersection` shader invocations, each shader stage transition is a separate reorder point.
-- [HitObject::Invoke](#hitobject-invoke): transitions to and from <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-reorder-points:3:modified:source-bfa02fa7dd498b7d-0-0 -->`closesthit`<!-- d3d12-review-inline:end:raytracing-pipelines:R-reorder-points:3:modified:source-bfa02fa7dd498b7d-0-0 --></ins> and `miss` shaders. Constitutes a reorder point even in cases where no shader is invoked.
+- [HitObject::Invoke](#hitobject-invoke): transitions to and from `closesthit` and `miss` shaders. Constitutes a reorder point even in cases where no shader is invoked.
 - [MaybeReorderThread](#maybereorderthread): the `MaybeReorderThread` call site.
 
 [`MaybeReorderThread`](#maybereorderthread) stands out as it explicitly separates reordering from a
@@ -2676,7 +2528,7 @@ removed from the wave, again observing `A <= B`.
 
 <a id="reorder-points---memory-coherence-and-visibility"></a>
 
-#### Reorder points - memory coherence and visibility
+### Reorder points - memory coherence and visibility
 
 Due to the existence of non-coherent caches on most modern GPUs, an
 application must take special care when communicating information across
@@ -2686,16 +2538,11 @@ dispatch index, as follows:
 - A `[reordercoherent]` storage class for UAVs.
 - A `REORDER_SCOPE = 0x8` member in the `SEMANTIC_FLAG` enum for use in barriers.
 
-Specifically, if UAV stores or atomics are performed on one side of a
-reorder point, and on the other side the data is read via non-atomic
-UAV reads, the following steps are required:
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:scope -->To use this scope when a non-atomic UAV read consumes a store or atomic operation across a reorder point at the same dispatch index, both steps are required:<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:scope --></ins>
 1. The UAV must be declared `[reordercoherent]`.
 2. The UAV writer must issue a `Barrier(UAV_MEMORY, REORDER_SCOPE)` between the write and the reorder point.
 
-Note that these steps are required to ensure coherence across any reorder point.
-For example, between a write performed before `MaybeReorderThread` or `TraceRay` and a
-subsequent read in the same shader, or between shader stages (such as data written
-in the closesthit shader and read in the raygeneration shader).
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:visibility -->This scope applies at any reorder point within a dispatch index. For example, a shader may read data it wrote before `MaybeReorderThread` or `TraceRay`, or a ray generation shader may read data written by the closest hit shader. For global visibility between caller and callee and the by-value payload and parameter rules, see [Execution and memory ordering](#execution-and-memory-ordering).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:visibility --></ins>
 
 When communicating both between threads with different dispatch index and
 across reorder points the reorder coherence scope is insufficient.
@@ -2703,6 +2550,108 @@ Instead, global coherency can be utilized as follows:
 1. The UAV must be declared `[globallycoherent]`.
 2. The UAV writer must issue a `DeviceMemoryBarrier` between the write and the
 reorder point.
+
+<a id="maybereorderthread-example-2"></a>
+
+### MaybeReorderThread example: Coherence hints
+
+The following pseudocode shows an example of reordering with [coherence hints](#maybereorderthread-with-coherence-hint) as it might be used in a simple path tracer.
+
+<!-- d3d12-review-context:begin:raytracing-pipelines:editorial-20261218:2528:modified:prose -->
+
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+```hlsl
+for( int bounceCount=0; ; bounceCount++ )
+{
+    // Trace the next ray
+    HitObject hit = HitObject::TraceRay( ray, payload, ... );
+
+    // Assume we have per-geometry albedo information stored in the Shader Table
+    float albedo = asfloat( hit.LoadLocalRootTableConstant(0) );
+
+    // Use the albedo information and current bounce count to estimate whether
+    // we're likely to exit the loop after shading the current hit, and turn
+    // that estimate into a coherence hint for reordering. Note that whether
+    // this estimate is correct or not only affects performance, not
+    // correctness.
+    bool probablyFinished = russianRoulette(albedo) || bounceCount >= maxBounces;
+    uint coherenceHints = probablyFinished ? 1 : 0;
+
+    // Reorder based on the hit, while taking into account how likely we are to
+    // exit the loop this round.
+    MaybeReorderThread( hit, coherenceHints, 1 );
+
+    // Invoke shading. Reordering may improve coherence.
+    HitObject::Invoke( hit, payload );
+
+    // Test whether the loop should actually exit, or whether we should compute
+    // the next light bounce.
+    if( payload.needsNextBounce && bounceCount < maxBounces )
+        ray = sampleNextBounce( ... );
+    else
+        break;
+}
+```
+
+<!-- d3d12-review-context:end:raytracing-pipelines:editorial-20261218:2528:modified:prose -->
+
+<a id="maybereorderthread-example-3"></a>
+
+### MaybeReorderThread example: NOP hit objects
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2566:modified:prose -->In this path tracer, threads that are about to leave the loop participate in reordering with NOP-HitObjects. Grouping these threads can improve coherence for work after the loop.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2566:modified:prose --></ins>
+
+<!-- d3d12-review-context:begin:raytracing-pipelines:editorial-20261218:2568:modified:prose -->
+
+> [!WARNING]
+> **Mixed source and authored adaptation - human review pending.**
+
+```hlsl
+for( int bounceCount=0; ; bounceCount++ )
+{
+    HitObject hit;    // initialize to NOP-hitobject
+
+    // Have threads conditionally participate in the next bounce depending on
+    // loop iteration count and path throughput. Instead of having
+    // non-participating threads break out of the loop here, we let them
+    // participate in the reordering with a NOP-hitobject first.
+    // This may group them together to execute the work after
+    // the loop with higher coherence. Note that the values of 'bounceCount'
+    // might differ between threads in a wave, because reordering may group
+    // threads from different iteration counts together if their hit locations
+    // are similar.
+    if( bounceCount < MaxBounces && throughput > ThroughputThreshold )
+    {
+        // Trace the next ray
+        hit = HitObject::TraceRay( ray, payload, ... );
+    }
+
+    // Reorder based on the ray hit. Some of the hit objects may be NOPs; these
+    // may be grouped together. Note that ordering by the type of hitobject
+    // (hit,miss,nop) can be expected to take precedence over ordering by the
+    // shader ID represented by the hitobject. This is as opposed to coherence
+    // hint bits, which have lower priority than the shader ID during
+    // reordering.
+    MaybeReorderThread( hit );
+
+    // After requesting reordering, break non-participating threads out of the
+    // loop.
+    if( hit.IsNop() )
+        break;
+
+    // Execute shading and update path throughput.
+    HitObject::Invoke( hit, payload );
+    throughput *= payload.brdfValue;
+}
+
+// Assume significant work here that benefits from waves breaking out of the
+// loop coherently.
+<...>
+```
+
+<!-- d3d12-review-context:end:raytracing-pipelines:editorial-20261218:2568:modified:prose -->
 
 <a id="separation-of-maybereorderthread-and-hitobject-invoke"></a>
 
@@ -2715,7 +2664,7 @@ additional efficiency gains of hit coherence. Benefits include:
 - Logic otherwise duplicated can be hoisted into the raygeneration shader
 without a loss of hit coherence. This can reduce instruction cache pressure
 and reduce compile times.
-- Logic between `MaybeReorderThread` and `HitObject::Invoke` <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-separation-of-maybereorderthread-and-hitobject-invoke:1:modified:source-bfcffab4145cc763-0-0 -->has<!-- d3d12-review-inline:end:raytracing-pipelines:R-separation-of-maybereorderthread-and-hitobject-invoke:1:modified:source-bfcffab4145cc763-0-0 --></ins> access to the
+- Logic between `MaybeReorderThread` and `HitObject::Invoke` has access to the
 full state of the raygeneration shader. It can access a large material stack
 keeping track of surface boundaries, for example. This is difficult or
 impossible to communicate through the payload.
@@ -2725,7 +2674,7 @@ sites within a raygeneration shader, may want to vary how common logic is
 implemented. E.g., on first bounce a shadow ray may be fired after performing
 common light sampling. On a second bounce a shadow map lookup may be enough.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2765:modified:prose -->`MaybeReorderThread` marks the point at which threads can regroup for hit coherence. If the implementation regroups threads for hit coherence, the resulting grouping persists until the next reorder point. Tools can report live state across the call so that applications can reduce it on architectures where retaining that state is expensive.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2765:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2765:modified:prose -->If the implementation regroups threads for hit coherence, the resulting grouping persists until the next reorder point. Tools can report live state across `MaybeReorderThread` so that applications can reduce it on architectures where retaining that state is expensive.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2765:modified:prose --></ins>
 
 <a id="maybereorderthread-and-invoke-example-1-common-computations-that-rely-on-large-raygen-state"></a>
 
@@ -2887,24 +2836,6 @@ payload.normal = UncompressNormal( compressedNormal );
 HitObject::Invoke( hit, payload );
 ```
 
-<a id="maybereorderthread-and-invoke-example-8-back-to-back-calls"></a>
-
-#### MaybeReorderThread and Invoke example 8: Back-to-back calls
-
-This example demonstrates the back-to-back arrangement of [HitObject::TraceRay](#hitobject-traceray),
-[MaybeReorderThread](#maybereorderthread), and [HitObject::Invoke](#hitobject-invoke).
-For some architectures, this arrangement is the most efficient, as it can be
-recognized as a single reorder point, reducing call overhead
-(see [Reorder Points](#reorder-points)).
-
-Additional logic between these calls should only be added when necessary.
-
-```hlsl
-hit = HitObject::TraceRay( ... );
-MaybeReorderThread( hit );
-HitObject::Invoke( hit, payload );
-```
-
 <a id="payload-access-qualifiers"></a>
 
 ## Payload access qualifiers
@@ -2945,7 +2876,7 @@ It is legal to mix annotated and unannotated payloads within the same library / 
 struct [raypayload] MyPayload{ ... };
 ```
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2993:modified:prose -->Use the marked structure for the payload argument to [TraceRay](#traceray) and the corresponding payload parameter in [closesthit](#closest-hit-shader), [anyhit](#any-hit-shader) or [miss](#miss-shader) shaders. Each member of the marked structure must have payload access qualifiers.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2993:modified:prose --></ins> The [payload access qualifier](#payload-access-qualifiers) (PAQ) syntax follows the syntax of resource bindings. A valid annotation follows this syntax:
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2993:modified:prose -->Use the marked structure for the payload argument to [TraceRay](#traceray) and the corresponding payload parameter in [closesthit](#closest-hit-shader), [anyhit](#any-hit-shader) or [miss](#miss-shader) shaders.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2993:modified:prose --></ins> The [payload access qualifier](#payload-access-qualifiers) (PAQ) syntax follows the syntax of resource bindings. A valid annotation follows this syntax:
 
 ```hlsl
 Type Field : qualifier1([s0, s1, ...]) : qualifier2([s0, s1, ...]);
@@ -2953,9 +2884,7 @@ Type Field : qualifier1([s0, s1, ...]) : qualifier2([s0, s1, ...]);
 
 The two valid qualifiers are `read` and `write`. Each qualifier carries an argument list, containing the shader stages it applies to (`s0..sN` in the above definition). Valid shader stages are: `anyhit`, `closesthit`, `miss`, `caller`.
 
-Each field must declare one `read` and one `write` qualifier. Qualifier argument lists can be empty.
-
-PAQs can only be specified for scalar, array, struct, vector, or matrix types. For payload types containing other types (i.e., structs with PAQs), the PAQs must be specified in the nested type and directly annotating the member is not allowed.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:nested -->PAQs can only be specified for scalar, array, struct, vector, or matrix types. If a member is itself a structure with PAQs, the qualifiers must be specified in that nested type and must not be applied directly to the member. Each other field must declare one `read` and one `write` qualifier. Qualifier argument lists can be empty.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:nested --></ins>
 
 <a id="semantics"></a>
 
@@ -2972,7 +2901,7 @@ See [Detailed semantics](#detailed-semantics).
 qualifier|semantic
 ---|---
 `read`|Indicates that for the given stage, the payload field is available for reading and will contain the last value written by a previous stage.
-`write`|Indicates that the payload field will be overwritten by the given stage, if the stage executes. The field will be overwritten regardless of whether the executed shader explicitly assigns a value. If a value is not explicitly written by the shader, then an undefined value is written to the payload field at the end of the shader.<br><br>If the given stage does not execute, the payload field remains unmodified. A shader stage may not execute for various reasons. Examples include [ray flags](ray-traversal.md#ray-flags) (`FORCE_OPAQUE` does not execute anyhit, `SKIP_CLOSESTHIT` does not execute closesthit) or dynamic behavior (rays that miss all geometry do not execute closesthit, rays that hit geometry do not execute miss, etc).<br><br>*Note that invoking a NULL shader identifier in the Shader Table is equivalent to executing an empty shader, so in that case the stage counts as executed.*
+`write`|Indicates that the payload field will be overwritten by the given stage, if the stage executes. The field will be overwritten regardless of whether the executed shader explicitly assigns a value. If a value is not explicitly written by the shader, then an undefined value is written to the payload field at the end of the shader.<br><br>If the given stage does not execute, the payload field remains unmodified. A shader stage may not execute for various reasons. Examples include [ray flags](ray-traversal.md#ray-flags) (<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:FORCE_OPAQUE2975 -->`RAY_FLAG_FORCE_OPAQUE`<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:FORCE_OPAQUE2975 --></ins> does not execute anyhit, <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:SKIP_CLOSESTHIT2975 -->`RAY_FLAG_SKIP_CLOSEST_HIT_SHADER`<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:SKIP_CLOSESTHIT2975 --></ins> does not execute closesthit) or dynamic behavior (rays that miss all geometry do not execute closesthit, <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:accepted-miss -->rays with an accepted intersection do not execute miss<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:accepted-miss --></ins>, etc).<br><br>*Note that invoking a NULL shader identifier in the Shader Table is equivalent to executing an empty shader, so in that case the stage counts as executed.*
 `read+write`|Indicates that the given stage may read and/or write the payload field. This is analogous to inout function parameters. If the shader does not explicitly assign a value or if the stage is not executed, the payload field remains unmodified.
 `<none>`|The payload field is neither available for reading nor are its contents modified by the given stage.
 
@@ -3026,7 +2955,7 @@ caller -> anyhit -> (closesthit|miss) -> caller
 ```
 Because multiple [anyhit](#any-hit-shaders) shaders can be executed during the course of a [TraceRay](#traceray) operation, 'anyhit' both precedes and succeeds itself.
 
-A [TraceRay](#traceray) call may not invoke any shaders at all (e.g. a ray that hits triangle geometry marked as opaque, while also specifying the `SKIP_CLOSESTHIT` [ray flag](ray-traversal.md#ray-flags)). In that case, [payload access qualifiers](#payload-access-qualifiers) still apply to the `caller -> caller` transition.
+A [TraceRay](#traceray) call may not invoke any shaders at all (e.g. a ray that hits triangle geometry marked as opaque, while also specifying the <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:SKIP_CLOSESTHIT3029 -->`RAY_FLAG_SKIP_CLOSEST_HIT_SHADER`<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:SKIP_CLOSESTHIT3029 --></ins> [ray flag](ray-traversal.md#ray-flags)). In that case, [payload access qualifiers](#payload-access-qualifiers) still apply to the `caller -> caller` transition.
 
 The following rules are enforced by the compiler at the payload declaration:
 
@@ -3039,10 +2968,10 @@ For a [HitObject](#hitobject) (part of the [Shader Execution Reordering](#shader
 
 ### Example
 
-An example payload structure with [payload access qualifiers](#payload-access-qualifiers) <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-example:0:modified:migration-ce4180d883c772fd-0 -->is shown below (the two `seed` declarations illustrate alternative qualifiers, not simultaneous members):<!-- d3d12-review-inline:end:raytracing-pipelines:R-example:0:modified:migration-ce4180d883c772fd-0 --></ins>
+An example payload structure with [payload access qualifiers](#payload-access-qualifiers) <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-example:0:modified:migration-ce4180d883c772fd-0 -->is shown below:<!-- d3d12-review-inline:end:raytracing-pipelines:R-example:0:modified:migration-ce4180d883c772fd-0 --></ins>
 
 ```hlsl
-struct Nested { float a, b, c; }
+struct Nested { float a, b, c; };
 
 struct [raypayload] MyPayload
 {
@@ -3051,9 +2980,6 @@ struct [raypayload] MyPayload
 
     // "Pure" input into all stages, not preserved over TraceRay
     uint seed : read(anyhit,closesthit,miss) : write(caller);
-
-    // Simple input into all stages, preserved over TraceRay
-    uint seed : read(anyhit,closesthit,miss,caller) : write(caller);
 
     // In-out flag, overwritten by miss (e.g. for shadow/visibility):
     bool hasHit : read(caller) : write(caller,miss);
@@ -3067,20 +2993,25 @@ struct [raypayload] MyPayload
     // Nested payload struct which itself has PAQs:
     MyBasePayload base;
 };
+```
 
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:seed -->To preserve `seed` across `TraceRay`, replace its declaration with:<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:seed --></ins>
+
+```hlsl
+uint seed : read(anyhit,closesthit,miss,caller) : write(caller);
 ```
 
 <a id="guidelines"></a>
 
 ### Guidelines
 
-Here are some guidelines to help developers specify [payload access qualifier](#payload-access-qualifiers) definitions correctly:
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:stages -->Apply guidelines 3–5 separately to each [anyhit](#any-hit-shaders), [closesthit](#closest-hit-shaders) and [miss](#miss-shaders) stage.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:stages --></ins>
 
 1. Does the caller need to initialize the field before calling [TraceRay](#traceray)? Add `caller` to `write`.
 2. Does the caller use the returned field after calling [TraceRay](#traceray) (including in cases like loops)? Add `caller` to `read`.
-3. Does any shader of an [anyhit](#any-hit-shaders)/[closesthit](#closest-hit-shaders)/[miss](#miss-shaders) stage read the field, but no shader in the same stage ever writes it? Add the corresponding shader stage to `read` but not `write`.
-4. Do all shaders of an [anyhit](#any-hit-shaders)/[closesthit](#closest-hit-shaders)/[miss](#miss-shaders) stage write the field unconditionally and never read it? Add the corresponding shader stage to `write` but not `read`.
-5. Does any [anyhit](#any-hit-shaders)/[closesthit](#closest-hit-shaders)/[miss](#miss-shaders) shader conditionally modify the field, or do some shaders in the stage write the field while others don't? Try to make the `write` unconditional in all shaders and apply guideline (4). If that is not possible, add the stage to both `read` and `write`.
+3. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:stage3081 -->Does any shader in the stage<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:stage3081 --></ins> read the field, but no shader in the same stage ever writes it? Add the corresponding shader stage to `read` but not `write`.
+4. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:stage3082 -->Do all shaders in the stage<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:stage3082 --></ins> write the field unconditionally and never read it? Add the corresponding shader stage to `write` but not `read`.
+5. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:stage3083 -->Does any shader in the stage<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:stage3083 --></ins> conditionally modify the field, or do some shaders in the stage write the field while others don't? Try to make the `write` unconditional in all shaders and apply guideline (4). If that is not possible, add the stage to both `read` and `write`.
 6. Specify as few qualifiers/stages as possible for maximum performance. Try to make fields "pure inputs" or "pure outputs" (see later examples) where possible.
 
 <a id="optimization-potential"></a>
@@ -3114,6 +3045,8 @@ In this example, the lifetime of `alpha` will end once the [closesthit](#closest
 <a id="advanced-examples"></a>
 
 ### Advanced examples
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:authored:abbreviated -->The following pseudocode omits some shader parameters and shows only the payload argument of [TraceRay](#traceray).<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:authored:abbreviated --></ins>
 
 <a id="various-accesses-and-recursive-traceray"></a>
 
@@ -3319,10 +3252,6 @@ Here, `callerValue` is only marked `write(caller)`, not
 5. When [TraceRay](#traceray) returns, `read(caller)` copies the actual
    payload's value (0) back to the caller.
 
-**Result:** `p.callerValue` is guaranteed to be 0 after
-[TraceRay](#traceray) returns. The closesthit shader's write to its
-local copy has no effect on the actual payload.
-
 > The compiler should emit a warning for the write in closesthit because
 > the value will be discarded, but it is not an error.
 
@@ -3376,13 +3305,6 @@ payload:
 7. **Outer TraceRay returns**: `read(caller)` copies the outer actual
    payload's value (0) back to Raygen.
 
-**Result:** The outer caller (Raygen) always observes
-`p.callerValue == 0`. The closesthit shader observes
-`p.callerValue == 1` after its nested [TraceRay](#traceray). Each
-[TraceRay](#traceray) has its own actual payload, and closesthit's
-writes are not propagated to the outer actual payload because the field
-lacks `write(closesthit)`.
-
 <a id="constants"></a>
 
 ## Pipeline constants
@@ -3401,9 +3323,7 @@ lacks `write(closesthit)`.
 
 <a id="availability-and-driver-responsibilities"></a>
 
-## Availability and driver responsibilities
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:N-maturity:1:authored:migration-f48b421dce0476e6-0 -->The [provisional FORCE_OMM_2_STATE caller condition](ray-traversal.md#provisional-conservative-force-two-state-condition) applies to ray flags passed by pipeline operations as well as inline traversal.<!-- d3d12-review-inline:end:raytracing-pipelines:N-maturity:1:authored:migration-f48b421dce0476e6-0 --></ins>
+## Driver responsibilities
 
 ### Stack size representation
 

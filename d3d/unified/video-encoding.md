@@ -24,9 +24,8 @@ resolution list.<!-- d3d12-review-inline:end:video-encoding:objects:1:authored:m
 two-pass requires the frame analysis heap flag and supported frame analysis
 configuration. The factor applies to every dynamic resolution in that heap's
 list. Encoding performs no implicit downscaling. The application prepares the
-downscaled input and maintains the mirrored full/downscaled DPB.
-Changing the factor requires a new heap and is subject to the [key frame and DPB restrictions](video-encoding-controls.md#family-lowerresolution-2pass). Full-resolution frame analysis is available when
-supported.<!-- d3d12-review-inline:end:video-encoding:objects:2:authored:migration-fbf7204c86a54483-0 --></ins>
+downscaled input and maintains matching full-resolution and downscaled decoded picture buffers (DPBs).
+Changing the factor requires a new heap and is subject to the [key frame and DPB restrictions](video-encoding-controls.md#family-lowerresolution-2pass).<!-- d3d12-review-inline:end:video-encoding:objects:2:authored:migration-fbf7204c86a54483-0 --></ins>
 
 <a id="encoding-capabilities"></a>
 
@@ -38,9 +37,10 @@ is `sizeof` the selected payload. `NodeIndex` is a zero-based node index;
 creation uses `NodeMask`. Initialize inputs and supply writable storage for
 pointed-to outputs. A successful HRESULT alone is not feature support.<!-- d3d12-review-inline:end:video-encoding:capabilities:0:authored:migration-93f42f1ed91b550d-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:capabilities:1:authored:migration-9ececc2d940e1c98-0 -->Individual codec, profile/level, input format, rate control, intra-refresh and
-subregion mode support are not a guarantee of simultaneous support. The
-`SUPPORT`, `SUPPORT1` and `SUPPORT2` payloads query the combined tuple and return
+<ins><!-- d3d12-review-inline:begin:video-encoding:capabilities:1:authored:migration-9ececc2d940e1c98-0 -->Support for individual settings does not guarantee support for their combination.
+The [`SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-support),
+[`SUPPORT1`](video-encoding-types.md#d3d12-feature-data-video-encoder-support1) and
+[`SUPPORT2`](video-encoding-types.md#d3d12-feature-data-video-encoder-support2) payloads query the combined tuple and return
 validation/support flags, a suggested profile/level, and one
 `pResolutionDependentSupport` entry per `pResolutionList` entry. The application
 provides both arrays with `ResolutionsListCount` entries and codec-selected
@@ -57,8 +57,9 @@ compressed bitstream access for the selected codec/profile/format/resolution.
 Version 1 additionally accounts for the enabled optional statistics. Its
 opaque buffer size is not the portable resolved record size.<!-- d3d12-review-inline:end:video-encoding:capabilities:2:authored:migration-9535c71f84c83559-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:capabilities:3:authored:migration-ba6ed532401da25d-0 -->`SUPPORT1` is required for AV1: the older `SUPPORT` query reports codec-not-supported
-rather than accepting AV1. Rate control extension 1 and quality versus speed
+<ins><!-- d3d12-review-inline:begin:video-encoding:capabilities:3:authored:migration-ba6ed532401da25d-0 -->For AV1, use `SUPPORT1` or `SUPPORT2`. With AV1, `CheckFeatureSupport` returns
+`S_OK` for `SUPPORT` and sets `ValidationFlags` to
+`D3D12_VIDEO_ENCODER_VALIDATION_FLAG_CODEC_NOT_SUPPORTED`. Rate control extension 1 and quality versus speed
 are common capabilities, not AV1-only controls. The complete legacy/extension-1
 selection and `DataSize` tables are in
 [rate control](video-encoding-controls.md#control-rate-control).
@@ -71,6 +72,21 @@ CPU QP compatibility reporting is an explicit exception. See
 <a id="encoding-api"></a>
 
 ## Encoder creation and reflection
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:destination-20261218:6:authored:revision -->The creation methods require an output pointer. The `HRESULT` results in this
+section describe one D3D12 runtime implementation. Its creation methods propagate
+validation and object creation failures. A separate validation-only path for a
+null output pointer returns `S_FALSE` after successful validation without creating
+an object.<!-- d3d12-review-inline:end:video-encoding:destination-20261218:6:authored:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:destination-20261218:7:authored:revision -->For `GetCodecProfile`, `GetCodecConfiguration` and `GetCodecLevel`, the application
+passes the destination descriptor by value. It must set `DataSize` to the exact size
+of the selected codec payload and point the corresponding member at caller-owned
+writable storage of that size. The method writes the payload to that storage.<!-- d3d12-review-inline:end:video-encoding:destination-20261218:7:authored:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:destination-20261218:8:authored:revision -->In this implementation, these getters return `S_OK` on copying the
+payload and `E_INVALIDARG` for a null selected pointer, mismatched `DataSize`,
+or unrecognized codec.<!-- d3d12-review-inline:end:video-encoding:destination-20261218:8:authored:revision --></ins>
 
 <a id="declaring-api-reference"></a>
 
@@ -93,9 +109,9 @@ HRESULT CreateVideoEncoder(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoder-parameters:0:authored:migration-3a3adbf9969f8129-0 -->`pDesc`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoder-parameters:0:authored:migration-3a3adbf9969f8129-0 -->[`pDesc`](video-encoding-types.md#d3d12-video-encoder-desc)
 
-Points to the input [`D3D12_VIDEO_ENCODER_DESC`](video-encoding-types.md#d3d12-video-encoder-desc). CPU description storage, including pointed-to profile and codec configuration data, is copied during creation.
+Describes the encoder.
 
 `riid`
 
@@ -103,14 +119,7 @@ Identifies the requested interface.
 
 `ppVideoEncoder`
 
-Receives a caller-owned reference to `ID3D12VideoEncoder` on successful creation.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoder-parameters:0:authored:migration-3a3adbf9969f8129-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoder-return-values:0:authored:migration-b9a61b6c5654d2f1-0 -->Returns an HRESULT. The scoped inspected creation wrappers propagate validation
-or object creation failure. Their null output validation-only path returns
-`S_FALSE` after successful validation and creates no object. This observation
-does not change the required output annotation in the released declaration.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoder-return-values:0:authored:migration-b9a61b6c5654d2f1-0 --></ins>
+Required. Receives a caller-owned reference to `ID3D12VideoEncoder` on successful creation.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoder-parameters:0:authored:migration-3a3adbf9969f8129-0 --></ins>
 
 <a id="id3d12videodevice3--createvideoencoderheap"></a>
 
@@ -131,9 +140,9 @@ HRESULT CreateVideoEncoderHeap(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoderheap-parameters:0:authored:migration-6d5673a54c8cce72-0 -->`pDesc`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoderheap-parameters:0:authored:migration-6d5673a54c8cce72-0 -->[`pDesc`](video-encoding-types.md#d3d12-video-encoder-heap-desc)
 
-Points to the input [`D3D12_VIDEO_ENCODER_HEAP_DESC`](video-encoding-types.md#d3d12-video-encoder-heap-desc). CPU description storage, including pointed-to profile/level data and the resolution list, is copied during creation.
+Describes the encoder heap.
 
 `riid`
 
@@ -141,14 +150,7 @@ Identifies the requested interface.
 
 `ppVideoEncoderHeap`
 
-Receives a caller-owned reference to `ID3D12VideoEncoderHeap` on successful creation.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoderheap-parameters:0:authored:migration-6d5673a54c8cce72-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoderheap-return-values:0:authored:migration-83b46f798f45e128-0 -->Returns an HRESULT. The scoped inspected creation wrappers propagate validation
-or object creation failure. Their null output validation-only path returns
-`S_FALSE` after successful validation and creates no object. This observation
-does not change the required output annotation in the released declaration.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoderheap-return-values:0:authored:migration-83b46f798f45e128-0 --></ins>
+Required. Receives a caller-owned reference to `ID3D12VideoEncoderHeap` on successful creation.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice3-%2Dcreatevideoencoderheap-parameters:0:authored:migration-6d5673a54c8cce72-0 --></ins>
 
 <a id="id3d12videodevice4--createvideoencoderheap1"></a>
 
@@ -169,9 +171,9 @@ HRESULT CreateVideoEncoderHeap1(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice4-%2Dcreatevideoencoderheap1-parameters:0:authored:migration-637eec298ba938fe-0 -->`pDesc`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice4-%2Dcreatevideoencoderheap1-parameters:0:authored:migration-637eec298ba938fe-0 -->[`pDesc`](video-encoding-types.md#d3d12-video-encoder-heap-desc1)
 
-Points to the input [`D3D12_VIDEO_ENCODER_HEAP_DESC1`](video-encoding-types.md#d3d12-video-encoder-heap-desc1). CPU description storage, including pointed-to profile/level data and the resolution list, is copied during creation.
+Describes the encoder heap.
 
 `riid`
 
@@ -179,14 +181,7 @@ Identifies the requested interface.
 
 `ppVideoEncoderHeap`
 
-Receives a caller-owned reference to `ID3D12VideoEncoderHeap1` on successful creation.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice4-%2Dcreatevideoencoderheap1-parameters:0:authored:migration-637eec298ba938fe-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videodevice4-%2Dcreatevideoencoderheap1-return-values:0:authored:migration-1c809cc77808f475-0 -->Returns an HRESULT. The scoped inspected creation wrappers propagate validation
-or object creation failure. Their null output validation-only path returns
-`S_FALSE` after successful validation and creates no object. This observation
-does not change the required output annotation in the released declaration.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice4-%2Dcreatevideoencoderheap1-return-values:0:authored:migration-1c809cc77808f475-0 --></ins>
+Required. Receives a caller-owned reference to `ID3D12VideoEncoderHeap1` on successful creation.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videodevice4-%2Dcreatevideoencoderheap1-parameters:0:authored:migration-637eec298ba938fe-0 --></ins>
 
 <a id="id3d12videoencoder--getnodemask"></a>
 
@@ -246,16 +241,9 @@ HRESULT GetCodecProfile(D3D12_VIDEO_ENCODER_PROFILE_DESC dstProfile);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoder-%2Dgetcodecprofile-parameters:0:authored:migration-7c08335874e19041-0 -->`dstProfile`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoder-%2Dgetcodecprofile-parameters:0:authored:migration-7c08335874e19041-0 -->[`dstProfile`](video-encoding-types.md#d3d12-video-encoder-profile-desc)
 
-Passed by value. Initialize its `DataSize` and codec-selected
-pointer to caller-owned writable storage of exactly the selected payload's
-size. The getter writes that pointed-to payload. It does not allocate storage
-or return a pointer into the object's private state.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoder-%2Dgetcodecprofile-parameters:0:authored:migration-7c08335874e19041-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoder-%2Dgetcodecprofile-return-values:0:authored:migration-a471da9d3aadbf64-0 -->The inspected getter returns `S_OK` on copying the payload and `E_INVALIDARG` for a null selected pointer, mismatched `DataSize`, or unrecognized codec.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoder-%2Dgetcodecprofile-return-values:0:authored:migration-a471da9d3aadbf64-0 --></ins>
+Identifies the destination for the profile payload. See [Encoder creation and reflection](#encoding-api) for storage requirements and return values.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoder-%2Dgetcodecprofile-parameters:0:authored:migration-7c08335874e19041-0 --></ins>
 
 <a id="id3d12videoencoder--getcodecconfiguration"></a>
 
@@ -273,16 +261,9 @@ HRESULT GetCodecConfiguration(D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION dstCodecCo
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoder-%2Dgetcodecconfiguration-parameters:0:authored:migration-24a3155b0a5ae744-0 -->`dstCodecConfig`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoder-%2Dgetcodecconfiguration-parameters:0:authored:migration-24a3155b0a5ae744-0 -->[`dstCodecConfig`](video-encoding-types.md#d3d12-video-encoder-codec-configuration)
 
-Passed by value. Initialize its `DataSize` and codec-selected
-pointer to caller-owned writable storage of exactly the selected payload's
-size. The getter writes that pointed-to payload. It does not allocate storage
-or return a pointer into the object's private state.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoder-%2Dgetcodecconfiguration-parameters:0:authored:migration-24a3155b0a5ae744-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoder-%2Dgetcodecconfiguration-return-values:0:authored:migration-3541227d0d5f5616-0 -->The inspected getter returns `S_OK` on copying the payload and `E_INVALIDARG` for a null selected pointer, mismatched `DataSize`, or unrecognized codec.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoder-%2Dgetcodecconfiguration-return-values:0:authored:migration-3541227d0d5f5616-0 --></ins>
+Identifies the destination for the codec configuration payload. See [Encoder creation and reflection](#encoding-api) for storage requirements and return values.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoder-%2Dgetcodecconfiguration-parameters:0:authored:migration-24a3155b0a5ae744-0 --></ins>
 
 <a id="id3d12videoencoder--getinputformat"></a>
 
@@ -370,16 +351,9 @@ HRESULT GetCodecProfile(D3D12_VIDEO_ENCODER_PROFILE_DESC dstProfile);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetcodecprofile-parameters:0:authored:migration-35449cade22ae966-0 -->`dstProfile`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetcodecprofile-parameters:0:authored:migration-35449cade22ae966-0 -->[`dstProfile`](video-encoding-types.md#d3d12-video-encoder-profile-desc)
 
-Passed by value. Initialize its `DataSize` and codec-selected
-pointer to caller-owned writable storage of exactly the selected payload's
-size. The getter writes that pointed-to payload. It does not allocate storage
-or return a pointer into the object's private state.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetcodecprofile-parameters:0:authored:migration-35449cade22ae966-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetcodecprofile-return-values:0:authored:migration-d41821cf06e9c835-0 -->The inspected getter returns `S_OK` on copying the payload and `E_INVALIDARG` for a null selected pointer, mismatched `DataSize`, or unrecognized codec.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetcodecprofile-return-values:0:authored:migration-d41821cf06e9c835-0 --></ins>
+Identifies the destination for the profile payload. See [Encoder creation and reflection](#encoding-api) for storage requirements and return values.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetcodecprofile-parameters:0:authored:migration-35449cade22ae966-0 --></ins>
 
 <a id="id3d12videoencoderheap--getcodeclevel"></a>
 
@@ -397,16 +371,9 @@ HRESULT GetCodecLevel(D3D12_VIDEO_ENCODER_LEVEL_SETTING dstLevel);
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetcodeclevel-parameters:0:authored:migration-63e7caa4c248879a-0 -->`dstLevel`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetcodeclevel-parameters:0:authored:migration-63e7caa4c248879a-0 -->[`dstLevel`](video-encoding-types.md#d3d12-video-encoder-level-setting)
 
-Passed by value. Initialize its `DataSize` and codec-selected
-pointer to caller-owned writable storage of exactly the selected payload's
-size. The getter writes that pointed-to payload. It does not allocate storage
-or return a pointer into the object's private state.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetcodeclevel-parameters:0:authored:migration-63e7caa4c248879a-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetcodeclevel-return-values:0:authored:migration-6aebee3f1cbc36dc-0 -->The inspected getter returns `S_OK` on copying the payload and `E_INVALIDARG` for a null selected pointer, mismatched `DataSize`, or unrecognized codec.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetcodeclevel-return-values:0:authored:migration-6aebee3f1cbc36dc-0 --></ins>
+Identifies the destination for the level payload. See [Encoder creation and reflection](#encoding-api) for storage requirements and return values.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetcodeclevel-parameters:0:authored:migration-63e7caa4c248879a-0 --></ins>
 
 <a id="id3d12videoencoderheap--getresolutionlistcount"></a>
 
@@ -420,7 +387,7 @@ UINT GetResolutionListCount();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlistcount-behavior:0:authored:migration-81852f7dcaf29b8a-0 -->Retrieves the immutable `ResolutionsListCount` value used at object creation. This count sizes the destination for `GetResolutionList`. It is not an adapter-wide list of supported resolutions.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlistcount-behavior:0:authored:migration-81852f7dcaf29b8a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlistcount-behavior:0:authored:migration-81852f7dcaf29b8a-0 -->Retrieves the immutable `ResolutionsListCount` value used at object creation. This count sizes the destination for [`GetResolutionList`](#id3d12videoencoderheap--getresolutionlist).<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlistcount-behavior:0:authored:migration-81852f7dcaf29b8a-0 --></ins>
 
 <a id="id3d12videoencoderheap--getresolutionlist"></a>
 
@@ -444,14 +411,13 @@ HRESULT GetResolutionList(
 
 Must equal `GetResolutionListCount()`.
 
-`pResolutionList`
+[`pResolutionList`](video-encoding-types.md#d3d12-video-encoder-picture-resolution-desc)
 
-Points to caller-allocated writable storage for exactly that
-many `D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC` entries.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlist-parameters:0:authored:migration-fcc12d4026e858b5-0 --></ins>
+Points to caller-allocated writable storage for exactly that many entries.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlist-parameters:0:authored:migration-fcc12d4026e858b5-0 --></ins>
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlist-return-values:0:authored:migration-6c407c2b453ae77e-0 -->The inspected getter returns `S_OK` on copying the list and `E_INVALIDARG` for a count unequal to the stored count. No capacity/MORE_DATA convention is established.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlist-return-values:0:authored:migration-6c407c2b453ae77e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlist-return-values:0:authored:migration-6c407c2b453ae77e-0 -->In the [runtime implementation described above](#encoding-api), the method returns `S_OK` on copying the list and `E_INVALIDARG` for a count unequal to the stored count.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencoderheap-%2Dgetresolutionlist-return-values:0:authored:migration-6c407c2b453ae77e-0 --></ins>
 
 <a id="id3d12videoencoderheap1--getpow2downscalefactor"></a>
 
@@ -475,26 +441,23 @@ UINT GetPow2DownscaleFactor();
 queues. See [Queue/list compatibility](execution.md#command-list-types), [CPU threading](execution.md#threading), [submission threading](execution.md#submission-threading), [submission ordering](execution.md#submission), [recording storage](execution.md#command-storage), and [object/resource lifetime](execution.md#lifetime).
 See [Encode list lifecycle](video-motion-estimation.md#motion-recording).<!-- d3d12-review-inline:end:video-encoding:recording:0:authored:migration-f41683ac5859cd4a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
-See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 --></ins>
-
 <ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-return-values:0:authored:migration-137b8418b5f9e606-0 -->Encoding execution errors are reported in the [encoder output metadata](#encoding-metadata). Recording and command list errors are distinct from these execution errors.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-return-values:0:authored:migration-137b8418b5f9e606-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:recording:1:authored:migration-651952f379e9db36-0 -->CPU frame argument structures, arrays and codec payloads are recording-call
 inputs and must remain valid for that call.<!-- d3d12-review-inline:end:video-encoding:recording:1:authored:migration-651952f379e9db36-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:2:authored:migration-12674feaf48f438e-0 -->The application serializes recording and submission against each encoder and
-heap and records commands in GPU execution order. Multiple compatible
-reconfiguration requests may be in flight against one heap, but this does not
-permit concurrent unsynchronized access to the encoder/heap from independent
-execution flows. Reconfiguration flags and capabilities do not mutate immutable
-creation properties or silently change the codec headers/DPB.<!-- d3d12-review-inline:end:video-encoding:recording:2:authored:migration-12674feaf48f438e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:recording:2:authored:migration-12674feaf48f438e-0 -->The application must serialize recording and submission for each encoder and
+each heap and record commands in GPU execution order. For `EncodeFrame`, the
+application may use multiple command lists, but each encoder and each heap
+may be associated with only one command list at a time. Multiple compatible
+reconfiguration requests may be in flight against one heap. Reconfiguration
+does not change immutable creation properties, codec headers or the DPB
+automatically.<!-- d3d12-review-inline:end:video-encoding:recording:2:authored:migration-12674feaf48f438e-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:3:authored:migration-8580293c7619dbd9-0 -->The encoder, heap, picture resources, metadata/bitstream buffers, input map
-buffers and notification fences must remain alive for every recorded use
-that will execute, including recordings not yet submitted, and until their
-GPU uses complete. The caller retains its owned references; recording is not
-assumed to take an additional COM reference.<!-- d3d12-review-inline:end:video-encoding:recording:3:authored:migration-8580293c7619dbd9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:recording:3:authored:migration-8580293c7619dbd9-0 -->For each recorded command that will execute, the application must keep the
+referenced objects, including notification fences, alive before submission and
+until their GPU uses complete. The application retains its own references
+rather than relying on recording to acquire additional COM references.<!-- d3d12-review-inline:end:video-encoding:recording:3:authored:migration-8580293c7619dbd9-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:recording:4:authored:migration-373a846213aa799c-0 -->Input pictures, DPB references and opaque resolved input maps are read by
 encoding; reconstructed pictures, compressed bitstreams and opaque output
@@ -506,18 +469,21 @@ for the consuming encode.
 See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier), [legacy encode barriers](synchronization.md#encode-resource-barrier), [access scopes](synchronization.md#barrier-access), [synchronization scopes](synchronization.md#barrier-sync), and [barrier model interoperation](synchronization.md#model-interoperation). These commands do not implicitly supply the
 application's transitions, residency or cross-queue waits.<!-- d3d12-review-inline:end:video-encoding:recording:4:authored:migration-373a846213aa799c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:5:authored:migration-fd5df02f50925daa-0 -->See [Video resources](video.md#video-resource-contract). Input pictures must not be `VIDEO_ENCODE_REFERENCE_ONLY`.
-Reference-only reconstructed pictures are supported. Optional readable
-reconstruction removes that requirement only for a tuple reporting the
-readable-layout support flag. It must not hide a driver conversion/performance
-penalty. See
-[Readable reconstruction](video-encoding-controls.md#control-readable-reconstruction)
-for capability reporting and layout requirements.<!-- d3d12-review-inline:end:video-encoding:recording:5:authored:migration-fd5df02f50925daa-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding:recording:5:authored:migration-fd5df02f50925daa-0 -->Input pictures must not have `D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY`.
+Reconstructed pictures and DPB references must have this flag unless the driver
+reports [readable reconstruction](video-encoding-controls.md#control-readable-reconstruction)
+for the selected configuration. In that case the application may use either
+readable or reference-only textures. See [Video resources](video.md#video-resource-contract).<!-- d3d12-review-inline:end:video-encoding:recording:5:authored:migration-fd5df02f50925daa-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:6:authored:migration-be577232b75046bc-0 -->The application owns DPB allocation, snapshots, lifetime and reference strategy,
-submission in encode rather than display order, and non-payload codec headers.
+<ins><!-- d3d12-review-inline:begin:video-encoding:recording:6:authored:migration-be577232b75046bc-0 -->For each frame the application supplies the [sequence and picture controls](video-encoding-controls.md)
+and a DPB snapshot. The application manages DPB allocation, lifetime and reference
+strategy. It must submit frames in encode order rather than display order and
+produce the non-payload codec headers.
 An IDR/key frame or resolution change does not automatically perform the
 application's DPB flushing, reference reordering or header production.<!-- d3d12-review-inline:end:video-encoding:recording:6:authored:migration-be577232b75046bc-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
+See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-encoding:LA-video-annotation-owner:0:authored:migration-13289dbb20126e92-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:recording:7:authored:migration-7608c99c2d785104-0 -->See [Encode predication](counters-queries-and-predication.md#videoencode-setpredication) and [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix). See [Encode queries](counters-queries-and-predication.md#videoencode-beginquery), [timestamp ending](counters-queries-and-predication.md#videoencode-endquery), and [query resolution](counters-queries-and-predication.md#videoencode-resolvequerydata). Encoder statistics are metadata, not
 timestamp or completion queries.<!-- d3d12-review-inline:end:video-encoding:recording:7:authored:migration-7608c99c2d785104-0 --></ins>
@@ -539,9 +505,15 @@ void SetProtectedResourceSession(
 
 #### Behavior
 
-Specifies whether or not protected resources can be accessed by subsequent commands in the command list. By default, no protected resources are enabled. After calling **SetProtectedResourceSession** with a valid session, protected resources of the same type can refer to that session. After calling **SetProtectedResourceSession** with **NULL**, no protected resources can be accessed.
+Specifies whether or not protected resources can be accessed by subsequent commands in the command list. By default, no protected resources are enabled.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 -->This changes the command list's protection context. See [Protected video](video.md#protected-video-support), [Protection state](command-list-state.md#protection), and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 --></ins>
+#### Parameters
+
+`pProtectedResourceSession`
+
+After calling `SetProtectedResourceSession` with a valid session, protected resources of the same type can refer to that session. After calling `SetProtectedResourceSession` with `NULL`, no protected resources can be accessed.
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 -->See [Protected video](video.md#protected-video-support), [Protection state](command-list-state.md#protection), and [Predication policies](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:video-encoding:AB-id3d12videoencodecommandlist-setprotectedresourcesession-contract:0:authored:migration-0f298097fb45e592-0 --></ins>
 
 <a id="id3d12videoencodecommandlist2--encodeframe"></a>
 
@@ -559,9 +531,7 @@ void EncodeFrame(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-behavior:0:authored:migration-fbc64fe8e949a92d-0 -->Records encoding of a frame's codec payload. The application supplies the
-sequence controls, picture controls and DPB snapshot and codes the remaining
-bitstream headers. See [Recording and lifetime](#encoding-recording) and [Capabilities and controls](video-encoding-controls.md).
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-behavior:0:authored:migration-fbc64fe8e949a92d-0 -->Records encoding of a frame's codec payload. See [Recording and lifetime](#encoding-recording).
 This method uses the full-frame path and the original picture control
 union, including HEVC/HEVC1. It does not request optional metadata or GPU map
 inputs. Full-resolution frame analysis is available when supported.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-behavior:0:authored:migration-fbc64fe8e949a92d-0 --></ins>
@@ -574,19 +544,15 @@ The encoder for this operation.
 
 `pHeap`
 
-The compatible encoder
-heap.
+The compatible encoder heap.
 
-`pInputArguments`
+[`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments)
 
-Points to
-[`D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments).
+Describes the input picture and encoding controls.
 
-`pOutputArguments`
+[`pOutputArguments`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments)
 
-Points to
-[`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments),
-which identifies application allocations written by GPU execution, not CPU
+Identifies the application allocations written by the GPU during execution, not CPU
 output storage written when recording returns.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dencodeframe-parameters:0:authored:migration-ffdfb5f137499580-0 --></ins>
 
 <a id="id3d12videoencodecommandlist4--encodeframe1"></a>
@@ -605,9 +571,7 @@ void EncodeFrame1(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dencodeframe1-behavior:0:authored:migration-5d1e73fbb98b0853-0 -->Records encoding of a frame's codec payload. The application supplies the
-sequence controls, picture controls and DPB snapshot and codes the remaining
-bitstream headers. See [Recording and lifetime](#encoding-recording) and [Capabilities and controls](video-encoding-controls.md).
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dencodeframe1-behavior:0:authored:migration-5d1e73fbb98b0853-0 -->Records encoding of a frame's codec payload. See [Recording and lifetime](#encoding-recording).
 This version uses HEVC2 through the version-1 picture control union, optional
 statistics, CPU/GPU map inputs, subregion notification and frame analysis
 parameters.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dencodeframe1-behavior:0:authored:migration-5d1e73fbb98b0853-0 --></ins>
@@ -620,19 +584,15 @@ The encoder for this operation.
 
 `pHeap`
 
-The compatible encoder
-heap.
+The compatible encoder heap.
 
-`pInputArguments`
+[`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments1)
 
-Points to
-[`D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments1).
+Describes the input picture and encoding controls.
 
-`pOutputArguments`
+[`pOutputArguments`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1)
 
-Points to
-[`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1),
-which identifies application allocations written by GPU execution, not CPU
+Identifies the application allocations written by the GPU during execution, not CPU
 output storage written when recording returns.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dencodeframe1-parameters:0:authored:migration-3aab894f39bad943-0 --></ins>
 
 <a id="encoding-input-layout"></a>
@@ -654,25 +614,24 @@ void ResolveInputParamLayout(
 #### Behavior
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-behavior:0:authored:migration-211c231f48218299-0 -->Converts hardware-agnostic GPU map textures into the hardware-specific opaque
-input layout consumed by `EncodeFrame1`. Record it before the consuming encode
-on the same list, or complete it and synchronize the producer/consumer queues
-with fences.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-behavior:0:authored:migration-211c231f48218299-0 --></ins>
+input layout consumed by [`EncodeFrame1`](#id3d12videoencodecommandlist4--encodeframe1). The resolve must
+finish before encoding consumes its output. On one command list, the application
+must record the resolve first. Across queues, the application must synchronize
+the queues, for example with fences.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-behavior:0:authored:migration-211c231f48218299-0 --></ins>
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-parameters:0:authored:migration-6638da22853f62d7-0 -->`pInputArguments`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-parameters:0:authored:migration-6638da22853f62d7-0 -->[`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-input-param-layout-input-arguments)
 
 Supplies session information and the selected QP, dirty region
-or motion vector map data.
+or motion vector map data. The input textures must be in `VIDEO_ENCODE_READ`.
 
-`pOutputArguments`
+[`pOutputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-input-param-layout-output-arguments)
 
-Identifies the application-owned
-opaque output buffer, allocated to
+Identifies the application-owned opaque output buffer, allocated to
 `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT.MaxResolvedBufferAllocationSize`.
-Inputs are VIDEO_ENCODE_READ. The destination is VIDEO_ENCODE_WRITE for the resolve,
-then VIDEO_ENCODE_READ when consumed by encoding. The opaque layout is not a
-portable CPU record format.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-parameters:0:authored:migration-6638da22853f62d7-0 --></ins>
+The buffer must be in `VIDEO_ENCODE_WRITE` for the resolve and `VIDEO_ENCODE_READ`
+when consumed by encoding.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveinputparamlayout-parameters:0:authored:migration-6638da22853f62d7-0 --></ins>
 
 <a id="encoding-metadata"></a>
 
@@ -699,15 +658,12 @@ is the amount to skip within that region, not an absolute bitstream offset.<!-- 
 <ins><!-- d3d12-review-inline:begin:video-encoding:metadata:2:authored:migration-a6c20e375739187e-0 -->Optional QP/SATD/bit-allocation maps and frame/subregion PSNR each have their own
 support, enable, sizing and output destination rules. See
 [Optional statistics](video-encoding-controls.md#family-stats-metadata) for those rules.
-Mandatory metadata is produced whether or not optional statistics are enabled. Spatial adaptive QP has
-separate support and enable flags and applies to all supported rate control
-modes, not just modes that budget a bitrate.<!-- d3d12-review-inline:end:video-encoding:metadata:2:authored:migration-a6c20e375739187e-0 --></ins>
+Mandatory metadata is produced whether or not optional statistics are enabled.<!-- d3d12-review-inline:end:video-encoding:metadata:2:authored:migration-a6c20e375739187e-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:metadata:3:authored:migration-4bb8e01a7acab55b-0 -->Subregion notification can make a slice/tile interval available before the
 whole frame completes. It does not make frame statistics or AV1 post-encode
-header values available early. The application supplies all output arrays,
-base offsets, zeroed size/offset feedback buffers, fences and target values;
-it waits without assuming notification order. `SUBREGIONS` notification
+header values available early. The application must wait on the fences without
+assuming notification order. `SUBREGIONS` notification
 uses the subregion outputs rather than `FrameOutputBuffer` and reports zero
 mandatory written-subregion count/total bitstream bytes, with no ordinary
 subregion record array. AV1's appended records still follow the mandatory
@@ -735,25 +691,19 @@ void ResolveEncoderOutputMetadata(
 <ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-behavior:0:authored:migration-d61a7f3700a3b3e1-0 -->Records conversion of the opaque encoder output into the portable resolved
 metadata layout.
 The source codec/profile/format/resolution must describe the associated encoding.
-This form resolves the mandatory metadata. Optional statistics use
-`ResolveEncoderOutputMetadata1`, not this method.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-behavior:0:authored:migration-d61a7f3700a3b3e1-0 --></ins>
+This form resolves the mandatory metadata. To resolve optional statistics on the GPU,
+use [`ResolveEncoderOutputMetadata1`](#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1).<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-behavior:0:authored:migration-d61a7f3700a3b3e1-0 --></ins>
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-parameters:0:authored:migration-91c1a126399c6781-0 -->`pInputArguments`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-parameters:0:authored:migration-91c1a126399c6781-0 -->[`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments)
 
-Points to
-[`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments),
-including the opaque input buffer and byte offset.
+Identifies the opaque input buffer and byte offset.
 
-`pOutputArguments`
+[`pOutputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments)
 
-Points to
-[`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments),
-including application-owned resolved destinations and offsets. These destinations
-are GPU outputs. See
-[Metadata, optional statistics and early notifications](#encoding-metadata)
-for the resolved layout. This form has no optional-statistics output destinations.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-parameters:0:authored:migration-91c1a126399c6781-0 --></ins>
+Identifies the application-owned GPU destinations and offsets for the
+[resolved layout](#encoding-metadata).<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist2-%2Dresolveencoderoutputmetadata-parameters:0:authored:migration-91c1a126399c6781-0 --></ins>
 
 <a id="id3d12videoencodecommandlist4--resolveencoderoutputmetadata1"></a>
 
@@ -777,20 +727,14 @@ that frame and supplies the associated codec configuration.<!-- d3d12-review-inl
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveencoderoutputmetadata1-parameters:0:authored:migration-781127f91af9d71f-0 -->`pInputArguments`
+<ins><!-- d3d12-review-inline:begin:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveencoderoutputmetadata1-parameters:0:authored:migration-781127f91af9d71f-0 -->[`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments1)
 
-Points to
-[`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments1),
-including the opaque input buffer and byte offset.
+Identifies the opaque input buffer and byte offset.
 
-`pOutputArguments`
+[`pOutputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments1)
 
-Points to
-[`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments1),
-including application-owned resolved destinations and offsets. These destinations
-are GPU outputs. See
-[Metadata, optional statistics and early notifications](#encoding-metadata)
-for the resolved layout. Optional statistics use their separate output textures/buffers.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveencoderoutputmetadata1-parameters:0:authored:migration-781127f91af9d71f-0 --></ins>
+Identifies the application-owned GPU destinations and offsets for the
+[resolved layout](#encoding-metadata). Optional statistics use separate output textures or buffers.<!-- d3d12-review-inline:end:video-encoding:api-id3d12videoencodecommandlist4-%2Dresolveencoderoutputmetadata1-parameters:0:authored:migration-781127f91af9d71f-0 --></ins>
 
 <a id="resolve-encoder-output-metadata-cpu"></a>
 
@@ -828,6 +772,8 @@ HRESULT ResolveEncoderOutputMetadataCPU(
 
 ### Driver capability payloads and interface tables
 
+<ins><!-- d3d12-review-inline:begin:video-encoding:S01-099:0 -->See [Published DDI table associations](#encoding-ddi-table-associations).<!-- d3d12-review-inline:end:video-encoding:S01-099:0 --></ins>
+
 <a id="source-s01-099"></a>
 
 <a id="video-device-callback-tables"></a>
@@ -835,8 +781,6 @@ HRESULT ResolveEncoderOutputMetadataCPU(
 <a id="video-device-ddi-tables"></a>
 
 #### Video encoder capability cases
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:S01-099:0 -->See [Published DDI table associations](#encoding-ddi-table-associations).<!-- d3d12-review-inline:end:video-encoding:S01-099:0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:ddi-query-associations:0:authored:migration-986d5ffdf66b1ccc-0 -->The capability case values are DDI values, not the
 `D3D12_FEATURE_VIDEO` API ordinals. The fixed `pData` size is `sizeof` the
@@ -1329,14 +1273,6 @@ typedef struct D3D12DDICAPS_VIDEO_ENCODER_SUPPORT_DATA_0083_0
 } D3D12DDICAPS_VIDEO_ENCODER_SUPPORT_DATA_0083_0;
 ```
 
-<a id="d3d12ddi-build-version-0111"></a>
-
-#### D3D12DDI_BUILD_VERSION_0111
-
-```cpp
-#define D3D12DDI_BUILD_VERSION_0111 111
-```
-
 <a id="d3d12ddi-feature-data-video-encoder-frame-subregion-layout-config-0095"></a>
 
 #### D3D12DDI_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG_0095
@@ -1406,38 +1342,6 @@ typedef struct D3D12DDI_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP_0107
 } D3D12DDI_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP_0107;
 ```
 
-<a id="d3d12ddi-interface-version-r8"></a>
-
-#### D3D12DDI_INTERFACE_VERSION_R8
-
-```cpp
-#define D3D12DDI_INTERFACE_VERSION_R8 ((D3D12DDI_MAJOR_VERSION << 16) | D3D12DDI_MINOR_VERSION_R8)
-```
-
-<a id="d3d12ddi-major-version"></a>
-
-#### D3D12DDI_MAJOR_VERSION
-
-```cpp
-#define D3D12DDI_MAJOR_VERSION 12
-```
-
-<a id="d3d12ddi-minor-version-r8"></a>
-
-#### D3D12DDI_MINOR_VERSION_R8
-
-```cpp
-#define D3D12DDI_MINOR_VERSION_R8 80
-```
-
-<a id="d3d12ddi-supported-0111"></a>
-
-#### D3D12DDI_SUPPORTED_0111
-
-```cpp
-#define D3D12DDI_SUPPORTED_0111 ((((UINT64)D3D12DDI_INTERFACE_VERSION_R8) << 32) | (((UINT64)D3D12DDI_BUILD_VERSION_0111) << 16))
-```
-
 <a id="encoding-ddi-table-associations"></a>
 
 <a id="published-callback-table-associations"></a>
@@ -1451,15 +1355,15 @@ typedef struct D3D12DDI_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP_0107
 >
 > | Current table | Member | DDI typedef |
 > |---|---|---|
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoEncoderSize` | `PFND3D12DDI_CALCPRIVATEVIDEOENCODERSIZE_0082_0` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoEncoder` | `PFND3D12DDI_CREATEVIDEOENCODER_0082_0` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoEncoder` | `PFND3D12DDI_DESTROYVIDEOENCODER_0080` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoEncoderHeapSize` | `PFND3D12DDI_CALCPRIVATEVIDEOENCODERHEAPSIZE_0110_0` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoEncoderHeap` | `PFND3D12DDI_CREATEVIDEOENCODERHEAP_0110_0` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoEncoderHeap` | `PFND3D12DDI_DESTROYVIDEOENCODERHEAP_0080` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnResolveEncoderOutputMetadata` | `PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnEncodeFrame` | `PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnResolveInputParamLayout` | `PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0` |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoEncoderSize` | [`PFND3D12DDI_CALCPRIVATEVIDEOENCODERSIZE_0082_0`](#pfnd3d12ddi-calcprivatevideoencodersize-0082-0) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoEncoder` | [`PFND3D12DDI_CREATEVIDEOENCODER_0082_0`](#pfnd3d12ddi-createvideoencoder-0082-0) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoEncoder` | [`PFND3D12DDI_DESTROYVIDEOENCODER_0080`](#pfnd3d12ddi-destroyvideoencoder-0080) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoEncoderHeapSize` | [`PFND3D12DDI_CALCPRIVATEVIDEOENCODERHEAPSIZE_0110_0`](#pfnd3d12ddi-calcprivatevideoencoderheapsize-0110-0) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoEncoderHeap` | [`PFND3D12DDI_CREATEVIDEOENCODERHEAP_0110_0`](#pfnd3d12ddi-createvideoencoderheap-0110-0) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoEncoderHeap` | [`PFND3D12DDI_DESTROYVIDEOENCODERHEAP_0080`](#pfnd3d12ddi-destroyvideoencoderheap-0080) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnResolveEncoderOutputMetadata` | [`PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0`](#pfnd3d12ddi-video-encode-resolve-output-metadata-0102-0) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnEncodeFrame` | [`PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0`](#pfnd3d12ddi-video-encode-frame-0103-0) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnResolveInputParamLayout` | [`PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0`](#pfnd3d12ddi-video-resolve-input-param-layout-0103-0) |
 
 <!-- d3d12-review-alert:end:video-encoding:ddi-table-associations:0:authored:migration-9439f3e82a1fd688-0 -->
 
@@ -1483,16 +1387,6 @@ typedef SIZE_T (APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEOENCODERSIZE_0082_0)(
 
 This method is used to calculate the required driver object size. The D3D12 runtime allocates the memory for storing the driver's object representing the video encoder.
 
-##### Parameters
-
-`hDrvDevice`
-
-Handle for the D3D12 device.
-
-`pCreationArgs`
-
-Encoder creation parameters.
-
 <a id="source-s01-092"></a>
 
 <a id="pfnd3d12ddi-createvideoencoder-0082-0"></a>
@@ -1508,21 +1402,13 @@ typedef HRESULT (APIENTRY* PFND3D12DDI_CREATEVIDEOENCODER_0082_0)(
     D3D12DDI_HVIDEOENCODER_0080 hDrvVideoEncoder);
 ```
 
-Creates a video encoder object.
+<ins><!-- d3d12-review-inline:begin:video-encoding:destination-20261218:33:authored:revision -->Implements [`CreateVideoEncoder`](#id3d12videodevice3--createvideoencoder).<!-- d3d12-review-inline:end:video-encoding:destination-20261218:33:authored:revision --></ins>
 
 ##### Parameters
 
-`hDrvDevice`
-
-Handle for the D3D12 device.
-
-`pCreationArgs`
-
-Encoder creation parameters.
-
 `hDrvVideoEncoder`
 
-Handle to the hDrvVideoEncoder. Runtime has allocated space according to the result of <ins><!-- d3d12-review-inline:begin:video-encoding:S01-092:8:modified:source-6d94010630c5788e-0-0 -->PFND3D12DDI_CALCPRIVATEVIDEOENCODERSIZE_0082_0<!-- d3d12-review-inline:end:video-encoding:S01-092:8:modified:source-6d94010630c5788e-0-0 --></ins> for the driver to place its object.
+The runtime has allocated space according to the result of [<ins><!-- d3d12-review-inline:begin:video-encoding:S01-092:8:modified:source-6d94010630c5788e-0-0 -->PFND3D12DDI_CALCPRIVATEVIDEOENCODERSIZE_0082_0<!-- d3d12-review-inline:end:video-encoding:S01-092:8:modified:source-6d94010630c5788e-0-0 --></ins>](#pfnd3d12ddi-calcprivatevideoencodersize-0082-0) for the driver to place its object.
 
 <a id="source-s01-093"></a>
 
@@ -1537,16 +1423,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEOENCODER_0080 )(
     D3D12DDI_HDEVICE hDrvDevice,
     D3D12DDI_HVIDEOENCODER_0080 hDrvVideoEncoder);
 ```
-
-##### Parameters
-
-`hDrvDevice`
-
-Handle for the D3D12 device.
-
-`hDrvVideoEncoder`
-
-Handle to the hDrvVideoEncoder.
 
 <a id="source-s01-095"></a>
 
@@ -1566,16 +1442,6 @@ typedef SIZE_T (APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEOENCODERHEAPSIZE_0110_0)(
 
 This method is used to calculate the required driver object size. The D3D12 runtime allocates the memory for storing the driver's object representing the video encoder heap.
 
-##### Parameters
-
-`hDrvDevice`
-
-Handle for the D3D12 device.
-
-`pCreationArgs`
-
-Encoder heap creation parameters.
-
 <a id="source-s01-096"></a>
 
 <a id="pfnd3d12ddi-createvideoencoderheap-0080-2"></a>
@@ -1593,21 +1459,14 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATEVIDEOENCODERHEAP_0110_0 )(
     D3D12DDI_HVIDEOENCODERHEAP_0080 hDrvVideoEncoderHeap );
 ```
 
-Creates a video encoder heap object.
+<ins><!-- d3d12-review-inline:begin:video-encoding:destination-20261218:34:authored:revision -->Implements [`CreateVideoEncoderHeap`](#id3d12videodevice3--createvideoencoderheap) and
+[`CreateVideoEncoderHeap1`](#id3d12videodevice4--createvideoencoderheap1).<!-- d3d12-review-inline:end:video-encoding:destination-20261218:34:authored:revision --></ins>
 
 ##### Parameters
 
-`hDrvDevice`
-
-Handle for the D3D12 device.
-
-`pCreationArgs`
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:S01-096:6 -->Encoder heap creation parameters.<!-- d3d12-review-inline:end:video-encoding:S01-096:6 --></ins>
-
 `hDrvVideoEncoderHeap`
 
-Handle to the hDrvVideoEncoderHeap. Runtime has allocated space according to the result of <ins><!-- d3d12-review-inline:begin:video-encoding:S01-096:8:modified:source-2772df53b830d068-0-0 -->PFND3D12DDI_CALCPRIVATEVIDEOENCODERHEAPSIZE_0110_0<!-- d3d12-review-inline:end:video-encoding:S01-096:8:modified:source-2772df53b830d068-0-0 --></ins> for the driver to place its object.
+The runtime has allocated space according to the result of [<ins><!-- d3d12-review-inline:begin:video-encoding:S01-096:8:modified:source-2772df53b830d068-0-0 -->PFND3D12DDI_CALCPRIVATEVIDEOENCODERHEAPSIZE_0110_0<!-- d3d12-review-inline:end:video-encoding:S01-096:8:modified:source-2772df53b830d068-0-0 --></ins>](#pfnd3d12ddi-calcprivatevideoencoderheapsize-0110-0) for the driver to place its object.
 
 <a id="source-s01-097"></a>
 
@@ -1622,16 +1481,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYVIDEOENCODERHEAP_0080 )(
     D3D12DDI_HDEVICE hDrvDevice,
     D3D12DDI_HVIDEOENCODERHEAP_0080 hDrvVideoEncoderHeap);
 ```
-
-##### Parameters
-
-`hDrvDevice`
-
-Handle for the D3D12 device.
-
-`hDrvVideoEncoderHeap`
-
-Handle to the hDrvVideoEncoderHeap.
 
 <a id="d3d12ddiarg-create-video-encoder-0082-0"></a>
 
@@ -1707,6 +1556,10 @@ D3D10DDI_H( D3D12DDI_HVIDEOENCODER_0080 )
 
 ### Frame recording DDIs
 
+<ins><!-- d3d12-review-inline:begin:video-encoding:CS-encode-operations:2:authored:migration-d7a07ad4b8b53ace-0 -->`PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0` and
+`PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0` capture needed CPU descriptions during recording, without
+snapshotting the referenced GPU data.<!-- d3d12-review-inline:end:video-encoding:CS-encode-operations:2:authored:migration-d7a07ad4b8b53ace-0 --></ins>
+
 <a id="pfnd3d12ddi-video-encode-frame-0082-0"></a>
 
 <a id="pfnd3d12ddi-video-encode-frame-0102-0"></a>
@@ -1732,29 +1585,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0 )(
 [EncodeFrame](#id3d12videoencodecommandlist2--encodeframe) and
 [EncodeFrame1](#id3d12videoencodecommandlist4--encodeframe1).<!-- d3d12-review-inline:end:video-encoding:CS-encode-operations:0:authored:migration-7ba207d8a724ddbb-0 --></ins>
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-parameters-PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0:0:authored:reference-completion -->`hDrvCommandList`
-
-Driver command list for the operation.
-
-`hDrvEncoder`
-
-Driver video encoder handle.
-
-`hDrvVideoEncoderHeap`
-
-Driver video encoder heap handle.
-
-`pInputStreamArguments`
-
-Input stream and encoding arguments.
-
-`pOutputStreamArguments`
-
-Output stream and encoding arguments.<!-- d3d12-review-inline:end:video-encoding:ddi-parameters-PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-metadata-versioning:1:authored:migration-2eb6fbc063f0fa61-0 -->The API version-1 HEVC union selects HEVC2. Its DDI counterpart is the [picture control union](#d3d12ddi-video-encoder-picture-control-codec-data-0108-0) (`_0108_0`).<!-- d3d12-review-inline:end:video-encoding:ddi-metadata-versioning:1:authored:migration-2eb6fbc063f0fa61-0 --></ins>
 
 <a id="pfnd3d12ddi-video-resolve-input-param-layout-0103-0"></a>
 
@@ -1770,26 +1601,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0 )(
 <ins><!-- d3d12-review-inline:begin:video-encoding:CS-encode-operations:1:authored:migration-39ab73aea951ef42-0 -->`PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0` implements the
 [ResolveInputParamLayout operation](#id3d12videoencodecommandlist4--resolveinputparamlayout).<!-- d3d12-review-inline:end:video-encoding:CS-encode-operations:1:authored:migration-39ab73aea951ef42-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:CS-encode-operations:2:authored:migration-d7a07ad4b8b53ace-0 -->`PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0` and
-`PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0` capture needed CPU descriptions during recording, without
-snapshotting the referenced GPU data.<!-- d3d12-review-inline:end:video-encoding:CS-encode-operations:2:authored:migration-d7a07ad4b8b53ace-0 --></ins>
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-parameters-PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0:0:authored:reference-completion -->`hDrvCommandList`
-
-Driver command list for the operation.
-
-`pInputArguments`
-
-Input-resource and operation arguments.
-
-`pOutputArguments`
-
-Output-resource and operation arguments.<!-- d3d12-review-inline:end:video-encoding:ddi-parameters-PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0:0:authored:reference-completion --></ins>
-
-
-
 <a id="encoding-driver-metadata"></a>
 
 ### Driver metadata and notification contracts
@@ -1800,20 +1611,54 @@ Output-resource and operation arguments.<!-- d3d12-review-inline:end:video-encod
 
 #### Metadata resolution DDI
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-metadata-versioning:0:authored:migration-88461084f51186ed-0 -->For the selected current API and public WDK declarations, the
-[API metadata layout](video-encoding.md#encoding-metadata) corresponds to
+<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-metadata-versioning:0:authored:migration-88461084f51186ed-0 -->The current [API metadata layout](#encoding-metadata) corresponds to
 [`D3D12DDI_VIDEO_ENCODER_OUTPUT_METADATA_0083_0`](#d3d12ddi-video-encoder-output-metadata-0083-0),
-its statistics and the 64-bit subregion records. This correspondence
-is not a record selection rule for every historically negotiated DDI. Record
-selection on historical paths is pending reconciliation with the applicable
-negotiated-version contract. The `_0082_0` DDI suffix alone establishes neither
-selection of the older `_0082_0` record nor universal selection of `_0083_0`
-on those paths. Older record references in the original published header
-comments do not settle that question. The open question does not change the
-current API's portable layout. AV1 adds its tile grid and post-encode record.
-Optional statistics use their separate destinations.<!-- d3d12-review-inline:end:video-encoding:ddi-metadata-versioning:0:authored:migration-88461084f51186ed-0 --></ins>
+its [statistics](#d3d12ddi-video-encoder-metadata-statistics-0083-0) and the
+[64-bit subregion records](#d3d12ddi-video-encoder-frame-subregion-metadata-0083-0).
+For earlier negotiated DDIs, the `_0082_0` function suffix alone does not
+determine whether the `_0082_0` or `_0083_0` record applies.<!-- d3d12-review-inline:end:video-encoding:ddi-metadata-versioning:0:authored:migration-88461084f51186ed-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-metadata-versioning:1:authored:migration-2eb6fbc063f0fa61-0 -->The API version-1 HEVC union selects HEVC2. Its DDI counterpart is the `_0108_0` picture control union.<!-- d3d12-review-inline:end:video-encoding:ddi-metadata-versioning:1:authored:migration-2eb6fbc063f0fa61-0 --></ins>
+#### [Subregion notification](video-encoding-controls.md#family-subregionnotification) version constants
+
+<a id="d3d12ddi-major-version"></a>
+
+##### D3D12DDI_MAJOR_VERSION
+
+```cpp
+#define D3D12DDI_MAJOR_VERSION 12
+```
+
+<a id="d3d12ddi-minor-version-r8"></a>
+
+##### D3D12DDI_MINOR_VERSION_R8
+
+```cpp
+#define D3D12DDI_MINOR_VERSION_R8 80
+```
+
+<a id="d3d12ddi-interface-version-r8"></a>
+
+##### D3D12DDI_INTERFACE_VERSION_R8
+
+```cpp
+#define D3D12DDI_INTERFACE_VERSION_R8 ((D3D12DDI_MAJOR_VERSION << 16) | D3D12DDI_MINOR_VERSION_R8)
+```
+
+<a id="d3d12ddi-build-version-0111"></a>
+
+##### D3D12DDI_BUILD_VERSION_0111
+
+```cpp
+#define D3D12DDI_BUILD_VERSION_0111 111
+```
+
+<a id="d3d12ddi-supported-0111"></a>
+
+##### D3D12DDI_SUPPORTED_0111
+
+```cpp
+#define D3D12DDI_SUPPORTED_0111 ((((UINT64)D3D12DDI_INTERFACE_VERSION_R8) << 32) | (((UINT64)D3D12DDI_BUILD_VERSION_0111) << 16))
+```
 
 <a id="d3d12ddi-video-encoder-compressed-bitstream-notification-mode-0102"></a>
 
@@ -1834,8 +1679,6 @@ typedef enum D3D12DDI_VIDEO_ENCODER_COMPRESSED_BITSTREAM_NOTIFICATION_MODE_0102
 <a id="d3d12ddi_video_encoder_encodeframe_output_stream_arguments_0080_2-1"></a>
 
 #### D3D12DDI_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_STREAM_ARGUMENTS_0080_2
-
-Parameters for the output of the encoding operation.
 
 ```cpp
 typedef struct D3D12DDI_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_STREAM_ARGUMENTS_0080_2
@@ -1970,7 +1813,6 @@ typedef struct D3D12DDI_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS_0102_0
 ```cpp
 typedef struct D3D12DDI_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS_0082_0
 {
-    // Selected current API-corresponding layout: D3D12DDI_VIDEO_ENCODER_OUTPUT_METADATA_0083_0; not a historical negotiation rule
     D3D12DDI_VIDEO_ENCODER_ENCODE_OPERATION_METADATA_BUFFER_0080_2 ResolvedLayoutEncoderMetadataDrvBuffer;
 } D3D12DDI_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS_0082_0;
 ```
@@ -1982,7 +1824,6 @@ typedef struct D3D12DDI_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS_0082_0
 ```cpp
 typedef struct D3D12DDI_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS_0102_0
 {
-    // Selected current API-corresponding layout: D3D12DDI_VIDEO_ENCODER_OUTPUT_METADATA_0083_0; not a historical negotiation rule
     D3D12DDI_VIDEO_ENCODER_ENCODE_OPERATION_METADATA_BUFFER_0080_2 ResolvedLayoutEncoderMetadataDrvBuffer;
     D3D12DDI_HRESOURCE hDrvQPMap;
     D3D12DDI_HRESOURCE hDrvSATDMap;
@@ -2005,21 +1846,8 @@ typedef VOID ( APIENTRY* PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0
     const D3D12DDI_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS_0102_0* pOutputArguments);
 ```
 
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:video-encoding:ddi-parameters-PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0:0:authored:reference-completion -->`hDrvCommandList`
-
-Driver command list for the operation.
-
-`pInputArguments`
-
-Input-resource and operation arguments.
-
-`pOutputArguments`
-
-Output-resource and operation arguments.<!-- d3d12-review-inline:end:video-encoding:ddi-parameters-PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0:0:authored:reference-completion --></ins>
-
-
+<ins><!-- d3d12-review-inline:begin:video-encoding:destination-20261218:37:authored:revision -->Implements [`ResolveEncoderOutputMetadata`](#id3d12videoencodecommandlist2--resolveencoderoutputmetadata)
+and [`ResolveEncoderOutputMetadata1`](#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1).<!-- d3d12-review-inline:end:video-encoding:destination-20261218:37:authored:revision --></ins>
 
 <a id="encoding-driver-types"></a>
 
@@ -3213,8 +3041,6 @@ typedef enum D3D12DDI_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAGS_0104
 <a id="d3d12ddi_video_encoder_encodeframe_input_stream_arguments_0082_0-1"></a>
 
 #### D3D12DDI_VIDEO_ENCODER_ENCODEFRAME_INPUT_STREAM_ARGUMENTS_0082_0
-
-Parameters for the input of the encoding operation.
 
 ```cpp
 typedef struct D3D12DDI_VIDEO_ENCODER_ENCODEFRAME_INPUT_STREAM_ARGUMENTS_0082_0

@@ -6,7 +6,7 @@
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-intro:0:authored:migration-c019b8550870dae9-0 -->A pipeline state object (PSO) groups shader programs and the fixed-function state needed to prepare their execution. The pipeline state stored in a PSO is immutable after creation. Selecting a PSO sets the command list's current pipeline state.<!-- d3d12-review-inline:end:pipeline:N-intro:0:authored:migration-c019b8550870dae9-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:9:modified:editorial -->Grouping this state into a single PSO lets drivers preprocess hardware commands regardless of dependencies between state settings. The intended usage model is for applications to create PSOs up front (on the order of hundreds) and then switch between them during rendering.<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:9:modified:editorial --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:9:modified:edit -->Grouping this state into a single PSO lets drivers preprocess hardware commands regardless of dependencies between state settings.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:9:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:C-count:0:modified:migration-53fba76e2aed653a-0 -->The API imposes no fixed limit on the number of live pipeline state objects. Creation is subject to allocation and device constraints.<!-- d3d12-review-inline:end:pipeline:C-count:0:modified:migration-53fba76e2aed653a-0 --></ins>
 
@@ -42,11 +42,27 @@ A pointer to a memory block that contains the shader data.
 
 The size, in bytes, of the shader data that the **pShaderBytecode** member points to.
 
+##### Shader requirements
+
 <ins><!-- d3d12-review-inline:begin:pipeline:N-bytecode:0:authored:migration-fe70feef195dd008-0 -->The compiled shader's stage must match its slot in the aggregate or stream, and its shader model requirements must be supported by the device. Shader resource declarations and root signature layout must satisfy [binding compatibility](binding.md#pipeline-compatibility).<!-- d3d12-review-inline:end:pipeline:N-bytecode:0:authored:migration-fe70feef195dd008-0 --></ins>
 
 <a id="groupshared-capacity"></a>
 
 <ins><!-- d3d12-review-inline:begin:pipeline-state:groups-621:0:authored:capacity -->Pipeline creation fails if the static `groupshared` allocation of a compute, amplification or mesh shader exceeds the [device limit for that stage](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits). For SM6.10 shaders, the runtime compares the actual byte count recorded in `PSVRuntimeInfo4::NumBytesGroupSharedMemory`, not the [declared limit](dxil.md#groupshared-limit).<!-- d3d12-review-inline:end:pipeline-state:groups-621:0:authored:capacity --></ins>
+
+<a id="matrix-validation"></a>
+
+##### Linear algebra shader requirements
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1317:modified:edit -->For ordinary PSO creation, `D3D_SHADER_FEATURE_LINEAR_ALGEBRA` (`0x200000000`) in the shader feature information requires [linear algebra tier 1.0](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support). The corresponding [DXIL shader flag](dxil.md#shader-flags) is bit 41.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1317:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:psv -->The runtime checks the linear algebra requirements recorded in the shader’s `PSV0` data against [device support](common-shader-internals.md#matrix-support). For matrix construction and wave or thread group multiplication, a single power-of-two wave size must satisfy all recorded shapes. It must be within both the device and shader ranges and divide the thread count of the group.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:psv --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:projection -->Construction records identify the matrix use by the omitted dimension of a product. A zero `M` identifies B, a zero `N` identifies A and a zero `K` identifies the accumulator. The runtime accepts a construction match in either wave or thread group scope because the record does not distinguish the two. It checks multiplication separately at the recorded scope.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:projection --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:thread -->For a thread vector-matrix product the runtime checks the vector and matrix interpretations with the result type as both bias and output type. A transposed matrix requires transpose support. Outer product requires the recorded input and result types. Atomic accumulation requires support for each recorded destination.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:thread --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:errors -->Invalid linear algebra metadata detected during validation or an unsupported shader requirement causes device pipeline creation to fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:errors --></ins>
 
 #### D3D12_CACHED_PIPELINE_STATE
 
@@ -73,6 +89,8 @@ Specifies the size of the cache in bytes.
 <a id="graphics-description"></a>
 
 ### Graphics pipeline description
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:75:modified:edit -->[`ID3D12Device::CreateGraphicsPipelineState`](#id3d12device-creategraphicspipelinestate) takes a [compatible graphics pipeline description](#compatibility).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:75:modified:edit --></ins>
 
 #### D3D12_GRAPHICS_PIPELINE_STATE_DESC
 
@@ -109,7 +127,7 @@ typedef struct D3D12_GRAPHICS_PIPELINE_STATE_DESC
 
 `pRootSignature`
 
-A pointer to the [ID3D12RootSignature](binding.md#root-signatures) object.
+A pointer to the [ID3D12RootSignature](binding.md#pipeline-compatibility) object.
 
 `VS`
 
@@ -153,7 +171,7 @@ A [`D3D12_DEPTH_STENCIL_DESC`](#d3d12-depth-stencil-desc) structure that describ
 
 `InputLayout`
 
-A [`D3D12_INPUT_LAYOUT_DESC`](#d3d12-input-layout-desc) structure that describes the input-buffer data for the <ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_GRAPHICS_PIPELINE_STATE_DESC:23:modified:SG2 -->input assembler<!-- d3d12-review-inline:end:pipeline:P-D3D12_GRAPHICS_PIPELINE_STATE_DESC:23:modified:SG2 --></ins> stage.
+A [`D3D12_INPUT_LAYOUT_DESC`](#d3d12-input-layout-desc) structure that describes the input-buffer data for the input assembler stage.
 
 `IBStripCutValue`
 
@@ -161,13 +179,11 @@ A [`D3D12_INPUT_LAYOUT_DESC`](#d3d12-input-layout-desc) structure that describes
 
 `PrimitiveTopologyType`
 
-A [`D3D12_PRIMITIVE_TOPOLOGY_TYPE`](#d3d12-primitive-topology-type)-typed value for the type of primitive, and ordering of the primitive data.
-
-<ins><!-- d3d12-review-inline:begin:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-topology -->`PrimitiveTopologyType` is the PSO's point/line/triangle/patch class. The command list [primitive topology](vertex-processing.md#topology-enumeration) supplies the corresponding detailed list/strip/fan/adjacency/patch selection.<!-- d3d12-review-inline:end:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-topology --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:166:modified:edit -->[`PrimitiveTopologyType`](#d3d12-primitive-topology-type) is the PSO's point/line/triangle/patch class. The command list [primitive topology](vertex-processing.md#topology-enumeration) supplies the corresponding detailed topology.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:166:modified:edit --></ins>
 
 `NumRenderTargets`
 
-The number of render target formats in the **RTVFormats** member.
+The number of [render target formats](#d3d12_rt_format_array) in the **RTVFormats** member.
 
 `RTVFormats`
 
@@ -187,7 +203,7 @@ For single GPU operation, set this to zero. If there are multiple GPU nodes, set
 
 `CachedPSO`
 
-A cached pipeline state object, as a [`D3D12_CACHED_PIPELINE_STATE`](#d3d12-cached-pipeline-state) structure. `pCachedBlob` and `CachedBlobSizeInBytes` may be set to `NULL` and `0`, respectively.
+A [cached pipeline state object](#cached-data), as a [`D3D12_CACHED_PIPELINE_STATE`](#d3d12-cached-pipeline-state) structure. `pCachedBlob` and `CachedBlobSizeInBytes` may be set to `NULL` and `0`, respectively.
 
 `Flags`
 
@@ -196,6 +212,8 @@ A [`D3D12_PIPELINE_STATE_FLAGS`](#d3d12-pipeline-state-flags) enumeration consta
 <a id="compute-description"></a>
 
 ### Compute pipeline description
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:198:modified:edit -->[`ID3D12Device::CreateComputePipelineState`](#id3d12device-createcomputepipelinestate) takes a [compatible compute pipeline description](#compatibility).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:198:modified:edit --></ins>
 
 #### D3D12_COMPUTE_PIPELINE_STATE_DESC
 
@@ -216,7 +234,7 @@ typedef struct D3D12_COMPUTE_PIPELINE_STATE_DESC
 
 `pRootSignature`
 
-A pointer to the [ID3D12RootSignature](binding.md#root-signatures) object.
+A pointer to the [ID3D12RootSignature](binding.md#pipeline-compatibility) object.
 
 `CS`
 
@@ -228,7 +246,7 @@ For single GPU operation, set this to zero. If there are multiple GPU nodes, set
 
 `CachedPSO`
 
-A cached pipeline state object, as a [`D3D12_CACHED_PIPELINE_STATE`](#d3d12-cached-pipeline-state) structure. `pCachedBlob` and `CachedBlobSizeInBytes` may be set to `NULL` and `0`, respectively.
+A [cached pipeline state object](#cached-data), as a [`D3D12_CACHED_PIPELINE_STATE`](#d3d12-cached-pipeline-state) structure. `pCachedBlob` and `CachedBlobSizeInBytes` may be set to `NULL` and `0`, respectively.
 
 `Flags`
 
@@ -238,7 +256,7 @@ A [`D3D12_PIPELINE_STATE_FLAGS`](#d3d12-pipeline-state-flags) enumeration consta
 
 ## Pipeline state streams
 
-<ins><!-- d3d12-review-inline:begin:pipeline:C-stream-model:0:modified:migration-96f4d879886e4c62-0 -->Instead of supplying a graphics or compute description, the application can pass a sequence of subobjects to [`ID3D12Device2::CreatePipelineState`](#id3d12device2-createpipelinestate). Each subobject pairs a type tag with its payload. The D3DX12 stream elements represent these pairs and allow short-form construction of custom streams.<!-- d3d12-review-inline:end:pipeline:C-stream-model:0:modified:migration-96f4d879886e4c62-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:241:modified:edit -->Instead of supplying a graphics or compute description, the application can pass a sequence of subobjects to [`ID3D12Device2::CreatePipelineState`](#id3d12device2-createpipelinestate). Each subobject pairs a type tag with its payload.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:241:modified:edit --></ins>
 
 ### D3D12_PIPELINE_STATE_STREAM_DESC
 
@@ -256,13 +274,13 @@ typedef struct D3D12_PIPELINE_STATE_STREAM_DESC
 
 `SizeInBytes`
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:259:modified:editorial -->The size in bytes of the stream at `pPipelineStateSubobjectStream`.<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:259:modified:editorial --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:259:modified:edit -->[in] The size in bytes of the stream at `pPipelineStateSubobjectStream`.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:259:modified:edit --></ins>
 
 `pPipelineStateSubobjectStream`
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:263:modified:editorial -->The address of the pipeline state stream.<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:263:modified:editorial --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:263:modified:edit -->[in] The address of the pipeline state stream. The extent read depends on the sizes of the subobjects.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:263:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-stream-validity:0:authored:migration-f7ca829f2787a93a-0 -->The application must provide non-null storage for a nonempty stream of complete records with supported tags. It must not repeat a subobject, even with a different version tag. For example, `DEPTH_STENCIL`, `DEPTH_STENCIL1` and `DEPTH_STENCIL2` are alternatives, as are the rasterizer versions. Record order does not determine precedence.<!-- d3d12-review-inline:end:pipeline:N-stream-validity:0:authored:migration-f7ca829f2787a93a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:265:modified:edit -->The application must provide non-null storage for a nonempty stream of complete records with supported tags. It may supply the subobjects in any order but must not repeat a subobject, even with a different version tag.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:265:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:P-stream-layout:0 -->The application must lay out each record as a structure containing a [`D3D12_PIPELINE_STATE_SUBOBJECT_TYPE`](#d3d12-pipeline-state-subobject-type) followed by its payload. For example, `D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_RASTERIZER` pairs with [`D3D12_RASTERIZER_DESC`](#d3d12-rasterizer-desc). Each structure must have the natural word alignment of the system. Use `alignas(void*)` on the structure or place the entire structure in a union with a `void*`. The next record starts immediately after the preceding structure, including its padding.<!-- d3d12-review-inline:end:pipeline:P-stream-layout:0 --></ins>
 
@@ -328,46 +346,41 @@ typedef enum D3D12_PIPELINE_STATE_SUBOBJECT_TYPE
 } D3D12_PIPELINE_STATE_SUBOBJECT_TYPE;
 ```
 
-<!-- d3d12-review-alert:begin:pipeline:N-tag-table:1:authored:migration-30e96b1b9f88c534-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Tag suffix | Payload |
-> |---|---|
-> | `ROOT_SIGNATURE` | `ID3D12RootSignature*` |
-> | `VS` | `D3D12_SHADER_BYTECODE` |
-> | `PS` | `D3D12_SHADER_BYTECODE` |
-> | `DS` | `D3D12_SHADER_BYTECODE` |
-> | `HS` | `D3D12_SHADER_BYTECODE` |
-> | `GS` | `D3D12_SHADER_BYTECODE` |
-> | `CS` | `D3D12_SHADER_BYTECODE` |
-> | `STREAM_OUTPUT` | `D3D12_STREAM_OUTPUT_DESC` |
-> | `BLEND` | `D3D12_BLEND_DESC` |
-> | `SAMPLE_MASK` | `UINT` |
-> | `RASTERIZER` | `D3D12_RASTERIZER_DESC` |
-> | `DEPTH_STENCIL` | `D3D12_DEPTH_STENCIL_DESC` |
-> | `INPUT_LAYOUT` | `D3D12_INPUT_LAYOUT_DESC` |
-> | `IB_STRIP_CUT_VALUE` | `D3D12_INDEX_BUFFER_STRIP_CUT_VALUE` |
-> | `PRIMITIVE_TOPOLOGY` | `D3D12_PRIMITIVE_TOPOLOGY_TYPE` |
-> | `RENDER_TARGET_FORMATS` | `D3D12_RT_FORMAT_ARRAY` |
-> | `DEPTH_STENCIL_FORMAT` | `DXGI_FORMAT` |
-> | `SAMPLE_DESC` | `DXGI_SAMPLE_DESC` |
-> | `NODE_MASK` | `UINT` |
-> | `CACHED_PSO` | `D3D12_CACHED_PIPELINE_STATE` |
-> | `FLAGS` | `D3D12_PIPELINE_STATE_FLAGS` |
-> | `DEPTH_STENCIL1` | `D3D12_DEPTH_STENCIL_DESC1` |
-> | `VIEW_INSTANCING` | `D3D12_VIEW_INSTANCING_DESC` |
-> | `AS` | `D3D12_SHADER_BYTECODE` |
-> | `MS` | `D3D12_SHADER_BYTECODE` |
-> | `DEPTH_STENCIL2` | `D3D12_DEPTH_STENCIL_DESC2` |
-> | `RASTERIZER1` | `D3D12_RASTERIZER_DESC1` |
-> | `RASTERIZER2` | `D3D12_RASTERIZER_DESC2` |
-> | `PSDB` | [D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC](shader-delivery-and-caching.md#psdb-subobject) |
-
-<!-- d3d12-review-alert:end:pipeline:N-tag-table:1:authored:migration-30e96b1b9f88c534-0 -->
+| Tag suffix | Payload |
+|---|---|
+| `ROOT_SIGNATURE` | [`ID3D12RootSignature*`](binding.md#pipeline-compatibility) |
+| `VS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `PS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `DS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `HS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `GS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `CS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `STREAM_OUTPUT` | [`D3D12_STREAM_OUTPUT_DESC`](geometry-shaders-and-stream-output.md#stream-output-desc) |
+| `BLEND` | [`D3D12_BLEND_DESC`](#d3d12-blend-desc) |
+| `SAMPLE_MASK` | `UINT` |
+| `RASTERIZER` | [`D3D12_RASTERIZER_DESC`](#d3d12-rasterizer-desc) |
+| `DEPTH_STENCIL` | [`D3D12_DEPTH_STENCIL_DESC`](#d3d12-depth-stencil-desc) |
+| `INPUT_LAYOUT` | [`D3D12_INPUT_LAYOUT_DESC`](#d3d12-input-layout-desc) |
+| `IB_STRIP_CUT_VALUE` | [`D3D12_INDEX_BUFFER_STRIP_CUT_VALUE`](vertex-processing.md#d3d12-index-buffer-strip-cut-value) |
+| `PRIMITIVE_TOPOLOGY` | [`D3D12_PRIMITIVE_TOPOLOGY_TYPE`](#d3d12-primitive-topology-type) |
+| `RENDER_TARGET_FORMATS` | [`D3D12_RT_FORMAT_ARRAY`](#d3d12_rt_format_array) |
+| `DEPTH_STENCIL_FORMAT` | [`DXGI_FORMAT`](formats.md#dxgi-format) |
+| `SAMPLE_DESC` | [`DXGI_SAMPLE_DESC`](https://learn.microsoft.com/en-us/windows/win32/api/dxgicommon/ns-dxgicommon-dxgi_sample_desc) |
+| `NODE_MASK` | `UINT` |
+| `CACHED_PSO` | [`D3D12_CACHED_PIPELINE_STATE`](#d3d12-cached-pipeline-state) |
+| `FLAGS` | [`D3D12_PIPELINE_STATE_FLAGS`](#d3d12-pipeline-state-flags) |
+| `DEPTH_STENCIL1` | [`D3D12_DEPTH_STENCIL_DESC1`](#d3d12_depth_stencil_desc1) |
+| `VIEW_INSTANCING` | [`D3D12_VIEW_INSTANCING_DESC`](#d3d12_view_instancing_desc) |
+| `AS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `MS` | [`D3D12_SHADER_BYTECODE`](#d3d12-shader-bytecode) |
+| `DEPTH_STENCIL2` | [`D3D12_DEPTH_STENCIL_DESC2`](#d3d12_depth_stencil_desc2) |
+| `RASTERIZER1` | [`D3D12_RASTERIZER_DESC1`](#d3d12_rasterizer_desc1) |
+| `RASTERIZER2` | [`D3D12_RASTERIZER_DESC2`](#d3d12_rasterizer_desc2) |
+| `PSDB` | [D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC](shader-delivery-and-caching.md#psdb-subobject) |
 
 <ins><!-- d3d12-review-inline:begin:pipeline:C-stream-defaults:0 -->A versioned payload retains its own declared size. Fields introduced by a newer payload version use their defined defaults when the older version is selected.<!-- d3d12-review-inline:end:pipeline:C-stream-defaults:0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1303:modified:edit -->Ordinary PSO creation uses the device’s [PSDB selection](runtime-cache-discovery.md#psdb-selection) unless the application overrides it with a `PSDB` stream record in [CreatePipelineState](#id3d12device2-createpipelinestate).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1303:modified:edit --></ins>
 
 ### Offline compilation inputs
 
@@ -420,7 +433,7 @@ The HLSL semantic associated with this element in a shader input signature. See 
 
 `SemanticIndex`
 
-The semantic index for the element. A semantic index modifies a semantic, with an integer index number. A semantic index is only needed in a case where there is more than one element with the same semantic. For example, a 4x4 matrix would have four components each with the semantic name **matrix**. Each of the four <ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_INPUT_ELEMENT_DESC:3:modified:source-1ad94f3863cf3c55-0-0 -->components<!-- d3d12-review-inline:end:pipeline:P-D3D12_INPUT_ELEMENT_DESC:3:modified:source-1ad94f3863cf3c55-0-0 --></ins> would have different semantic indices (0, 1, 2, and 3).
+The semantic index for the element. A semantic index modifies a semantic, with an integer index number. A semantic index is only needed in a case where there is more than one element with the same semantic. For example, a 4x4 matrix would have four components each with the semantic name **matrix**. Each of the four components would have different semantic indices (0, 1, 2, and 3).
 
 `Format`
 
@@ -428,11 +441,11 @@ A [DXGI_FORMAT](formats.md#dxgi-format)-typed value that specifies the format of
 
 `InputSlot`
 
-An integer value that identifies the <ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_INPUT_ELEMENT_DESC:7:modified:SG2 -->input assembler<!-- d3d12-review-inline:end:pipeline:P-D3D12_INPUT_ELEMENT_DESC:7:modified:SG2 --></ins> slot. For more info, see [Input Slots](vertex-processing.md#input-assembly). Valid values are from 0 through 31 (`D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT` slots).
+An integer value that identifies the input assembler slot. For more info, see [Input Slots](vertex-processing.md#input-assembly). Valid values are from 0 through 31 (`D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT` slots).
 
 `AlignedByteOffset`
 
-<ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_INPUT_ELEMENT_DESC:9:modified:challenge-p1 -->Offset, in bytes, to this element from the start of the vertex.<!-- d3d12-review-inline:end:pipeline:P-D3D12_INPUT_ELEMENT_DESC:9:modified:challenge-p1 --></ins> Use D3D12\_APPEND\_ALIGNED\_ELEMENT (0xffffffff) for convenience to define the current element directly after the previous one, including any packing if necessary.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:435:modified:edit -->Offset, in bytes, to this element from the start of the vertex. `D3D12_APPEND_ALIGNED_ELEMENT` (`0xffffffff`) places an element after the preceding element in the same input slot, rounded up to the new element format's required alignment. If it is the first element in that slot, its appended offset is zero.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:435:modified:edit --></ins>
 
 `InputSlotClass`
 
@@ -440,7 +453,7 @@ A value that identifies the input data class for a single input slot.
 
 `InstanceDataStepRate`
 
-<ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_INPUT_ELEMENT_DESC:13 -->The number of instances to draw using the same per-instance data before advancing in the buffer by one element. This value must be 0 for an element that contains per-vertex data (the slot class is set to the D3D12\_INPUT\_CLASSIFICATION\_PER\_VERTEX\_DATA member of [`D3D12_INPUT_CLASSIFICATION`](#d3d12-input-classification)).<!-- d3d12-review-inline:end:pipeline:P-D3D12_INPUT_ELEMENT_DESC:13 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_INPUT_ELEMENT_DESC:13 -->The number of instances to draw using the same per-instance data before advancing in the buffer by one element. This value must be 0 for an element that contains per-vertex data (the slot class is set to the D3D12\_INPUT\_CLASSIFICATION\_PER\_VERTEX\_DATA member of [`D3D12_INPUT_CLASSIFICATION`](#d3d12-input-classification)).<!-- d3d12-review-inline:end:pipeline:P-D3D12_INPUT_ELEMENT_DESC:13 --></ins> <ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:443:modified:edit -->For per-instance data, a step rate of zero means that the instance data is never advanced.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:443:modified:edit --></ins>
 
 #### D3D12_INPUT_LAYOUT_DESC
 
@@ -458,7 +471,7 @@ typedef struct D3D12_INPUT_LAYOUT_DESC
 
 `pInputElementDescs`
 
-An array of [`D3D12_INPUT_ELEMENT_DESC`](#d3d12-input-element-desc) structures that describe the data types of the <ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_INPUT_LAYOUT_DESC:1:modified:SG2 -->input assembler<!-- d3d12-review-inline:end:pipeline:P-D3D12_INPUT_LAYOUT_DESC:1:modified:SG2 --></ins> stage.
+An array of [`D3D12_INPUT_ELEMENT_DESC`](#d3d12-input-element-desc) structures that describe the data types of the input assembler stage.
 
 `NumElements`
 
@@ -492,19 +505,17 @@ typedef enum D3D12_PRIMITIVE_TOPOLOGY_TYPE
 
 <a id="d3d12-so-declaration-entry"></a>
 
-#### D3D12_SO_DECLARATION_ENTRY
-
+<a id="d3d12_so_declaration_entry"></a>
 <a id="d3d12_so_declaration_entry-members"></a>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:F-T-D3D12_SO_DECLARATION_ENTRY:0:authored:migration-71b195ea5aaed084-0 -->Defined in [D3D12_SO_DECLARATION_ENTRY](geometry-shaders-and-stream-output.md#so-declaration-entry).<!-- d3d12-review-inline:end:pipeline:F-T-D3D12_SO_DECLARATION_ENTRY:0:authored:migration-71b195ea5aaed084-0 --></ins>
+#### [D3D12_SO_DECLARATION_ENTRY](geometry-shaders-and-stream-output.md#so-declaration-entry)
 
 <a id="d3d12-stream-output-desc"></a>
 
-#### D3D12_STREAM_OUTPUT_DESC
-
+<a id="d3d12_stream_output_desc"></a>
 <a id="d3d12_stream_output_desc-members"></a>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:F-T-D3D12_STREAM_OUTPUT_DESC:0:authored:migration-5876c81123d2a5f4-0 -->Defined in [D3D12_STREAM_OUTPUT_DESC](geometry-shaders-and-stream-output.md#stream-output-desc).<!-- d3d12-review-inline:end:pipeline:F-T-D3D12_STREAM_OUTPUT_DESC:0:authored:migration-5876c81123d2a5f4-0 --></ins>
+#### [D3D12_STREAM_OUTPUT_DESC](geometry-shaders-and-stream-output.md#stream-output-desc)
 
 <a id="input-layout-constraints"></a>
 
@@ -512,7 +523,7 @@ typedef enum D3D12_PRIMITIVE_TOPOLOGY_TYPE
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-0 -->Element formats must support vertex input and be compatible with the vertex shader input signature.<!-- d3d12-review-inline:end:pipeline:N-input-context:0:authored:migration-c95020b9d3bb63f4-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-input-storage:0:authored:migration-e0b29702a3b0093a-0 -->The application must supply valid array storage for each nonzero input layout or stream output count. An input layout must contain at most `D3D12_IA_VERTEX_INPUT_STRUCTURE_ELEMENT_COUNT` (32) elements. Elements sharing an `InputSlot` must have the same `InputSlotClass` and `InstanceDataStepRate`. For per-instance data, a step rate of zero means that the instance data is never advanced. `D3D12_APPEND_ALIGNED_ELEMENT` places an element after the preceding element in the same input slot, rounded up to the new element format's required alignment. If it is the first element in that slot, its appended offset is zero. Stream output may use `D3D12_SO_NO_RASTERIZED_STREAM` to select no rasterized stream.<!-- d3d12-review-inline:end:pipeline:N-input-storage:0:authored:migration-e0b29702a3b0093a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:515:modified:edit -->The application must supply valid array storage for each nonzero input layout or stream output count. An input layout must contain at most `D3D12_IA_VERTEX_INPUT_STRUCTURE_ELEMENT_COUNT` (32) elements. Elements sharing an `InputSlot` must have the same `InputSlotClass` and `InstanceDataStepRate`. Stream output may use `D3D12_SO_NO_RASTERIZED_STREAM` to select no rasterized stream.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:515:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-root-permissions:0:authored:migration-7d72cd0320a9a548-0 -->A nonempty input layout requires the root signature's `D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT` permission. Enabled stream output requires `D3D12_ROOT_SIGNATURE_FLAG_ALLOW_STREAM_OUTPUT`.<!-- d3d12-review-inline:end:pipeline:N-root-permissions:0:authored:migration-7d72cd0320a9a548-0 --></ins>
 
@@ -636,7 +647,7 @@ Specifies whether to enable (or disable) a logical operation. Set to **TRUE** to
 
 <ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:678:modified:editorial -->The application must not set both `LogicOpEnable` and `BlendEnable` to `TRUE`.<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:678:modified:editorial --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:P-logic-exclusion:0:modified:migration-5670fda5de76d32d-0 -->If `RenderTarget[0].LogicOpEnable` is `TRUE`, the application must set `RenderTarget[0].BlendEnable` and `D3D12_BLEND_DESC::IndependentBlendEnable` to `FALSE`. All render targets use the same logic operation. The application cannot mix logic operations with blending across render targets.<!-- d3d12-review-inline:end:pipeline:P-logic-exclusion:0:modified:migration-5670fda5de76d32d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:639:modified:edit -->If `RenderTarget[0].LogicOpEnable` is `TRUE`, the application must set `D3D12_BLEND_DESC::IndependentBlendEnable` to `FALSE`. All render targets use the same logic operation. The application cannot mix logic operations with blending across render targets.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:639:modified:edit --></ins>
 
 `SrcBlend`
 
@@ -670,7 +681,7 @@ A [`D3D12_LOGIC_OP`](output-merger.md#d3d12-logic-op)-typed value that specifies
 
 A combination of [`D3D12_COLOR_WRITE_ENABLE`](#d3d12-color-write-enable)-typed values that are combined by using a bitwise OR operation. The resulting value specifies a write mask.
 
-See [R9G9B9E5 write mask restriction](../D3D12R9G9B9E5Format.md#interaction-with-rendertargetwritemask).
+See [R9G9B9E5 write mask restriction](output-merger.md#write-masks).
 
 #### D3D12_BLEND_DESC
 
@@ -701,7 +712,7 @@ An array of [`D3D12_RENDER_TARGET_BLEND_DESC`](#d3d12-render-target-blend-desc) 
 
 #### Blend and logic operation support
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-alpha-factor:0:authored:migration-a2e3bffcaa50b558-0 -->`D3D12_BLEND_ALPHA_FACTOR` and `D3D12_BLEND_INV_ALPHA_FACTOR` use the alpha component of the command list blend factor and require `D3D12_FEATURE_DATA_D3D12_OPTIONS13.AlphaBlendFactorSupported`. Logic operations require the `D3D12_FEATURE_DATA_D3D12_OPTIONS.OutputMergerLogicOp` capability. The two feature conditions are independent.<!-- d3d12-review-inline:end:pipeline:N-alpha-factor:0:authored:migration-a2e3bffcaa50b558-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:704:modified:edit -->`D3D12_BLEND_ALPHA_FACTOR` and `D3D12_BLEND_INV_ALPHA_FACTOR` use the alpha component of the command list blend factor and require `D3D12_FEATURE_DATA_D3D12_OPTIONS13.AlphaBlendFactorSupported`. [Logic operations](output-merger.md#logic-operations) require the `D3D12_FEATURE_DATA_D3D12_OPTIONS.OutputMergerLogicOp` capability. See [dual source blending](output-merger.md#dual-source-blending) for the restrictions on `SRC1` factors.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:704:modified:edit --></ins>
 
 #### D3D12_RT_FORMAT_ARRAY
 
@@ -805,15 +816,15 @@ Determines if a triangle is front- or back-facing. If this member is **TRUE**, a
 
 `DepthBias`
 
-Depth value added to a given pixel. For info about depth bias, see [Depth Bias](rasterization.md#depth-bias).
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:808:modified:edit -->The constant factor in the [depth bias calculation](rasterization.md#depth-bias).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:808:modified:edit --></ins>
 
 `DepthBiasClamp`
 
-Maximum depth bias of a pixel. For info about depth bias, see [Depth Bias](rasterization.md#depth-bias).
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:812:modified:edit -->A positive value sets an upper bound on the computed bias. A negative value sets a lower bound. Zero disables clamping.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:812:modified:edit --></ins>
 
 `SlopeScaledDepthBias`
 
-Scalar on a given pixel's slope. For info about depth bias, see [Depth Bias](rasterization.md#depth-bias).
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:816:modified:edit -->The multiplier for the primitive's maximum depth slope.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:816:modified:edit --></ins>
 
 `DepthClipEnable`
 
@@ -833,12 +844,12 @@ Specifies whether to enable clipping based on distance.
 
 `ForcedSampleCount`
 
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:836:modified:edit -->The sample count to force during UAV rendering or rasterization. `ForcedSampleCount` must be a supported value of 0, 1, 4, 8 or 16. Zero leaves the sample count unforced. The [feature level](rasterization.md#forced-feature-levels), [UAV-only rendering rules](rasterization.md#uav-only) and [sample count in the PSO](#interaction-with-the-forced-sample-count) restrict which values the application may use.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:836:modified:edit --></ins>
+
 <!-- d3d12-review-alert:begin:pipeline:P-D3D12_RASTERIZER_DESC:21:modified:migration-fe1bcfd8ab421e4b-0 -->
 
 > [!WARNING]
 > **Mixed source and authored adaptation - human review pending.**
->
-> The sample count to force during UAV rendering or rasterization. `ForcedSampleCount` must be 0, 1, 4, 8 or, if supported, 16. Zero leaves the sample count unforced.
 >
 > When `ForcedSampleCount` is at least 1:
 >
@@ -850,11 +861,13 @@ Specifies whether to enable clipping based on distance.
 
 <!-- d3d12-review-alert:end:pipeline:P-D3D12_RASTERIZER_DESC:21:modified:migration-fe1bcfd8ab421e4b-0 -->
 
-Otherwise, rendering behavior is undefined.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:853:modified:edit -->Violating any of these requirements for a nonzero `ForcedSampleCount` results in undefined rendering behavior.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:853:modified:edit --></ins>
 
 `ConservativeRaster`
 
 A [`D3D12_CONSERVATIVE_RASTERIZATION_MODE`](#d3d12-conservative-rasterization-mode)-typed value that identifies whether conservative rasterization is on or off.
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:906:modified:edit -->Enabling conservative rasterization requires a supported `D3D12_FEATURE_DATA_D3D12_OPTIONS.ConservativeRasterizationTier` and [solid fill](rasterization.md#conservative-fill-modes-interaction).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:906:modified:edit --></ins>
 
 #### D3D12_RASTERIZER_DESC1
 
@@ -897,13 +910,9 @@ typedef struct D3D12_RASTERIZER_DESC2
 
 #### Versioned rasterizer fields
 
-To set the initial dynamic depth bias state, `D3D12_RASTERIZER_DESC1` has a `FLOAT` declared `DepthBias`. The value is part of the rasterizer payload supplied during pipeline creation<ins><!-- d3d12-review-inline:begin:pipeline:C-float-bias:0:modified:GRI04 -->. `SetPipelineState` sets the dynamic depth bias state from this payload<!-- d3d12-review-inline:end:pipeline:C-float-bias:0:modified:GRI04 --></ins>. Providing a non-integral value on unsupported hardware will result in a debug layer warning, as those values will be cast to `INT` before being submitted to the driver.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:900:modified:edit -->`D3D12_RASTERIZER_DESC1` declares `DepthBias` as a `FLOAT`. `SetPipelineState` sets the dynamic depth bias state from the rasterizer description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:900:modified:edit --></ins> Providing a non-integral value on unsupported hardware will result in a debug layer warning, as those values will be cast to `INT` before being submitted to the driver.
 
-<ins><!-- d3d12-review-inline:begin:pipeline:C-line-version:0 -->`D3D12_RASTERIZER_DESC2` replaces the two legacy line selection BOOLs with `LineRasterizationMode`. `D3D12_FEATURE_DATA_D3D12_OPTIONS19` reports `RasterizerDesc2Supported` indicating that the struct itself is supported, and `NarrowQuadrilateralLinesSupported` indicating that `D3D12_LINE_RASTERIZATION_MODE_QUADRILATERAL_NARROW` can be used.<!-- d3d12-review-inline:end:pipeline:C-line-version:0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 -->See [line mode selection](rasterization.md#line-mode-selection).<!-- d3d12-review-inline:end:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:N-conservative:0:authored:migration-8cd36d4518319eea-0 -->Enabling conservative rasterization requires a supported `D3D12_FEATURE_DATA_D3D12_OPTIONS.ConservativeRasterizationTier`.<!-- d3d12-review-inline:end:pipeline:N-conservative:0:authored:migration-8cd36d4518319eea-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:C-line-version:0 -->`D3D12_RASTERIZER_DESC2` replaces the two legacy line selection BOOLs with `LineRasterizationMode`. `D3D12_FEATURE_DATA_D3D12_OPTIONS19` reports `RasterizerDesc2Supported` indicating that the struct itself is supported, and `NarrowQuadrilateralLinesSupported` indicating that `D3D12_LINE_RASTERIZATION_MODE_QUADRILATERAL_NARROW` can be used.<!-- d3d12-review-inline:end:pipeline:C-line-version:0 --></ins> <ins><!-- d3d12-review-inline:begin:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 -->See [line mode selection](rasterization.md#line-mode-selection).<!-- d3d12-review-inline:end:pipeline:N-line-modes:0:authored:migration-1f40fabb05de18fe-0 --></ins>
 
 <a id="depth-stencil"></a>
 
@@ -988,7 +997,7 @@ A [`D3D12_STENCIL_OP`](#d3d12-stencil-op)-typed value that identifies the stenci
 
 `StencilFunc`
 
-A [`D3D12_COMPARISON_FUNC`](#d3d12-comparison-func)-typed value that identifies the function that compares stencil data against existing stencil data.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:991:modified:edit -->A [`D3D12_COMPARISON_FUNC`](#d3d12-comparison-func) that [compares the masked reference with the masked stored stencil value](output-merger.md#comparison-functions).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:991:modified:edit --></ins>
 
 #### D3D12_DEPTH_STENCILOP_DESC1
 
@@ -1030,7 +1039,7 @@ Specifies whether to enable depth testing. Set this member to **TRUE** to enable
 
 `DepthWriteMask`
 
-A [`D3D12_DEPTH_WRITE_MASK`](#d3d12-depth-write-mask)-typed value that identifies a portion of the depth-stencil buffer that can be modified by depth data.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1033:modified:edit -->[`D3D12_DEPTH_WRITE_MASK_ZERO`](#d3d12-depth-write-mask) disables depth writes. `D3D12_DEPTH_WRITE_MASK_ALL` permits depth writes when the tests pass.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1033:modified:edit --></ins>
 
 `DepthFunc`
 
@@ -1104,9 +1113,9 @@ typedef struct D3D12_DEPTH_STENCIL_DESC2
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-zero-init:0:authored:migration-6e9efd8193ee3829-0 -->A zero-initialized graphics description is not the default state description. The application must supply valid specified values for enums, blend factors and masks. Defaults for omitted stream records do not apply to explicit zero-initialized records.<!-- d3d12-review-inline:end:pipeline:N-zero-init:0:authored:migration-6e9efd8193ee3829-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 -->See [defaults for missing generic program subobjects](state-objects.md#defaults-for-subobjects-missing-from-a-generic-program). [Generic programs](state-objects.md#generic-programs) reuse the graphics and compute pipeline definitions in this chapter.<!-- d3d12-review-inline:end:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 --></ins>
-
 <ins><!-- d3d12-review-inline:begin:pipeline:N-version-defaults:0:authored:migration-ff56693b76b75501-0 -->Selecting the original `D3D12_DEPTH_STENCIL_DESC` supplies `DepthBoundsTestEnable == FALSE` when it is expanded to the newer description. The common stencil read/write masks in DESC and DESC1 are propagated to both faces of DESC2. Their standard 0xff read/write defaults therefore apply to each face. The standard legacy rasterizer defaults have both line selection BOOLs false, corresponding to `D3D12_LINE_RASTERIZATION_MODE_ALIASED`. Conversion to DESC1 or DESC2 preserves the selected bias and line state.<!-- d3d12-review-inline:end:pipeline:N-version-defaults:0:authored:migration-ff56693b76b75501-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 -->See [defaults for missing generic program subobjects](state-objects.md#defaults-for-subobjects-missing-from-a-generic-program). [Generic programs](state-objects.md#generic-programs) reuse the graphics and compute pipeline definitions in this chapter.<!-- d3d12-review-inline:end:pipeline:N-shared-state-objects-owner:0:authored:migration-f01a555f18a8f454-0 --></ins>
 
 #### D3D12_BLEND_DESC defaults
 
@@ -1162,7 +1171,9 @@ typedef struct D3D12_DEPTH_STENCIL_DESC2
 
 <a id="contributions"></a>
 
-## Feature contributions and dynamic state
+<a id="feature-contributions-and-dynamic-state"></a>
+
+## Pipeline flags, mesh pipelines and view instancing
 
 ### D3D12_PIPELINE_STATE_FLAGS
 
@@ -1175,6 +1186,7 @@ typedef enum D3D12_PIPELINE_STATE_FLAGS
     D3D12_PIPELINE_STATE_FLAG_TOOL_DEBUG = 0x1,
     D3D12_PIPELINE_STATE_FLAG_DYNAMIC_DEPTH_BIAS = 0x4,
     D3D12_PIPELINE_STATE_FLAG_DYNAMIC_INDEX_BUFFER_STRIP_CUT = 0x8,
+    D3D12_PIPELINE_STATE_FLAG_DISABLE_CACHED_BLOB = 0x10,
     D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_ALWAYS_BREAK = 0x20,
     D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_FORCE_NOP = 0x40,
 } D3D12_PIPELINE_STATE_FLAGS;
@@ -1184,7 +1196,9 @@ typedef enum D3D12_PIPELINE_STATE_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-dynamic:0:authored:migration-17379ad2ac97e6d8-0 -->`D3D12_PIPELINE_STATE_FLAG_DYNAMIC_DEPTH_BIAS` permits [`RSSetDepthBias`](rasterization.md#rssetdepthbias) only if the device reports [`DynamicDepthBiasSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options16) as true. `D3D12_PIPELINE_STATE_FLAG_DYNAMIC_INDEX_BUFFER_STRIP_CUT` permits [`IASetIndexBufferStripCutValue`](vertex-processing.md#iasetindexbufferstripcutvalue) only if the device reports [`DynamicIndexBufferStripCutSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options15) as true.<!-- d3d12-review-inline:end:pipeline:N-dynamic:0:authored:migration-17379ad2ac97e6d8-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:debugbreak-621:0:authored:flags -->`D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_ALWAYS_BREAK` and `D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_FORCE_NOP` select the [shader debug break policy](diagnostics.md#shader-debug-breaks). The application must not specify both flags. If all three [debug break capabilities](diagnostics.md#d3d12_feature_data_debug_break) are `FALSE`, the application must specify neither flag. `CreateGraphicsPipelineState`, `CreateComputePipelineState` and `CreatePipelineState` return `E_INVALIDARG` for either violation.<!-- d3d12-review-inline:end:pipeline-state:debugbreak-621:0:authored:flags --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:cache-flag:0:authored:effect -->`D3D12_PIPELINE_STATE_FLAG_DISABLE_CACHED_BLOB` prevents [retrieving a cached blob](shader-delivery-and-caching.md#id3d12pipelinestate-getcachedblob) or [storing the PSO in a pipeline library](shader-delivery-and-caching.md#id3d12pipelinelibrary-storepipeline).<!-- d3d12-review-inline:end:pipeline-state:cache-flag:0:authored:effect --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1187:modified:edit -->`D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_ALWAYS_BREAK` and `D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_FORCE_NOP` select the [shader debug break policy](diagnostics.md#shader-debug-breaks). The application must not specify both flags. If all three [debug break capabilities](diagnostics.md#d3d12_feature_data_debug_break) are `FALSE`, the application must specify neither flag. Ordinary PSO creation returns `E_INVALIDARG` for either violation.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1187:modified:edit --></ins>
 
 <a id="mesh-pipelines"></a>
 
@@ -1194,7 +1208,7 @@ typedef enum D3D12_PIPELINE_STATE_FLAGS
 
 The descriptor:
 
-1.  <ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:1185:modified:editorial -->must have input assembly and stream output disabled<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:1185:modified:editorial --></ins>
+1.  must have input assembly and stream output disabled
 
 2.  must have a mesh shader attached (`MS`)
 
@@ -1211,6 +1225,8 @@ The descriptor:
 <a id="view-instancing"></a>
 
 ### View instancing
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1213:modified:edit -->View instancing lets a single draw render to multiple views. Each view has a [viewport, paired scissor and render target array slice](rasterization.md#view-locations). See [view-dependent stage storage and work ordering](vertex-processing.md#geometry-view-instancing).<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1213:modified:edit --></ins>
 
 #### D3D12_VIEW_INSTANCING_FLAGS
 
@@ -1238,11 +1254,11 @@ typedef struct D3D12_VIEW_INSTANCE_LOCATION
 
 `ViewportArrayIndex`
 
-The index of the viewport in the viewports array to be used by the view instance associated with this location.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1241:modified:edit -->The base array index for the viewport and paired scissor.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1241:modified:edit --></ins>
 
 `RenderTargetArrayIndex`
 
-<ins><!-- d3d12-review-inline:begin:pipeline:P-D3D12_VIEW_INSTANCE_LOCATION:3 -->The render target array slice index used by this view instance. This is not an output merger render target slot number.<!-- d3d12-review-inline:end:pipeline:P-D3D12_VIEW_INSTANCE_LOCATION:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1245:modified:edit -->The base render target array slice index used by this view instance. This is not an output merger render target slot number.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1245:modified:edit --></ins>
 
 #### D3D12_VIEW_INSTANCING_DESC
 
@@ -1259,36 +1275,24 @@ typedef struct D3D12_VIEW_INSTANCING_DESC
 
 `ViewInstanceCount`
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:1261:modified:editorial -->The number of views. `ViewInstanceCount` must not exceed `D3D12_MAX_VIEW_INSTANCE_COUNT` (4).<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:1261:modified:editorial --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1262:modified:edit -->The number of views. `ViewInstanceCount` must not exceed `D3D12_MAX_VIEW_INSTANCE_COUNT` (4). A count greater than one requires `D3D12_FEATURE_DATA_D3D12_OPTIONS3.ViewInstancingTier` other than `D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED`. A count of one requires device support for Shader Model 6.1 or higher, even if the shaders do not consume `SV_ViewID`. A count of zero disables view instancing and does not impose that creation requirement.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1262:modified:edit --></ins>
 
 `pViewInstanceLocations`
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:1265:modified:editorial -->For a nonzero count, the application must supply an array of `ViewInstanceCount` [`D3D12_VIEW_INSTANCE_LOCATION`](#view-instance-location) structures. Each structure specifies the viewport, scissor and render target location for one view.<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:1265:modified:editorial --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1266:modified:edit -->For a nonzero count, the application must supply an array of `ViewInstanceCount` [`D3D12_VIEW_INSTANCE_LOCATION`](#view-instance-location) structures.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1266:modified:edit --></ins>
 
 `Flags`
 
-Configures view instancing with additional options.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1270:modified:edit -->When view instancing is enabled, `D3D12_VIEW_INSTANCING_FLAG_ENABLE_VIEW_INSTANCE_MASKING` makes the PSO honor the command list [view mask](command-list-state.md#view-mask). This flag requires `ViewInstancingTier` other than `D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED`.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1270:modified:edit --></ins>
 
 #### View count and device support
 
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1277:modified:edit -->If the PSO omits the view instancing declaration, view instancing is disabled. With view instancing disabled, a draw produces one view with `SV_ViewID` equal to zero. A count of one produces the same view ID unless the command list mask suppresses that view.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1277:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1291:modified:edit -->Shaders that use `SV_ViewID` require Shader Model 6.1 support. Drivers that support Shader Model 6.1 but do not expose view instancing must still support these shaders with `ViewInstanceCount` set to zero or one. Supported tiers do not introduce an additional prohibition on shader output of viewport/render target array indices.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1291:modified:edit --></ins>
+
 The reason the view instance count is fixed in the PSO is to allow whole
 pipeline optimization based on the desired view count.
-
-The absence of a view instancing declaration or `ViewInstanceCount` set to
-0 in a PSO means view instancing is disabled. What disabled really means
-is rendering behaves the same as having `ViewInstanceCount` set to 1.
-Shaders that input `SV_ViewID` will only see the value 0 and whether or
-not they input `SV_ViewID`, only one view instance is produced. In this
-way an application can author shaders that are view instancing aware
-that can function even in PSOs that have view instancing disabled.
-Drivers that support shader model 6.1 (which exposes `SV_ViewID`) but
-which do not expose support for view instancing must still support
-running shaders that input `SV_ViewID` in PSOs that declare
-`ViewInstanceCount` as 0 (disabled) or 1 (the same).
-
-<ins><!-- d3d12-review-inline:begin:pipeline:N-view-gate:0:authored:migration-2174bcbb4e474bdb-0 -->`D3D12_FEATURE_DATA_D3D12_OPTIONS3.ViewInstancingTier` reports the supported tier. The [view mask](command-list-state.md#view-mask) is command list state, not PSO state.<!-- d3d12-review-inline:end:pipeline:N-view-gate:0:authored:migration-2174bcbb4e474bdb-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:N-view-support:0:authored:migration-dd0b3cbd2de2a8a1-0 -->A view count greater than one or `D3D12_VIEW_INSTANCING_FLAG_ENABLE_VIEW_INSTANCE_MASKING` requires `ViewInstancingTier` other than `D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED`. A count of one additionally requires device support for Shader Model 6.1 or higher, even if the shaders do not consume `SV_ViewID`. A count of zero disables view instancing and does not impose that creation requirement. Shaders that use `SV_ViewID` require Shader Model 6.1 support. Supported tiers do not introduce an additional prohibition on shader output of viewport/render target array indices. See [view-dependent stage storage and work ordering](vertex-processing.md#geometry-view-instancing).<!-- d3d12-review-inline:end:pipeline:N-view-support:0:authored:migration-dd0b3cbd2de2a8a1-0 --></ins>
 
 <a id="apis"></a>
 
@@ -1300,29 +1304,9 @@ running shaders that input `SV_ViewID` in PSOs that declare
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-creation-inputs:0:authored:migration-669e886edd89a459-0 -->The application must keep creation descriptions, nested arrays and strings, shader byte buffers and cache input valid while the creation method consumes them. The created PSO maintains its internal shader, state and root signature dependencies.<!-- d3d12-review-inline:end:pipeline:N-creation-inputs:0:authored:migration-669e886edd89a459-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:psdb-621:0:authored:edit-44 -->[CreateGraphicsPipelineState](#id3d12device-creategraphicspipelinestate)
-and [CreateComputePipelineState](#id3d12device-createcomputepipelinestate)
-use the device's [PSDB selection](runtime-cache-discovery.md#psdb-selection).
-[CreatePipelineState](#id3d12device2-createpipelinestate) can override it
-with a `PSDB` stream record.<!-- d3d12-review-inline:end:pipeline-state:psdb-621:0:authored:edit-44 --></ins>
-
 <ins><!-- d3d12-review-inline:begin:pipeline:N-validation-only:0:authored:migration-6925b56be8216bdc-0 -->If the application passes `NULL` for `ppPipelineState`, the creation method validates the description without returning a PSO. On successful validation the method returns `S_FALSE`. The runtime may allocate memory and call the driver to create internal subobjects during validation. It skips final driver PSO creation.<!-- d3d12-review-inline:end:pipeline:N-validation-only:0:authored:migration-6925b56be8216bdc-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:N-creation-results:0:authored:migration-bdcd965011c0fea0-0 -->On successful object creation, the method returns `S_OK` and writes the requested interface pointer to `*ppPipelineState`. On failure, the method clears a supplied output pointer. An invalid description or program combination can result in `E_INVALIDARG`. Allocation failure can result in `E_OUTOFMEMORY`. Driver failures can propagate. See [Cached pipeline data](#cached-data).<!-- d3d12-review-inline:end:pipeline:N-creation-results:0:authored:migration-bdcd965011c0fea0-0 --></ins>
-
-<a id="matrix-validation"></a>
-
-#### Linear algebra shader requirements
-
-<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:features -->For graphics, compute and pipeline state stream creation, `D3D_SHADER_FEATURE_LINEAR_ALGEBRA` (`0x200000000`) in the shader feature information requires [linear algebra tier 1.0](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support). The corresponding [DXIL shader flag](dxil.md#shader-flags) is bit 41.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:features --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:psv -->The runtime checks the linear algebra requirements recorded in the shader’s `PSV0` data against [device support](common-shader-internals.md#matrix-support). For matrix construction and wave or thread group multiplication, a single power-of-two wave size must satisfy all recorded shapes. It must be within both the device and shader ranges and divide the thread count of the group.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:psv --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:projection -->Construction records identify the matrix use by the omitted dimension of a product. A zero `M` identifies B, a zero `N` identifies A and a zero `K` identifies the accumulator. The runtime accepts a construction match in either wave or thread group scope because the record does not distinguish the two. It checks multiplication separately at the recorded scope.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:projection --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:thread -->For a thread vector-matrix product the runtime checks the vector and matrix interpretations with the result type as both bias and output type. A transposed matrix requires transpose support. Outer product requires the recorded input and result types. Atomic accumulation requires support for each recorded destination.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:thread --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:matrix621:0:authored:errors -->Invalid linear algebra metadata detected during validation or an unsupported shader requirement causes device pipeline creation to fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:pipeline:matrix621:0:authored:errors --></ins>
 
 <a id="id3d12device-creategraphicspipelinestate"></a>
 
@@ -1350,7 +1334,7 @@ Creates a graphics pipeline state object.
 
 `riid`
 
-The globally unique identifier (**GUID**) for the pipeline state interface ([ID3D12PipelineState](#ordinary-pipeline-state)). The **REFIID**, or **GUID**, of the interface to the pipeline state can be obtained by using the \_\_uuidof() macro. For example, \_\_uuidof(ID3D12PipelineState) will get the **GUID** of the interface to a pipeline state.
+The globally unique identifier (**GUID**) for the pipeline state interface ([ID3D12PipelineState](#ordinary-pipeline-state)).
 
 `ppPipelineState`
 
@@ -1386,7 +1370,7 @@ Creates a compute pipeline state object.
 
 `riid`
 
-The globally unique identifier (**GUID**) for the pipeline state interface ([ID3D12PipelineState](#ordinary-pipeline-state)). The **REFIID**, or **GUID**, of the interface to the pipeline state can be obtained by using the \_\_uuidof() macro. For example, \_\_uuidof(ID3D12PipelineState) will get the **GUID** of the interface to a pipeline state.
+The globally unique identifier (**GUID**) for the pipeline state interface ([ID3D12PipelineState](#ordinary-pipeline-state)).
 
 `ppPipelineState`
 
@@ -1424,8 +1408,6 @@ The address of a [`D3D12_PIPELINE_STATE_STREAM_DESC`](#d3d12-pipeline-state-stre
 
 The globally unique identifier (**GUID**) for the pipeline state interface ([ID3D12PipelineState](#ordinary-pipeline-state)).
 
-The **REFIID**, or **GUID**, of the interface to the pipeline state can be obtained by using the \_\_uuidof() macro. For example, \_\_uuidof(ID3D12PipelineState) will get the **GUID** of the interface to a pipeline state.
-
 `ppPipelineState`
 
 [out] <ins><!-- d3d12-review-inline:begin:pipeline-state:iteration1-20261218:1393:modified:editorial -->A pointer that receives the requested [ID3D12PipelineState](#ordinary-pipeline-state) interface pointer, or `NULL` for validation only.<!-- d3d12-review-inline:end:pipeline-state:iteration1-20261218:1393:modified:editorial --></ins>
@@ -1455,23 +1437,17 @@ HRESULT GetRootSignature(
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:2:authored:migration-60eea2d96a579b31-0 -->`riid`
+`riid`
 
-Selects an interface.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1437:modified:riid -->Selects an interface.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1437:modified:riid --></ins>
 
 `ppvRootSignature`
 
-The application must supply a non-null output pointer. On success, the method writes a caller-owned reference to the requested interface through this pointer.<!-- d3d12-review-inline:end:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:2:authored:migration-60eea2d96a579b31-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1437:modified:ppvRootSignature -->The application must supply a non-null output pointer. On success, the method writes a caller-owned reference to the requested interface through this pointer.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1437:modified:ppvRootSignature --></ins>
 
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:4:authored:migration-cb2dfe320be5bedd-0 -->The method returns the `HRESULT` of the interface query. A valid PSO has a root signature. If the root signature is unexpectedly absent, the method fails instead of succeeding with a null output.<!-- d3d12-review-inline:end:pipeline:AB-id3d12pipelinestate1-getrootsignature-contract:4:authored:migration-cb2dfe320be5bedd-0 --></ins>
-
-<a id="id3d12pipelinestate-getcachedblob"></a>
-
-### Legacy cached blob retrieval
-
-<ins><!-- d3d12-review-inline:begin:pipeline:D117-cached-blob-forward:0:authored:migration-e286918a3abad616-0 -->See [ID3D12PipelineState::GetCachedBlob](shader-delivery-and-caching.md#id3d12pipelinestate-getcachedblob).<!-- d3d12-review-inline:end:pipeline:D117-cached-blob-forward:0:authored:migration-e286918a3abad616-0 --></ins>
 
 <a id="id3d12graphicscommandlist-setpipelinestate"></a>
 
@@ -1541,6 +1517,8 @@ None
 <ins><!-- d3d12-review-inline:begin:pipeline:N-indirect-canonical-owner:0:authored:migration-7896600335a14011-0 -->See [Indirect work types](indirect-execution.md#work-types) and [Command signature compatibility](indirect-execution.md#execute-debug).<!-- d3d12-review-inline:end:pipeline:N-indirect-canonical-owner:0:authored:migration-7896600335a14011-0 --></ins>
 
 <a id="cached-data"></a>
+<a id="id3d12pipelinestate-getcachedblob"></a>
+<a id="legacy-cached-blob-retrieval"></a>
 
 ## Cached pipeline data
 
@@ -1657,15 +1635,15 @@ typedef struct D3D12DDIARG_CREATE_PIPELINE_STATE_0119
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PL-pso-library-owner:0:authored:migration-70905f17d66cedd1-0 -->`LibraryReference` identifies the [pipeline library/index association](shader-delivery-and-caching.md#pipeline-library-driver-indices).<!-- d3d12-review-inline:end:pipeline:PL-pso-library-owner:0:authored:migration-70905f17d66cedd1-0 --></ins>
 
-For drivers, <ins><!-- d3d12-review-inline:begin:pipeline:D-flags:0:modified:source-5628fe04d3b74c29-0-0 -->the dynamic depth bias and strip-cut creation<!-- d3d12-review-inline:end:pipeline:D-flags:0:modified:source-5628fe04d3b74c29-0-0 --></ins> flags are only _hints_ about whether or not state is allowed to be changed. They do not alter the behavior of calls to `pfnSetPipelineState`. When setting the pipeline state, the depth bias state and IB strip cut must be set according to their descriptions in the pipeline state object, regardless of the presence of their corresponding dynamic flags.
-
-Support for dynamic depth bias and index buffer strip cut is implied by, and must be supported on, drivers that report their DDI version to be 0099 or greater.
-
 <a id="driver-pso-selection"></a>
 
 ### Pipeline state selection
 
 <ins><!-- d3d12-review-inline:begin:pipeline-state:latest-table:0:modified:setpipelinestate -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetPipelineState` implements [SetPipelineState](#id3d12graphicscommandlist-setpipelinestate) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:pipeline-state:latest-table:0:modified:setpipelinestate --></ins>
+
+For drivers, <ins><!-- d3d12-review-inline:begin:pipeline:D-flags:0:modified:source-5628fe04d3b74c29-0-0 -->the dynamic depth bias and strip-cut creation<!-- d3d12-review-inline:end:pipeline:D-flags:0:modified:source-5628fe04d3b74c29-0-0 --></ins> flags are only _hints_ about whether or not state is allowed to be changed. They do not alter the behavior of calls to `pfnSetPipelineState`. When setting the pipeline state, the depth bias state and IB strip cut must be set according to their descriptions in the pipeline state object, regardless of the presence of their corresponding dynamic flags.
+
+Support for dynamic depth bias and index buffer strip cut is implied by, and must be supported on, drivers that report their DDI version to be 0099 or greater.
 
 ```cpp
 D3D10DDI_H( D3D12DDI_API_HPIPELINESTATE )
@@ -1692,19 +1670,19 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE_0114 )(D3D12DDI_API_HCOM
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE_0114:0:authored:reference-completion -->`hApiCommandList`
+`hApiCommandList`
 
-Runtime API command list handle.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1670:modified:hApiCommandList -->Runtime API command list handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1670:modified:hApiCommandList --></ins>
 
 `hApiPipelineState`
 
-Runtime API pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE_0114:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1670:modified:hApiPipelineState -->Runtime API pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1670:modified:hApiPipelineState --></ins>
 
 <a id="driver-object-lifetime"></a>
 
 ### Driver object storage and lifetime
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-storage:1:authored:migration-4555a284c558d9de-0 -->Each size query returns the number of bytes needed for the driver’s private object, not the size of resource video memory. The runtime allocates at least that many bytes. The driver must construct its object in that region and destroy it before the runtime reclaims the storage. The driver must not free runtime-owned private storage.<!-- d3d12-review-inline:end:pipeline:PC-storage:1:authored:migration-4555a284c558d9de-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1707:modified:edit -->Each size query returns the number of bytes needed for the driver’s private object. The runtime allocates at least that many bytes. The driver must construct its object in that region and destroy it before the runtime reclaims the storage. The driver must not free runtime-owned private storage.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1707:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-inputs:0:authored:migration-9691aa954dcc9f64-0 -->Creation descriptions and arrays are borrowed for the call unless a specific contract supplies a longer lifetime. The driver must copy any data it needs beyond that lifetime.<!-- d3d12-review-inline:end:pipeline:PC-inputs:0:authored:migration-9691aa954dcc9f64-0 --></ins>
 
@@ -1716,7 +1694,7 @@ Runtime API pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:dd
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:0:authored:migration-56dd7d65f49029cf-0 -->Void component creators report failures through [`PFND3D12DDI_SETERROR_CB`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb). Ordinary PSO creation reports its result through `HRESULT`.<!-- d3d12-review-inline:end:pipeline:PC-errors:0:authored:migration-56dd7d65f49029cf-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:1:authored:migration-cdff26d2d6aeab3c-0 -->For the selected component creation calls, `PFND3D12DDI_SETERROR_CB`
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:1719:modified:edit -->For void component creation calls, `PFND3D12DDI_SETERROR_CB`
 reports failure within the active calling thread's creation context.
 `E_OUTOFMEMORY` is the recoverable allocation failure on this path. The
 runtime consumes that result before returning from creation. An
@@ -1728,7 +1706,7 @@ The runtime also normalizes legacy `D3DERR_OUTOFVIDEOMEMORY` to `E_OUTOFMEMORY`.
 `D3DDDIERR_APPLICATIONERROR` maps to `DXGI_ERROR_INVALID_CALL`. Both are
 device failure paths. Unexpected failures become
 `DXGI_ERROR_DRIVER_INTERNAL_ERROR` and invalidate the device. Existing
-removal can supersede an otherwise returned creation result.<!-- d3d12-review-inline:end:pipeline:PC-errors:1:authored:migration-cdff26d2d6aeab3c-0 --></ins>
+removal can supersede an otherwise returned creation result.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:1719:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-errors:2:authored:migration-c77aaac64650d6ba-0 -->Sizing and destruction have no recoverable allocation error channel.<!-- d3d12-review-inline:end:pipeline:PC-errors:2:authored:migration-c77aaac64650d6ba-0 --></ins>
 
@@ -1738,44 +1716,37 @@ removal can supersede an otherwise returned creation result.<!-- d3d12-review-in
 
 ### Core device slots
 
-<!-- d3d12-review-alert:begin:pipeline:PC-slots:0:authored:migration-b8eef73b7576f63f-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0119` slot | Signature |
-> |---|---|
-> | `pfnCalcPrivateBlendStateSize` | [`PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010`](#ddi-pfnd3d12ddi-calcprivateblendstatesize-0010) |
-> | `pfnCalcPrivateDepthStencilStateSize` | [`PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095`](#ddi-pfnd3d12ddi-calcprivatedepthstencilstatesize-0095) |
-> | `pfnCalcPrivateElementLayoutSize` | [`PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010`](#ddi-pfnd3d12ddi-calcprivateelementlayoutsize-0010) |
-> | `pfnCalcPrivateGeometryShaderWithStreamOutput` | [`PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026`](#ddi-pfnd3d12ddi-calc-private-geometry-shader-with-stream-output-0026) |
-> | `pfnCalcPrivateMeshShaderSize` | [`PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026`](#ddi-pfnd3d12ddi-calc-private-shader-size-0026) |
-> | `pfnCalcPrivatePipelineStateSize` | [`PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119`](#ddi-pfnd3d12ddi-calc-private-pipeline-state-size-0119) |
-> | `pfnCalcPrivateRasterizerStateSize` | [`PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102`](#ddi-pfnd3d12ddi-calcprivaterasterizerstatesize-0102) |
-> | `pfnCalcPrivateShaderSize` | [`PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026`](#ddi-pfnd3d12ddi-calc-private-shader-size-0026) |
-> | `pfnCalcPrivateTessellationShaderSize` | [`PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026`](#ddi-pfnd3d12ddi-calc-private-shader-size-0026) |
-> | `pfnCreateAmplificationShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreateBlendState` | [`PFND3D12DDI_CREATEBLENDSTATE_0010`](#ddi-pfnd3d12ddi-createblendstate-0010) |
-> | `pfnCreateComputeShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreateDepthStencilState` | [`PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095`](#ddi-pfnd3d12ddi-createdepthstencilstate-0095) |
-> | `pfnCreateDomainShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreateElementLayout` | [`PFND3D12DDI_CREATEELEMENTLAYOUT_0010`](#ddi-pfnd3d12ddi-createelementlayout-0010) |
-> | `pfnCreateGeometryShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreateGeometryShaderWithStreamOutput` | [`PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026`](#ddi-pfnd3d12ddi-create-geometry-shader-with-stream-output-0026) |
-> | `pfnCreateHullShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreateMeshShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreatePipelineState` | [`PFND3D12DDI_CREATE_PIPELINE_STATE_0119`](#ddi-pfnd3d12ddi-create-pipeline-state-0119) |
-> | `pfnCreatePixelShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnCreateRasterizerState` | [`PFND3D12DDI_CREATERASTERIZERSTATE_0102`](#ddi-pfnd3d12ddi-createrasterizerstate-0102) |
-> | `pfnCreateVertexShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
-> | `pfnDestroyBlendState` | [`PFND3D12DDI_DESTROYBLENDSTATE`](#ddi-pfnd3d12ddi-destroyblendstate) |
-> | `pfnDestroyDepthStencilState` | [`PFND3D12DDI_DESTROYDEPTHSTENCILSTATE`](#ddi-pfnd3d12ddi-destroydepthstencilstate) |
-> | `pfnDestroyElementLayout` | [`PFND3D12DDI_DESTROYELEMENTLAYOUT`](#ddi-pfnd3d12ddi-destroyelementlayout) |
-> | `pfnDestroyPipelineState` | [`PFND3D12DDI_DESTROY_PIPELINE_STATE`](#ddi-pfnd3d12ddi-destroy-pipeline-state) |
-> | `pfnDestroyRasterizerState` | [`PFND3D12DDI_DESTROYRASTERIZERSTATE`](#ddi-pfnd3d12ddi-destroyrasterizerstate) |
-> | `pfnDestroyShader` | [`PFND3D12DDI_DESTROYSHADER`](#ddi-pfnd3d12ddi-destroyshader) |
-
-<!-- d3d12-review-alert:end:pipeline:PC-slots:0:authored:migration-b8eef73b7576f63f-0 -->
+| `D3D12DDI_DEVICE_FUNCS_CORE_0119` slot | Signature |
+|---|---|
+| `pfnCalcPrivateBlendStateSize` | [`PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010`](#ddi-pfnd3d12ddi-calcprivateblendstatesize-0010) |
+| `pfnCalcPrivateDepthStencilStateSize` | [`PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095`](#ddi-pfnd3d12ddi-calcprivatedepthstencilstatesize-0095) |
+| `pfnCalcPrivateElementLayoutSize` | [`PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010`](#ddi-pfnd3d12ddi-calcprivateelementlayoutsize-0010) |
+| `pfnCalcPrivateGeometryShaderWithStreamOutput` | [`PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026`](#ddi-pfnd3d12ddi-calc-private-geometry-shader-with-stream-output-0026) |
+| `pfnCalcPrivateMeshShaderSize` | [`PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026`](#ddi-pfnd3d12ddi-calc-private-shader-size-0026) |
+| `pfnCalcPrivatePipelineStateSize` | [`PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119`](#ddi-pfnd3d12ddi-calc-private-pipeline-state-size-0119) |
+| `pfnCalcPrivateRasterizerStateSize` | [`PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102`](#ddi-pfnd3d12ddi-calcprivaterasterizerstatesize-0102) |
+| `pfnCalcPrivateShaderSize` | [`PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026`](#ddi-pfnd3d12ddi-calc-private-shader-size-0026) |
+| `pfnCalcPrivateTessellationShaderSize` | [`PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026`](#ddi-pfnd3d12ddi-calc-private-shader-size-0026) |
+| `pfnCreateAmplificationShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreateBlendState` | [`PFND3D12DDI_CREATEBLENDSTATE_0010`](#ddi-pfnd3d12ddi-createblendstate-0010) |
+| `pfnCreateComputeShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreateDepthStencilState` | [`PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095`](#ddi-pfnd3d12ddi-createdepthstencilstate-0095) |
+| `pfnCreateDomainShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreateElementLayout` | [`PFND3D12DDI_CREATEELEMENTLAYOUT_0010`](#ddi-pfnd3d12ddi-createelementlayout-0010) |
+| `pfnCreateGeometryShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreateGeometryShaderWithStreamOutput` | [`PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026`](#ddi-pfnd3d12ddi-create-geometry-shader-with-stream-output-0026) |
+| `pfnCreateHullShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreateMeshShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreatePipelineState` | [`PFND3D12DDI_CREATE_PIPELINE_STATE_0119`](#ddi-pfnd3d12ddi-create-pipeline-state-0119) |
+| `pfnCreatePixelShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnCreateRasterizerState` | [`PFND3D12DDI_CREATERASTERIZERSTATE_0102`](#ddi-pfnd3d12ddi-createrasterizerstate-0102) |
+| `pfnCreateVertexShader` | [`PFND3D12DDI_CREATE_SHADER_0026`](#ddi-pfnd3d12ddi-create-shader-0026) |
+| `pfnDestroyBlendState` | [`PFND3D12DDI_DESTROYBLENDSTATE`](#ddi-pfnd3d12ddi-destroyblendstate) |
+| `pfnDestroyDepthStencilState` | [`PFND3D12DDI_DESTROYDEPTHSTENCILSTATE`](#ddi-pfnd3d12ddi-destroydepthstencilstate) |
+| `pfnDestroyElementLayout` | [`PFND3D12DDI_DESTROYELEMENTLAYOUT`](#ddi-pfnd3d12ddi-destroyelementlayout) |
+| `pfnDestroyPipelineState` | [`PFND3D12DDI_DESTROY_PIPELINE_STATE`](#ddi-pfnd3d12ddi-destroy-pipeline-state) |
+| `pfnDestroyRasterizerState` | [`PFND3D12DDI_DESTROYRASTERIZERSTATE`](#ddi-pfnd3d12ddi-destroyrasterizerstate) |
+| `pfnDestroyShader` | [`PFND3D12DDI_DESTROYSHADER`](#ddi-pfnd3d12ddi-destroyshader) |
 
 <a id="driver-element-layout"></a>
 
@@ -2130,15 +2101,13 @@ typedef struct D3D12DDI_RASTERIZER_DESC_0102
 
 ### Shader and stream output arguments
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-arguments-shader:1:authored:migration-1b989b4458460ccc-0 -->`D3D12DDIARG_SIGNATURE_ENTRY_0012` carries `Stream`. The deprecated union members are layout aliases.<!-- d3d12-review-inline:end:pipeline:PC-arguments-shader:1:authored:migration-1b989b4458460ccc-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-arguments-shader:2:authored:migration-5e567fba1ef88d5b-0 -->The published full-signature descriptions can include registers unused by a particular shader.<!-- d3d12-review-inline:end:pipeline:PC-arguments-shader:2:authored:migration-5e567fba1ef88d5b-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-arguments-shader:3:authored:migration-db833395dec66f0a-0 -->`ShaderCodeHash` contains 16 bytes used for shader/cache identity.<!-- d3d12-review-inline:end:pipeline:PC-arguments-shader:3:authored:migration-db833395dec66f0a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2141:modified:edit -->The runtime uses `pfnCalcPrivateTessellationShaderSize` for hull and domain shaders and `pfnCalcPrivateMeshShaderSize` for mesh shaders. For geometry shaders with stream output, it uses `pfnCalcPrivateGeometryShaderWithStreamOutput`. For all other shaders, it uses `pfnCalcPrivateShaderSize`.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2141:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PC-arguments-shader:4:authored:migration-2fce550b32f41c06-0 -->For a geometry shader with stream output, the runtime supplies a nested `CreateShader` description and counts `pOutputStreamDecl` entries and `BufferStridesInBytes` elements independently. The low four bits of `RegisterMask` select the x, y, z and w components of the register identified by `RegisterIndex`. A nonempty capture declaration can use this path without application geometry shader code. With no stream output entries, the runtime uses the ordinary geometry shader size and creation functions. See [Stream output](geometry-shaders-and-stream-output.md#stream-output).<!-- d3d12-review-inline:end:pipeline:PC-arguments-shader:4:authored:migration-2fce550b32f41c06-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PC-arguments-shader:4:authored:migration-2fce550b32f41c06-slots -->The runtime uses `pfnCalcPrivateTessellationShaderSize` for hull and domain shaders and `pfnCalcPrivateMeshShaderSize` for mesh shaders. It uses `pfnCalcPrivateShaderSize` for vertex, pixel, compute and amplification shaders and for geometry shaders without stream output. The eight stage-specific creation slots share one function pointer type.<!-- d3d12-review-inline:end:pipeline:PC-arguments-shader:4:authored:migration-2fce550b32f41c06-slots --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline:PC-arguments-shader:1:authored:migration-1b989b4458460ccc-0 -->`D3D12DDIARG_SIGNATURE_ENTRY_0012` carries `Stream`. The deprecated union members are layout aliases.<!-- d3d12-review-inline:end:pipeline:PC-arguments-shader:1:authored:migration-1b989b4458460ccc-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2137:modified:edit -->`ShaderCodeHash` identifies the shader for caching.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2137:modified:edit --></ins>
 
 <a id="driver-type-d3d12ddi-create-shader-flags"></a>
 
@@ -2394,13 +2363,13 @@ typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2363:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2363:modified:hDevice --></ins>
 
-`pDesc`
+[`pDesc`](#driver-type-d3d12ddi-blend-desc-0010)
 
-[in] Blend state description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEBLENDSTATESIZE_0010:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2363:modified:pDesc -->[in] Blend state description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2363:modified:pDesc --></ins>
 
 <a id="ddi-pfnd3d12ddi-calcprivatedepthstencilstatesize-0095"></a>
 
@@ -2415,13 +2384,13 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095)(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2384:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2384:modified:hDevice --></ins>
 
-`pDesc`
+[`pDesc`](#driver-type-d3d12ddi-depth-stencil-desc-0095)
 
-[in] Depth/stencil state description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEDEPTHSTENCILSTATESIZE_0095:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2384:modified:pDesc -->[in] Depth/stencil state description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2384:modified:pDesc --></ins>
 
 <a id="ddi-pfnd3d12ddi-calcprivateelementlayoutsize-0010"></a>
 
@@ -2436,13 +2405,13 @@ typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2405:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2405:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-type-d3d12ddiarg-createelementlayout-0010)
 
-[in] Input layout creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATEELEMENTLAYOUTSIZE_0010:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2405:modified:pArgs -->[in] Input layout creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2405:modified:pArgs --></ins>
 
 <a id="ddi-pfnd3d12ddi-calcprivaterasterizerstatesize-0102"></a>
 
@@ -2457,13 +2426,13 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102)(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2426:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2426:modified:hDevice --></ins>
 
-`pDesc`
+[`pDesc`](#driver-type-d3d12ddi-rasterizer-desc-0102)
 
-[in] Rasterizer state description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALCPRIVATERASTERIZERSTATESIZE_0102:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2426:modified:pDesc -->[in] Rasterizer state description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2426:modified:pDesc --></ins>
 
 <a id="ddi-pfnd3d12ddi-calc-private-geometry-shader-with-stream-output-0026"></a>
 
@@ -2478,13 +2447,13 @@ typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2447:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2447:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-type-d3d12ddiarg-create-geometry-shader-with-stream-output-0026)
 
-[in] Geometry shader and stream output creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2447:modified:pArgs -->[in] Geometry shader and stream output creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2447:modified:pArgs --></ins>
 
 <a id="ddi-pfnd3d12ddi-calc-private-pipeline-state-size-0119"></a>
 
@@ -2498,13 +2467,13 @@ typedef SIZE_T(APIENTRY* PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119)(D3D1
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2467:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2467:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-pso-creation)
 
-[in] Pipeline state creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_PIPELINE_STATE_SIZE_0119:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2467:modified:pArgs -->[in] Pipeline state creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2467:modified:pArgs --></ins>
 
 <a id="ddi-pfnd3d12ddi-calc-private-shader-size-0026"></a>
 
@@ -2519,13 +2488,13 @@ typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2488:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2488:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-type-d3d12ddiarg-create-shader-0026)
 
-[in] Shader creation description.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CALC_PRIVATE_SHADER_SIZE_0026:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2488:modified:pArgs -->[in] Shader creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2488:modified:pArgs --></ins>
 
 <a id="ddi-pfnd3d12ddi-createblendstate-0010"></a>
 
@@ -2540,17 +2509,17 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATEBLENDSTATE_0010 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEBLENDSTATE_0010:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2509:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2509:modified:hDevice --></ins>
 
-`pDesc`
+[`pDesc`](#driver-type-d3d12ddi-blend-desc-0010)
 
-[in] Blend state description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2509:modified:pDesc -->[in] Blend state description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2509:modified:pDesc --></ins>
 
 `hBlendState`
 
-Driver blend state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEBLENDSTATE_0010:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2509:modified:hBlendState -->Driver blend state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2509:modified:hBlendState --></ins>
 
 <a id="ddi-pfnd3d12ddi-createdepthstencilstate-0095"></a>
 
@@ -2566,17 +2535,17 @@ typedef VOID(APIENTRY* PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095)(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2535:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2535:modified:hDevice --></ins>
 
-`pDesc`
+[`pDesc`](#driver-type-d3d12ddi-depth-stencil-desc-0095)
 
-[in] Depth/stencil state description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2535:modified:pDesc -->[in] Depth/stencil state description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2535:modified:pDesc --></ins>
 
 `hDepthStencilState`
 
-Driver depth/stencil state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEDEPTHSTENCILSTATE_0095:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2535:modified:hDepthStencilState -->Driver depth/stencil state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2535:modified:hDepthStencilState --></ins>
 
 <a id="ddi-pfnd3d12ddi-createelementlayout-0010"></a>
 
@@ -2591,17 +2560,17 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATEELEMENTLAYOUT_0010 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEELEMENTLAYOUT_0010:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2560:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2560:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-type-d3d12ddiarg-createelementlayout-0010)
 
-[in] Input layout creation description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2560:modified:pArgs -->[in] Input layout creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2560:modified:pArgs --></ins>
 
 `hElementLayout`
 
-Driver input layout handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATEELEMENTLAYOUT_0010:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2560:modified:hElementLayout -->Driver input layout handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2560:modified:hElementLayout --></ins>
 
 <a id="ddi-pfnd3d12ddi-createrasterizerstate-0102"></a>
 
@@ -2616,17 +2585,17 @@ typedef VOID(APIENTRY* PFND3D12DDI_CREATERASTERIZERSTATE_0102)(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATERASTERIZERSTATE_0102:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2585:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2585:modified:hDevice --></ins>
 
-`pDesc`
+[`pDesc`](#driver-type-d3d12ddi-rasterizer-desc-0102)
 
-[in] Rasterizer state description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2585:modified:pDesc -->[in] Rasterizer state description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2585:modified:pDesc --></ins>
 
 `hRasterizerState`
 
-Driver rasterizer state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATERASTERIZERSTATE_0102:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2585:modified:hRasterizerState -->Driver rasterizer state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2585:modified:hRasterizerState --></ins>
 
 <a id="ddi-pfnd3d12ddi-create-geometry-shader-with-stream-output-0026"></a>
 
@@ -2641,17 +2610,17 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2610:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2610:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-type-d3d12ddiarg-create-geometry-shader-with-stream-output-0026)
 
-[in] Geometry shader and stream output creation description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2610:modified:pArgs -->[in] Geometry shader and stream output creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2610:modified:pArgs --></ins>
 
 `hShader`
 
-Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_GEOMETRY_SHADER_WITH_STREAM_OUTPUT_0026:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2610:modified:hShader -->Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2610:modified:hShader --></ins>
 
 <a id="ddi-pfnd3d12ddi-create-pipeline-state-0119"></a>
 
@@ -2665,21 +2634,21 @@ typedef HRESULT(APIENTRY* PFND3D12DDI_CREATE_PIPELINE_STATE_0119) (D3D12DDI_HDEV
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_PIPELINE_STATE_0119:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2634:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2634:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-pso-creation)
 
-[in] Pipeline state creation description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2634:modified:pArgs -->[in] Pipeline state creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2634:modified:pArgs --></ins>
 
 `hPipelineState`
 
-Driver pipeline state handle.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2634:modified:hPipelineState -->Driver pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2634:modified:hPipelineState --></ins>
 
-`hRTPipelineState`
+[`hRTPipelineState`](runtime-cache-discovery.md#compiled-value-lookup)
 
-Runtime pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_PIPELINE_STATE_0119:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2634:modified:hRTPipelineState -->Runtime pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2634:modified:hRTPipelineState --></ins>
 
 <a id="ddi-pfnd3d12ddi-create-shader-0026"></a>
 
@@ -2694,17 +2663,17 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_SHADER_0026 )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_SHADER_0026:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2663:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2663:modified:hDevice --></ins>
 
-`pArgs`
+[`pArgs`](#driver-type-d3d12ddiarg-create-shader-0026)
 
-[in] Shader creation description.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2663:modified:pArgs -->[in] Shader creation description.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2663:modified:pArgs --></ins>
 
 `hShader`
 
-Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_CREATE_SHADER_0026:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2663:modified:hShader -->Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2663:modified:hShader --></ins>
 
 <a id="ddi-pfnd3d12ddi-destroyblendstate"></a>
 
@@ -2719,13 +2688,13 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYBLENDSTATE )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYBLENDSTATE:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2688:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2688:modified:hDevice --></ins>
 
 `hBlendState`
 
-Driver blend state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYBLENDSTATE:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2688:modified:hBlendState -->Driver blend state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2688:modified:hBlendState --></ins>
 
 <a id="ddi-pfnd3d12ddi-destroydepthstencilstate"></a>
 
@@ -2740,13 +2709,13 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYDEPTHSTENCILSTATE )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYDEPTHSTENCILSTATE:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2709:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2709:modified:hDevice --></ins>
 
 `hDepthStencilState`
 
-Driver depth/stencil state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYDEPTHSTENCILSTATE:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2709:modified:hDepthStencilState -->Driver depth/stencil state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2709:modified:hDepthStencilState --></ins>
 
 <a id="ddi-pfnd3d12ddi-destroyelementlayout"></a>
 
@@ -2761,13 +2730,13 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYELEMENTLAYOUT )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYELEMENTLAYOUT:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2730:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2730:modified:hDevice --></ins>
 
 `hElementLayout`
 
-Driver input layout handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYELEMENTLAYOUT:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2730:modified:hElementLayout -->Driver input layout handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2730:modified:hElementLayout --></ins>
 
 <a id="ddi-pfnd3d12ddi-destroyrasterizerstate"></a>
 
@@ -2782,13 +2751,13 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYRASTERIZERSTATE )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYRASTERIZERSTATE:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2751:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2751:modified:hDevice --></ins>
 
 `hRasterizerState`
 
-Driver rasterizer state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYRASTERIZERSTATE:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2751:modified:hRasterizerState -->Driver rasterizer state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2751:modified:hRasterizerState --></ins>
 
 <a id="ddi-pfnd3d12ddi-destroyshader"></a>
 
@@ -2803,13 +2772,13 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSHADER )(
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYSHADER:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2772:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2772:modified:hDevice --></ins>
 
 `hShader`
 
-Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROYSHADER:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2772:modified:hShader -->Driver shader handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2772:modified:hShader --></ins>
 
 <a id="ddi-pfnd3d12ddi-destroy-pipeline-state"></a>
 
@@ -2823,10 +2792,10 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_PIPELINE_STATE ) ( D3D12DDI_HDEVICE
 
 ##### Parameters
 
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROY_PIPELINE_STATE:0:authored:reference-completion -->`hDevice`
+`hDevice`
 
-Driver device receiving the call.
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2792:modified:hDevice -->Driver device receiving the call.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2792:modified:hDevice --></ins>
 
 `hPipelineState`
 
-Driver pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_DESTROY_PIPELINE_STATE:0:authored:reference-completion --></ins>
+<ins><!-- d3d12-review-inline:begin:pipeline-state:destination-20261218:2792:modified:hPipelineState -->Driver pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:destination-20261218:2792:modified:hPipelineState --></ins>

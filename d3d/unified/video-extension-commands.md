@@ -15,53 +15,44 @@
 and the following feature cases. `NodeIndex` is a zero-based node index,
 not the single-node creation `NodeMask`.<!-- d3d12-review-inline:end:video-extension:N-query:0:authored:migration-8d146d5d1e4fe2d6-0 --></ins>
 
-<!-- d3d12-review-alert:begin:video-extension:N-query:1:authored:migration-94b8a86e9a855955-0 -->
+<!-- d3d12-review-alert:begin:video-extension-commands:destination-20261218:0:authored:revision -->
 
 > [!WARNING]
 > **Authored synthesis - human review pending.**
 >
-> | `D3D12_FEATURE_VIDEO` case | Value | Payload suffix after `D3D12_FEATURE_DATA_VIDEO_` | Input fields | Output fields |
-> |---|---|---|---|---|
-> | `EXTENSION_COMMAND_COUNT` | 22 | `EXTENSION_COMMAND_COUNT` | `NodeIndex` | `CommandCount` |
-> | `EXTENSION_COMMANDS` | 23 | `EXTENSION_COMMANDS` | `NodeIndex`, `CommandCount`, caller array | `pCommandInfos` elements |
-> | `EXTENSION_COMMAND_PARAMETER_COUNT` | 24 | `EXTENSION_COMMAND_PARAMETER_COUNT` | `CommandId`, `Stage` | `ParameterCount`, `ParameterPacking` |
-> | `EXTENSION_COMMAND_PARAMETERS` | 25 | `EXTENSION_COMMAND_PARAMETERS` | `CommandId`, `Stage`, `ParameterCount`, caller array | `pParameterInfos` elements |
-> | `EXTENSION_COMMAND_SUPPORT` | 26 | `EXTENSION_COMMAND_SUPPORT` | `NodeIndex`, `CommandId`, input blob and both sizes | output blob |
-> | `EXTENSION_COMMAND_SIZE` | 27 | `EXTENSION_COMMAND_SIZE` | `NodeIndex`, `CommandId`, creation blob and size | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
+> | Case suffix after `D3D12_FEATURE_VIDEO_` | Value | Input fields | Output fields |
+> |---|---|---|---|
+> | [`EXTENSION_COMMAND_COUNT`](#d3d12-feature-data-video-extension-command-count) | 22 | `NodeIndex` | `CommandCount` |
+> | [`EXTENSION_COMMANDS`](#d3d12-feature-data-video-extension-commands) | 23 | `NodeIndex`, `CommandCount`, caller array | `pCommandInfos` elements |
+> | [`EXTENSION_COMMAND_PARAMETER_COUNT`](#d3d12-feature-data-video-extension-command-parameter-count) | 24 | `CommandId`, `Stage` | `ParameterCount`, `ParameterPacking` |
+> | [`EXTENSION_COMMAND_PARAMETERS`](#d3d12-feature-data-video-extension-command-parameters) | 25 | `CommandId`, `Stage`, `ParameterCount`, caller array | `pParameterInfos` elements |
+> | [`EXTENSION_COMMAND_SUPPORT`](#d3d12-feature-data-video-extension-command-support) | 26 | `NodeIndex`, `CommandId`, input blob and both sizes | output blob |
+> | [`EXTENSION_COMMAND_SIZE`](#d3d12-feature-data-video-extension-command-size) | 27 | `NodeIndex`, `CommandId`, creation blob and size | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
 
-<!-- d3d12-review-alert:end:video-extension:N-query:1:authored:migration-94b8a86e9a855955-0 -->
+<!-- d3d12-review-alert:end:video-extension-commands:destination-20261218:0:authored:revision -->
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-query:2:authored:migration-1f1aa24c5073f251-0 -->Query the command count for a node before filling the command info array.
-`CommandCount` must equal the returned count, not merely an available capacity.
-For each command GUID and stage, query parameter count and packing before
-filling the parameter info array. `ParameterCount` must equal that stage's
-returned count. No capacity, truncation or `MORE_DATA` protocol is specified.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:1:modified:revision -->Query the command count for a node before filling the command info array.
+For each command GUID and [parameter stage](#d3d12-video-extension-command-parameter-stage), query the parameter count and packing before filling the parameter info array.
 Caller arrays and blobs must accommodate their declared counts or byte sizes.
-The support query uses `CAPS_INPUT` and `CAPS_OUTPUT`. A successful query
-HRESULT is not itself a command-defined support result. The size query
-describes residency allocations, not allocation of an extension object.<!-- d3d12-review-inline:end:video-extension:N-query:2:authored:migration-1f1aa24c5073f251-0 --></ins>
+A successful support query HRESULT is not itself a command-defined support result.
+The size query describes residency allocations, not the size of the private driver object.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:1:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension:N-query:3:authored:migration-b4154af9a045e1bf-0 -->The driver must allocate and retain the wide strings referenced by command info
 `Name` and parameter info `Name` for the device lifetime. Ownership of neither string transfers to the caller.
 The arrays themselves are allocated by the caller at the API boundary and
 by the runtime at the driver boundary.<!-- d3d12-review-inline:end:video-extension:N-query:3:authored:migration-b4154af9a045e1bf-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-query:4:authored:migration-a834523b39123c07-0 -->**Inspected runtime validation:** an out-of-range query node returns
-`E_INVALIDARG` from the inspected count, enumeration, support and size queries.
-Command and parameter enumeration use exact counts. Invalid driver packing or
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:2:modified:revision -->In the inspected runtime, the count, enumeration, support and size queries return `E_INVALIDARG` for an out-of-range `NodeIndex`. Invalid driver packing or
 metadata, or a driver failure for an asserted supported parameter set, can
 produce `DXGI_ERROR_DRIVER_INTERNAL_ERROR`. On a negotiated video DDI older
 than `_0076_0`, the inspected parameter count query for the CPU device
-execution stages returns zero count and packing. This result does not
-establish a callable CPU execution path.<!-- d3d12-review-inline:end:video-extension:N-query:4:authored:migration-a834523b39123c07-0 --></ins>
+execution stages returns zero count and packing.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:2:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-packing:0:authored:migration-cef0f80916ef2b62-0 -->Each stage has its own ordered parameter list and packing. The stages are
-`CREATION` (0), `INITIALIZATION` (1), GPU `EXECUTION` (2), `CAPS_INPUT` (3),
-`CAPS_OUTPUT` (4), `DEVICE_EXECUTE_INPUT` (5) and `DEVICE_EXECUTE_OUTPUT` (6).
-CPU device execution does not use GPU `EXECUTION` parameters.
-Integer types are unsigned/signed 8, 16, 32 or 64 bits; `FLOAT` and `DOUBLE`
-are IEEE 32-bit and 64-bit values. `RESOURCE` is an `ID3D12Resource*` at the
-API boundary, translated to `D3D12DDI_HRESOURCE` at the driver boundary.<!-- d3d12-review-inline:end:video-extension:N-packing:0:authored:migration-cef0f80916ef2b62-0 --></ins>
+<a id="extension-packing"></a>
+
+### Parameter packing
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:3:modified:revision -->Each stage has its own ordered parameter list and packing. The runtime translates `RESOURCE` parameters from `ID3D12Resource*` to `D3D12DDI_HRESOURCE`.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:3:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension:N-packing:1:authored:migration-bf2786b46148f377-0 -->**Inspected runtime packing:** the inspected runtime accepts packing
 values 1, 2, 4 or 8 from the driver. Starting at byte offset zero, each member
@@ -72,60 +63,37 @@ its scalar size (or pointer size for `RESOURCE`). In notation,
 The helper copies the supplied byte range, zeroes inter-member and remaining
 padding, and translates resource members.<!-- d3d12-review-inline:end:video-extension:N-packing:1:authored:migration-bf2786b46148f377-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-packing:2:authored:migration-39b2520d0ad9568b-0 -->Simple data parameters use `FLAG_NONE`. Resource flags describe read and
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:4:modified:revision -->Simple data parameters use `FLAG_NONE`. Resource flags describe read and
 write usage. The inspected runtime metadata validation requires a nonzero read
 or write flag for a resource parameter and rejects resource types in
 `CAPS_INPUT`, `CAPS_OUTPUT` and `DEVICE_EXECUTE_OUTPUT`. It also rejects
-non-resource parameters with nonzero flags. These inspected checks are not a
-complete per-extension semantic validator.<!-- d3d12-review-inline:end:video-extension:N-packing:2:authored:migration-39b2520d0ad9568b-0 --></ins>
+non-resource parameters with nonzero flags.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:4:modified:revision --></ins>
 
 <a id="extension-resources"></a>
 
 ### Resource parameters and execution context
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-resources:0:authored:migration-93b711bd524b4412-0 -->GPU recording uses a video family compatible with the command's reported
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:5:modified:revision -->GPU recording uses a video family compatible with the command's reported
 `CommandListSupportFlags`. Use that family's command list, allocator and
 queue on a compatible device/node. At most one family flag may be set in
-`CommandListSupportFlags`. That limit does not establish a nonzero-mask
-requirement or GPU recording support for a zero mask. The creation description selects one node; enumeration on another
-node is not a support guarantee.
-See [List/queue types](execution.md#command-list-types), [creation](execution.md#creation), and [submission validation](execution.md#validation).<!-- d3d12-review-inline:end:video-extension:N-resources:0:authored:migration-93b711bd524b4412-0 --></ins>
+`CommandListSupportFlags`. The creation description selects one node. Use the command enumeration for that node.
+See [List/queue types](execution.md#command-list-types), [creation](execution.md#creation), and [submission validation](execution.md#validation).<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:5:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-resources:1:authored:migration-2cfba9a4dc7789dd-0 -->CPU device execution is a separate route. A GPU family flag does not by
-itself establish CPU execution support. Validity rules for zero-mask and
-CPU-only commands are not established.
-The three API video family flags are:<!-- d3d12-review-inline:end:video-extension:N-resources:1:authored:migration-2cfba9a4dc7789dd-0 --></ins>
+| API support flag | Expression | Value |
+|---|---|---|
+| `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_DECODE` | `1 << D3D12_COMMAND_LIST_TYPE_VIDEO_DECODE` | <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:6:authored:revision -->`0x10`<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:6:authored:revision --></ins> |
+| `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_PROCESS` | `1 << D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS` | <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:7:authored:revision -->`0x20`<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:7:authored:revision --></ins> |
+| `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_ENCODE` | `1 << D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE` | <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:8:authored:revision -->`0x40`<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:8:authored:revision --></ins> |
 
-<!-- d3d12-review-alert:begin:video-extension:F-video-support-flags:0 -->
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:9:modified:revision -->For GPU use, the application must use resource barriers to transition resource parameters to the video read or write state for the command family:<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:9:modified:revision --></ins>
 
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | API support flag | Released expression | Value |
-> |---|---|---|
-> | `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_DECODE` | `1 << D3D12_COMMAND_LIST_TYPE_VIDEO_DECODE` | `0x10` |
-> | `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_PROCESS` | `1 << D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS` | `0x20` |
-> | `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_ENCODE` | `1 << D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE` | `0x40` |
+| Command family | Resource read state | Resource write state |
+|---|---|---|
+| `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_DECODE` | `D3D12_RESOURCE_STATE_VIDEO_DECODE_READ` | `D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE` |
+| `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_PROCESS` | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ` | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE` |
+| `D3D12_COMMAND_LIST_SUPPORT_FLAG_VIDEO_ENCODE` | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` |
 
-<!-- d3d12-review-alert:end:video-extension:F-video-support-flags:0 -->
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-resource-states:0:authored:migration-6e8cc83ae27487fd-0 -->The application must transition resource parameters to the video read or
-write state for the command family:<!-- d3d12-review-inline:end:video-extension:N-resource-states:0:authored:migration-6e8cc83ae27487fd-0 --></ins>
-
-<!-- d3d12-review-alert:begin:video-extension:N-resource-states:1:authored:migration-5496685880f9f8a4-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Command family | Resource read state | Resource write state |
-> |---|---|---|
-> | VIDEO_DECODE | `D3D12_RESOURCE_STATE_VIDEO_DECODE_READ` | `D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE` |
-> | VIDEO_PROCESS | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ` | `D3D12_RESOURCE_STATE_VIDEO_PROCESS_WRITE` |
-> | VIDEO_ENCODE | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` | `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` |
-
-<!-- d3d12-review-alert:end:video-extension:N-resource-states:1:authored:migration-5496685880f9f8a4-0 -->
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-resource-states:2:authored:migration-0e7f26544c3d5123-0 -->See [Video resources](video.md#video-resource-contract). See
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:10:modified:revision -->See [Video resources](video.md#video-resource-contract). See
 [enhanced decode](synchronization.md#decode-enhanced-barrier),
 [enhanced process](synchronization.md#process-enhanced-barrier),
 [enhanced encode](synchronization.md#encode-enhanced-barrier) barriers,
@@ -134,52 +102,15 @@ write state for the command family:<!-- d3d12-review-inline:end:video-extension:
 [barrier model interoperation](synchronization.md#model-interoperation)
 for resource synchronization. Resource dimensions, formats,
 subresources, read/write aliasing and any simultaneous read/write use must
-be established by the particular command contract. GPU state names do not establish
-CPU execution's resource access/synchronization semantics.<!-- d3d12-review-inline:end:video-extension:N-resource-states:2:authored:migration-0e7f26544c3d5123-0 --></ins>
+be established by the particular command contract.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:10:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:11:modified:revision -->GPU family flags do not indicate whether the command supports CPU device execution. Validity rules for zero `CommandListSupportFlags` masks and CPU-only commands remain unresolved, as do CPU resource access and synchronization requirements.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:11:modified:revision --></ins>
 
 <a id="extension-objects"></a>
 
 ## Objects and CPU execution
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-lifetime:0:authored:migration-d2afa609d9e2d24b-0 -->`ID3D12VideoExtensionCommand` derives from `ID3D12Pageable`.
-On successful creation, `ppVideoExtensionCommand` receives a caller-owned
-reference to the requested interface identified by `riid`. The caller
-releases it under the [object lifetime rules](execution.md#lifetime).
-The creation description is copied. `GetDesc` returns a value copy of the
-immutable description. Modifying the returned value does not reconfigure
-the command.<!-- d3d12-review-inline:end:video-extension:N-lifetime:0:authored:migration-d2afa609d9e2d24b-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-lifetime:1:authored:migration-d701616049471c95-0 -->`pProtectedResourceSession` can be null for unprotected operation. A non-null
-session associates the command with that protected session. The getter
-retrieves the association, not a new session. On success it returns a
-caller-owned reference to the requested session interface through
-`ppProtectedSession`. The caller releases it under the same lifetime rules.
-The selected sources do not establish a precise no-session HRESULT/null output
-postcondition.<!-- d3d12-review-inline:end:video-extension:N-lifetime:1:authored:migration-d701616049471c95-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-lifetime:2:authored:migration-798e4f55ea36c090-0 -->**Inspected runtime validation:** creation validation checks the single-node
-selection and that the GUID appears in that node's command enumeration. An
-invalid selection or an unsupported GUID produces `E_INVALIDARG`. Creation
-propagates validation and driver HRESULT failures. With a null result pointer,
-creation takes a validation-only path. It returns `S_FALSE` after successful
-description validation and creates no object. That path does not guarantee
-complete creation blob validation. The inspected CPU device execution
-path rejects a negotiated video DDI older than `_0076_0` with `E_INVALIDARG`.
-The inspected creation parameter translation rejects swap chain resources in
-the creation blob with `E_INVALIDARG`. CPU device execution propagates driver
-and conversion HRESULT failures. In the inspected path, an allocation failure
-during CPU device execution returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:video-extension:N-lifetime:2:authored:migration-798e4f55ea36c090-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-lifetime:3:authored:migration-cdd6be3e5a8edec2-0 -->CPU device execution completes before `ExecuteExtensionCommand` returns.
-Scalar and blob storage and the resources named in it are distinct lifetime
-obligations. **Inspected runtime storage handling:** creation translates a
-temporary copy of a nonempty creation blob before calling the driver. The CPU
-device method copies and translates its input, calls the driver, then copies
-the output on success. The inspected GPU recording route copies nonempty
-parameter blobs into command list temporary storage and translates resource
-pointers before the recording DDI. These inspected copies do not establish a
-driver-wide borrowing rule for embedded resources, private payload semantics
-or every implementation's creation data retention.<!-- d3d12-review-inline:end:video-extension:N-lifetime:3:authored:migration-cdd6be3e5a8edec2-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:12:modified:revision -->`ID3D12VideoExtensionCommand` derives from `ID3D12Pageable`. The lifetime of parameter storage is distinct from that of the resources named in it.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:12:modified:revision --></ins>
 
 <a id="videodevice2-createvideoextensioncommand"></a>
 
@@ -202,6 +133,8 @@ HRESULT CreateVideoExtensionCommand(
 
 Creates a video extension command.
 
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:13:modified:revision -->The runtime copies the creation description. In the inspected runtime, creation translates a temporary copy of a nonempty creation blob before calling the driver.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:13:modified:revision --></ins>
+
 #### Parameters
 
 `pDesc`
@@ -218,7 +151,7 @@ The size of the *pCreationParameters* parameter structure, in bytes.
 
 `pProtectedResourceSession`
 
-A [ID3D12ProtectedResourceSession](resources.md#protected-resource-sessions) for managing access to protected resources.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:14:modified:revision -->[in, optional] A non-null [`ID3D12ProtectedResourceSession`](resources.md#protected-resource-sessions) associates the command with that session. Pass null for unprotected operation.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:14:modified:revision --></ins>
 
 `riid`
 
@@ -226,11 +159,13 @@ The globally unique identifier (GUID) for the [ID3D12VideoExtensionCommand](#ext
 
 `ppVideoExtensionCommand`
 
-A pointer to a memory block that receives a pointer to the [ID3D12VideoExtensionCommand](#extension-objects) interface.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:15:modified:revision -->[out] On successful creation, the method writes a caller-owned reference to the interface identified by `riid`. The caller releases it under the [object lifetime rules](execution.md#lifetime).<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:15:modified:revision --></ins>
 
 #### Return values
 
-This method returns an HRESULT.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:16:modified:revision -->In the inspected runtime, an invalid node selection or a command GUID not enumerated on that node causes `E_INVALIDARG`. Creation parameter translation rejects swap chain resources with `E_INVALIDARG`. The method propagates validation and driver failures.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:16:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:17:modified:revision -->With a null result pointer, the inspected runtime takes a validation-only path. On successful description validation, the method returns `S_FALSE` and creates no object. This path does not guarantee complete validation of the creation parameters.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:17:modified:revision --></ins>
 
 <a id="videodevice2-executeextensioncommand"></a>
 
@@ -252,11 +187,13 @@ HRESULT ExecuteExtensionCommand(
 
 Executes a video extension command.
 
-Video extension commands executed through this method must complete before this method returns. For efficiency, extension implementations should schedule work in command lists instead of using this method, whenever possible. Each video command list type provides an **ExecuteExtensionCommand** for scheduled work. These include:
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:21:modified:revision -->The inspected runtime copies and translates the input, calls the driver, then copies the output on success.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:21:modified:revision --></ins>
 
-- <ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:4:occurrence:1f256940f243-0 -->[ID3D12VideoDecodeCommandList2::ExecuteExtensionCommand](#videodecodecommandlist2-executeextensioncommand)<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:4:occurrence:1f256940f243-0 --></ins>
-- <ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:4:occurrence:93e9b36d8bda-1 -->[ID3D12VideoEncodeCommandList1::ExecuteExtensionCommand](#videoencodecommandlist1-executeextensioncommand)<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:4:occurrence:93e9b36d8bda-1 --></ins>
-- <ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:4:occurrence:84b82b935758-2 -->[ID3D12VideoProcessCommandList2::ExecuteExtensionCommand](#videoprocesscommandlist2-executeextensioncommand)<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:4:occurrence:84b82b935758-2 --></ins>
+Video extension commands executed through this method must complete before this method returns. For efficiency, extension implementations should schedule work in command lists instead of using this method, whenever possible. Each video command list type provides an `ExecuteExtensionCommand` for scheduled work. These include:
+
+- [ID3D12VideoDecodeCommandList2::ExecuteExtensionCommand](#videodecodecommandlist2-executeextensioncommand)
+- [ID3D12VideoEncodeCommandList1::ExecuteExtensionCommand](#videoencodecommandlist1-executeextensioncommand)
+- [ID3D12VideoProcessCommandList2::ExecuteExtensionCommand](#videoprocesscommandlist2-executeextensioncommand)
 
 #### Parameters
 
@@ -266,7 +203,7 @@ Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the
 
 `pExecutionParameters`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:9 -->A pointer to the execution input parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_INPUT](#d3d12-video-extension-command-parameter-stage).<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:9 --></ins>
+A pointer to the execution input parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:18:modified:revision -->D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_INPUT<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:18:modified:revision --></ins>](#d3d12-video-extension-command-parameter-stage).
 
 `ExecutionParametersSizeInBytes`
 
@@ -274,15 +211,15 @@ The size of the *pExecutionParameters* parameter structure, in bytes.
 
 `pOutputData`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:13 -->A pointer to the execution output parameters structure, which is defined by the command and matches the `DEVICE_EXECUTE_OUTPUT` parameter stage.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:13 --></ins>
+A pointer to the execution output parameters structure, which is defined by the command <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:19:authored:revision -->and matches the `DEVICE_EXECUTE_OUTPUT` parameter stage<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:19:authored:revision --></ins>.
 
 `OutputDataSizeInBytes`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:15:modified:source-e944d9c8dbb49e22-0-0 -->The size of the *pOutputData* output allocation<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDevice2-ExecuteExtensionCommand:15:modified:source-e944d9c8dbb49e22-0-0 --></ins>, in bytes.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:20:modified:revision -->The size of the *pOutputData* output allocation<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:20:modified:revision --></ins>, in bytes.
 
 #### Return values
 
-This method returns HRESULT.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:22:modified:revision -->In the inspected runtime, the method returns `E_INVALIDARG` if the negotiated video DDI is older than `_0076_0` or if allocation fails. It propagates driver and conversion failures.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:22:modified:revision --></ins>
 
 <a id="videoextensioncommand-getdesc"></a>
 
@@ -294,13 +231,11 @@ This method returns HRESULT.
 D3D12_VIDEO_EXTENSION_COMMAND_DESC GetDesc();
 ```
 
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoExtensionCommand-GetDesc:2:authored:migration-35ca021f2e695b7d-0 -->Gets the [D3D12_VIDEO_EXTENSION_COMMAND_DESC](#d3d12-video-extension-command-desc) provided when the interface was created.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoExtensionCommand-GetDesc:2:authored:migration-35ca021f2e695b7d-0 --></ins>
-
 #### Return values
 
 The [D3D12_VIDEO_EXTENSION_COMMAND_DESC](#d3d12-video-extension-command-desc) provided when the interface was created.
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:23:modified:revision -->The method returns a value copy of this immutable description.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:23:modified:revision --></ins>
 
 <a id="videoextensioncommand-getprotectedresourcesession"></a>
 
@@ -323,24 +258,21 @@ Gets the [ID3D12ProtectedResourceSession](resources.md#protected-resource-sessio
 
 `riid`
 
-The globally unique identifier (GUID) for the **ID3D12ProtectedResourceSession** interface.
+The globally unique identifier (GUID) for the `ID3D12ProtectedResourceSession` interface.
 
 `ppProtectedSession`
 
-Receives a void pointer representing the **ID3D12ProtectedResourceSession** interface.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:24:modified:revision -->[out, optional] If the caller supplies output storage, the method writes a caller-owned reference to the requested session interface on success. The caller releases it under the [object lifetime rules](execution.md#lifetime).<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:24:modified:revision --></ins>
 
 #### Return values
 
-This method returns HRESULT.
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:25:modified:revision -->The `HRESULT` and output value when no protected session is associated with the command are unresolved.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:25:modified:revision --></ins>
 
 <a id="extension-recording"></a>
 
 ## GPU initialization and execution
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-record:0:authored:migration-a9d3fce11329a0e5-0 -->Initialization records initialization or re-initialization; execution records
-the command's work. These are not CPU completion calls. The extension's
-contract must establish when initialization is required, reusable state,
-re-initialization ordering and any concurrent-use restriction.<!-- d3d12-review-inline:end:video-extension:N-record:0:authored:migration-a9d3fce11329a0e5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:26:modified:revision -->The extension’s contract must establish when initialization is required, which state can be reused, the ordering of re-initialization and any restrictions on concurrent use.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:26:modified:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 -->All six GPU methods use the [extension-defined predication policy](counters-queries-and-predication.md#predication-operation-matrix).
 Initialization is not specified to ignore predication. No generic dirty state
@@ -350,15 +282,9 @@ The command and all resources needed by recorded uses that will execute
 must remain alive while recorded but unsubmitted, and through completion of
 those GPU uses. Recording is not an automatic `AddRef` guarantee.<!-- d3d12-review-inline:end:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-record:2:authored:migration-fc7c70caf3b68d41-0 -->The public GPU methods return void. Recording and initialization errors are
-reported through debug layers and the list's `Close` return value.
-**Inspected retail validation:** the inspected common recording implementation
-for the three families puts a call on an unsupported family into command list
-error with `E_INVALIDARG`. Translation storage exhaustion uses `E_OUTOFMEMORY`.
-The inspected debug layer translates resource pointers to the next layer.
-The presence or absence of additional debug diagnostics does not indicate
-validity. These checks do not establish the complete command-defined argument
-and error contract.<!-- d3d12-review-inline:end:video-extension:N-record:2:authored:migration-fc7c70caf3b68d41-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:27:modified:revision -->The inspected runtime copies nonempty parameter blobs into command list temporary storage and translates resource pointers before calling the recording DDI.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:27:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:28:modified:revision -->The inspected runtime puts the command list in error with `E_INVALIDARG` for an unsupported family. Translation storage exhaustion uses `E_OUTOFMEMORY`. The inspected debug layer translates resource pointers to the next layer.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:28:modified:revision --></ins>
 
 <a id="videodecodecommandlist2-initializeextensioncommand"></a>
 
@@ -376,7 +302,7 @@ void InitializeExtensionCommand(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDecodeCommandList2-InitializeExtensionCommand:2 -->Records a command to initialize or re-initialize a video extension command into a video decode command list.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDecodeCommandList2-InitializeExtensionCommand:2 --></ins>
+Records a command to initialize or re-initialize a video extension command into a video decode command list.
 
 Errors initializing the extension command are reported via debug layers and the return value of the command list's [Close](video-decode.md#decode-close) method.
 
@@ -384,11 +310,11 @@ Errors initializing the extension command are reported via debug layers and the 
 
 `pExtensionCommand`
 
-Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to initialize. The caller is responsible for maintaining object lifetime until command execution is complete.
+Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to initialize.
 
 `pInitializationParameters`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDecodeCommandList2-InitializeExtensionCommand:8 -->A pointer to the initialization parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION](#d3d12-video-extension-command-parameter-stage).<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDecodeCommandList2-InitializeExtensionCommand:8 --></ins>
+A pointer to the <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:29:modified:revision -->initialization<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:29:modified:revision --></ins> parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION](#d3d12-video-extension-command-parameter-stage).
 
 `InitializationParametersSizeInBytes`
 
@@ -416,13 +342,13 @@ void ExecuteExtensionCommand(
 
 Records a command to execute a video extension command into a decode command list.
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoDecodeCommandList2-ExecuteExtensionCommand:3 -->Errors executing the extension command are reported via debug layers and the return value of the command list's [Close](video-decode.md#decode-close) method.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoDecodeCommandList2-ExecuteExtensionCommand:3 --></ins>
+Errors <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:32:modified:revision -->executing<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:32:modified:revision --></ins> the extension command are reported via debug layers and the return value of the command list's [Close](video-decode.md#decode-close) method.
 
 #### Parameters
 
 `pExtensionCommand`
 
-Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to execute. The caller is responsible for maintaining object lifetime until command execution is complete.
+Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to execute.
 
 `pExecutionParameters`
 
@@ -452,7 +378,7 @@ void InitializeExtensionCommand(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoProcessCommandList2-InitializeExtensionCommand:2 -->Records a command to initialize or re-initialize a video extension command into a video processor command list.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoProcessCommandList2-InitializeExtensionCommand:2 --></ins>
+Records a command to initialize or re-initialize a video extension command into a video processor command list.
 
 Errors initializing the extension command are reported via debug layers and the return value of the command list's [Close](video-processing.md#process-close) method.
 
@@ -460,11 +386,11 @@ Errors initializing the extension command are reported via debug layers and the 
 
 `pExtensionCommand`
 
-Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to initialize. The caller is responsible for maintaining object lifetime until command execution is complete.
+Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to initialize.
 
 `pInitializationParameters`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoProcessCommandList2-InitializeExtensionCommand:8 -->A pointer to the initialization parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION](#d3d12-video-extension-command-parameter-stage).<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoProcessCommandList2-InitializeExtensionCommand:8 --></ins>
+A pointer to the <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:30:modified:revision -->initialization<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:30:modified:revision --></ins> parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION](#d3d12-video-extension-command-parameter-stage).
 
 `InitializationParametersSizeInBytes`
 
@@ -492,13 +418,13 @@ void ExecuteExtensionCommand(
 
 Records a command to execute a video extension command into a video process command list.
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoProcessCommandList2-ExecuteExtensionCommand:3 -->Errors executing the extension command are reported via debug layers and the return value of the command list's [Close](video-processing.md#process-close) method.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoProcessCommandList2-ExecuteExtensionCommand:3 --></ins>
+Errors <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:33:modified:revision -->executing<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:33:modified:revision --></ins> the extension command are reported via debug layers and the return value of the command list's [Close](video-processing.md#process-close) method.
 
 #### Parameters
 
 `pExtensionCommand`
 
-Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to execute. The caller is responsible for maintaining object lifetime until command execution is complete.
+Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to execute.
 
 `pExecutionParameters`
 
@@ -528,7 +454,7 @@ void InitializeExtensionCommand(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoEncodeCommandList1-InitializeExtensionCommand:2 -->Records a command to initialize or re-initialize a video extension command into a video encode command list.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoEncodeCommandList1-InitializeExtensionCommand:2 --></ins>
+Records a command to initialize or re-initialize a video extension command into a video encode command list.
 
 Errors initializing the extension command are reported via debug layers and the return value of the command list's [Close](video-motion-estimation.md#encode-close) method.
 
@@ -536,11 +462,11 @@ Errors initializing the extension command are reported via debug layers and the 
 
 `pExtensionCommand`
 
-Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to initialize. The caller is responsible for maintaining object lifetime until command execution is complete.
+Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to initialize.
 
 `pInitializationParameters`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoEncodeCommandList1-InitializeExtensionCommand:8 -->A pointer to the initialization parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION](#d3d12-video-extension-command-parameter-stage).<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoEncodeCommandList1-InitializeExtensionCommand:8 --></ins>
+A pointer to the <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:31:modified:revision -->initialization<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:31:modified:revision --></ins> parameters structure, which is defined by the command. The parameters structure must match the parameters enumerated by a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) with the feature value of [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) and a parameter stage value of [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION](#d3d12-video-extension-command-parameter-stage).
 
 `InitializationParametersSizeInBytes`
 
@@ -568,13 +494,13 @@ void ExecuteExtensionCommand(
 
 Records a command to execute a video extension command into an encode command list.
 
-<ins><!-- d3d12-review-inline:begin:video-extension:A-ID3D12VideoEncodeCommandList1-ExecuteExtensionCommand:3 -->Errors executing the extension command are reported via debug layers and the return value of the command list's [Close](video-motion-estimation.md#encode-close) method.<!-- d3d12-review-inline:end:video-extension:A-ID3D12VideoEncodeCommandList1-ExecuteExtensionCommand:3 --></ins>
+Errors <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:34:modified:revision -->executing<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:34:modified:revision --></ins> the extension command are reported via debug layers and the return value of the command list's [Close](video-motion-estimation.md#encode-close) method.
 
 #### Parameters
 
 `pExtensionCommand`
 
-Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to execute. The caller is responsible for maintaining object lifetime until command execution is complete.
+Pointer to an [ID3D12VideoExtensionCommand](#extension-objects) representing the video extension command to execute.
 
 `pExecutionParameters`
 
@@ -596,7 +522,7 @@ None
 
 ### D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_COUNT
 
-Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_COUNT](#d3d12-feature-data-video-extension-command-count). Retrieves the supported number of video extension commands.
+Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_COUNT](#extension-discovery). Retrieves the supported number of video extension commands.
 
 #### Declaration
 
@@ -649,13 +575,13 @@ A member of the [D3D12_COMMAND_LIST_SUPPORT_FLAGS](https://learn.microsoft.com/e
 
 #### Behavior
 
-An array of this structure is provided in a [D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMANDS](#d3d12-feature-data-video-extension-commands) structure returned from a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMANDS](#d3d12-feature-data-video-extension-commands).
+An array of this structure is provided in a [D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMANDS](#d3d12-feature-data-video-extension-commands) structure returned from a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMANDS](#extension-discovery).
 
 <a id="d3d12-feature-data-video-extension-commands"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMANDS
 
-Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMANDS](#d3d12-feature-data-video-extension-commands). Retrieves the list of video extension commands from the driver.
+Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMANDS](#extension-discovery). Retrieves the list of video extension commands from the driver.
 
 #### Declaration
 
@@ -685,7 +611,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMANDS {
 
 ### D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT
 
-Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT](#d3d12-feature-data-video-extension-command-parameter-count). Retrieves the number of video extension command parameters for the specified parameter stage.
+Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT](#extension-discovery). Retrieves the number of video extension command parameters for the specified parameter stage.
 
 #### Declaration
 
@@ -715,6 +641,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT {
 `ParameterPacking`
 
 [out] Receives the parameter packing for the parameter stage.
+
+See [Parameter packing](#extension-packing).
 
 <a id="d3d12-video-extension-command-parameter-info"></a>
 
@@ -748,13 +676,13 @@ A member of the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS](#d3d12-video-ext
 
 #### Behavior
 
-An array of this structure is provided in a [D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) structure returned from a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters).
+An array of this structure is provided in a [D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters) structure returned from a call to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#extension-discovery).
 
 <a id="d3d12-feature-data-video-extension-command-parameters"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETERS
 
-Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#d3d12-feature-data-video-extension-command-parameters). Retrieves the list of video extension command parameters for the specified parameter stage.
+Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_PARAMETERS](#extension-discovery). Retrieves the list of video extension command parameters for the specified parameter stage.
 
 #### Declaration
 
@@ -789,7 +717,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETERS {
 
 ### D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SUPPORT
 
-Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_SUPPORT](#d3d12-feature-data-video-extension-command-support). Retrieves video extension command support using command-defined input and output structures.
+Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_SUPPORT](#extension-discovery). Retrieves video extension command support using command-defined input and output structures.
 
 #### Declaration
 
@@ -816,7 +744,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SUPPORT {
 
 `pInputData`
 
-[in] Data for the capability query allocated by the caller with a size of *InputDataSizeInBytes*. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
+[in, <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:35:authored:revision -->optional<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:35:authored:revision --></ins>] Data for the capability query allocated by the caller with a size of `InputDataSizeInBytes`. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
 
 `InputDataSizeInBytes`
 
@@ -824,7 +752,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SUPPORT {
 
 `pOutputData`
 
-[out] Data for the capability query allocated by the caller with a size of *OutputDataSizeInBytes*. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
+[out, <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:36:authored:revision -->optional<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:36:authored:revision --></ins>] Data for the capability query allocated by the caller with a size of `OutputDataSizeInBytes`. This struct is enumerable as the [D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT](#d3d12-video-extension-command-parameter-stage) parameter stage.
 
 `OutputDataSizeInBytes`
 
@@ -834,7 +762,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SUPPORT {
 
 ### D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SIZE
 
-Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_SIZE](#d3d12-feature-data-video-extension-command-size). Checks the allocation size of a video extension command.
+Provides data for calls to [ID3D12VideoDevice::CheckFeatureSupport](video-decode.md#video-check-feature-support) when the feature specified is [D3D12_FEATURE_VIDEO_EXTENSION_COMMAND_SIZE](#extension-discovery). Checks the allocation size of a video extension command. See [Residency size qualification](#extension-qualifications).
 
 #### Declaration
 
@@ -873,7 +801,14 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SIZE {
 
 `MemoryPoolL1Size`
 
-[out] The allocation size of the video extension command heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, and has greater bandwidth for the GPU and cannot even be accessed by the CPU. When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+[out] The allocation size of the video extension command heap in the L1 memory pool. L1 is typically known as the physical video memory pool. L1 is only available when the adapter is discrete/NUMA, <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:47:modified:revision -->and has greater bandwidth for the GPU.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:47:modified:revision --></ins> When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+
+<a id="extension-qualifications"></a>
+<a id="qualifications-and-validation-limits"></a>
+
+#### Residency size qualification
+
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:48:authored:revision -->The inspected runtime does not forward the creation parameters or their size to the driver for this query. The accuracy of the returned sizes when allocations depend on those parameters is unresolved.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:48:authored:revision --></ins>
 
 <a id="d3d12-video-extension-command-desc"></a>
 
@@ -894,7 +829,7 @@ typedef struct D3D12_VIDEO_EXTENSION_COMMAND_DESC {
 
 `NodeMask`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_DESC:5 -->For single GPU operation, set this to zero. If there are multiple GPU nodes, set a bit to identify the node (the device's physical adapter) to which the video extension command object applies. Each bit in the mask corresponds to a single node. Only 1 bit may be set.<!-- d3d12-review-inline:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_DESC:5 --></ins>
+For single GPU operation, set this to zero. If there are multiple GPU nodes, set a bit to identify the node (the device's physical adapter) to which the <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:37:modified:revision -->video extension command object<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:37:modified:revision --></ins> applies. Each bit in the mask corresponds to a single node. Only 1 bit may be set.
 
 `CommandId`
 
@@ -926,22 +861,15 @@ typedef enum D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE {
 
 #### Constants
 
-<!-- d3d12-review-alert:begin:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE:4:modified:migration-be154fbb125a1e14-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CREATION` | The parameter stage is in video extension command creation. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION` | The parameter stage is in video extension command initialization. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_EXECUTION` | The parameter stage is in video extension command execution. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT` | The parameter stage is input parameters passed to capabilities queries. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT` | The parameter stage is output parameters passed to capabilities queries. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_INPUT` | The parameter stage is device execution input. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_OUTPUT` | The parameter stage is device execution output. |
-
-<!-- d3d12-review-alert:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE:4:modified:migration-be154fbb125a1e14-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CREATION` | The parameter stage is in video extension command creation. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_INITIALIZATION` | The parameter stage is in video extension command initialization. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_EXECUTION` | The parameter stage is in video extension command execution. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_INPUT` | The parameter stage is input parameters passed to capabilities queries. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_CAPS_OUTPUT` | The parameter stage is output parameters passed to capabilities queries. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_INPUT` | The parameter stage is device execution input. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_DEVICE_EXECUTE_OUTPUT` | The parameter stage is device execution output. |
 
 #### Behavior
 
@@ -973,26 +901,19 @@ typedef enum D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE {
 
 #### Constants
 
-<!-- d3d12-review-alert:begin:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE:4:modified:migration-13f4ae63bcc81cd3-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT8` | Unsigned 8-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT16` | Unsigned 16-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT32` | Unsigned 32-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT64` | Unsigned 64-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT8` | Signed 8-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT16` | Signed 16-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT32` | Signed 32-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT64` | Signed 64-bit integer. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_FLOAT` | IEEE 32-bit floating point number |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_DOUBLE` | IEEE 64-bit floating point number |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_RESOURCE` | An `ID3D12Resource*` at the API boundary; see [resource parameters and states](#extension-resources). |
-
-<!-- d3d12-review-alert:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE:4:modified:migration-13f4ae63bcc81cd3-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT8` | Unsigned 8-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT16` | Unsigned 16-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT32` | Unsigned 32-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_UINT64` | Unsigned 64-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT8` | Signed 8-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT16` | Signed 16-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT32` | Signed 32-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_SINT64` | Signed 64-bit integer. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_FLOAT` | IEEE 32-bit floating point number |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_DOUBLE` | IEEE 64-bit floating point number |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_RESOURCE` | <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:39:modified:revision -->An `ID3D12Resource*` at the API boundary<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:39:modified:revision --></ins>; see [resource parameters and states](#extension-resources). |
 
 #### Behavior
 
@@ -1016,18 +937,11 @@ typedef enum D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS {
 
 #### Constants
 
-<!-- d3d12-review-alert:begin:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS:4:modified:migration-3cffbb694ebb37dd-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_NONE` | None. Set for simple data type parameters. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_READ` | The resource parameter is read. This flag is for **ID3D12Resource** only and is not valid for simple data type parameters. |
-> | `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_WRITE` | The resource parameter is written. This flag is for **ID3D12Resource** only and is not valid for simple data type parameters. |
-
-<!-- d3d12-review-alert:end:video-extension:T-D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS:4:modified:migration-3cffbb694ebb37dd-0 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_NONE` | None. Set for simple data type parameters. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_READ` | The resource parameter is read. This flag is for `ID3D12Resource` only and is not valid for simple data type parameters. |
+| `D3D12_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_WRITE` | The resource parameter is written. This flag is for `ID3D12Resource` only and is not valid for simple data type parameters. |
 
 #### Behavior
 
@@ -1036,8 +950,6 @@ Values from this enumeration are used by the [D3D12_VIDEO_EXTENSION_COMMAND_PARA
 <a id="extension-driver"></a>
 
 ## Driver reference
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 -->The GPU extension DDIs return HRESULT even though their API recording methods return void.<!-- d3d12-review-inline:end:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension:N-ddi:1:authored:migration-018e299b1f2d1061-0 -->Video feature `_0063_0` (15) supplies discovery, object lifecycle and GPU initialization/execution. `_0076_0` (17) adds device CPU execution. Both require at least `D3D12DDI_SUPPORTED_0043`.<!-- d3d12-review-inline:end:video-extension:N-ddi:1:authored:migration-018e299b1f2d1061-0 --></ins>
 
@@ -1050,11 +962,37 @@ The extension's handle type is `D3D12DDI_HT_0061_VIDEO_EXTENSION_COMMAND`
 Queue flags use `_0022_VIDEO_DECODE = 0x10`, `_0022_VIDEO_PROCESS = 0x20`
 and `_0053_VIDEO_ENCODE = 0x40` in `D3D12DDI_COMMAND_QUEUE_FLAGS`.<!-- d3d12-review-inline:end:video-extension:N-ddi:2:authored:migration-d43dfb77e39aa43a-0 --></ins>
 
+<a id="extension-ddi-associations"></a>
+
+<a id="extension-callback-associations"></a>
+
+### Extension DDI associations
+
+<!-- d3d12-review-alert:begin:video-extension-commands:destination-20261218:50:authored:revision -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Current table | Extension member | DDI typedef | API operation |
+> |---|---|---|---|
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnInitializeVideoExtensionCommand` | `PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063` | [`ID3D12VideoDecodeCommandList2::InitializeExtensionCommand`](#videodecodecommandlist2-initializeextensioncommand) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnExecuteVideoExtensionCommand` | `PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063` | [`ID3D12VideoDecodeCommandList2::ExecuteExtensionCommand`](#videodecodecommandlist2-executeextensioncommand) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnInitializeVideoExtensionCommand` | `PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063` | [`ID3D12VideoEncodeCommandList1::InitializeExtensionCommand`](#videoencodecommandlist1-initializeextensioncommand) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnExecuteVideoExtensionCommand` | `PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063` | [`ID3D12VideoEncodeCommandList1::ExecuteExtensionCommand`](#videoencodecommandlist1-executeextensioncommand) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnInitializeVideoExtensionCommand` | `PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063` | [`ID3D12VideoProcessCommandList2::InitializeExtensionCommand`](#videoprocesscommandlist2-initializeextensioncommand) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnExecuteVideoExtensionCommand` | `PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063` | [`ID3D12VideoProcessCommandList2::ExecuteExtensionCommand`](#videoprocesscommandlist2-executeextensioncommand) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoExtensionCommandSize` | `PFND3D12DDI_CALCPRIVATEVIDEOEXTENSIONCOMMANDSIZE_0061` | Private object size for [`CreateVideoExtensionCommand`](#videodevice2-createvideoextensioncommand) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoExtensionCommand` | `PFND3D12DDI_CREATEVIDEOEXTENSIONCOMMAND_0063` | [`ID3D12VideoDevice2::CreateVideoExtensionCommand`](#videodevice2-createvideoextensioncommand) |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoExtensionCommand` | `PFND3D12DDI_DESTROYVIDEOEXTENSIONCOMMAND_0063` | Driver object destruction |
+> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnExecuteDeviceVideoExtensionCommand` | `PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076` | [`ID3D12VideoDevice2::ExecuteExtensionCommand`](#videodevice2-executeextensioncommand) |
+
+<!-- d3d12-review-alert:end:video-extension-commands:destination-20261218:50:authored:revision -->
+
 <a id="extension-ddi-capabilities"></a>
 
 ### Driver capability requests
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-ddi-capabilities:0:authored:migration-899086e5c63045f1-0 -->For the six extension queries, `pData` points to the listed payload and `DataSize` is its `sizeof`, not a nested array or blob size.<!-- d3d12-review-inline:end:video-extension:N-ddi-capabilities:0:authored:migration-899086e5c63045f1-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:49:modified:revision -->For the six extension queries, [`D3D12DDIARG_VIDEO_GETCAPS_0020`](video-decode.md#ddi-capability-payloads) identifies the payload in `pData`. `DataSize` is the size of that payload, not a nested array or blob size.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:49:modified:revision --></ins>
 
 <!-- d3d12-review-alert:begin:video-extension:N-ddi-capabilities:1:authored:migration-f35b86df53b0a961-0 -->
 
@@ -1071,8 +1009,6 @@ and `_0053_VIDEO_ENCODE = 0x40` in `D3D12DDI_COMMAND_QUEUE_FLAGS`.<!-- d3d12-rev
 > | `EXTENSION_COMMAND_SIZE` | `EXTENSION_COMMAND_SIZE` | 27 | `D3D12DDI_VIDEO_EXTENSION_COMMAND_SIZE_DATA_0063` | `NodeIndex`, `CommandId`, `pCreationParameters`, `CreationParametersSizeInBytes` | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
 
 <!-- d3d12-review-alert:end:video-extension:N-ddi-capabilities:1:authored:migration-f35b86df53b0a961-0 -->
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-ddi-capabilities:2:authored:migration-a173bedf12be6c73-0 -->API SUPPORT maps to the DDI CAPS case. These requests do not share a universal null-`pInfo` convention.<!-- d3d12-review-inline:end:video-extension:N-ddi-capabilities:2:authored:migration-a173bedf12be6c73-0 --></ins>
 
 <a id="extension-ddi-declarations"></a>
 
@@ -1269,6 +1205,8 @@ typedef VOID(APIENTRY* PFND3D12DDI_DESTROYVIDEOEXTENSIONCOMMAND_0063) (
 
 #### GPU recording DDIs
 
+<ins><!-- d3d12-review-inline:begin:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 -->The GPU extension DDIs return HRESULT even though their API recording methods return void.<!-- d3d12-review-inline:end:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 --></ins>
+
 ```cpp
 typedef HRESULT(APIENTRY* PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063)(
     D3D12DDI_HCOMMANDLIST hDrvCommandList,
@@ -1305,62 +1243,6 @@ typedef HRESULT(APIENTRY* PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076)(
     SIZE_T OutputDataSizeInBytes);
 ```
 
-#### PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:video-extension-commands:ddi-parameters-PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076:0:authored:reference-completion -->`hDrvDevice`
-
-Driver device receiving the call.
-
-`hDrvVideoExtensionCommand`
-
-Driver video extension-command handle.
-
-`pExecutionParameters`
-
-[in] Execution parameter data.
-
-`ExecutionParametersSizeInBytes`
-
-[in] Size of `pExecutionParameters`, in bytes.
-
-`pOutputData`
-
-[out] Destination for the device video extension command's CPU output data.
-
-`OutputDataSizeInBytes`
-
-Capacity of `pOutputData`, in bytes.<!-- d3d12-review-inline:end:video-extension-commands:ddi-parameters-PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076:0:authored:reference-completion --></ins>
-
-
-
-<a id="extension-ddi-associations"></a>
-
-<a id="extension-callback-associations"></a>
-
-### Extension DDI associations
-
-<!-- d3d12-review-alert:begin:video-extension:D229-current-extension-members:0:authored:migration-2d14df600936771c-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Current table | Extension member | DDI typedef |
-> |---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnInitializeVideoExtensionCommand` | `PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnExecuteVideoExtensionCommand` | `PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnInitializeVideoExtensionCommand` | `PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnExecuteVideoExtensionCommand` | `PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnInitializeVideoExtensionCommand` | `PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnExecuteVideoExtensionCommand` | `PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoExtensionCommandSize` | `PFND3D12DDI_CALCPRIVATEVIDEOEXTENSIONCOMMANDSIZE_0061` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoExtensionCommand` | `PFND3D12DDI_CREATEVIDEOEXTENSIONCOMMAND_0063` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoExtensionCommand` | `PFND3D12DDI_DESTROYVIDEOEXTENSIONCOMMAND_0063` |
-> | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnExecuteDeviceVideoExtensionCommand` | `PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076` |
-
-<!-- d3d12-review-alert:end:video-extension:D229-current-extension-members:0:authored:migration-2d14df600936771c-0 -->
-
 <a id="extension-ddi-behavior"></a>
 
 ### Driver behavior and payload responsibilities
@@ -1371,13 +1253,13 @@ Retrieves the number of supported video extension commands.
 
 ##### Members
 
-`[in] NodeIndex`
+`NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_count_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_count_data_0063:3 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_count_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_count_data_0063:3 --></ins>
 
-`[out] CommandCount`
+`CommandCount`
 
-The number of video extension commands supported.
+[out] The number of video extension commands supported.
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_INFO_0063
 
@@ -1397,27 +1279,27 @@ Pointer to a wide string<ins><!-- d3d12-review-inline:begin:video-extension:D-ns
 
 Indicates the Video Command Queue that the video extension targets. Only one of the following bits may be set:
 
-- D3D12DDI\_COMMAND\_QUEUE\_FLAG\_0022\_VIDEO\_DECODE
-- D3D12DDI\_COMMAND\_QUEUE\_FLAG\_0022\_VIDEO\_PROCESS
-- D3D12DDI\_COMMAND\_QUEUE\_FLAG\_0053\_VIDEO\_ENCODE
+- `D3D12DDI_COMMAND_QUEUE_FLAG_0022_VIDEO_DECODE`
+- `D3D12DDI_COMMAND_QUEUE_FLAG_0022_VIDEO_PROCESS`
+- `D3D12DDI_COMMAND_QUEUE_FLAG_0053_VIDEO_ENCODE`
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMANDS_DATA_0063
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_commands_data_0063:0 -->Retrieves the array of video extension command info for a node.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_commands_data_0063:0 --></ins>
+Retrieves the array of video extension command info for <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:45:modified:revision -->a node<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:45:modified:revision --></ins>.
 
 ##### Members
 
-`[in] NodeIndex`
+`NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_commands_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_commands_data_0063:3 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_commands_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_commands_data_0063:3 --></ins>
 
-`[in] CommandCount`
+`CommandCount`
 
-The number of video extension commands supported. This count must match the **CommandCount** returned by [D3D12DDI_VIDEO_EXTENSION_COMMAND_COUNT_DATA_0063](#d3d12ddi-video-extension-command-count-data-0063).
+[in] The number of video extension commands supported. This count must match the `CommandCount` returned by [D3D12DDI_VIDEO_EXTENSION_COMMAND_COUNT_DATA_0063](#d3d12ddi-video-extension-command-count-data-0063).
 
-`[out] pCommandInfos`
+`pCommandInfos`
 
-An array allocated by the runtime for the driver to fill with command info. **CommandCount** indicates the number of array elements.
+[out] An array allocated by the runtime for the driver to fill with command info. `CommandCount` indicates the number of array elements.
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_COUNT_DATA_0063
 
@@ -1425,21 +1307,21 @@ Retrieves the number of parameters for a parameter stage.
 
 ##### Members
 
-`[in] CommandId`
+`CommandId`
 
-The unique identifier for the video extension command.
+[in] The unique identifier for the video extension command.
 
-`[in] Stage`
+`Stage`
 
-The parameter stage to query.
+[in] The parameter stage to query.
 
-`[out] ParameterCount`
+`ParameterCount`
 
-The number of parameters in the stage parameter structure.
+[out] The number of parameters in the stage parameter structure.
 
-`[out] ParameterPacking`
+`ParameterPacking`
 
-Indicates struct member packing.
+[out] Indicates struct member packing.
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_INFO_0063
 
@@ -1465,47 +1347,47 @@ Retrieves the array of parameter info for a parameter stage.
 
 ##### Members
 
-`[in] CommandId`
+`CommandId`
 
-The unique identifier for the video extension command.
+[in] The unique identifier for the video extension command.
 
-`[in] Stage`
+`Stage`
 
-The parameter stage to query.
+[in] The parameter stage to query.
 
-`[in] ParameterCount`
+`ParameterCount`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_parameters_data_0063:7 -->This must match the **ParameterCount** returned by the [D3D12DDICAPS_TYPE_VIDEO_0063_EXTENSION_COMMAND_PARAMETER_COUNT](#d3d12ddi-video-extension-command-parameter-count-data-0063) query.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_parameters_data_0063:7 --></ins>
+[in] This must match the `ParameterCount` returned by the [<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:57:modified:revision -->D3D12DDICAPS_TYPE_VIDEO_0063_EXTENSION_COMMAND_PARAMETER_COUNT<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:57:modified:revision --></ins>](#d3d12ddi-video-extension-command-parameter-count-data-0063) query.
 
-`[out] pParameterInfos`
+`pParameterInfos`
 
-An array allocated by the runtime for the driver to fill with parameter info. **ParameterCount** indicates the number of array elements.
+[out] An array allocated by the runtime for the driver to fill with parameter info. `ParameterCount` indicates the number of array elements.
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_CAPS_DATA_0063
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:0 -->D3D12DDI\_VIDEO\_EXTENSION\_COMMAND\_CAPS\_DATA is the data structure used in the query for video extension command capabilities. Input and output structures are defined by the particular video command extension. These structures may only be used for querying capabilities and only support plain old data (POD) data types.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:0 --></ins>
+Input and output structures are defined by the particular video command extension. These structures may only be used for querying capabilities and only support <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:43:modified:revision -->plain old data<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:43:modified:revision --></ins> (POD) data types.
 
 ##### Members
 
-`[in] NodeIndex`
+`NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:3 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:3 --></ins>
 
-`[in] CommandId`
+`CommandId`
 
-The unique identifier for the video extension command.
+[in] The unique identifier for the video extension command.
 
-`[in] pInputData`
+`pInputData`
 
-Input data for the capability query allocated by the caller with a size of **InputDataSizeInBytes**. This struct is enumerable as the **D3D12DDI\_VIDEO\_EXTENSION\_COMMAND\_PARAMETER\_STAGE\_0063\_CAPS\_INPUT** parameter stage of the [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063](#d3d12ddi-video-extension-command-parameter-stage-0063) enumeration.
+[in, <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:51:authored:revision -->optional<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:51:authored:revision --></ins>] Input data for the capability query allocated by the caller with a size of `InputDataSizeInBytes`. This struct is enumerable as the `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_INPUT` parameter stage of the [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063](#d3d12ddi-video-extension-command-parameter-stage-0063) enumeration.
 
-`[in] InputDataSizeInBytes`
+`InputDataSizeInBytes`
 
-The byte size of the input data allocation.
+[in] The byte size of the input data allocation.
 
-`[out] pOutputData`
+`pOutputData`
 
-Output data for the capability query allocated by the caller with a size of OutputDataSizeInBytes. This struct is enumerable as the **D3D12DDI\_VIDEO\_EXTENSION\_COMMAND\_PARAMETER\_STAGE\_0063\_CAPS\_OUTPUT** parameter stage of the [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063](#d3d12ddi-video-extension-command-parameter-stage-0063) enumeration.
+[out] Output data for the capability query allocated by the caller with a size of `OutputDataSizeInBytes`. This struct is enumerable as the `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_OUTPUT` parameter stage of the [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063](#d3d12ddi-video-extension-command-parameter-stage-0063) enumeration.
 
 <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:12:modified:source-cdc5a61cc29aa1d2-0-0 -->`OutputDataSizeInBytes`<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:12:modified:source-cdc5a61cc29aa1d2-0-0 --></ins>
 
@@ -1517,29 +1399,29 @@ Queries the residency size information for a video extension command.
 
 ##### Members
 
-`[in] NodeIndex`
+`NodeIndex`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:3 --></ins>
+[in] <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:3 -->Zero-based physical node index, not a bit mask.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:3 --></ins>
 
-`[in] CommandId`
+`CommandId`
 
-The unique identifier for the video extension command.
+[in] The unique identifier for the video extension command.
 
-`[in] pCreationParameters`
+`pCreationParameters`
 
-Pointer to the <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:7:modified:source-c56519914730273f-0-0 -->creation parameters structure, matching the CREATION stage<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:7:modified:source-c56519914730273f-0-0 --></ins>.
+[in] Pointer to the <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:7:modified:source-c56519914730273f-0-0 -->creation parameters structure, matching the CREATION stage<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:7:modified:source-c56519914730273f-0-0 --></ins>.
 
-`[in] CreationParametersSizeInBytes`
+`CreationParametersSizeInBytes`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:9 -->The size of the creation parameters structure in bytes.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:9 --></ins>
+[in] The size of the <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:46:modified:revision -->creation<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:46:modified:revision --></ins> parameters structure in bytes.
 
-`[out] MemoryPoolL0Size`
+`MemoryPoolL0Size`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:11 -->Allocation size in L0; see the [API size payload](#d3d12-feature-data-video-extension-command-size) and [residency size qualification](#extension-qualifications).<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:11 --></ins>
+[out] <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:11 -->Allocation size in L0; see the [API size payload](#d3d12-feature-data-video-extension-command-size) and [residency size qualification](#extension-qualifications).<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:11 --></ins>
 
-`[out] MemoryPoolL1Size`
+`MemoryPoolL1Size`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:13 -->Allocation size in L1; see the [API size payload](#d3d12-feature-data-video-extension-command-size) and [residency size qualification](#extension-qualifications).<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:13 --></ins>
+[out] <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:13 -->Allocation size in L1; see the [API size payload](#d3d12-feature-data-video-extension-command-size) and [residency size qualification](#extension-qualifications).<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_size_data_0063:13 --></ins>
 
 ##### Behavior
 
@@ -1547,26 +1429,19 @@ Pointer to the <ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umd
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063
 
-**D3D12DDI\_VIDEO\_EXTENSION\_COMMAND\_PARAMETER\_STAGE\_0063** specifies the parameter stages for video extension commands.
+`D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063` specifies the parameter stages for video extension commands.
 
 ##### Constants
 
-<!-- d3d12-review-alert:begin:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_stage_0063:2 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> | --- | --- |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CREATION` | The parameter stage is in video extension command creation. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_INITIALIZATION` | The parameter stage is in video extension command initialization. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_EXECUTION` | The parameter stage is in video extension command execution. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_INPUT` | The parameter stage is input parameters passed to capabilities queries. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_OUTPUT` | The parameter stage is output parameters passed to capabilities queries. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_INPUT` | The parameter stage is device execution input. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_OUTPUT` | The parameter stage is device execution output. |
-
-<!-- d3d12-review-alert:end:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_stage_0063:2 -->
+| Constant | Meaning |
+| --- | --- |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CREATION` | The parameter stage is in video extension command creation. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_INITIALIZATION` | The parameter stage is in video extension command initialization. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_EXECUTION` | The parameter stage is in video extension command execution. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_INPUT` | The parameter stage is input parameters passed to capabilities queries. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_OUTPUT` | The parameter stage is output parameters passed to capabilities queries. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_INPUT` | The parameter stage is device execution input. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0076_DEVICE_EXECUTE_OUTPUT` | The parameter stage is <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:40:modified:revision -->device execution output<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:40:modified:revision --></ins>. |
 
 ##### Behavior
 
@@ -1574,48 +1449,34 @@ Video Extensions support different parameterization at creation, initialization,
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063
 
-Parameter types are used to enumerate the members of each parameter stage parameter structure. The types supported are fixed, and additional parameter types require changes in order to be supported.
+Parameter types are used to enumerate the members of each parameter stage parameter structure. <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:52:modified:revision -->The supported types are fixed.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:52:modified:revision --></ins>
 
 ##### Constants
 
-<!-- d3d12-review-alert:begin:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_type_0063:2 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> |---|---|
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT8` | Unsigned 8-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT16` | Unsigned 16-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT32` | Unsigned 32-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT64` | Unsigned 64-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT8` | Signed 8-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT16` | Signed 16-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT32` | Signed 32-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT64` | Signed 64-bit integer. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_FLOAT` | IEEE 32-bit floating point number. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_DOUBLE` | IEEE 64-bit floating point number. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_RESOURCE` | A D3D12DDI\_HRESOURCE handle. See the resource state table below. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_MAX_VALID` | One past the last supported parameter type; a sentinel, not a parameter type. |
-
-<!-- d3d12-review-alert:end:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_type_0063:2 -->
+| Constant | Meaning |
+|---|---|
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT8` | Unsigned 8-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT16` | Unsigned 16-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT32` | Unsigned 32-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_UINT64` | Unsigned 64-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT8` | Signed 8-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT16` | Signed 16-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT32` | Signed 32-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_SINT64` | Signed 64-bit integer. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_FLOAT` | IEEE 32-bit floating point number. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_DOUBLE` | IEEE <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:41:modified:revision -->64-bit floating<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:41:modified:revision --></ins> point number. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_RESOURCE` | A `D3D12DDI_HRESOURCE` handle. See the resource state table below. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_TYPE_0063_MAX_VALID` | <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:42:modified:revision -->One past the last supported parameter type; a sentinel, not a parameter type.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:42:modified:revision --></ins> |
 
 ##### Behavior
 
-When the **D3D12DDI\_VIDEO\_EXTENSION\_COMMAND\_PARAMETER\_TYPE\_0063\_RESOURCE** value is specified, the caller must use resource barriers to transition to the state appropriate for the parameter:
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:53:modified:revision -->The following driver states correspond to the [application’s resource transitions](#extension-resources) for GPU `RESOURCE` parameters:<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:53:modified:revision --></ins>
 
-<!-- d3d12-review-alert:begin:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_type_0063:5:modified:migration-0031e511e07daa28-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Command queue family | Read | Write |
-> | --- | --- | --- |
-> | `D3D12DDI_COMMAND_QUEUE_FLAG_0022_VIDEO_DECODE` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_DECODE_READ` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_DECODE_WRITE` |
-> | `D3D12DDI_COMMAND_QUEUE_FLAG_0022_VIDEO_PROCESS` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_PROCESS_READ` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_PROCESS_WRITE` |
-> | `D3D12DDI_COMMAND_QUEUE_FLAG_0053_VIDEO_ENCODE` | `D3D12DDI_RESOURCE_STATE_0060_VIDEO_ENCODE_READ` | `D3D12DDI_RESOURCE_STATE_0060_VIDEO_ENCODE_WRITE` |
-
-<!-- d3d12-review-alert:end:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_type_0063:5:modified:migration-0031e511e07daa28-0 -->
+| Command queue family | Read | Write |
+| --- | --- | --- |
+| `D3D12DDI_COMMAND_QUEUE_FLAG_0022_VIDEO_DECODE` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_DECODE_READ` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_DECODE_WRITE` |
+| `D3D12DDI_COMMAND_QUEUE_FLAG_0022_VIDEO_PROCESS` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_PROCESS_READ` | `D3D12DDI_RESOURCE_STATE_0020_VIDEO_PROCESS_WRITE` |
+| `D3D12DDI_COMMAND_QUEUE_FLAG_0053_VIDEO_ENCODE` | `D3D12DDI_RESOURCE_STATE_0060_VIDEO_ENCODE_READ` | `D3D12DDI_RESOURCE_STATE_0060_VIDEO_ENCODE_WRITE` |
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAGS_0063
 
@@ -1623,19 +1484,12 @@ Video Extensions must specify a command parameter flag.
 
 ##### Constants
 
-<!-- d3d12-review-alert:begin:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_flags_0063:2:modified:migration-e776ed6faba6121e-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Constant | Meaning |
-> |---|---|
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_NONE` | Set for plain old data (POD) parameters. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_READ` | Indicates that a GPU resource is read. Not valid for POD parameters. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_WRITE` | Indicates that a GPU resource is written. Not valid for POD parameters. |
-> | `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_MASK` | Indicates read/write. |
-
-<!-- d3d12-review-alert:end:video-extension:D-ne-d3d12umddi-d3d12ddi_video_extension_command_parameter_flags_0063:2:modified:migration-e776ed6faba6121e-0 -->
+| Constant | Meaning |
+|---|---|
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_NONE` | Set for <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:44:modified:revision -->plain old data<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:44:modified:revision --></ins> (POD) parameters. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_READ` | Indicates that a GPU resource is read. Not valid for POD parameters. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_WRITE` | Indicates that a GPU resource is written. Not valid for POD parameters. |
+| `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_FLAG_0063_MASK` | Indicates read/write. |
 
 #### PFND3D12DDI_CALCPRIVATEVIDEOEXTENSIONCOMMANDSIZE_0061
 
@@ -1650,10 +1504,6 @@ Handle for the D3D12 device.
 `pArgs`
 
 Pointer to a [D3D12DDIARG_CREATE_VIDEO_EXTENSION_COMMAND_0063](#d3d12ddiarg-create-video-extension-command-0063) structure.
-
-##### Return values
-
-Returns SIZE\_T.
 
 #### PFND3D12DDI_CREATEVIDEOEXTENSIONCOMMAND_0063
 
@@ -1671,11 +1521,7 @@ Pointer to a [D3D12DDIARG_CREATE_VIDEO_EXTENSION_COMMAND_0063](#d3d12ddiarg-crea
 
 `hDrvVideoExtensionCommand`
 
-A handle to a video extension command D3D12DDI\_HVIDEOEXTENSIONCOMMAND\_0063.
-
-##### Return values
-
-Returns HRESULT.
+A handle to a video extension command `D3D12DDI_HVIDEOEXTENSIONCOMMAND_0063`.
 
 #### PFND3D12DDI_DESTROYVIDEOEXTENSIONCOMMAND_0063
 
@@ -1689,7 +1535,7 @@ Handle for the D3D12 device.
 
 `hDrvVideoExtensionCommand`
 
-Handle to the D3D12DDI\_HVIDEOEXTENSIONCOMMAND\_0063 to be destroyed.
+Handle to the `D3D12DDI_HVIDEOEXTENSIONCOMMAND_0063` to be destroyed.
 
 ##### Return values
 
@@ -1697,25 +1543,17 @@ None
 
 #### PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063
 
-Records a command to initialize or re-initialize a Video Extension Command into a command list.
+##### Return values
 
-##### Parameters
+The following error codes are allowed:
 
-`hDrvCommandList`
+| Return value | Description |
+| --- | --- |
+| `S_OK` | Initialization succeeded. |
+| `D3DDDIERR_APPLICATIONERROR` | The caller has attempted to initialize the command incorrectly. For example, provided an invalid argument. This error puts the command list in error and an error code is returned from the Close method on the API command list. |
+| `D3DDDIERR_DEVICEREMOVED` | Cannot initialize the command because the device is in a device removed state. If the runtime has not already realized that the device was removed, this will set the device and command list in error. |
 
-Handle for the command list.
-
-`hDrvVideoExtensionCommand`
-
-Handle to the video extension command to initialize.
-
-`pInitializationParameters`
-
-Pointer to the initialization parameters structure. Parameters for this structure must match the parameter enumeration for [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_INITIALIZATION](#d3d12ddi-video-extension-command-parameter-stage-0063).
-
-`InitializationParametersSizeInBytes`
-
-The size of the initialization parameters structure in bytes.
+#### PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063
 
 ##### Return values
 
@@ -1723,48 +1561,9 @@ The following error codes are allowed:
 
 | Return value | Description |
 | --- | --- |
-| S\_OK | Initialization succeeded. |
-| `D3DDDIERR_APPLICATIONERROR` | The caller has attempted to initialize the command incorrectly. For example, provided an invalid argument. This error puts the command list in error and an error code is returned from the Close method on the API command list. |
-| `D3DDDIERR_DEVICEREMOVED` | Cannot initialize the command because the device is in a device removed state. If the runtime has not already realized that the device was removed, this will set the device and command list in error. |
-
-#### PFND3D12DDI_EXECUTE_VIDEO_EXTENSION_COMMAND_0063
-
-Records a command to execute a video extension command into a command list.
-
-##### Parameters
-
-`hDrvCommandList`
-
-Handle for the command list.
-
-`hDrvVideoExtensionCommand`
-
-Handle to the video extension command to <ins><!-- d3d12-review-inline:begin:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:5:modified:source-774d3c5ca63b2afa-0-0 -->execute<!-- d3d12-review-inline:end:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:5:modified:source-774d3c5ca63b2afa-0-0 --></ins>.
-
-`pExecutionParameters`
-
-<ins><!-- d3d12-review-inline:begin:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:7 -->Pointer to the execution parameters structure. Parameters for this structure must match the parameter enumeration for [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_EXECUTION](#d3d12ddi-video-extension-command-parameter-stage-0063).<!-- d3d12-review-inline:end:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:7 --></ins>
-
-`ExecutionParametersSizeInBytes`
-
-The size of the <ins><!-- d3d12-review-inline:begin:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:9:modified:source-1a19353059e3da3e-0-0 -->execution<!-- d3d12-review-inline:end:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:9:modified:source-1a19353059e3da3e-0-0 --></ins> parameters structure in bytes.
-
-##### Return values
-
-The following error codes are allowed:
-
-<!-- d3d12-review-alert:begin:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:12:modified:migration-990275c41bef8569-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Return value | Description |
-> | --- | --- |
-> | S\_OK | Execution succeeded. |
-> | `D3DDDIERR_APPLICATIONERROR` | The caller has attempted to execute the command incorrectly. For example, provided an invalid argument. This error puts the command list in error and an error code is returned from the Close method on the API command list. |
-> | `D3DDDIERR_DEVICEREMOVED` | Cannot execute the command because the device is in a device removed state. If the runtime has not already realized that the device was removed, this will set the device and command list in error. |
-
-<!-- d3d12-review-alert:end:video-extension:D-nc-d3d12umddi-pfnd3d12ddi_execute_video_extension_command_0063:12:modified:migration-990275c41bef8569-0 -->
+| `S_OK` | <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:54:modified:revision -->Execution<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:54:modified:revision --></ins> succeeded. |
+| `D3DDDIERR_APPLICATIONERROR` | The caller has attempted to <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:55:modified:revision -->execute<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:55:modified:revision --></ins> the command incorrectly. For example, provided an invalid argument. This error puts the command list in error and an error code is returned from the Close method on the API command list. |
+| `D3DDDIERR_DEVICEREMOVED` | Cannot <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:56:modified:revision -->execute<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:56:modified:revision --></ins> the command because the device is in a device removed state. If the runtime has not already realized that the device was removed, this will set the device and command list in error. |
 
 #### D3D12DDIARG_CREATE_VIDEO_EXTENSION_COMMAND_0063
 
@@ -1772,17 +1571,17 @@ Contains arguments used to create a video extension command.
 
 ##### Members
 
-`[in] NodeMask`
+`NodeMask`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddiarg_create_video_extension_command_0063:3 -->For single GPU operation, set this to zero. If there are multiple GPU nodes, set a bit to identify the node (the device's physical adapter) to which the video extension command object applies. Each bit in the mask corresponds to a single node. Only 1 bit may be set.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddiarg_create_video_extension_command_0063:3 --></ins>
+[in] For single GPU operation, set this to zero. If there are multiple GPU nodes, set a bit to identify the node (the device's physical adapter) to which the <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:38:modified:revision -->video extension command object<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:38:modified:revision --></ins> applies. Each bit in the mask corresponds to a single node. Only 1 bit may be set.
 
-`[in] CommandId`
+`CommandId`
 
-The unique identifier for the video extension command.
+[in] The unique identifier for the video extension command.
 
-`[in] pCreationParameters`
+`pCreationParameters`
 
-Pointer to the creation parameters structure. Parameters for this structure must match the parameter enumeration for [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CREATION](#d3d12ddi-video-extension-command-parameter-stage-0063).
+[in] Pointer to the creation parameters structure. Parameters for this structure must match the parameter enumeration for [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CREATION](#d3d12ddi-video-extension-command-parameter-stage-0063).
 
 `CreationParametersDataSizeInBytes`
 
@@ -1790,12 +1589,4 @@ The size of the creation parameters structure in bytes.
 
 `hDrvProtectedResourceSession`
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddiarg_create_video_extension_command_0063:11 -->Handle to the D3D12DDI\_HPROTECTEDRESOURCESESSION\_0030.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddiarg_create_video_extension_command_0063:11 --></ins>
-
-<a id="extension-qualifications"></a>
-
-<a id="qualifications-and-validation-limits"></a>
-
-### API/DDI description corrections
-
-<ins><!-- d3d12-review-inline:begin:video-extension:N-qualifications:1:authored:migration-5696bdaa7089d0d8-0 -->The residency size query takes creation parameters and reports L0 system memory and L1 discrete video memory. The published DDI prose that names initialization parameters and reverses the pools is incorrect.<!-- d3d12-review-inline:end:video-extension:N-qualifications:1:authored:migration-5696bdaa7089d0d8-0 --></ins>
+Handle to the `D3D12DDI_HPROTECTEDRESOURCESESSION_0030`.

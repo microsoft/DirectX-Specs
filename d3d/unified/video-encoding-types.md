@@ -2,7 +2,7 @@
 
 # Video encoding type reference
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:introduction:0:modified:model -->Video encoding [queries and controls](video-encoding-controls.md) use common structures to carry [codec-specific parameters](video-encoding-codecs.md). For example, in [`D3D12_VIDEO_ENCODER_PROFILE_DESC`](#d3d12-video-encoder-profile-desc), the application supplies the profile through `pH264Profile`, `pHEVCProfile` or `pAV1Profile` according to the selected codec.<!-- d3d12-review-inline:end:video-encoding-types:introduction:0:modified:model --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:introduction:0:modified:model -->Video encoding [queries](video-encoding.md#encoding-capabilities) and [controls](video-encoding-controls.md) use common structures to carry [codec-specific parameters](video-encoding-codecs.md). In [`D3D12_VIDEO_ENCODER_PROFILE_DESC`](#d3d12-video-encoder-profile-desc), the application selects the union member for the codec, such as `pAV1Profile` for AV1.<!-- d3d12-review-inline:end:video-encoding-types:introduction:0:modified:model --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-types:introduction:0:modified:size -->In structures that pair a `DataSize` member with a union of pointers, `DataSize` describes the selected pointed-to payload, not the containing structure.<!-- d3d12-review-inline:end:video-encoding-types:introduction:0:modified:size --></ins>
 
@@ -22,7 +22,7 @@ const UINT D3D12_VIDEO_ENCODER_AV1_MAX_TILE_ROWS = 64;
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_CODEC`](video-encoding-controls.md#source-s01-016) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC
@@ -37,7 +37,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT`](video-encoding-controls.md#source-s01-049) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT {
@@ -53,7 +53,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT {
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT`](video-encoding-controls.md#source-s01-053) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT {
@@ -69,9 +69,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT {
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:73:authored:cpu-support -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CPU_RESOLVE` (60) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:73:authored:cpu-support --></ins>
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:84:authored:cpu-support -->The query returns `E_INVALIDARG` for an out-of-range node index. If the driver capability query fails, the runtime clears the support flags and pitches and returns `DXGI_ERROR_DRIVER_INTERNAL_ERROR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:84:authored:cpu-support --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:73:authored:cpu-support -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CPU_RESOLVE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:73:authored:cpu-support --></ins>
 
 ```cpp
 typedef enum D3D12_VIDEO_ENCODER_CPU_RESOLVE_SUPPORT_FLAGS
@@ -137,11 +135,15 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:83:authored:cpu-support -->[out] Row pitch in bytes of the resolved bit allocation map.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:83:authored:cpu-support --></ins>
 
+### Remarks
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:84:authored:cpu-support -->The query returns `E_INVALIDARG` for an out-of-range node index. If the driver capability query fails, the runtime clears the support flags and pitches and returns `DXGI_ERROR_DRIVER_INTERNAL_ERROR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:84:authored:cpu-support --></ins>
+
 <a id="d3d12-feature-data-video-encoder-dirty-regions"></a>
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_DIRTY_REGIONS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_DIRTY_REGIONS`](video-encoding-controls.md#source-s07-011) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS
@@ -159,7 +161,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG`](video-encoding-codecs.md#source-s02-043) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG
@@ -179,7 +181,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_CONFIG
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE`](video-encoding-controls.md#source-s01-036) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE
@@ -197,7 +199,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE`](video-encoding-controls.md#source-s01-039) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE {
@@ -212,7 +214,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE {
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE1`](video-encoding-controls.md#source-s08-010) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1 {
@@ -227,7 +229,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1 {
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_INPUT_FORMAT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_INPUT_FORMAT`](video-encoding-controls.md#source-s01-030) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT
@@ -244,7 +246,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_INTRA_REFRESH_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_INTRA_REFRESH_MODE`](video-encoding-controls.md#source-s01-034) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE {
@@ -261,7 +263,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE {
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_MOTION_SEARCH` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_MOTION_SEARCH`](video-encoding-controls.md#source-s07-016) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH
@@ -284,7 +286,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION`](video-encoding-controls.md#source-s01-029) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION
@@ -305,7 +307,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT`](video-encoding-controls.md#source-s01-027) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT
@@ -320,7 +322,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_PROFILE_LEVEL` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_PROFILE_LEVEL`](video-encoding-controls.md#source-s01-025) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL
@@ -338,7 +340,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_QPMAP_INPUT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_QPMAP_INPUT`](video-encoding-controls.md#source-s07-008) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT
@@ -356,7 +358,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS`](video-encoding-controls.md#source-s08-018) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS
@@ -382,7 +384,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_MODE`](video-encoding-controls.md#source-s01-032) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE
@@ -398,6 +400,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:25:authored:revision -->`DirtyRegions` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:25:authored:revision --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS
 {
@@ -410,6 +414,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:26:authored:revision -->`FrameAnalysis` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:26:authored:revision --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS
 {
@@ -420,6 +426,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSI
 <a id="d3d12-feature-data-video-encoder-resolution-support-limits"></a>
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:29:authored:revision -->Element type of `pResolutionDependentSupport` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT`](#d3d12-feature-data-video-encoder-support) and [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](#d3d12-feature-data-video-encoder-support1).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:29:authored:revision --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS
@@ -434,6 +442,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS
 <a id="d3d12-feature-data-video-encoder-resolution-support-limits1"></a>
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:30:authored:revision -->Element type of `pResolutionDependentSupport` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](#d3d12-feature-data-video-encoder-support2).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:30:authored:revision --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1
@@ -453,6 +463,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:27:authored:revision -->`MotionSearch` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:27:authored:revision --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH
 {
@@ -469,6 +481,8 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:28:authored:revision -->`QPMap` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:28:authored:revision --></ins>
+
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP
 {
@@ -480,7 +494,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT`](video-encoding-controls.md#source-s07-018) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT
@@ -497,7 +511,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS`](video-encoding-controls.md#source-s01-069) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS
@@ -518,7 +532,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1`](video-encoding-controls.md#source-s06-005) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1
@@ -547,7 +561,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_SUPPORT`](video-encoding-controls.md#source-s01-068) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT
@@ -575,7 +589,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1`](video-encoding-codecs.md#source-s02-046) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1
@@ -605,7 +619,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1
 
 ## D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT2` with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-selector:0:authored:reference-normalization --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-selector:0:authored:reference-normalization -->Query: [`D3D12_FEATURE_VIDEO_ENCODER_SUPPORT2`](video-encoding-controls.md#source-s08-016) with [`ID3D12VideoDevice::CheckFeatureSupport`](video-decode.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-types:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2-selector:0:authored:reference-normalization --></ins>
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2
@@ -728,6 +742,7 @@ typedef enum D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAGS
     D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_ALLOW_HIGH_PRECISION_MV = 0x800000,
     D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_SKIP_MODE_PRESENT = 0x1000000,
     D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_DELTA_LF_PARAMS = 0x2000000,
+    D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_DISABLE_CDF_UPDATE_UNSUPPORTED = 0x4000000,
 } D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAGS;
 ```
 
@@ -1477,6 +1492,8 @@ typedef enum D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAGS
     D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_PERSISTENT_RICE_ADAPTATION = 0x4000,
     D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_CABAC_BYPASS_ALIGNMENT = 0x8000,
     D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_SEPARATE_COLOUR_PLANE = 0x10000,
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_TEMPORAL_MVP_ENABLED = 0x20000,
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_STRONG_INTRA_SMOOTHING_ENABLED = 0x40000,
 } D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAGS;
 ```
 
@@ -1633,6 +1650,10 @@ typedef enum D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS1
     D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_NONE = 0x0,
     D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_SEPARATE_COLOUR_PLANE_SUPPORT = 0x1,
     D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_SEPARATE_COLOUR_PLANE_REQUIRED = 0x2,
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_TEMPORAL_MVP_ENABLED_SUPPORT = 0x4,
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_TEMPORAL_MVP_ENABLED_REQUIRED = 0x8,
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_STRONG_INTRA_SMOOTHING_ENABLED_SUPPORT = 0x10,
+    D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAG1_STRONG_INTRA_SMOOTHING_ENABLED_REQUIRED = 0x20,
 } D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC_FLAGS1;
 ```
 
@@ -2116,6 +2137,7 @@ typedef enum D3D12_VIDEO_ENCODER_HEAP_FLAGS
     D3D12_VIDEO_ENCODER_HEAP_FLAG_ALLOW_SUBREGION_NOTIFICATION_SINGLE_BUFFER = 0x2,
     D3D12_VIDEO_ENCODER_HEAP_FLAG_ALLOW_DIRTY_REGIONS = 0x4,
     D3D12_VIDEO_ENCODER_HEAP_FLAG_ALLOW_RATE_CONTROL_FRAME_ANALYSIS = 0x8,
+    D3D12_VIDEO_ENCODER_HEAP_FLAG_ENABLE_SUBREGION_NOTIFICATION_SEQUENTIAL_SIGNALING = 0x10,
 } D3D12_VIDEO_ENCODER_HEAP_FLAGS;
 ```
 
@@ -2467,10 +2489,10 @@ typedef struct D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA
     UINT DataSize;
     union
     {
-        D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264* pH264PicData;
-        D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC* pHEVCPicData;
-        D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1* pHEVCPicData1;
-        D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA* pAV1PicData;
+        const D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264* pH264PicData;
+        const D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC* pHEVCPicData;
+        const D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1* pHEVCPicData1;
+        const D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA* pAV1PicData;
     };
 } D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA;
 ```
@@ -2485,9 +2507,9 @@ typedef struct D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1
     UINT DataSize;
     union
     {
-        D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264* pH264PicData;
-        D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2* pHEVCPicData;
-        D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA* pAV1PicData;
+        const D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264* pH264PicData;
+        const D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2* pHEVCPicData;
+        const D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA* pAV1PicData;
     };
 } D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA1;
 ```
@@ -2629,6 +2651,8 @@ typedef struct D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC1
 <a id="d3d12-video-encoder-picture-control-codec-data-hevc2"></a>
 
 ## D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:31:authored:revision -->See [active and temporary HEVC2 reference lists](video-encoding-codecs.md#family-hevc-referencelistextension).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:31:authored:revision --></ins>
 
 ```cpp
 typedef struct D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2
@@ -2857,6 +2881,8 @@ typedef struct D3D12_VIDEO_ENCODER_QUANTIZATION_OPAQUE_MAP
 <a id="d3d12-video-encoder-rate-control"></a>
 
 ## D3D12_VIDEO_ENCODER_RATE_CONTROL
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:destination-20261218:32:authored:revision -->See [rate control configuration](video-encoding-controls.md#source-s01-074).<!-- d3d12-review-inline:end:video-encoding-types:destination-20261218:32:authored:revision --></ins>
 
 ```cpp
 typedef struct D3D12_VIDEO_ENCODER_RATE_CONTROL {
@@ -3209,7 +3235,7 @@ typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_BUFFER
 
 ## D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:91:authored:cpu-output -->Each member describes a [CPU output buffer](#d3d12-video-encoder-resolve-metadata-cpu-output-buffer). See [CPU destinations for optional statistics](video-encoding-controls.md#cpu-statistics-destinations) for output selection, row pitches and frame PSNR capacity.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:91:authored:cpu-output --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:91:authored:cpu-output -->See [optional metadata flags](video-encoding-controls.md#source-s06-003) and [CPU destinations for optional statistics](video-encoding-controls.md#cpu-statistics-destinations) for output selection, row pitches and frame PSNR capacity.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:91:authored:cpu-output --></ins>
 
 ```cpp
 typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS
@@ -3229,25 +3255,9 @@ typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_OUTPUT_ARGUMENTS
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:92:authored:cpu-output -->Destination for the [portable metadata records](video-encoding.md#encoding-metadata). The application may omit this destination when resolving only optional statistics.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:92:authored:cpu-output --></ins>
 
-`OutputQPMap`
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:93:authored:cpu-output -->Destination for `QP_MAP`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:93:authored:cpu-output --></ins>
-
-`OutputSATDMap`
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:94:authored:cpu-output -->Destination for `SATD_MAP`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:94:authored:cpu-output --></ins>
-
 `OutputBitAllocationMap`
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:95:authored:cpu-output -->Destination for `RC_BIT_ALLOCATION_MAP`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:95:authored:cpu-output --></ins>
-
-`ResolvedFramePSNRData`
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:96:authored:cpu-output -->Destination for `FRAME_PSNR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:96:authored:cpu-output --></ins>
-
-`ResolvedSubregionsPSNRData`
-
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:97:authored:cpu-output -->Destination for `SUBREGIONS_PSNR`.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:97:authored:cpu-output --></ins>
 
 <a id="d3d12-video-encoder-resolve-metadata-input-arguments"></a>
 
@@ -3364,9 +3374,9 @@ typedef struct D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE
     UINT DataSize;
     union
     {
-        D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264* pH264GroupOfPictures;
-        D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_HEVC* pHEVCGroupOfPictures;
-        D3D12_VIDEO_ENCODER_AV1_SEQUENCE_STRUCTURE* pAV1SequenceStructure;
+        const D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_H264* pH264GroupOfPictures;
+        const D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE_HEVC* pHEVCGroupOfPictures;
+        const D3D12_VIDEO_ENCODER_AV1_SEQUENCE_STRUCTURE* pAV1SequenceStructure;
     };
 } D3D12_VIDEO_ENCODER_SEQUENCE_GOP_STRUCTURE;
 ```
@@ -3461,6 +3471,8 @@ typedef enum D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
     D3D12_VIDEO_ENCODER_SUPPORT_FLAG_FRAME_PSNR_METADATA_AVAILABLE = 0x200000,
     D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGIONS_PSNR_METADATA_AVAILABLE = 0x400000,
     D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_SPATIAL_ADAPTIVE_QP_AVAILABLE = 0x800000,
+    D3D12_VIDEO_ENCODER_SUPPORT_FLAG_INTRA_REFRESH_NO_SUBREGION_LAYOUT_CONSTRAINTS_AVAILABLE = 0x1000000,
+    D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_SEQUENTIAL_SIGNALING_AVAILABLE = 0x2000000,
 } D3D12_VIDEO_ENCODER_SUPPORT_FLAGS;
 ```
 
