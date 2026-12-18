@@ -374,6 +374,8 @@ The debug layer will issue an error if `Reset` is called concurrently by multipl
 
 ## Recording-time state and bundles
 
+See [command list state](command-list-state.md#state-index) for the state established during recording, [ExecuteIndirect recording contexts](indirect-execution.md#recording-contexts) for indirect commands, and [meta command initialization and execution](meta-commands.md#state-and-execution-context) for the state those operations can change.
+
 <a id="api-id3d12graphicscommandlist-clearstate"></a>
 
 ### ID3D12GraphicsCommandList::ClearState
@@ -1459,19 +1461,15 @@ inline D3D12DDI_HCOMMANDLIST GetDriverCommandListHandle(D3D12DDI_API_HCOMMANDLIS
 }
 ```
 
-The current command list layouts are alternative representations. In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108`, the ordinary draw/dispatch entries receive `D3D12DDI_HCOMMANDLIST`. Their API-compatible counterparts in `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` instead receive `D3D12DDI_API_HCOMMANDLIST`.
+In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, the draw and dispatch entries below receive `D3D12DDI_API_HCOMMANDLIST` for runtime bypass. `pfnExecuteBundle` receives `D3D12DDI_HCOMMANDLIST` for both command lists.
 
 The API handle identifies the application-side object/header, not the driver's ordinary command list storage. The published `GetDriverCommandListHandle` helper obtains `pDriverObject` from that header. The driver must not treat the API handle itself as its ordinary private object pointer.
 
 | Current member | Signature | Contract |
 | --- | --- | --- |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnDrawInstanced` | `PFND3D12DDI_DRAWINSTANCED` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnDrawIndexedInstanced` | `PFND3D12DDI_DRAWINDEXEDINSTANCED` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnDispatch` | `PFND3D12DDI_DISPATCH` | [Ordinary dispatch DDI](compute.md#driver-dispatch) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnExecuteBundle` | `PFND3D12DDI_EXECUTE_BUNDLE` | [Bundle execution DDI](execution.md#bundle-driver) |
 | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDrawInstanced` | `PFND3D12DDI_DRAWINSTANCED_0114` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
 | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDrawIndexedInstanced` | `PFND3D12DDI_DRAWINDEXEDINSTANCED_0114` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatch` | `PFND3D12DDI_DISPATCH_0114` | [Ordinary dispatch DDI](compute.md#driver-dispatch) |
+| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatch` | `PFND3D12DDI_DISPATCH_0114` | [Dispatch DDI](compute.md#driver-dispatch) |
 | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnExecuteBundle` | `PFND3D12DDI_EXECUTE_BUNDLE` | [Bundle execution DDI](execution.md#bundle-driver) |
 
 <a id="protected-session-driver"></a>
@@ -1486,7 +1484,7 @@ The API handle identifies the application-side object/header, not the driver's o
 typedef VOID ( APIENTRY* PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030 )( D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HPROTECTEDRESOURCESESSION_0030 hProtectedResourceSession );
 ```
 
-For [`SetProtectedResourceSession`](#api-id3d12graphicscommandlist3-setprotectedresourcesession), the runtime passes ordinary driver handles in both 3D layouts and in the video tables that support the operation. A null session handle clears the association.
+For [`SetProtectedResourceSession`](#api-id3d12graphicscommandlist3-setprotectedresourcesession), the runtime passes ordinary driver handles in the 3D table and in the video tables that support the operation. A null session handle clears the association.
 
 ##### Parameters
 
@@ -1507,7 +1505,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_EXECUTE_BUNDLE )(
     D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HCOMMANDLIST hBundle );
 ```
 
-`hCommandList` identifies the parent direct command list and `hBundle` the closed bundle. Both [3D function tables](#work-command-handles) use ordinary driver handles for this DDI.
+`hCommandList` identifies the parent direct command list and `hBundle` the closed bundle. Both are [driver command list handles](#work-command-handles).
 
 The driver chooses how to implement the bundle, for example by CPU expansion or GPU indirection. It must preserve the [recording selected by ExecuteBundle](#executebundle) across subsequent bundle resets. Report failures through the [recording error callback](#lifecycle-driver-errors).
 

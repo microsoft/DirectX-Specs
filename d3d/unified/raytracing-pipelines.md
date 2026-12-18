@@ -3490,30 +3490,13 @@ typedef struct D3D12DDIARG_DISPATCH_RAYS_0054
     UINT Height;
     UINT Depth;
 } D3D12DDIARG_DISPATCH_RAYS_0054;
-
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0054 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDIARG_DISPATCH_RAYS_0054* pArgs );
 ```
 
 <a id="driver-current-ray-dispatch"></a>
 
-#### Current ray dispatch forms
+#### Ray dispatch DDI
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:RD-current-roles:0:authored:migration-5fd802da7d3cb1e3-0 -->Both dispatch forms use `D3D12DDIARG_DISPATCH_RAYS_0054`.<!-- d3d12-review-inline:end:raytracing-pipelines:RD-current-roles:0:authored:migration-5fd802da7d3cb1e3-0 --></ins>
-
-<!-- d3d12-review-alert:begin:raytracing-pipelines:RD-current-roles:1:authored:migration-a48437327e84caad-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Current table member | Signature | API contract |
-> |---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnDispatchRays` | `PFND3D12DDI_DISPATCH_RAYS_0054` | [DispatchRays](#id3d12graphicscommandlist4dispatchrays) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchRays` | `PFND3D12DDI_DISPATCH_RAYS_0114` | [DispatchRays](#id3d12graphicscommandlist4dispatchrays) |
-
-<!-- d3d12-review-alert:end:raytracing-pipelines:RD-current-roles:1:authored:migration-a48437327e84caad-0 -->
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:RD-current-roles:2:authored:migration-ba450ba7274823e5-0 -->The `_0114` form participates in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:raytracing-pipelines:RD-current-roles:2:authored:migration-ba450ba7274823e5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:latest-table:0:modified:dispatchrays -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchRays` implements [DispatchRays](#id3d12graphicscommandlist4dispatchrays) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:raytracing-pipelines:latest-table:0:modified:dispatchrays --></ins>
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_ CONST D3D12DDIARG_DISPATCH_RAYS_0054* pArgs );
@@ -3521,20 +3504,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_RAYS_0114 )(D3D12DDI_API_HCOMMANDL
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:RD-cpu-gpu-inputs:0:authored:migration-3690e41a37092303-0 -->The driver consumes the dispatch description during recording and copies any values needed afterward.<!-- d3d12-review-inline:end:raytracing-pipelines:RD-cpu-gpu-inputs:0:authored:migration-3690e41a37092303-0 --></ins>
 
-
-
-
-#### PFND3D12DDI_DISPATCH_RAYS_0054
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:ddi-parameters-PFND3D12DDI_DISPATCH_RAYS_0054:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`pArgs`
-
-[in] Ray dispatch description.<!-- d3d12-review-inline:end:raytracing-pipelines:ddi-parameters-PFND3D12DDI_DISPATCH_RAYS_0054:0:authored:reference-completion --></ins>
 
 
 

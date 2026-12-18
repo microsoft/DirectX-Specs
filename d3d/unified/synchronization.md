@@ -2837,9 +2837,7 @@ typedef struct D3D12DDIARG_RESOURCE_BARRIER_0022
 } D3D12DDIARG_RESOURCE_BARRIER_0022;
 ```
 
-<ins><!-- d3d12-review-inline:begin:synchronization:CS-barrier-roles:0:authored:migration-59004b20f6e46af8-0 -->Both current 3D command list representations and the selected decode,
-process and encode tables use ordinary `D3D12DDI_HCOMMANDLIST` barrier
-DDIs.<!-- d3d12-review-inline:end:synchronization:CS-barrier-roles:0:authored:migration-59004b20f6e46af8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:latest-table:0:modified:barriers -->The 3D, video decode, video process and video encode command list tables use `D3D12DDI_HCOMMANDLIST` for barrier DDIs.<!-- d3d12-review-inline:end:synchronization:latest-table:0:modified:barriers --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:CS-barrier-roles:1:authored:migration-c4767d434cd8b457-0 -->`NumBarriers` counts flat driver barrier descriptors,
 not the API's barrier groups. The driver consumes/captures the CPU descriptors

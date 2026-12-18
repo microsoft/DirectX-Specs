@@ -2,21 +2,27 @@
 
 # Geometry shaders and stream output
 
+A geometry shader (GS) operates on a whole primitive at a time. It can discard the primitive by emitting no vertices, pass it through unchanged, or generate new primitives. For example, a GS can turn a single point into a pair of triangles by emitting four vertices as a triangle strip.
+
+[Stream output](#stream-output) writes selected vertex attributes to buffers before clipping and rasterization. A draw can capture the same primitives it rasterizes, or it can capture them without rasterizing them. Its original purpose for was for running vertex shading once and re-using the results for multiple draws, though in D3D12 it is more typical to use compute shaders for this purpose.
+
+Geometry shaders and stream output are supported at every graphics feature level.
+
 <a id="geometry-shader"></a>
 
 ## Geometry shader
 
-<ins><!-- d3d12-review-inline:begin:gs-so:feature-level-geometry-availability:0:authored:profile-restructure -->Geometry shaders and stream output are supported at every graphics feature level.<!-- d3d12-review-inline:end:gs-so:feature-level-geometry-availability:0:authored:profile-restructure --></ins>
-
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:selection -->The [graphics PSO](pipeline-state.md#d3d12-graphics-pipeline-state-desc) selects the geometry shader (GS) and the [stream output declaration](#so-declarations). The GS receives its input from the vertex shader or, with tessellation enabled, the domain shader. [Stream output](#stream-output) can also capture vertex or domain shader output directly when no GS is active.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:selection --></ins>
+The [graphics PSO](pipeline-state.md#d3d12-graphics-pipeline-state-desc) selects the GS and the [stream output declaration](#so-declarations). The GS receives its input from the vertex shader or, with tessellation enabled, the domain shader. [Stream output](#stream-output) can also capture vertex or domain shader output directly when no GS is active.
 
 <a id="gs-invocation"></a>
 
 ### Invocation and primitive inputs
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:invocation -->Without [GS instancing](#gs-instancing), an active Geometry Shader is invoked once for every primitive passed down or generated earlier in the Pipeline.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:invocation --></ins> Each invocation of the Geometry Shader sees as input the data for the invoking primitive, whether that is a single point, a single line, a single triangle, or the Control Points for a Patch (if a Patch arrives with Tessellation disabled). <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:strip-input -->A triangle strip from earlier in the Pipeline supplies each triangle individually, as if the strip were expanded into a triangle list.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:strip-input --></ins> All the input data for each vertex in the individual primitive is available (i.e. 3 verts for triangle), plus [adjacent vertex data](vertex-processing.md#adjacency) if applicable/available. All vertex inputs/Element-layout/adjacency to be read must be declared, and this declaration must be compatible with the data being produced above in the Pipeline. Other inputs include textures, and also Primitive ID as a 32-bit scalar integer input.
+By default, the pipeline invokes the GS once per input primitive. With [GS instancing](#gs-instancing), the pipeline invokes the GS *N* times per input primitive, where *N* is the instance count declared by the GS.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-identifiers:0:authored:migration-5d065195449b812c-0 -->`SV_PrimitiveID` and `SV_GSInstanceID` identify the invoking primitive and GS instance, not the draw instance. For tessellated input, [patch identity](tessellation.md#tessellated-primitive-id) is preserved across the generated primitives. VertexID and draw InstanceID reach later stages only through the upstream shader outputs as defined by the [generated-identifier contract](vertex-processing.md#generated-identifiers). If a pixel shader consumes PrimitiveID after an active GS, it consumes the value supplied by the GS output.<!-- d3d12-review-inline:end:gs-so:N-identifiers:0:authored:migration-5d065195449b812c-0 --></ins>
+Each invocation of the Geometry Shader sees as input the data for the invoking primitive, whether that is a single point, a single line, a single triangle, or the Control Points for a Patch (if a Patch arrives with Tessellation disabled). A triangle strip from earlier in the Pipeline supplies each triangle individually, as if the strip were expanded into a triangle list. All the input data for each vertex in the individual primitive is available (i.e. 3 verts for triangle), plus [adjacent vertex data](vertex-processing.md#adjacency) if applicable/available. All vertex inputs/Element-layout/adjacency to be read must be declared, and this declaration must be compatible with the data being produced above in the Pipeline. Other inputs include textures, and also Primitive ID as a 32-bit scalar integer input.
+
+`SV_PrimitiveID` and `SV_GSInstanceID` identify the invoking primitive and GS instance, not the draw instance. For tessellated input, [patch identity](tessellation.md#tessellated-primitive-id) is preserved across the generated primitives. VertexID and draw InstanceID reach later stages only through the upstream shader outputs as defined by the [generated-identifier contract](vertex-processing.md#generated-identifiers). If a pixel shader consumes PrimitiveID after an active GS, it consumes the value supplied by the GS output.
 
 <a id="consistent-edge-evaluation"></a>
 
@@ -30,57 +36,73 @@ To ensure consistent order of operations on an edge and primitive level for prim
 
 An alternate method of invoking the Geometry Shader is via instancing. A GS Instancing [declaration](dxbc.md#inst_vGSInstanceIDDCL) specifies a (fixed) number of times for the GS to be invoked for each primitive. Each instance that executes is identified by a GS instance ID value [0...n-1], and the outputs of each GS instance are appended to the end of the outputs of the previous invocation (with an implicit cut of the topology between instances - see [Emission, cuts and output limits](#gs-output)).
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:instances -->The declared GS instance count is 1 through 32. Instance outputs appear as if instances ran in increasing instance ID order. Implementations need not execute instances serially.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:instances --></ins>
+The declared GS instance count is 1 through 32. Instance outputs appear as if instances ran in increasing instance ID order. Implementations need not execute instances serially.
 
 <a id="gs-statistics"></a>
 
 <a id="invocation-statistics"></a>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:statistics -->In [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics), [`GSInvocations`](counters-queries-and-predication.md#pipeline-statistics-gsinvocations) counts the number of input primitives multiplied by the GS instance count per primitive.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:statistics --></ins>
+In [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics), [`GSInvocations`](counters-queries-and-predication.md#pipeline-statistics-gsinvocations) counts the number of input primitives multiplied by the GS instance count per primitive.
 
 <a id="output-streams"></a>
 
 ### Streams and buffers
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:stream -->A **stream** is a sequence of writes of a structure of data out of a shader.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:stream --></ins> A Geometry Shader can output up to 4 streams, each at different rates, with independent data going to each stream.
+A **stream** is a sequence of writes of a structure of data out of a shader. A Geometry Shader can output up to 4 streams, each at different rates, with independent data going to each stream.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:buffer -->A [stream output buffer](#streams-to-buffers) is a bound target view that can receive any subset of the data from one stream. The [stream output declaration](#so-declarations) maps streams to buffers. The mapping is not visible in the geometry shader.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:buffer --></ins>
+A [stream output buffer](#streams-to-buffers) is a bound target view that can receive any subset of the data from one stream. The [stream output declaration](#so-declarations) maps streams to buffers. The mapping is not visible in the geometry shader.
 
 <a id="gs-output"></a>
 
 ### Emission, cuts and output limits
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:notation -->The instruction names here use [DXBC notation](dxbc.md#instruction-reference). [DXIL geometry shaders](#gs-dxil-model) use stream operations to emit vertices and cut strips.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:notation --></ins>
 
-The Geometry Shader outputs data one vertex at a time using the ["emit"](dxbc.md#inst_EMIT) command. The topology of these vertices is determined by a fixed [declaration](dxbc.md#inst_outputTopologyDCL), choosing one of: pointlist, linestrip, or trianglestrip as the output for the GS. Strips can be restarted by using the ["cut"](dxbc.md#inst_CUT) command, which ends the current strip at the last emitted vertex, so that the next emitted vertex begins a new strip. The ["emitThenCut"](dxbc.md#inst_EMITTHENCUT) instruction both emits a vertex, and stops the current strip on this vertex, so that the next vertex that is emitted begins a new strip. For pointlist output, "cut" has no effect (including the "cut" part of "emitThenCut").
+The GS emits vertices one at a time to an output stream. The declared output topology determines how the vertices form primitives. A GS with one output stream can produce a point list, line strip or triangle strip. A GS with multiple output streams must produce point lists. [Stream output](#stream-output) expands strips into lists before writing them to memory.
 
-The outputs of a given invocation of the Geometry Shader are independent of other invocations (though [ordering](../archive/D3D11_3_FunctionalSpec.htm#FixedOrder) is respected). A Geometry Shader emitting triangle strips will start a new strip on every invocation. In addition, as mentioned above, an invocation of the Geometry Shader can produce multiple separate strips using "cut"s.
+A cut ends the current strip at the last emitted vertex. The next vertex begins a new strip. An emit-and-cut operation emits one vertex before ending the strip, so that vertex belongs to the strip being terminated. For point lists, a cut has no effect and an emit-and-cut operation simply emits a point.
+
+For line and triangle strips, each invocation starts a new strip and can use cuts to produce multiple strips. The outputs of different invocations are independent but retain their [primitive order](../archive/D3D11_3_FunctionalSpec.htm#FixedOrder).
+
 
 ![GS output primitive ordering](../archive/images/d3d11/D3D11_3_GSOutputs.png)
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:single-stream -->When outputting to only a single stream, the output from the GS can be a point list, line strip or triangle strip (strips are expanded to lists when streamed to memory).<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:single-stream --></ins>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:multi-topology -->When outputting to multiple streams, the GS must output only points. In DXBC the GS output topology [declaration](dxbc.md#inst_outputTopologyDCL) must appear for each stream and must be set to point.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:multi-topology --></ins>
+DXBC requires an [output topology declaration](dxbc.md#inst_outputTopologyDCL) for each stream. DXIL specifies the active stream mask and output topology in the [geometry shader properties](dxil.md#geometry-shader-properties).
+
+| Operation | DXBC | DXIL |
+| --- | --- | --- |
+| Emit a vertex | [`emit`](dxbc.md#inst_EMIT), [`emit_stream`](dxbc.md#inst_EMIT_STREAM) | [`EmitStream`](dxil.md#emitstream) |
+| End a strip | [`cut`](dxbc.md#inst_CUT), [`cut_stream`](dxbc.md#inst_CUT_STREAM) | [`CutStream`](dxil.md#cutstream) |
+| Emit a vertex and end the strip | [`emitThenCut`](dxbc.md#inst_EMITTHENCUT), [`emitThenCut_stream`](dxbc.md#inst_EMITTHENCUT_STREAM) | [`EmitThenCutStream`](dxil.md#emitthencutstream) |
+
+A DXBC shader that declares multiple streams must use the `_stream` instructions with an immediate stream index from 0 through 3. Each DXIL operation takes a stream ID.
+
 
 <a id="gs-incomplete"></a>
 
 #### Incomplete primitives
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:incomplete -->Incomplete primitives are silently discarded and no counters for completed output primitives are incremented.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:incomplete --></ins> This is similar to the way the IA treats [Partially Completed Primitives](vertex-processing.md#partial-primitives).
+Incomplete primitives are silently discarded and no counters for completed output primitives are incremented. This is similar to the way the IA treats [Partially Completed Primitives](vertex-processing.md#partial-primitives).
 
 #### Vertex and data limits
 
-The Geometry Shader must declare the [maximum number of vertices](dxbc.md#inst_maxOutputVertexCount) an invocation of the Shader will output. The total amount of data that a Geometry Shader invocation can produce is 1024 32-bit values.
+The GS must declare the maximum number of vertices it can emit per invocation across all streams. DXBC uses the [maximum output vertex count declaration](dxbc.md#inst_maxOutputVertexCount). DXIL specifies the count in the [geometry shader properties](dxil.md#geometry-shader-properties).
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:instance-product -->The declared maximum output vertex count applies per instance. Its product with the [instance count](#gs-instancing) must not exceed `D3D12_GS_MAX_OUTPUT_VERTEX_COUNT_ACROSS_INSTANCES` (1024). The 1024-value output data limit applies to each instance individually.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:instance-product --></ins>
+The declared maximum output vertex count applies per instance. Its product with the [instance count](#gs-instancing) must not exceed `D3D12_GS_MAX_OUTPUT_VERTEX_COUNT_ACROSS_INSTANCES` (1024).
 
-The limit on Geometry Shader output is based on how many "emit" calls the Shader makes. The limit on Geometry Shader output is not affected in any way by the size of the output buffer(s) that are present or whether or not they have even been bound. Even if no output Buffers happen to be bound to a Stream and a vertex is output (and therefore dropped), it still counts against the limit.
+Each emitted vertex counts once toward the declared maximum, including a vertex emitted by an emit-and-cut operation. A cut alone emits no vertex. The count is independent of stream output buffer sizes and bindings. A vertex still counts if no buffer is bound to its stream.
 
 Hardware must enforce the limit above by stopping writes if the Geometry Shader program continues after emitting the declared maximum number of vertices.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:union -->In the DXBC register model, the calculation of the output record with one or more streams is as follows: Given that each stream declares its outputs in its own clean slate view of the full output register set, the total output record size is the number of scalars in the union of all the stream declarations. This size multiplied by the max output vertex count must not exceed 1024.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:union --></ins>
+Each GS instance can output at most 1024 32-bit values. The declared maximum vertex count multiplied by the number of output scalars per vertex must not exceed 1024. DXBC and DXIL count output scalars differently.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:signature -->For DXIL GS output signatures, the output scalar count is the sum of the row count times column count for every output signature element, including the elements of different streams. The declared maximum vertex count multiplied by that scalar count must not exceed 1024. This signature element sum is not the DXBC cross-stream register location union used in the [worked example](#so-example). Each stream must fit its [output signature capacity](vertex-processing.md#geometry-interface-capacities) independently of this aggregate scalar budget.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:signature --></ins>
+##### DXBC output scalar count
+
+Count the distinct output register components declared across all streams. If multiple streams declare the same register component, count it only once. See the [DXBC multi-stream example](#so-example).
+
+##### DXIL output scalar count
+
+For each output signature element, multiply its row count by its column count. Sum the products over all elements of all streams. Elements in different streams count separately even when they occupy the same signature locations. Each stream must also fit its [output signature capacity](vertex-processing.md#geometry-interface-capacities).
 
 <a id="gs-output-data"></a>
 
@@ -102,15 +124,13 @@ When the application knows that some GS outputs will be treated as per-primitive
 
 ### Multiple streams and rasterizer selection
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:raster -->Stream output can capture a stream whether or not the rasterizer uses it. The application selects the rasterized stream or `D3D12_SO_NO_RASTERIZED_STREAM` in the `RasterizedStream` member of [`D3D12_STREAM_OUTPUT_DESC`](#stream-output-desc).<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:raster --></ins>
+Stream output can capture a stream whether or not the rasterizer uses it. The application selects the rasterized stream or `D3D12_SO_NO_RASTERIZED_STREAM` in the `RasterizedStream` member of [`D3D12_STREAM_OUTPUT_DESC`](#stream-output-desc).
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:default -->If the PSO supplies neither a stream output declaration nor an explicit rasterizer stream selection, stream 0 goes to rasterization if rasterization is enabled. Without a stream output declaration, nothing is streamed out to memory. With an active GS, the rasterized stream must be declared by the GS and provide the position required for rasterization, including depth/stencil rasterization without a pixel shader. An invalid selection fails PSO creation.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:default --></ins>
+If the PSO supplies neither a stream output declaration nor an explicit rasterizer stream selection, stream 0 goes to rasterization if rasterization is enabled. Without a stream output declaration, nothing is streamed out to memory. With an active GS, the rasterized stream must be declared by the GS and provide the position required for rasterization, including depth/stencil rasterization without a pixel shader. An invalid selection fails PSO creation.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:psos -->Notice that the same shader bytecode can be used by different graphics PSOs with different Stream Output declarations, each time selecting a different Stream to go to Rasterization.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:psos --></ins>
+Notice that the same shader bytecode can be used by different graphics PSOs with different Stream Output declarations, each time selecting a different Stream to go to Rasterization.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:interpretation -->The GS can declare interpolation modes, System Interpreted Values and System Generated Values on any combination of streams. The rasterizer interprets them only on the rasterized stream. Stream output uses semantic names and indices to select data even from streams that do not go to the rasterizer.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:interpretation --></ins>
-
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:interpolation -->Interpolation modes declared for the outputs on one Stream don’t have to match those on another Stream. The driver shader compiler only needs to consider interpolation modes and System Interpreted Values (such as "position") for the rasterized stream, if any.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:interpolation --></ins>
+The GS can declare System Interpreted Values and System Generated Values on any combination of streams. The rasterizer interprets them only on the rasterized stream. Stream output uses semantic names and indices to select data even from streams that do not go to the rasterizer.
 
 <a id="gs-dxbc-interface"></a>
 
@@ -118,19 +138,12 @@ When the application knows that some GS outputs will be treated as per-primitive
 
 The following registers are available in the `gs_5_0` model:
 
-<!-- d3d12-review-alert:begin:gs-so:H-registers:1:modified:migration-1062338faec77012-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> | Register Type | Count | r/w | Dimension | Indexable by r# | Defaults | Requires DCL |
-> | --- | --- | --- | --- | --- | --- | --- |
-> | 32-bit Input (v[vertex][element]) | 32 | r | 4(comp)*32(vert) | y | none | y |
-> | 32-bit Input Primitive ID (vPrim) | 1 | r | 1 | n | none | y |
-> | 32-bit Input GS Instance ID (vGSInstanceID) | 1 | r | 1 | n | none | y |
-> | 32-bit output Vertex Data Element (o#) | 32 | w | 4 | as declared | none | y |
-
-<!-- d3d12-review-alert:end:gs-so:H-registers:1:modified:migration-1062338faec77012-0 -->
+| Register Type | Count | r/w | Dimension | Indexable by r# | Defaults | Requires DCL |
+| --- | --- | --- | --- | --- | --- | --- |
+| 32-bit Input (v[vertex][element]) | 32 | r | 4(comp)*32(vert) | y | none | y |
+| 32-bit Input Primitive ID (vPrim) | 1 | r | 1 | n | none | y |
+| 32-bit Input GS Instance ID (vGSInstanceID) | 1 | r | 1 | n | none | y |
+| 32-bit output Vertex Data Element (o#) | 32 | w | 4 | as declared | none | y |
 
 <a id="input-layout"></a>
 
@@ -140,23 +153,27 @@ The Geometry Shader must declare which type of primitive it expects as input, ou
 
 The following diagrams depict the layout of Geometry Shader Input Primitives into the input v# registers:
 
-![DXBC GS input primitive layout](../archive/images/d3d11/D3D11_3_GSInputs1.png)
-![DXBC GS input primitive layout](../archive/images/d3d11/D3D11_3_GSInputs2.png)
-![DXBC GS input primitive layout](../archive/images/d3d11/D3D11_3_GSInputs3.png)
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-input-figure-note:0:authored:migration-6568c2e09089441e-0 -->The diagrams use the DXBC logical `v[vertex][element]` notation. In the second invocation of the triangle-strip example, the label printed `v[e][5]` denotes `v[5][e]`. The historical `Draw()` label denotes the corresponding one-instance direct draw. [Direct draw APIs](vertex-processing.md#direct-draws) define the current methods.<!-- d3d12-review-inline:end:gs-so:N-input-figure-note:0:authored:migration-6568c2e09089441e-0 --></ins>
+![DXBC input register layout for points, lines, triangles, adjacency and patches](images/gs-input-primitives.svg)
+
+
+
+![Three GS invocations and their input registers for a triangle strip with adjacency](images/gs-triangle-strip-adjacency.svg)
+
+
+
+![An extra vertex leaves the fourth triangle with adjacency incomplete](images/gs-incomplete-strip.svg)
+
 
 #### DXBC output registers and streams
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:dxbc-59 -->In DXBC, the<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:dxbc-59 --></ins> o# registers to be written by the Geometry Shader must be declared (e.g. "dcl_output o[3].xyz"). The set of these declarations defines which registers are read when an ["emit"](dxbc.md#inst_EMIT) command is issued, defining a vertex. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:layout -->All vertices emitted to a given stream have the same data layout.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:layout --></ins>
+In DXBC, the o# registers to be written by the Geometry Shader must be declared (e.g. "dcl_output o[3].xyz"). The set of these declarations defines which registers are read when an ["emit"](dxbc.md#inst_EMIT) command is issued, defining a vertex. All vertices emitted to a given stream have the same data layout.
 
-Each time an ["emit"](dxbc.md#inst_EMIT) or ["emitThenCut"](dxbc.md#inst_EMITTHENCUT) is issued the contents of the declared <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:dxbc-63 -->DXBC<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:dxbc-63 --></ins> Geometry Shader output registers are read to produce a vertex, and in addition the Geometry Shader outputs immediately become uninitialized. In other words, if any output data needs to be repeated for consecutive vertices, the Geometry Shader program must write the data over again to the output registers for each vertex.
+Each time an ["emit"](dxbc.md#inst_EMIT) or ["emitThenCut"](dxbc.md#inst_EMITTHENCUT) is issued the contents of the declared DXBC Geometry Shader output registers are read to produce a vertex, and in addition the Geometry Shader outputs immediately become uninitialized. In other words, if any output data needs to be repeated for consecutive vertices, the Geometry Shader program must write the data over again to the output registers for each vertex.
 
 4 streams can be [declared](dxbc.md#inst_DCL_STREAM) by the GS. Without the GS present, all vertex data is a single stream.
 
-When the GS defines multiple streams, variants of the ["emit"](dxbc.md#inst_EMIT), [cut](dxbc.md#inst_CUT) or ["emitThenCut"](dxbc.md#inst_EMITTHENCUT) instructions which take an immediate stream # [0..4-1] parameter must be used by the GS to indicate which stream is being output. These instructions are ["emit_stream"](dxbc.md#inst_EMIT_STREAM), [cut_stream](dxbc.md#inst_CUT_STREAM) and ["emitThenCut_stream"](dxbc.md#inst_EMITTHENCUT_STREAM), respectively.
-
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:dxbc-85 -->In DXBC, all the declarations of the GS<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:dxbc-85 --></ins> output registers appear multiple times independently, once per stream. A statement appears in the bytecode setting the current output stream being declared, and subsequent declarations of output registers define what data gets latched when vertex data is emitted to each stream. The set of output registers available to the GS program during execution is the union of all output registers declared for each stream (individual streams can use the same output registers). When a vertex is emitted to a given stream, only the output registers declared for that stream feed the output to the stream, however ALL declared output registers for all streams become uninitialized.
+In DXBC, all the declarations of the GS output registers appear multiple times independently, once per stream. A statement appears in the bytecode setting the current output stream being declared, and subsequent declarations of output registers define what data gets latched when vertex data is emitted to each stream. The set of output registers available to the GS program during execution is the union of all output registers declared for each stream (individual streams can use the same output registers). When a vertex is emitted to a given stream, only the output registers declared for that stream feed the output to the stream, however ALL declared output registers for all streams become uninitialized.
 
 If output register indexing is [declared](dxbc.md#inst_indexRange), specifying a range of output registers that can be dynamically indexed, the register space that can be declared for indexing is the union of all stream output register declarations.
 
@@ -164,11 +181,11 @@ If output register indexing is [declared](dxbc.md#inst_indexRange), specifying a
 
 ### DXIL geometry shader processing
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:properties -->A DXIL geometry shader has an entry function with input and output signatures. Its [geometry shader properties](dxil.md#geometry-shader-properties) specify the input primitive, maximum output vertex count, active stream mask, output topology and GS instance count.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:properties --></ins>
+A DXIL geometry shader has an entry function with input and output signatures. Its [geometry shader properties](dxil.md#geometry-shader-properties) specify the input primitive, maximum output vertex count, active stream mask, output topology and GS instance count.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:input -->[`LoadInput`](dxil.md#loadinput) addresses a vertex input by input element, row, component and vertex within the declared primitive. DXIL supplies [`SV_PrimitiveID`](dxil.md#primitiveid) and [`SV_GSInstanceID`](dxil.md#gsinstanceid) through operations rather than ordinary input signature elements. See [Invocation and primitive inputs](#gs-invocation).<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:input --></ins>
+[`LoadInput`](dxil.md#loadinput) addresses a vertex input by input element, row, component and vertex within the declared primitive. DXIL supplies [`SV_PrimitiveID`](dxil.md#primitiveid) and [`SV_GSInstanceID`](dxil.md#gsinstanceid) through operations rather than ordinary input signature elements. See [Invocation and primitive inputs](#gs-invocation).
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:output -->Output signature elements identify their output stream. The function stores output attributes with [`StoreOutput`](dxil.md#storeoutput) and uses [`EmitStream`](dxil.md#emitstream), [`CutStream`](dxil.md#cutstream) and [`EmitThenCutStream`](dxil.md#emitthencutstream) to produce vertices and terminate strips. Every emitted vertex must define the components later consumed. Attributes stored for a previous vertex are not guaranteed to initialize a later vertex.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:output --></ins>
+Output signature elements identify their output stream. Before [emitting a vertex](#gs-output), the function must use [`StoreOutput`](dxil.md#storeoutput) to define the components later consumed for that vertex. Attributes stored for a previous vertex are not guaranteed to initialize a later vertex.
 
 <a id="stream-output"></a>
 
@@ -182,7 +199,7 @@ If the Geometry Shader is active, it is capable of producing outputs with up to 
 
 In the expansion of strips to lists of primitives on Stream Output from the Geometry Shader, there is no notion of any data being able to be treated as "constant"; for each Geometry Shader output primitive (after expansion from a strip to a list), the vertices each originate from separate ["emit"](dxbc.md#inst_EMIT) instructions. Applications can still take advantage of this behavior to store primitive data, simply by relying on the fact that if streamed out geometry is recirculated back into the Pipeline in another pass, the Rasterizer will treat the [Leading Vertex](vertex-processing.md#leading-vertex) in each primitive as the source for attributes that are declared as constant by the Pixel Shader.
 
-If the Geometry Shader is not active, whatever data arrives at the point in the pipeline where Stream Output appears (just before clipping and rasterization) can be Streamed Out (after expansion to a list topology as described above). Topologies with adjacency discard the "adjacent" vertices and only Stream Out the "interior" vertices. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:patch -->For untessellated patch capture, the rasterizer must be disabled. See [Untessellated patch routing](tessellation.md#untessellated-patches-rasterizer) for the invalid rasterization configuration and when it causes undefined behavior.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:patch --></ins>
+If the Geometry Shader is not active, whatever data arrives at the point in the pipeline where Stream Output appears (just before clipping and rasterization) can be Streamed Out (after expansion to a list topology as described above). Topologies with adjacency discard the "adjacent" vertices and only Stream Out the "interior" vertices. For untessellated patch capture, the rasterizer must be disabled. See [Untessellated patch routing](tessellation.md#untessellated-patches-rasterizer) for the invalid rasterization configuration and when it causes undefined behavior.
 
 <a id="streams-to-buffers"></a>
 
@@ -198,13 +215,13 @@ Up to 128 scalar components of data per-vertex can be streamed out across the ou
 
 ### Stored data format
 
-In all cases, the only supported output data formats at Stream Output are 32-bit per component integer and floating point formats, with 1 to 4 components. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:formats -->This is not as general as the other Resource input/output paths in the D3D12 Pipeline. The [format support query](formats.md#support) reports `D3D12_FORMAT_SUPPORT1_SO_BUFFER` for stream output use.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:formats --></ins> When any given 32-bit component of data in the Pipeline goes out the Stream Output path and gets written to memory, the hardware must simply dump out the 32 bits (per component) of data out unaltered, which is consistent with the sorts of formats supported for Stream Output described here.
+In all cases, the only supported output data formats at Stream Output are 32-bit per component integer and floating point formats, with 1 to 4 components. This is not as general as the other Resource input/output paths in the D3D12 Pipeline. The [format support query](formats.md#support) reports `D3D12_FORMAT_SUPPORT1_SO_BUFFER` for stream output use. When any given 32-bit component of data in the Pipeline goes out the Stream Output path and gets written to memory, the hardware must simply dump out the 32 bits (per component) of data out unaltered, which is consistent with the sorts of formats supported for Stream Output described here.
 
 <a id="so-declarations"></a>
 
 ### Stream output declaration
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-so-object:0:authored:migration-fa67d918c917802c-0 -->Stream output is described by the graphics PSO's `D3D12_STREAM_OUTPUT_DESC`. Without a GS, stream 0 carries the last active VS or DS output; HS output is not a direct stream output source. Stream output use requires the root signature's `D3D12_ROOT_SIGNATURE_FLAG_ALLOW_STREAM_OUTPUT` permission, as specified by [PSO/root signature validation](pipeline-state.md#input-layout-constraints).<!-- d3d12-review-inline:end:gs-so:N-so-object:0:authored:migration-fa67d918c917802c-0 --></ins>
+Stream output is described by the graphics PSO's `D3D12_STREAM_OUTPUT_DESC`. Without a GS, stream 0 carries the last active VS or DS output; HS output is not a direct stream output source. Stream output use requires the root signature's `D3D12_ROOT_SIGNATURE_FLAG_ALLOW_STREAM_OUTPUT` permission, as specified by [PSO/root signature validation](pipeline-state.md#input-layout-constraints).
 
 <a id="so-declaration-entry"></a>
 
@@ -228,16 +245,16 @@ typedef struct D3D12_SO_DECLARATION_ENTRY
 
 | Member | Description |
 | --- | --- |
-| `Stream` | Zero-based stream number. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:stream-range -->Valid values are 0 to 3.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:stream-range --></ins> |
-| `SemanticName` | Type of output element; possible values include: **"POSITION"**, **"NORMAL"**, or **"<ins><!-- d3d12-review-inline:begin:gs-so:P-D3D12_SO_DECLARATION_ENTRY:4:modified:source-2e96177ec0964fa2-0-0 -->TEXCOORD<!-- d3d12-review-inline:end:gs-so:P-D3D12_SO_DECLARATION_ENTRY:4:modified:source-2e96177ec0964fa2-0-0 --></ins>"**. <ins><!-- d3d12-review-inline:begin:gs-so:P-D3D12_SO_DECLARATION_ENTRY:3:authored:migration-7e52250e8ace3975-0 -->The name is the semantic base name and must not end with a numeric suffix. Supply the numeric index separately through `SemanticIndex`.<!-- d3d12-review-inline:end:gs-so:P-D3D12_SO_DECLARATION_ENTRY:3:authored:migration-7e52250e8ace3975-0 --></ins> |
-| `SemanticIndex` | Output element's zero-based index. Use, for example, if you have more than one texture coordinate stored in each vertex. |
+| `Stream` | Zero-based stream number. Valid values are 0 to 3. |
+| `SemanticName` | The base name of the shader output semantic to capture, including a user-defined name. The name must not end in a digit. Set `SemanticName` to `NULL` to leave a gap in the output buffer. |
+| `SemanticIndex` | The numeric index of the semantic. For example, to capture the user-defined semantic `WindVelocity2`, set `SemanticName` to `"WindVelocity"` and `SemanticIndex` to 2. |
 | `StartComponent` | The component of the entry to begin writing out to. Valid values are 0 to 3. |
 | `ComponentCount` | The number of components of the entry to write out to. Valid values are 1 to 4. For example, if you only wish to output to the y and z components of a position, `StartComponent` is 1 and `ComponentCount` is 2. Note that if `SemanticName` is `NULL` then `ComponentCount` can be greater than 4 and the described entry will be a gap in the stream out where no data will be written. |
 | `OutputSlot` | The associated stream output buffer that is bound to the pipeline. The valid range for `OutputSlot` is 0 to 3. |
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:selection-ranges -->For non-gap entries, `StartComponent` and `ComponentCount` select a contiguous subset of the named source signature element. A stream’s source components cannot be replicated into multiple destination buffers or overlap in repeated selections. Separate streams have independent declarations.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:selection-ranges --></ins>
+For non-gap entries, `StartComponent` and `ComponentCount` must select a contiguous subset of the named source signature element. A stream’s source components cannot be replicated into multiple destination buffers or overlap in repeated selections. Separate streams have independent declarations.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:gaps -->Gap entries have zero `SemanticIndex` and `StartComponent` and a nonzero `ComponentCount`. Counts greater than four must fit the [output slot window](#stream-output-desc).<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:gaps --></ins>
+For a gap entry, `SemanticIndex` and `StartComponent` must be zero and `ComponentCount` must be nonzero. Counts greater than four must fit the [output slot window](#stream-output-desc).
 
 <a id="stream-output-desc"></a>
 
@@ -260,17 +277,17 @@ typedef struct D3D12_STREAM_OUTPUT_DESC
 
 | Member | Description |
 | --- | --- |
-| [`pSODeclaration`](#d3d12-so-declaration-entry) | An array of `D3D12_SO_DECLARATION_ENTRY` structures. Can't be `NULL` if `NumEntries` &gt; 0. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:ordering -->Entries are ordered by nondecreasing `Stream`.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:ordering --></ins> |
-| `NumEntries` | The number of entries in the stream output declaration array that the `pSODeclaration` member points to. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:entries -->There are at most 128 entries per stream, including gaps, and at most 512 across four streams.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:entries --></ins> |
+| [`pSODeclaration`](#d3d12-so-declaration-entry) | An array of `D3D12_SO_DECLARATION_ENTRY` structures. Can't be `NULL` if `NumEntries` > 0. Entries must be ordered by nondecreasing `Stream`. |
+| `NumEntries` | The number of entries in the stream output declaration array that the `pSODeclaration` member points to. The declaration must not exceed 128 entries per stream or 512 entries in total. Both limits include gaps. |
 | `pBufferStrides` | An array of buffer strides. Each stride is the size of an element for that buffer. |
 | `NumStrides` | The number of strides (or buffers) that the `pBufferStrides` member points to. |
-| `RasterizedStream` | The index number of the [stream](#gs-multiple-streams) to be sent to the rasterizer stage. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:disable -->`D3D12_SO_NO_RASTERIZED_STREAM` disables rasterization.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:disable --></ins> |
+| `RasterizedStream` | The index number of the [stream](#gs-multiple-streams) to be sent to the rasterizer stage. `D3D12_SO_NO_RASTERIZED_STREAM` disables rasterization. |
 
 ##### Output slots and strides
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:slots -->Declaration entries for a buffer are laid out consecutively. Each used slot must have a non-gap entry and can receive only one stream. For each output slot, the sum of `ComponentCount` values, including gaps, must not exceed 128 components (512 bytes).<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:slots --></ins>
+For each output slot, stream output lays out the fields consecutively in declaration order. Each used slot must have at least one non-gap entry. All entries for a slot must specify the same `Stream`. The sum of `ComponentCount` values for that slot, including gaps, must not exceed 128 components (512 bytes).
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:strides -->When explicit strides are supplied, `NumStrides` is at most four and the array covers every used output slot. Each used stride is a multiple of four bytes, at least that slot's declared structure size including gaps, and at most 2048 bytes. Strides may leave untouched trailing padding. With `NumStrides == 0` and no stride array, tight per-slot strides are derived from the declaration.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:strides --></ins>
+When the application supplies explicit strides, `NumStrides` must not exceed four and the array must cover every used output slot. Each used stride must be a multiple of four bytes, at least the size of the declared structure including gaps, and at most 2048 bytes. Strides may leave untouched trailing padding. When `NumStrides` is zero and `pBufferStrides` is `NULL`, the runtime derives a tightly packed stride for each slot from the declaration.
 
 <a id="so-target-view"></a>
 
@@ -299,7 +316,7 @@ typedef struct D3D12_STREAM_OUTPUT_BUFFER_VIEW
 
 #### Address ranges
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-view-validity:0:authored:migration-257e79ed8539f31f-0 -->For a nonempty view, data and filled size GPU addresses must be valid, nonzero, four-byte-aligned addresses in buffer resources, with their referenced ranges contained in the allocations. The application-managed filled size value is a 32-bit quantity. Data and filled size storage may be in the same resource (see [Filled size storage and append](#filled-size)), but the filled size storage must not lie in the target data range.<!-- d3d12-review-inline:end:gs-so:N-view-validity:0:authored:migration-257e79ed8539f31f-0 --></ins>
+For a nonempty view, data and filled size GPU addresses must be valid, nonzero, four-byte-aligned addresses in buffer resources, with their referenced ranges contained in the allocations. The application-managed filled size value is a 32-bit quantity. Data and filled size storage may be in the same resource (see [Filled size storage and append](#filled-size)), but the filled size storage must not lie in the target data range.
 
 <a id="sosettargets"></a>
 
@@ -321,7 +338,7 @@ Sets the stream output buffer views.
 
 <a id="recording-constraints"></a>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-binding:0:authored:migration-22252d4679fbf0ef-0 -->`StartSlot` must be less than four and `NumViews` must not exceed `4 - StartSlot`. A null `pViews` clears the specified range. A valid zero count changes no slots. Slots outside the range are unchanged. This is a DIRECT recording command, not a COMPUTE, COPY or BUNDLE command. Bundle draws can use inherited targets. See [Input and output buffer bindings](command-list-state.md#buffer-bindings) and [Recording and execution lifetime](execution.md#lifetime).<!-- d3d12-review-inline:end:gs-so:N-binding:0:authored:migration-22252d4679fbf0ef-0 --></ins>
+`StartSlot` must be less than four and `NumViews` must not exceed `4 - StartSlot`. A null `pViews` clears the specified range. A valid zero count changes no slots. Slots outside the range are unchanged. This is a DIRECT recording command, not a COMPUTE, COPY or BUNDLE command. Bundle draws can use inherited targets. See [Input and output buffer bindings](command-list-state.md#buffer-bindings) and [Recording and execution lifetime](execution.md#lifetime).
 
 #### Parameters
 
@@ -343,11 +360,11 @@ The application is responsible for allocating storage for a 32-bit quantity call
 
 There are no special ways to manipulate this value, and apps are free to read/write the value with the CPU or GPU.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:N-counter-protocol:0:authored:migration-dee1dc9e316b9227-0 -->The application initializes the filled size value to the byte offset at which capture should begin; initializing it to zero starts at the beginning of the target view. Successive draws append according to that value. Rebinding does not reset the filled size value.<!-- d3d12-review-inline:end:gs-so:N-counter-protocol:0:authored:migration-dee1dc9e316b9227-0 --></ins>
+The application initializes the filled size value to the byte offset at which capture should begin; initializing it to zero starts at the beginning of the target view. Successive draws append according to that value. Rebinding does not reset the filled size value.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:advancement -->For each [complete primitive written](#overflow-and-statistics), the GPU advances each target’s `BufferFilledSize` by the number of vertices in the primitive times that target’s [vertex stride](#stream-output-desc). The stride includes gaps and trailing padding, even though those bytes are not written. If the primitive does not fit in every target of the stream, none of those targets advances for that primitive.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:advancement --></ins>
+For each [complete primitive written](#overflow-and-statistics), the GPU advances each target’s `BufferFilledSize` by the number of vertices in the primitive times that target’s [vertex stride](#stream-output-desc). The stride includes gaps and trailing padding, even though those bytes are not written. If the primitive does not fit in every target of the stream, none of those targets advances for that primitive.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:access -->With enhanced barriers, target data and filled size storage use the stream output [access](synchronization.md#barrier-access) and [synchronization](synchronization.md#barrier-sync) scopes. CPU or GPU updates to the filled size value must be ordered before the capture that consumes it. Later consumers likewise require the appropriate access synchronization.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:access --></ins>
+With enhanced barriers, target data and filled size storage use the stream output [access](synchronization.md#barrier-access) and [synchronization](synchronization.md#barrier-sync) scopes. CPU or GPU updates to the filled size value must be ordered before the capture that consumes it. Later consumers likewise require the appropriate access synchronization.
 
 With the legacy resource state model, when a resource is used as a stream output target, the resources used must be in the D3D12\_RESOURCE\_STATE\_STREAM\_OUT state. This applies to both the vertex data and the *BufferFilledSize* (which can be in the same or separate resources).
 
@@ -358,11 +375,11 @@ With the legacy resource state model, when a resource is used as a stream output
 <a id="so-statistics-payload"></a>
 <a id="d3d12_query_data_so_statistics"></a>
 
-<ins><!-- d3d12-review-inline:begin:gs-so:H-overflow:2 -->The hardware always writes as many complete primitives (e.g. 3 vertices for a triangle) as possible to the Buffer(s) for a Stream; a given primitive is written only if there is enough space for its entire contents (e.g. 3 times the vertex stride for triangles must be available in the Buffer) in all the output Buffers for the Stream. If any Buffer for a Stream becomes full before the draw call has completed (i.e. no more space for a complete primitive to be appended), Shader execution continues, along with sustained incrementing of the PrimitivesStorageNeeded counter for that Stream, but not the NumPrimitivesWritten counter for that Stream. In addition, the Shader's outputs are no longer written to any of the output Buffers for that Stream. Output to other Streams functions independently.<!-- d3d12-review-inline:end:gs-so:H-overflow:2 --></ins>
+The hardware always writes as many complete primitives (e.g. 3 vertices for a triangle) as possible to the Buffer(s) for a Stream; a given primitive is written only if there is enough space for its entire contents (e.g. 3 times the vertex stride for triangles must be available in the Buffer) in all the output Buffers for the Stream. If any Buffer for a Stream becomes full before the draw call has completed (i.e. no more space for a complete primitive to be appended), Shader execution continues, along with sustained incrementing of the PrimitivesStorageNeeded counter for that Stream, but not the NumPrimitivesWritten counter for that Stream. In addition, the Shader's outputs are no longer written to any of the output Buffers for that Stream. Output to other Streams functions independently.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:query -->The [SO statistics query](counters-queries-and-predication.md#stream-output-statistics) reports `NumPrimitivesWritten` and `PrimitivesStorageNeeded` for each queried stream.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:query --></ins>
+The [SO statistics query](counters-queries-and-predication.md#stream-output-statistics) reports `NumPrimitivesWritten` and `PrimitivesStorageNeeded` for each queried stream.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:interval -->The NumPrimitivesWritten and PrimitivesStorageNeeded results will not be equal if the draw calls covered by that query interval generate more primitives than there is space left in the smallest of the currently bound Buffer(s) to store them.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:interval --></ins> Note there is only one NumPrimitivesWritten counter per Stream even though it is possible to have multiple simultaneous Buffers bound for writing by a Stream.
+The NumPrimitivesWritten and PrimitivesStorageNeeded results will not be equal if the draw calls covered by that query interval generate more primitives than there is space left in the smallest of the currently bound Buffer(s) to store them. Note there is only one NumPrimitivesWritten counter per Stream even though it is possible to have multiple simultaneous Buffers bound for writing by a Stream.
 
 <a id="so-slot-behavior"></a>
 
@@ -376,7 +393,7 @@ If an output buffer slot does not have data being streamed out to it, and a buff
 
 ### DXBC multi-stream output budget example
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:budget-scope -->This example compares [output data limits](#gs-output) for two point streams. It shows the output layout rather than a complete shader or PSO.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:budget-scope --></ins>
+This example compares [output data limits](#gs-output) for two point streams. It shows the output layout rather than a complete shader or PSO.
 
 #### Shader outputs
 
@@ -407,41 +424,33 @@ The Geometry Shader declares A and B into one stream (say stream 0), so emits of
 
 C and D are declared into another stream (stream 1), so emits to stream 1 are done via emit(1). HLSL declares in the shader IL that C goes to o0.xyz and D goes to o1.xyz.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:no-raster -->The graphics PSO sets [`RasterizedStream`](#stream-output-desc) to `D3D12_SO_NO_RASTERIZED_STREAM`.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:no-raster --></ins>
+The graphics PSO sets [`RasterizedStream`](#stream-output-desc) to `D3D12_SO_NO_RASTERIZED_STREAM`.
 
 Stream 0 and Stream 1 are declared as a point list topology (in fact whenever producing multiple streams, the only available topology is point list for each of them).
 
 Vertices can be emitted to either stream in any order.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:mapping-example -->The PSO’s stream output declaration maps A and B from stream 0 to separate buffers. C and D from stream 1 share a third buffer. The shader does not specify the buffer layout. PSO creation rejects a mapping that sends different streams to the same buffer.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:mapping-example --></ins>
+The PSO’s stream output declaration maps A and B from stream 0 to separate buffers. C and D from stream 1 share a third buffer. The shader does not specify the buffer layout. PSO creation rejects a mapping that sends different streams to the same buffer.
 
 #### Output record size
 
-The GS output declaration declares the max output vertex count as 170. **As a result, shader compilation fails for this example!** The reason is that the output vertex record size, based on the output declarations for the 2 streams, is the union of the declarations of each. Since stream 0 defines o0.xy and o1.xyzw, and stream 1 defines o0.xyz and o1.xyz, the union is {o0.xyz,o1.xyzw} = 7 scalars. `7 * 170 vertices = 1190`, which is greater than 1024. <ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:modified:six-locations -->If stream 1 instead declared `float2 C` in `o0.xy` and `float4 D` in `o1.xyzw`, both streams would use the same six scalar locations. The product `6 * 170 = 1020` would fit the DXBC output budget.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:modified:six-locations --></ins>
+The GS output declaration declares the max output vertex count as 170. **As a result, shader compilation fails for this example!** The reason is that the output vertex record size, based on the output declarations for the 2 streams, is the union of the declarations of each. Since stream 0 defines o0.xy and o1.xyzw, and stream 1 defines o0.xyz and o1.xyz, the union is {o0.xyz,o1.xyzw} = 7 scalars. `7 * 170 vertices = 1190`, which is greater than 1024. If stream 1 instead declared `float2 C` in `o0.xy` and `float4 D` in `o1.xyzw`, both streams would use the same six scalar locations. The product `6 * 170 = 1020` would fit the DXBC output budget.
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:example -->For the same two six-component streams, DXIL counts all 12 components, regardless of register overlap. The product is `12 * 170 = 2040`, which exceeds the [1024-value limit](#gs-output).<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:example --></ins>
+For the same two six-component streams, DXIL counts all 12 components, regardless of register overlap. The product is `12 * 170 = 2040`, which exceeds the [1024-value limit](#gs-output).
 
 <a id="gs-so-driver"></a>
 
 ## Driver responsibilities
 
-<ins><!-- d3d12-review-inline:begin:gs-so:editorial-20261217:0:authored:driver -->The runtime resolves semantic stream output selections against the last active shader’s output signature before [driver PSO creation](pipeline-state.md#driver-shader-objects). The [device slots](pipeline-state.md#driver-object-slots) identify the geometry shader and stream output creation DDIs.<!-- d3d12-review-inline:end:gs-so:editorial-20261217:0:authored:driver --></ins>
+The runtime resolves semantic stream output selections against the last active shader’s output signature before [driver PSO creation](pipeline-state.md#driver-shader-objects). The [device slots](pipeline-state.md#driver-object-slots) identify the geometry shader and stream output creation DDIs.
 
 <a id="driver-so-binding"></a>
 
+<a id="pfnd3d12ddi_so_set_targets_0114"></a>
+
 ### Stream output target binding
 
-<!-- d3d12-review-alert:begin:gs-so:SF-current-roles:1:authored:migration-1a7d6ac18e35b964-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Current table member | Signature | API contract |
-> |---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnSOSetTargets` | `PFND3D12DDI_SO_SET_TARGETS_0003` | [SOSetTargets](#sosettargets) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSOSetTargets` | `PFND3D12DDI_SO_SET_TARGETS_0114` | [SOSetTargets](#sosettargets) |
-
-<!-- d3d12-review-alert:end:gs-so:SF-current-roles:1:authored:migration-1a7d6ac18e35b964-0 -->
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSOSetTargets` implements [SOSetTargets](#sosettargets) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 ```cpp
 typedef struct D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW
@@ -451,12 +460,6 @@ typedef struct D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW
     D3D12DDI_GPU_VIRTUAL_ADDRESS BufferFilledSizeLocation;
 } D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW;
 
-typedef VOID ( APIENTRY* PFND3D12DDI_SO_SET_TARGETS_0003 )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    _In_ UINT StartSlot,
-    _In_ UINT NumViews,
-    _In_reads_opt_(NumViews) CONST D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW* pViews );
-
 typedef VOID ( APIENTRY* PFND3D12DDI_SO_SET_TARGETS_0114 )(
     D3D12DDI_API_HCOMMANDLIST hApiCommandList,
     _In_ UINT StartSlot,
@@ -464,24 +467,4 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SO_SET_TARGETS_0114 )(
     _In_reads_opt_(NumViews) CONST D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW* pViews );
 ```
 
-<ins><!-- d3d12-review-inline:begin:gs-so:SF-view-values:0:authored:migration-11c0fcbec469f94b-0 -->The driver consumes `pViews` during the call and copies any values it needs afterward.<!-- d3d12-review-inline:end:gs-so:SF-view-values:0:authored:migration-11c0fcbec469f94b-0 --></ins>
-
-<a id="pfnd3d12ddi_so_set_targets_0003"></a>
-
-<a id="pfnd3d12ddi_so_set_targets_0114"></a>
-
-<a id="parameters-2"></a>
-
-#### Parameters
-
-<!-- d3d12-review-alert:begin:gs-so:editorial-20261217:0:authored:parameters -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Parameter | Description |
-> | --- | --- |
-> | `hCommandList` | Driver command list for `_0003`. |
-> | `hApiCommandList` | Runtime API command list handle for `_0114` ([runtime bypass](execution.md#work-command-handles)). |
-
-<!-- d3d12-review-alert:end:gs-so:editorial-20261217:0:authored:parameters -->
+The driver consumes `pViews` during the call and copies any values it needs afterward.

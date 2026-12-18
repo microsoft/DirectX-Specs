@@ -1818,11 +1818,6 @@ typedef RECT D3D12_RECT;
 
 ## Driver responsibilities
 
-```cpp
-typedef VOID(APIENTRY* PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099)(
-    D3D12DDI_HCOMMANDLIST hCommandList, FLOAT DepthBias, FLOAT DepthBiasClamp, FLOAT SlopeScaledDepthBias);
-```
-
 <a id="driver-state"></a>
 
 ### Rasterizer recording state DDIs
@@ -1847,42 +1842,22 @@ typedef struct D3D12DDI_SAMPLE_POSITION
 typedef RECT D3D12DDI_RECT;
 ```
 
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETVIEWPORTS_0003 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_VIEWPORT* pViewports );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETSCISSORRECTS_0003 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_RECT* pRects );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_SETSAMPLEPOSITIONS_0027 )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    UINT NumSamplesPerPixel,
-    UINT NumPixels,
-    __in_ecount(NumSamplesPerPixel*NumPixels) D3D12DDI_SAMPLE_POSITION* pSamplePositions
-);
-```
-
 <ins><!-- d3d12-review-inline:begin:rasterization:GS-R-roles:0:authored:migration-59b597a238d206a8-0 -->The driver captures viewport and scissor array values during the call.<!-- d3d12-review-inline:end:rasterization:GS-R-roles:0:authored:migration-59b597a238d206a8-0 --></ins>
 
 <a id="driver-raster-state-forms"></a>
 
-#### Current rasterizer state representations
+#### Rasterizer state setters
 
-<ins><!-- d3d12-review-inline:begin:rasterization:FC-raster-roles:0:authored:migration-0394461437a8f740-0 -->The `_0114` rasterizer setters participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:rasterization:FC-raster-roles:0:authored:migration-0394461437a8f740-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:rasterization:latest-table:0:modified:rasterizer -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:rasterization:latest-table:0:modified:rasterizer --></ins>
 
-<!-- d3d12-review-alert:begin:rasterization:FC-raster-roles:1:authored:migration-aceb910fc94f3bb8-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Member in each table | Ordinary type | API handle type | API contract |
-> |---|---|---|---|
-> | `pfnRsSetViewports` | `PFND3D12DDI_RS_SETVIEWPORTS_0003` | `PFND3D12DDI_RS_SETVIEWPORTS_0114` | [RSSetViewports](#rssetviewports) |
-> | `pfnRsSetScissorRects` | `PFND3D12DDI_RS_SETSCISSORRECTS_0003` | `PFND3D12DDI_RS_SETSCISSORRECTS_0114` | [RSSetScissorRects](#rssetscissorrects) |
-> | `pfnSetSamplePositions` | `PFND3D12DDI_SETSAMPLEPOSITIONS_0027` | `PFND3D12DDI_SETSAMPLEPOSITIONS_0114` | [SetSamplePositions](#setsamplepositions) |
-> | `pfnRSSetDepthBias` | `PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099` | `PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114` | [RSSetDepthBias](#rssetdepthbias) |
-
-<!-- d3d12-review-alert:end:rasterization:FC-raster-roles:1:authored:migration-aceb910fc94f3bb8-0 -->
+<!-- d3d12-review-context:begin:rasterization:latest-table:0:modified:rasterizer-slots -->
+| Member | Signature | API contract |
+| --- | --- | --- |
+| `pfnRsSetViewports` | `PFND3D12DDI_RS_SETVIEWPORTS_0114` | [RSSetViewports](#rssetviewports) |
+| `pfnRsSetScissorRects` | `PFND3D12DDI_RS_SETSCISSORRECTS_0114` | [RSSetScissorRects](#rssetscissorrects) |
+| `pfnSetSamplePositions` | `PFND3D12DDI_SETSAMPLEPOSITIONS_0114` | [SetSamplePositions](#setsamplepositions) |
+| `pfnRSSetDepthBias` | `PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114` | [RSSetDepthBias](#rssetdepthbias) |
+<!-- d3d12-review-context:end:rasterization:latest-table:0:modified:rasterizer-slots -->
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SETVIEWPORTS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, _In_range_(0, D3D12_VIEWPORT_AND_SCISSORRECT_OBJECT_COUNT_PER_PIPELINE) UINT Count, _In_reads_(Count) CONST D3D12DDI_VIEWPORT* pViewports );
@@ -1893,86 +1868,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_DEPTH_BIAS_STATE_0114)(D3D12DDI_API_HCO
 
 <ins><!-- d3d12-review-inline:begin:rasterization:FC-array-values:1:authored:migration-0f89f5e713fcddef-0 -->The driver captures custom sample positions during the call.<!-- d3d12-review-inline:end:rasterization:FC-array-values:1:authored:migration-0f89f5e713fcddef-0 --></ins>
 
-
-
-
-### PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`DepthBias`
-
-Constant depth bias.
-
-`DepthBiasClamp`
-
-Clamp applied to the calculated depth bias.
-
-`SlopeScaledDepthBias`
-
-Coefficient applied to the maximum depth slope.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_SET_DEPTH_BIAS_STATE_0099:0:authored:reference-completion --></ins>
-
-
-
-### PFND3D12DDI_RS_SETVIEWPORTS_0003
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_RS_SETVIEWPORTS_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`Count`
-
-[in] Number of entries in `pViewports`.
-
-`pViewports`
-
-[in] Array of `Count` viewport descriptions.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_RS_SETVIEWPORTS_0003:0:authored:reference-completion --></ins>
-
-
-
-### PFND3D12DDI_RS_SETSCISSORRECTS_0003
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_RS_SETSCISSORRECTS_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`Count`
-
-[in] Number of entries in `pRects`.
-
-`pRects`
-
-[in] Array of `Count` scissor rectangles.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_RS_SETSCISSORRECTS_0003:0:authored:reference-completion --></ins>
-
-
-
-### PFND3D12DDI_SETSAMPLEPOSITIONS_0027
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:rasterization:ddi-parameters-PFND3D12DDI_SETSAMPLEPOSITIONS_0027:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`NumSamplesPerPixel`
-
-Number of sample positions for each pixel.
-
-`NumPixels`
-
-Number of pixels represented by the sample-position array.
-
-`pSamplePositions`
-
-[in] Sample positions for `NumPixels` pixels and `NumSamplesPerPixel` samples per pixel.<!-- d3d12-review-inline:end:rasterization:ddi-parameters-PFND3D12DDI_SETSAMPLEPOSITIONS_0027:0:authored:reference-completion --></ins>
 
 
 

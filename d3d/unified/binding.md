@@ -5505,72 +5505,25 @@ Driver root signature handle.
 
 Graphics and compute slots select separate bind sets even where they share a function pointer type.
 
-For ordinary root binding DDIs, the runtime resolves API root signature objects to `D3D12DDI_HROOTSIGNATURE` and descriptor table bases to `D3D12DDI_GPU_DESCRIPTOR_HANDLE`.
-
-```C++
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_SIGNATURE )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    _In_ D3D12DDI_HROOTSIGNATURE hRootSignature);
-```
-
-```C++
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    _In_ UINT RootParameterIndex,
-    _In_ D3D12DDI_GPU_DESCRIPTOR_HANDLE BaseDescriptor);
-```
-
-```C++
-// Single constant
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANT )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    UINT RootParameterIndex,
-    UINT SrcData,
-    UINT DestOffsetIn32BitValues);
-
-    // Group of constants
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0003)(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    UINT RootParameterIndex,
-    UINT Num32BitValuesToSet,
-    CONST void* pSrcData,
-    UINT DestOffsetIn32BitValues);
-```
-
-```C++
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_BUFFER_VIEW )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    UINT RootParameterIndex,
-    _In_ D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation);
-
-// The above signature is used for the following command list
-// DDI methods for root CBV/SRV/UAVs:
-
-PFND3D12DDI_SET_ROOT_BUFFER_VIEW pfnSetComputeRootConstantBufferView;
-PFND3D12DDI_SET_ROOT_BUFFER_VIEW pfnSetGraphicsRootConstantBufferView;
-PFND3D12DDI_SET_ROOT_BUFFER_VIEW pfnSetComputeRootShaderResourceView;
-PFND3D12DDI_SET_ROOT_BUFFER_VIEW pfnSetGraphicsRootShaderResourceView;
-PFND3D12DDI_SET_ROOT_BUFFER_VIEW pfnSetComputeRootUnorderedAccessView;
-PFND3D12DDI_SET_ROOT_BUFFER_VIEW pfnSetGraphicsRootUnorderedAccessView;
-```
-
 The group constant DDI copies `pSrcData` values during the call. Descriptor table bases use driver GPU descriptor handles.
 
 <a id="driver-root-binding-forms"></a>
 
-#### Current handle representations
+#### Root binding DDIs
 
-The `_0114` root binding entries participate in [runtime bypass](execution.md#work-command-handles).
+The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).
 
-| Ordinary type / API handle type | Graphics member / API contract | Compute member / API contract |
+
+| Signature | Graphics member / API contract | Compute member / API contract |
 |---|---|---|
-| `PFND3D12DDI_SET_ROOT_SIGNATURE` / `PFND3D12DDI_SET_ROOT_SIGNATURE_0114` | `pfnSetGraphicsRootSignature` / [SetGraphicsRootSignature](#id3d12graphicscommandlist-setgraphicsrootsignature) | `pfnSetComputeRootSignature` / [SetComputeRootSignature](#id3d12graphicscommandlist-setcomputerootsignature) |
-| `PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE` / `PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE_0114` | `pfnSetGraphicsRootDescriptorTable` / [SetGraphicsRootDescriptorTable](#id3d12graphicscommandlist-setgraphicsrootdescriptortable) | `pfnSetComputeRootDescriptorTable` / [SetComputeRootDescriptorTable](#id3d12graphicscommandlist-setcomputerootdescriptortable) |
-| `PFND3D12DDI_SET_ROOT_32BIT_CONSTANT` / `PFND3D12DDI_SET_ROOT_32BIT_CONSTANT_0114` | `pfnSetGraphicsRoot32BitConstant` / [SetGraphicsRoot32BitConstant](#id3d12graphicscommandlist-setgraphicsroot32bitconstant) | `pfnSetComputeRoot32BitConstant` / [SetComputeRoot32BitConstant](#id3d12graphicscommandlist-setcomputeroot32bitconstant) |
-| `PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0003` / `PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0114` | `pfnSetGraphicsRoot32BitConstants` / [SetGraphicsRoot32BitConstants](#id3d12graphicscommandlist-setgraphicsroot32bitconstants) | `pfnSetComputeRoot32BitConstants` / [SetComputeRoot32BitConstants](#id3d12graphicscommandlist-setcomputeroot32bitconstants) |
-| `PFND3D12DDI_SET_ROOT_BUFFER_VIEW` / `PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114` | `pfnSetGraphicsRootConstantBufferView` / [SetGraphicsRootConstantBufferView](#id3d12graphicscommandlist-setgraphicsrootconstantbufferview) | `pfnSetComputeRootConstantBufferView` / [SetComputeRootConstantBufferView](#id3d12graphicscommandlist-setcomputerootconstantbufferview) |
-| `PFND3D12DDI_SET_ROOT_BUFFER_VIEW` / `PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114` | `pfnSetGraphicsRootShaderResourceView` / [SetGraphicsRootShaderResourceView](#id3d12graphicscommandlist-setgraphicsrootshaderresourceview) | `pfnSetComputeRootShaderResourceView` / [SetComputeRootShaderResourceView](#id3d12graphicscommandlist-setcomputerootshaderresourceview) |
-| `PFND3D12DDI_SET_ROOT_BUFFER_VIEW` / `PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114` | `pfnSetGraphicsRootUnorderedAccessView` / [SetGraphicsRootUnorderedAccessView](#id3d12graphicscommandlist-setgraphicsrootunorderedaccessview) | `pfnSetComputeRootUnorderedAccessView` / [SetComputeRootUnorderedAccessView](#id3d12graphicscommandlist-setcomputerootunorderedaccessview) |
+| `PFND3D12DDI_SET_ROOT_SIGNATURE_0114` | `pfnSetGraphicsRootSignature` / [SetGraphicsRootSignature](#id3d12graphicscommandlist-setgraphicsrootsignature) | `pfnSetComputeRootSignature` / [SetComputeRootSignature](#id3d12graphicscommandlist-setcomputerootsignature) |
+| `PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE_0114` | `pfnSetGraphicsRootDescriptorTable` / [SetGraphicsRootDescriptorTable](#id3d12graphicscommandlist-setgraphicsrootdescriptortable) | `pfnSetComputeRootDescriptorTable` / [SetComputeRootDescriptorTable](#id3d12graphicscommandlist-setcomputerootdescriptortable) |
+| `PFND3D12DDI_SET_ROOT_32BIT_CONSTANT_0114` | `pfnSetGraphicsRoot32BitConstant` / [SetGraphicsRoot32BitConstant](#id3d12graphicscommandlist-setgraphicsroot32bitconstant) | `pfnSetComputeRoot32BitConstant` / [SetComputeRoot32BitConstant](#id3d12graphicscommandlist-setcomputeroot32bitconstant) |
+| `PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0114` | `pfnSetGraphicsRoot32BitConstants` / [SetGraphicsRoot32BitConstants](#id3d12graphicscommandlist-setgraphicsroot32bitconstants) | `pfnSetComputeRoot32BitConstants` / [SetComputeRoot32BitConstants](#id3d12graphicscommandlist-setcomputeroot32bitconstants) |
+| `PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114` | `pfnSetGraphicsRootConstantBufferView` / [SetGraphicsRootConstantBufferView](#id3d12graphicscommandlist-setgraphicsrootconstantbufferview) | `pfnSetComputeRootConstantBufferView` / [SetComputeRootConstantBufferView](#id3d12graphicscommandlist-setcomputerootconstantbufferview) |
+| `PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114` | `pfnSetGraphicsRootShaderResourceView` / [SetGraphicsRootShaderResourceView](#id3d12graphicscommandlist-setgraphicsrootshaderresourceview) | `pfnSetComputeRootShaderResourceView` / [SetComputeRootShaderResourceView](#id3d12graphicscommandlist-setcomputerootshaderresourceview) |
+| `PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114` | `pfnSetGraphicsRootUnorderedAccessView` / [SetGraphicsRootUnorderedAccessView](#id3d12graphicscommandlist-setgraphicsrootunorderedaccessview) | `pfnSetComputeRootUnorderedAccessView` / [SetComputeRootUnorderedAccessView](#id3d12graphicscommandlist-setcomputerootunorderedaccessview) |
+
 
 `D3D12DDI_API_HROOTSIGNATURE` uses the runtime bypass header. The helper below converts its `pDriverObject` to the ordinary driver root signature handle and maps a null API root signature handle to a null driver handle.
 
@@ -5594,104 +5547,6 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANT_0114 )(D3D12DDI_API
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT RootParameterIndex, UINT Num32BitValuesToSet, CONST void* pSrcData, UINT DestOffsetIn32BitValues );
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_ROOT_BUFFER_VIEW_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT RootParameterIndex, _In_ D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation);
 ```
-
-#### PFND3D12DDI_SET_ROOT_SIGNATURE
-
-##### Parameters
-
-`hCommandList`
-
-Driver command list for the operation.
-
-`hRootSignature`
-
-[in] Driver root signature handle.
-
-
-
-#### PFND3D12DDI_SET_ROOT_DESCRIPTOR_TABLE
-
-##### Parameters
-
-`hCommandList`
-
-Driver command list for the operation.
-
-`RootParameterIndex`
-
-[in] Index of the root parameter being set.
-
-`BaseDescriptor`
-
-[in] GPU descriptor handle identifying the start of the root descriptor table.
-
-
-
-#### PFND3D12DDI_SET_ROOT_32BIT_CONSTANT
-
-##### Parameters
-
-`hCommandList`
-
-Driver command list for the operation.
-
-`RootParameterIndex`
-
-Index of the root parameter being set.
-
-`SrcData`
-
-Single 32-bit root constant value.
-
-`DestOffsetIn32BitValues`
-
-Destination offset within the root parameter, in 32-bit values.
-
-
-
-#### PFND3D12DDI_SET_ROOT_32BIT_CONSTANTS_0003
-
-##### Parameters
-
-`hCommandList`
-
-Driver command list for the operation.
-
-`RootParameterIndex`
-
-Index of the root parameter being set.
-
-`Num32BitValuesToSet`
-
-Number of 32-bit values supplied by `pSrcData`.
-
-`pSrcData`
-
-Source array of `Num32BitValuesToSet` 32-bit root constant values.
-
-`DestOffsetIn32BitValues`
-
-Destination offset within the root parameter, in 32-bit values.
-
-
-
-#### PFND3D12DDI_SET_ROOT_BUFFER_VIEW
-
-##### Parameters
-
-`hCommandList`
-
-Driver command list for the operation.
-
-`RootParameterIndex`
-
-Index of the root parameter being set.
-
-`BufferLocation`
-
-[in] GPU virtual address of the buffer binding.
-
-
 
 #### PFND3D12DDI_SET_ROOT_SIGNATURE_0114
 

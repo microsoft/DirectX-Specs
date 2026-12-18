@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="560" viewBox="0 0 760 560" role="img" aria-labelledby="title desc">
+  <title id="title">Texel coordinates and sampling at a texture edge</title>
+  <desc id="desc">In a five by five texture, texel (2, 1) has center (2.5, 1.5) in texel space. At U = 0, point sampling selects texel 0. Linear sampling selects indices -1 and 0. Wrap maps -1 to 4, while clamp maps it to 0.</desc>
+  <defs>
+    <g id="centers" fill="#165a88">
+      <circle cx="20" r="3"/><circle cx="60" r="3"/><circle cx="100" r="3"/>
+      <circle cx="140" r="3"/><circle cx="180" r="3"/>
+    </g>
+  </defs>
+  <rect width="760" height="560" fill="white"/>
+  <g font-family="sans-serif" font-size="17" fill="#111">
+    <text x="24" y="32" font-weight="bold" font-size="21">Texel coordinates in a 5 by 5 texture</text>
+    <g transform="translate(60 76)">
+      <rect x="80" y="40" width="40" height="40" fill="#b9def5"/>
+      <g fill="none" stroke="#444">
+        <rect width="200" height="200"/>
+        <path d="M40,0 V200 M80,0 V200 M120,0 V200 M160,0 V200 M0,40 H200 M0,80 H200 M0,120 H200 M0,160 H200"/>
+      </g>
+      <use xlink:href="#centers" y="20"/><use xlink:href="#centers" y="60"/>
+      <use xlink:href="#centers" y="100"/><use xlink:href="#centers" y="140"/><use xlink:href="#centers" y="180"/>
+      <g text-anchor="middle" font-size="15">
+        <text y="-10"><tspan x="0">0</tspan><tspan x="40">1</tspan><tspan x="80">2</tspan><tspan x="120">3</tspan><tspan x="160">4</tspan><tspan x="200">5</tspan></text>
+        <text x="-17" y="5">0</text><text x="-17" y="45">1</text><text x="-17" y="85">2</text>
+        <text x="-17" y="125">3</text><text x="-17" y="165">4</text><text x="-17" y="205">5</text>
+      </g>
+    </g>
+    <text x="302" y="81">U increases to the right and V increases down.</text>
+    <text x="302" y="109">Dots mark texel centers.</text>
+    <g font-weight="bold">
+      <text x="302" y="150">Location</text><text x="475" y="150">Texel space</text><text x="606" y="150">Normalized</text>
+    </g>
+    <path d="M302,160 H736 M24,300 H736" stroke="#aaa"/>
+    <text x="302" y="185">Top left</text><text x="475" y="185">(0, 0)</text><text x="606" y="185">(0, 0)</text>
+    <text x="302" y="216">Bottom right</text><text x="475" y="216">(5, 5)</text><text x="606" y="216">(1, 1)</text>
+    <rect x="296" y="231" width="440" height="38" fill="#b9def5"/>
+    <text x="302" y="256">Center of texel (2, 1)</text><text x="475" y="256">(2.5, 1.5)</text><text x="606" y="256">(0.5, 0.3)</text>
+    <text x="24" y="333" font-weight="bold" font-size="21">Sampling along U at the left edge</text>
+    <text x="24" y="362">At U = 0, the sample lies halfway between the centers of texels -1 and 0.</text>
+    <rect x="80" y="397" width="100" height="42" fill="#f6f6f6" stroke="#666" stroke-dasharray="5 4"/>
+    <path d="M180,397 H680 V439 H180 Z M280,397 V439 M380,397 V439 M480,397 V439 M580,397 V439" stroke="#444" fill="none"/>
+    <g text-anchor="middle">
+      <text y="424"><tspan x="130">-1</tspan><tspan x="230">0</tspan><tspan x="330">1</tspan><tspan x="430">2</tspan><tspan x="530">3</tspan><tspan x="630">4</tspan></text>
+      <text x="180" y="387" fill="#165a88" font-weight="bold">U = 0</text>
+      <path d="M180,391 V446" stroke="#165a88" stroke-width="3"/>
+      <text x="680" y="387">U = 1</text>
+    </g>
+    <text x="24" y="476">Point sampling selects texel 0. Linear sampling gives indices -1 and 0 equal weight.</text>
+    <text x="24" y="507">WRAP maps -1 to 4, so the sample averages texels 4 and 0.</text>
+    <text x="24" y="538">CLAMP maps -1 to 0, so both contributions come from texel 0.</text>
+  </g>
+</svg>

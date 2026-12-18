@@ -1031,60 +1031,16 @@ Drivers report `MeshShaderSupportsFullRangeRenderTargetArrayIndex`. Drivers that
 
 <a id="dispatchmesh-ddi"></a>
 
-### PFND3D12DDI_DISPATCH_MESH_0074
-
-```cpp
-PFND3D12DDI_DISPATCH_MESH_0074 Pfnd3d12ddiDispatchMesh0074;
-
-VOID Pfnd3d12ddiDispatchMesh0074(
-  D3D12DDI_HCOMMANDLIST hCommandList,
-  UINT ThreadGroupCountX,
-  UINT ThreadGroupCountY,
-  UINT ThreadGroupCountZ
-)
-{...}
-```
-
-#### Parameters
-
-`hCommandList`
-
-A handle to the command list.
-
-`ThreadGroupCountX`
-
-Thread group count in X direction.
-
-`ThreadGroupCountY`
-
-Thread group count in Y direction.
-
-`ThreadGroupCountZ`
-
-Thread group count in Z direction.
-
 <a id="driver-current-mesh-dispatch"></a>
 
-### Current mesh dispatch forms
+### PFND3D12DDI_DISPATCH_MESH_0114
 
-The `_0114` form of [DispatchMesh](#dispatchmesh) participates in [runtime bypass](execution.md#work-command-handles). Both forms receive `ThreadGroupCountX`, `ThreadGroupCountY` and `ThreadGroupCountZ` in that order.
-
-| Current table member | Signature | API contract |
-|---|---|---|
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnDispatchMesh` | `PFND3D12DDI_DISPATCH_MESH_0074` | [DispatchMesh](#dispatchmesh) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchMesh` | `PFND3D12DDI_DISPATCH_MESH_0114` | [DispatchMesh](#dispatchmesh) |
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchMesh` implements [DispatchMesh](#dispatchmesh) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_MESH_0074 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
-
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_MESH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
 ```
-
-
-#### PFND3D12DDI_DISPATCH_MESH_0114
-
-##### Parameters
+#### Parameters
 
 `hApiCommandList`
 

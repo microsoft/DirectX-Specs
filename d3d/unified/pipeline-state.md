@@ -1623,21 +1623,9 @@ Support for dynamic depth bias and index buffer strip cut is implied by, and mus
 
 <a id="driver-pso-selection"></a>
 
-### Current ordinary PSO selection
+### Pipeline state selection
 
-<ins><!-- d3d12-review-inline:begin:pipeline:PS-pso-roles:0:authored:migration-1eb45a6c281f4a04-0 -->The `_0114` form of [SetPipelineState](#id3d12graphicscommandlist-setpipelinestate) participates in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:pipeline:PS-pso-roles:0:authored:migration-1eb45a6c281f4a04-0 --></ins>
-
-<!-- d3d12-review-alert:begin:pipeline:PS-pso-roles:1:authored:migration-358b1dd58b2d220c-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Current table member | Signature | Object argument |
-> |---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnSetPipelineState` | `PFND3D12DDI_SET_PIPELINE_STATE` | `D3D12DDI_HPIPELINESTATE` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetPipelineState` | `PFND3D12DDI_SET_PIPELINE_STATE_0114` | `D3D12DDI_API_HPIPELINESTATE` |
-
-<!-- d3d12-review-alert:end:pipeline:PS-pso-roles:1:authored:migration-358b1dd58b2d220c-0 -->
+<ins><!-- d3d12-review-inline:begin:pipeline-state:latest-table:0:modified:setpipelinestate -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetPipelineState` implements [SetPipelineState](#id3d12graphicscommandlist-setpipelinestate) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:pipeline-state:latest-table:0:modified:setpipelinestate --></ins>
 
 ```cpp
 D3D10DDI_H( D3D12DDI_API_HPIPELINESTATE )
@@ -1653,27 +1641,10 @@ inline D3D12DDI_HPIPELINESTATE GetDriverPipelineStateHandle(D3D12DDI_API_HPIPELI
 ```
 
 ```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE )(
-    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HPIPELINESTATE hPipelineState );
-
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_API_HPIPELINESTATE hApiPipelineState );
 ```
 
 <ins><!-- d3d12-review-inline:begin:pipeline:PS-pso-object-values:0:authored:migration-e0adb61da9bd5879-0 -->`GetDriverPipelineStateHandle` obtains the driver PSO from the API handle's runtime bypass header.<!-- d3d12-review-inline:end:pipeline:PS-pso-object-values:0:authored:migration-e0adb61da9bd5879-0 --></ins> <ins><!-- d3d12-review-inline:begin:pipeline:PS-pso-object-values:1:authored:migration-ab4c0e4e0a6f4837-0 -->The helper requires a non-null `ApiHandle`.<!-- d3d12-review-inline:end:pipeline:PS-pso-object-values:1:authored:migration-ab4c0e4e0a6f4837-0 --></ins>
-
-#### PFND3D12DDI_SET_PIPELINE_STATE
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`hPipelineState`
-
-Driver pipeline state handle.<!-- d3d12-review-inline:end:pipeline-state:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE:0:authored:reference-completion --></ins>
-
-
 
 #### PFND3D12DDI_SET_PIPELINE_STATE_0114
 

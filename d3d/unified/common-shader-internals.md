@@ -929,13 +929,12 @@ The texel coordinate system has its origin at the top-left corner of the texture
 ### Texture Coordinate Interpretation
 
 Texture sampling uses normalized floating-point spatial coordinates unless a [non-normalized coordinate sampler](#non-normalized-coordinates) is selected. Texture loads use scaled integer coordinates.
-The "Texture Coordinate Interpretation" diagram below describes how these interpretations get mapped to specific texel(s),
-for point and linear sampling. The diagram does not illustrate address wrapping, which
-occurs after the shown equations for computing texel locations. The addressing math shown in this diagram
-is only a general guideline, and exact definition of texel selection arithmetic is provided in the [Texture Sampling](#archive-7-18) section,
-including the role of [Fixed Point](numeric-and-data-rules.md#numeric-3-2-4-1) snapping of precision in the addressing process.
 
-![](../archive/images/d3d11/D3D11_3_TexCoords.png)
+<!-- d3d12-review-context:begin:common-shader-internals:figures:0:modified:coordinates -->
+For a texture of width `W`, the horizontal coordinate in texel space is `U * W` for normalized coordinates and `U` for non-normalized coordinates. [Point sampling](#archive-7-18-7) converts this coordinate to [fixed point](numeric-and-data-rules.md#numeric-3-2-4-1) and takes the floor of the converted value as the texel index. [Linear sampling](#archive-7-18-8) subtracts 0.5 before conversion and uses the floor of the converted value and the next index. The sampler applies the [address mode](#archive-7-18-9) to each out-of-range index.
+
+![Texel centers in a 5 by 5 texture and the effect of wrap and clamp on linear sampling at U = 0](images/texture-coordinates.svg)
+<!-- d3d12-review-context:end:common-shader-internals:figures:0:modified:coordinates -->
 
 <a id="archive-7-16"></a>
 
@@ -1251,10 +1250,7 @@ Point/Linear Sample Addressing logic and Texture Address Processing described be
 
 ### Point Sample Addressing
 
-Setting aside how sampler state is configured and how mipmap LOD is chosen, consider simply the task of point sampling an Element from a particular
-miplevel of a Texture1D, given a scalar floating point texture coordinate in normalized space. In the [Texture Coordinate Interpretation](#archive-3-3-3) section,
-there is a diagram illustrating generally how a 1D texture coordinates maps to a texel (not accounting for wrapping). Note from the
-"Texture Coordinate System" diagram shown that texel corners have integral coordinates in texel-space, and so texel centers are at half-units away from the corners.
+<ins><!-- d3d12-review-inline:begin:common-shader-internals:figures:0:modified:point -->Consider a normalized coordinate `U` at a particular mip level of a Texture1D. As shown in [Texture Coordinate Interpretation](#archive-3-3-3), texel boundaries lie at integer coordinates in texel space and centers lie halfway between them.<!-- d3d12-review-inline:end:common-shader-internals:figures:0:modified:point --></ins>
 Point sampling selects the "nearest" texel based on the proximity of texel centers to the texture coordinate (keeping in mind that texel centers are at half-units):
 
 - Given a 1D texture coordinate in normalized space U, assumed to be any float32 value.

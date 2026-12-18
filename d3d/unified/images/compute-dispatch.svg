@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="612" viewBox="0 0 760 612" role="img" aria-labelledby="title desc">
+  <title id="title">From a compute dispatch to one shader invocation</title>
+  <desc id="desc">A five by three by two dispatch selects group (2, 1, 0). In its ten by eight by three grid, thread (7, 5, 0) has dispatch coordinates (27, 13, 0) and group index 57.</desc>
+  <defs>
+    <g id="groups" fill="none" stroke="#444">
+      <rect width="200" height="90"/>
+      <path d="M40,0 V90 M80,0 V90 M120,0 V90 M160,0 V90 M0,30 H200 M0,60 H200"/>
+    </g>
+    <g id="threads" fill="none" stroke="#555">
+      <rect width="200" height="144"/>
+      <path d="M20,0 V144 M40,0 V144 M60,0 V144 M80,0 V144 M100,0 V144 M120,0 V144 M140,0 V144 M160,0 V144 M180,0 V144"/>
+      <path d="M0,18 H200 M0,36 H200 M0,54 H200 M0,72 H200 M0,90 H200 M0,108 H200 M0,126 H200"/>
+    </g>
+  </defs>
+  <rect width="760" height="612" fill="white"/>
+  <g font-family="sans-serif" fill="#111" font-size="17">
+    <text x="24" y="32" font-size="21" font-weight="bold">Dispatch(5, 3, 2) · 30 thread groups</text>
+    <text x="24" y="60">Each cell is one group. In both grids, x increases to the right and y increases down.</text>
+    <g text-anchor="middle">
+      <text x="262" y="92">z = 0</text><text x="498" y="92">z = 1</text>
+      <rect x="242" y="135" width="40" height="30" fill="#165a88"/>
+      <use xlink:href="#groups" x="162" y="105"/><use xlink:href="#groups" x="398" y="105"/>
+      <text x="262" y="156" fill="white" font-weight="bold">G</text>
+    </g>
+    <path d="M24,220 H736 M24,475 H736" stroke="#bbb"/>
+    <text x="24" y="252" font-size="20" font-weight="bold">Group G: SV_GroupID = (2, 1, 0)</text>
+    <text x="24" y="279">[numthreads(10, 8, 3)] declares 240 threads per group. Each cell is one thread.</text>
+    <g text-anchor="middle">
+      <text x="144" y="307">z = 0</text><text x="380" y="307">z = 1</text><text x="616" y="307">z = 2</text>
+      <rect x="184" y="408" width="20" height="18" fill="#165a88"/>
+      <use xlink:href="#threads" x="44" y="318"/><use xlink:href="#threads" x="280" y="318"/><use xlink:href="#threads" x="516" y="318"/>
+      <text x="194" y="423" fill="white" font-size="15" font-weight="bold">T</text>
+    </g>
+    <text x="24" y="507" font-size="20" font-weight="bold">Thread T: one of 7,200 invocations</text>
+    <g font-family="monospace" font-size="16">
+      <text x="24" y="537">SV_GroupThreadID</text><text x="222" y="537">= (7, 5, 0)</text>
+      <text x="24" y="566">SV_DispatchThreadID</text><text x="222" y="566">= (2, 1, 0) * (10, 8, 3) + (7, 5, 0) = (27, 13, 0)</text>
+      <text x="24" y="595">SV_GroupIndex</text><text x="222" y="595">= 0 * 80 + 5 * 10 + 7 = 57</text>
+    </g>
+  </g>
+</svg>

@@ -1409,18 +1409,7 @@ Supplies the view-enable bits, numbered from the least-significant bit.<!-- d3d1
 
 ## Driver responsibilities
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-driver-surface:0:authored:migration-94e0ac0ebbb24335-0 -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0108` members:<!-- d3d12-review-inline:end:geometry:N-driver-surface:0:authored:migration-94e0ac0ebbb24335-0 --></ins>
-
-```cpp
-PFND3D12DDI_DRAWINSTANCED                                              pfnDrawInstanced;
-PFND3D12DDI_DRAWINDEXEDINSTANCED                                       pfnDrawIndexedInstanced;
-PFND3D12DDI_IA_SETTOPOLOGY_0003                                        pfnIaSetTopology;
-PFND3D12DDI_IA_SET_INDEX_BUFFER                                        pfnIASetIndexBuffer;
-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003                                 pfnIASetVertexBuffers;
-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099                      pfnIASetIndexBufferStripCutValue;
-```
-
-Driver support for unrestricted vertex element alignment (potentially unaligned input element layouts) is reported via `UnrestrictedVertexElementAlignmentSupported` in `D3D12DDI_OPTIONS_DATA_0091` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0091`; available starting with DDI version `e_DDI_12_8_0091`.
+Driver support for unrestricted vertex element alignment (potentially unaligned input element layouts) is reported via `UnrestrictedVertexElementAlignmentSupported` in `D3D12DDI_OPTIONS_DATA_0091` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0091`. This query is available starting with DDI version 0091.
 
 <ins><!-- d3d12-review-inline:begin:geometry:PC-stage-creation-owner:0:authored:migration-da759e5d17fcae67-0 -->See [Vertex shader creation](pipeline-state.md#driver-shader-objects), [Input layout translation](pipeline-state.md#driver-element-layout), and [Device slots](pipeline-state.md#driver-object-slots).<!-- d3d12-review-inline:end:geometry:PC-stage-creation-owner:0:authored:migration-da759e5d17fcae67-0 --></ins>
 
@@ -1453,47 +1442,22 @@ typedef enum D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE
 } D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE;
 ```
 
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_IA_SETTOPOLOGY_0003 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_PRIMITIVE_TOPOLOGY Topology );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_INDEX_BUFFER )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    _In_opt_ CONST D3D12DDI_INDEX_BUFFER_VIEW* pDesc);
-
-typedef VOID ( APIENTRY* PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003 )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    _In_ UINT StartSlot,
-    _In_ UINT NumViews,
-    _In_reads_opt_(NumViews) CONST D3D12DDI_VERTEX_BUFFER_VIEW * pViews );
-
-typedef VOID(APIENTRY* PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099)(
-    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue);
-
-typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0033 )( D3D12DDI_HCOMMANDLIST hCommandList, UINT Mask );
-```
-
 <ins><!-- d3d12-review-inline:begin:geometry:GS-I-roles:0:authored:migration-791631ee4eb874f6-0 -->The driver consumes input buffer view structures during the call and copies any values it needs afterward.<!-- d3d12-review-inline:end:geometry:GS-I-roles:0:authored:migration-791631ee4eb874f6-0 --></ins>
 
 <a id="driver-input-forms"></a>
 
-#### Current input binding representations
+#### Input binding
 
-<ins><!-- d3d12-review-inline:begin:geometry:IF-representations:0:authored:migration-47b5f12a97860c05-0 -->The `_0114` input binding entries participate in [runtime bypass](execution.md#work-command-handles). Their ordinary counterparts use `D3D12DDI_HCOMMANDLIST`.<!-- d3d12-review-inline:end:geometry:IF-representations:0:authored:migration-47b5f12a97860c05-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:input -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:input --></ins>
 
-<!-- d3d12-review-alert:begin:geometry:IF-role-map:0:authored:migration-be30339fc385ca33-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Member in each table | Ordinary type | API handle type | Canonical API contract |
-> |---|---|---|---|
-> | `pfnIaSetTopology` | `PFND3D12DDI_IA_SETTOPOLOGY_0003` | `PFND3D12DDI_IA_SETTOPOLOGY_0114` | [IASetPrimitiveTopology](#iasetprimitivetopology) |
-> | `pfnIASetIndexBuffer` | `PFND3D12DDI_IA_SET_INDEX_BUFFER` | `PFND3D12DDI_IA_SET_INDEX_BUFFER_0114` | [IASetIndexBuffer](#iasetindexbuffer) |
-> | `pfnIASetVertexBuffers` | `PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003` | `PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114` | [IASetVertexBuffers](#iasetvertexbuffers) |
-> | `pfnIASetIndexBufferStripCutValue` | `PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099` | `PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114` | [IASetIndexBufferStripCutValue](#iasetindexbufferstripcutvalue) |
-
-<!-- d3d12-review-alert:end:geometry:IF-role-map:0:authored:migration-be30339fc385ca33-0 -->
+<!-- d3d12-review-context:begin:vertex-processing:latest-table:0:modified:input-slots -->
+| Member | Signature | API contract |
+| --- | --- | --- |
+| `pfnIaSetTopology` | `PFND3D12DDI_IA_SETTOPOLOGY_0114` | [IASetPrimitiveTopology](#iasetprimitivetopology) |
+| `pfnIASetIndexBuffer` | `PFND3D12DDI_IA_SET_INDEX_BUFFER_0114` | [IASetIndexBuffer](#iasetindexbuffer) |
+| `pfnIASetVertexBuffers` | `PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0114` | [IASetVertexBuffers](#iasetvertexbuffers) |
+| `pfnIASetIndexBufferStripCutValue` | `PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0114` | [IASetIndexBufferStripCutValue](#iasetindexbufferstripcutvalue) |
+<!-- d3d12-review-context:end:vertex-processing:latest-table:0:modified:input-slots -->
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_IA_SETTOPOLOGY_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_PRIMITIVE_TOPOLOGY Topology );
@@ -1553,108 +1517,19 @@ typedef enum D3D12DDI_PRIMITIVE_TOPOLOGY
 } D3D12DDI_PRIMITIVE_TOPOLOGY;
 ```
 
-<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-driver:0:modified:integration -->Drivers that report `e_DDI_12_8_0097` or greater must support the `D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLEFAN` topology.<!-- d3d12-review-inline:end:geometry:triangle-fan-driver:0:modified:integration --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-driver:0:modified:integration -->Drivers that report DDI version 0097 or greater must support the `D3D12DDI_PRIMITIVE_TOPOLOGY_TRIANGLEFAN` topology.<!-- d3d12-review-inline:end:geometry:triangle-fan-driver:0:modified:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:IF-strip-state-errors:0:authored:migration-c3a3b87adf793d84-0 -->The `IBStripCutValue` parameter is a `D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE` enumerator, not the literal 0xFFFF or 0xFFFFFFFF index value.<!-- d3d12-review-inline:end:geometry:IF-strip-state-errors:0:authored:migration-c3a3b87adf793d84-0 --></ins>
 
 <a id="driver-view-mask-forms"></a>
 
-#### Current view mask representations
+#### View instance mask
 
-<ins><!-- d3d12-review-inline:begin:geometry:FC-view-roles:0:authored:migration-f9fa99d22a1bdbea-0 -->The `_0114` form of [SetViewInstanceMask](#setviewinstancemask) participates in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:geometry:FC-view-roles:0:authored:migration-f9fa99d22a1bdbea-0 --></ins>
-
-<!-- d3d12-review-alert:begin:geometry:FC-view-roles:1:authored:migration-c10fe261eca41f5e-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Member in each table | Ordinary type | API handle type | API contract |
-> |---|---|---|---|
-> | `pfnSetViewInstanceMask` | `PFND3D12DDI_SETVIEWINSTANCEMASK_0033` | `PFND3D12DDI_SETVIEWINSTANCEMASK_0114` | [SetViewInstanceMask](#setviewinstancemask) |
-
-<!-- d3d12-review-alert:end:geometry:FC-view-roles:1:authored:migration-c10fe261eca41f5e-0 -->
+<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:setviewinstancemask -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetViewInstanceMask` implements [SetViewInstanceMask](#setviewinstancemask) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:setviewinstancemask --></ins>
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_SETVIEWINSTANCEMASK_0114 )( D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT Mask );
 ```
-
-#### PFND3D12DDI_IA_SETTOPOLOGY_0003
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SETTOPOLOGY_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`Topology`
-
-Input primitive topology.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SETTOPOLOGY_0003:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_IA_SET_INDEX_BUFFER
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_INDEX_BUFFER:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`pDesc`
-
-[in, optional] Index buffer view description.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_INDEX_BUFFER:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`StartSlot`
-
-[in] First buffer binding slot to update.
-
-`NumViews`
-
-[in] Number of buffer view descriptions in `pViews`.
-
-`pViews`
-
-[in, optional] Array of `NumViews` vertex buffer views.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_IA_SET_VERTEX_BUFFERS_0003:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`IBStripCutValue`
-
-Index-buffer strip-cut selection.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_SET_INDEX_BUFFER_STRIP_CUT_VALUE_0099:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_SETVIEWINSTANCEMASK_0033
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_SETVIEWINSTANCEMASK_0033:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`Mask`
-
-View-enable bit mask.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_SETVIEWINSTANCEMASK_0033:0:authored:reference-completion --></ins>
-
-
 
 #### PFND3D12DDI_IA_SETTOPOLOGY_0114
 
@@ -1738,91 +1613,12 @@ View-enable bit mask.<!-- d3d12-review-inline:end:vertex-processing:ddi-paramete
 
 ### Direct draw DDIs
 
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINSTANCED )(
-    D3D12DDI_HCOMMANDLIST hCommandList, UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINDEXEDINSTANCED )(
-    D3D12DDI_HCOMMANDLIST hCommandList, UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation );
-```
-
-<!-- d3d12-review-alert:begin:geometry:WE-draw-associations:0:authored:migration-b3ccded73df64d24-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Driver entry | API contract |
-> |---|---|
-> | `PFND3D12DDI_DRAWINSTANCED` | [DrawInstanced](#drawinstanced) |
-> | `PFND3D12DDI_DRAWINDEXEDINSTANCED` | [DrawIndexedInstanced](#drawindexedinstanced) |
-
-<!-- d3d12-review-alert:end:geometry:WE-draw-associations:0:authored:migration-b3ccded73df64d24-0 -->
+<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:draw -->The [draw entries](execution.md#work-command-handles) implement [DrawInstanced](#drawinstanced) and [DrawIndexedInstanced](#drawindexedinstanced) using runtime bypass.<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:draw --></ins>
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINSTANCED_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation );
 typedef VOID ( APIENTRY* PFND3D12DDI_DRAWINDEXEDINSTANCED_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation );
 ```
-
-<ins><!-- d3d12-review-inline:begin:geometry:EF-api-draw-contract:0:authored:migration-361d9f6367c7d609-0 -->The `_0114` draw entries participate in [runtime bypass](execution.md#work-command-handles). Their remaining parameters match the [ordinary draw DDIs](#driver-draw), including the signed `BaseVertexLocation`.<!-- d3d12-review-inline:end:geometry:EF-api-draw-contract:0:authored:migration-361d9f6367c7d609-0 --></ins>
-
-
-
-
-#### PFND3D12DDI_DRAWINSTANCED
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINSTANCED:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`VertexCountPerInstance`
-
-Number of vertices for each draw instance.
-
-`InstanceCount`
-
-Number of draw instances.
-
-`StartVertexLocation`
-
-First vertex used by the draw.
-
-`StartInstanceLocation`
-
-First draw instance.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINSTANCED:0:authored:reference-completion --></ins>
-
-
-
-#### PFND3D12DDI_DRAWINDEXEDINSTANCED
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINDEXEDINSTANCED:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`IndexCountPerInstance`
-
-Number of indices for each draw instance.
-
-`InstanceCount`
-
-Number of draw instances.
-
-`StartIndexLocation`
-
-Index of the first index-buffer element used by the draw.
-
-`BaseVertexLocation`
-
-Signed offset added to each vertex index.
-
-`StartInstanceLocation`
-
-First draw instance.<!-- d3d12-review-inline:end:vertex-processing:ddi-parameters-PFND3D12DDI_DRAWINDEXEDINSTANCED:0:authored:reference-completion --></ins>
-
-
 
 #### PFND3D12DDI_DRAWINSTANCED_0114
 

@@ -2226,9 +2226,6 @@ The build, postbuild info, and copy DDIs do not participate in [runtime bypass](
 
 | Current table member | Signature | API contract |
 |---|---|---|
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnBuildRaytracingAccelerationStructure` | `PFND3D12DDI_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_0054` | [BuildRaytracingAccelerationStructure](#buildraytracingaccelerationstructure) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnEmitRaytracingAccelerationStructurePostbuildInfo` | `PFND3D12DDI_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_0054` | [EmitRaytracingAccelerationStructurePostbuildInfo](#emitraytracingaccelerationstructurepostbuildinfo) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnCopyRaytracingAccelerationStructure` | `PFND3D12DDI_COPY_RAYTRACING_ACCELERATION_STRUCTURE_0054` | [CopyRaytracingAccelerationStructure](#copyraytracingaccelerationstructure) |
 | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnBuildRaytracingAccelerationStructure` | `PFND3D12DDI_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_0054` | [BuildRaytracingAccelerationStructure](#buildraytracingaccelerationstructure) |
 | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnEmitRaytracingAccelerationStructurePostbuildInfo` | `PFND3D12DDI_EMIT_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_0054` | [EmitRaytracingAccelerationStructurePostbuildInfo](#emitraytracingaccelerationstructurepostbuildinfo) |
 | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnCopyRaytracingAccelerationStructure` | `PFND3D12DDI_COPY_RAYTRACING_ACCELERATION_STRUCTURE_0054` | [CopyRaytracingAccelerationStructure](#copyraytracingaccelerationstructure) |

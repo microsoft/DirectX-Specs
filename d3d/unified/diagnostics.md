@@ -4346,7 +4346,7 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_RETRIEVE_SHADER_COMMENT_0003 )(
 
 ### PFND3D12DDI_SET_MARKER
 
-SetMarker receives a `UINT64` runtime marker sequence number, not the application's metadata/pointer/byte count tuple. Its ordinary-handle signature is retained in both 3D layouts and the selected video tables.
+SetMarker receives a `UINT64` runtime marker sequence number, not the application's metadata/pointer/byte count tuple. The 3D and video command list tables use the same driver command list handle for this DDI.
 
 #### Parameters
 

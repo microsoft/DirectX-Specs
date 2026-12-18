@@ -3187,27 +3187,6 @@ Pipeline stack size.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PF
 
 
 
-<a id="pfnd3d12ddi_set_pipeline_state1_0054"></a>
-
-#### PFND3D12DDI_SET_PIPELINE_STATE1_0054
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_PIPELINE_STATE1_0054 )(
-    D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HSTATEOBJECT_0054 hStateObject );
-```
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0054:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`hStateObject`
-
-Driver state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0054:0:authored:reference-completion --></ins>
-
-
-
 <a id="d3d12ddiarg_add_to_state_object_0072"></a>
 
 #### D3D12DDIARG_ADD_TO_STATE_OBJECT_0072
@@ -3805,7 +3784,7 @@ Member                              | Definition
 ---------                           | ----------
 `OpaqueData`                        | Device specific program identifier, global in process.
 
-Referenced in methods such as [PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108](#pfnd3d12ddi_get_program_identifier_0108) and <ins><!-- d3d12-review-inline:begin:state-objects:D-prose-D3D12DDI_PROGRAM_IDENTIFIER_0108:1:modified:source-747c9f012b89eecd-0-0 -->[PFND3D12DDI_SET_PROGRAM_0108](#pfnd3d12ddi_set_program_0108)<!-- d3d12-review-inline:end:state-objects:D-prose-D3D12DDI_PROGRAM_IDENTIFIER_0108:1:modified:source-747c9f012b89eecd-0-0 --></ins>.
+<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3808 -->Referenced in methods such as [PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108](#pfnd3d12ddi_get_program_identifier_0108) and [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3808 --></ins>
 
 At API see [D3D12_PROGRAM_IDENTIFIER](#d3d12_program_identifier).
 
@@ -3921,7 +3900,7 @@ typedef struct D3D12DDI_SET_PROGRAM_DESC_0108
 
 <!-- d3d12-review-alert:end:state-objects:D-prose-D3D12DDI_SET_PROGRAM_DESC_0108:0:modified:migration-74c5d508b47416d5-0 -->
 
-Referenced by [PFND3D12DDI_SET_PROGRAM_0108](#pfnd3d12ddi_set_program_0108).
+<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3924 -->Referenced by [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3924 --></ins>
 
 At API see [D3D12_SET_PROGRAM_DESC](#d3d12_set_program_desc).
 
@@ -3953,7 +3932,7 @@ Parameter                           | Definition
 `hStateObject` | State object DDI handle
 `pProgramName` | Name of program, such as work graph, for which to retrieve program identifier.
 
-Returns [D3D12DDI_PROGRAM_IDENTIFIER_0108](#d3d12ddi_program_identifier_0108).  Used in [PFND3D12DDI_SET_PROGRAM_0108](#pfnd3d12ddi_set_program_0108)
+<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3956 -->Returns [D3D12DDI_PROGRAM_IDENTIFIER_0108](#d3d12ddi_program_identifier_0108).  Used in [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114)<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3956 --></ins>
 
 ##### Parameters
 
@@ -4000,52 +3979,18 @@ Receives the work graph's backing memory requirements.<!-- d3d12-review-inline:e
 
 
 
-<a id="pfnd3d12ddi_set_program_0108"></a>
-
-#### PFND3D12DDI_SET_PROGRAM_0108
-
-```cpp
-typedef void ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0108 )( D3D12DDI_HCOMMANDLIST hCommandList, const D3D12DDI_SET_PROGRAM_DESC_0108* pDesc );
-```
-
-Parameter                           | Definition
----------                           | ----------
-`hCommandList` | Command list DDI handle
-`pDesc` | Program to set on command list.  See [D3D12DDI_SET_PROGRAM_DESC_0108](#d3d12ddi_set_program_desc_0108).
-
-At API see [SetProgram](#setprogram).
-
-##### Parameters
-
-<ins><!-- d3d12-review-inline:begin:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0108:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`pDesc`
-
-Program selection and initialization description.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PROGRAM_0108:0:authored:reference-completion --></ins>
-
-
-
 <a id="driver-program-selection"></a>
 
-### Current raytracing and program selection
+### Raytracing and program selection
 
-<ins><!-- d3d12-review-inline:begin:state-objects:PS-state-roles:0:authored:migration-5291fabb476b932e-0 -->The `_0114` selection DDIs participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:state-objects:PS-state-roles:0:authored:migration-5291fabb476b932e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:selection -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:selection --></ins>
 
-<!-- d3d12-review-alert:begin:state-objects:PS-state-roles:1:authored:migration-ab964d2d00dfef61-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Current table member | Signature | API contract |
-> |---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnSetPipelineState1` | `PFND3D12DDI_SET_PIPELINE_STATE1_0054` | [SetPipelineState1](#setpipelinestate1) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetPipelineState1` | `PFND3D12DDI_SET_PIPELINE_STATE1_0114` | [SetPipelineState1](#setpipelinestate1) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnSetProgram` | `PFND3D12DDI_SET_PROGRAM_0108` | [SetProgram](#setprogram) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetProgram` | `PFND3D12DDI_SET_PROGRAM_0114` | [SetProgram](#setprogram) |
-
-<!-- d3d12-review-alert:end:state-objects:PS-state-roles:1:authored:migration-ab964d2d00dfef61-0 -->
+<!-- d3d12-review-context:begin:state-objects:latest-table:0:modified:selection-slots -->
+| Member | Signature | API contract |
+| --- | --- | --- |
+| `pfnSetPipelineState1` | `PFND3D12DDI_SET_PIPELINE_STATE1_0114` | [SetPipelineState1](#setpipelinestate1) |
+| `pfnSetProgram` | `PFND3D12DDI_SET_PROGRAM_0114` | [SetProgram](#setprogram) |
+<!-- d3d12-review-context:end:state-objects:latest-table:0:modified:selection-slots -->
 
 ```cpp
 D3D10DDI_H( D3D12DDI_API_HSTATEOBJECT )
@@ -4068,7 +4013,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0114 )(D3D12DDI_API_HCOMMANDLIS
 
 <ins><!-- d3d12-review-inline:begin:state-objects:PS-ray-object-values:0:authored:migration-c64fe67aeb8ea3fc-0 -->`GetDriverStateObjectHandle` converts the API state object header to the ordinary driver object. The helper requires a non-null handle.<!-- d3d12-review-inline:end:state-objects:PS-ray-object-values:0:authored:migration-c64fe67aeb8ea3fc-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:0:authored:migration-3f08ab4e8ac62c41-0 -->Both program selection forms use `D3D12DDI_SET_PROGRAM_DESC_0108`. The program identifier is passed as an opaque four-word value, not an object header handle.<!-- d3d12-review-inline:end:state-objects:PS-program-values:0:authored:migration-3f08ab4e8ac62c41-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-id -->The program identifier is passed as an opaque four-word value, not an object header handle.<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-id --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 -->The driver copies the selected CPU description values during SetProgram. Referenced backing memory and local root argument storage are GPU inputs accessed during execution.<!-- d3d12-review-inline:end:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 --></ins>
 
@@ -4085,6 +4030,8 @@ Runtime API command list handle.
 Runtime API state object handle.<!-- d3d12-review-inline:end:state-objects:ddi-parameters-PFND3D12DDI_SET_PIPELINE_STATE1_0114:0:authored:reference-completion --></ins>
 
 
+
+<a id="pfnd3d12ddi_set_program_0114"></a>
 
 #### PFND3D12DDI_SET_PROGRAM_0114
 
@@ -4104,35 +4051,22 @@ Runtime API command list handle.
 
 <a id="callback-table-membership"></a>
 
-### DDI table membership
+### Device DDI table membership
 
-<!-- d3d12-review-alert:begin:state-objects:N-ddi-membership:0:authored:migration-b20082f2b204ac15-0 -->
+<!-- d3d12-review-context:begin:state-objects:latest-table:0:modified:device-entries -->
+`D3D12DDI_DEVICE_FUNCS_CORE_0119` contains the following entries:
 
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Published table | Member | DDI type |
-> |---|---|---|
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnCalcPrivateStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnCreateStateObject` | `PFND3D12DDI_CREATE_STATE_OBJECT_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnDestroyStateObject` | `PFND3D12DDI_DESTROY_STATE_OBJECT_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnGetShaderIdentifier` | `PFND3D12DDI_GET_SHADER_IDENTIFIER_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnGetShaderStackSize` | `PFND3D12DDI_GET_SHADER_STACK_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnGetPipelineStackSize` | `PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0054` | `pfnSetPipelineStackSize` | `PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0054` | `pfnSetPipelineState1` | `PFND3D12DDI_SET_PIPELINE_STATE1_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnCalcPrivateStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnCreateStateObject` | `PFND3D12DDI_CREATE_STATE_OBJECT_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnDestroyStateObject` | `PFND3D12DDI_DESTROY_STATE_OBJECT_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnGetShaderIdentifier` | `PFND3D12DDI_GET_SHADER_IDENTIFIER_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnGetShaderStackSize` | `PFND3D12DDI_GET_SHADER_STACK_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnGetPipelineStackSize` | `PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnSetPipelineStackSize` | `PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnCalcPrivateAddToStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0072` | `pfnAddToStateObject` | `PFND3D12DDI_ADD_TO_STATE_OBJECT_0072` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0108` | `pfnGetProgramIdentifier` | `PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108` |
-> | `D3D12DDI_DEVICE_FUNCS_CORE_0108` | `pfnGetWorkGraphMemoryRequirements` | `PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108` | `pfnSetPipelineState1` | `PFND3D12DDI_SET_PIPELINE_STATE1_0054` |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108` | `pfnSetProgram` | `PFND3D12DDI_SET_PROGRAM_0108` |
-
-<!-- d3d12-review-alert:end:state-objects:N-ddi-membership:0:authored:migration-b20082f2b204ac15-0 -->
+| Member | Signature |
+| --- | --- |
+| `pfnCalcPrivateStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_STATE_OBJECT_SIZE_0054` |
+| `pfnCreateStateObject` | `PFND3D12DDI_CREATE_STATE_OBJECT_0054` |
+| `pfnDestroyStateObject` | `PFND3D12DDI_DESTROY_STATE_OBJECT_0054` |
+| `pfnGetShaderIdentifier` | `PFND3D12DDI_GET_SHADER_IDENTIFIER_0054` |
+| `pfnGetShaderStackSize` | `PFND3D12DDI_GET_SHADER_STACK_SIZE_0054` |
+| `pfnGetPipelineStackSize` | `PFND3D12DDI_GET_PIPELINE_STACK_SIZE_0054` |
+| `pfnSetPipelineStackSize` | `PFND3D12DDI_SET_PIPELINE_STACK_SIZE_0054` |
+| `pfnCalcPrivateAddToStateObjectSize` | `PFND3D12DDI_CALC_PRIVATE_ADD_TO_STATE_OBJECT_SIZE_0072` |
+| `pfnAddToStateObject` | `PFND3D12DDI_ADD_TO_STATE_OBJECT_0072` |
+| `pfnGetProgramIdentifier` | `PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108` |
+| `pfnGetWorkGraphMemoryRequirements` | `PFND3D12DDI_GET_WORK_GRAPH_MEMORY_REQUIREMENTS_0108` |
+<!-- d3d12-review-context:end:state-objects:latest-table:0:modified:device-entries -->

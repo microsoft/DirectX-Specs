@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="690" viewBox="0 0 760 690" role="img" aria-labelledby="title desc">
+  <title id="title">Geometry shader invocations for a triangle strip with adjacency</title>
+  <desc id="desc">Ten input vertices form three triangles. In register order the first invocation receives vertices 0, 1, 2, 6, 4, 3, the second receives 2, 5, 6, 8, 4, 0, and the third receives 4, 2, 6, 9, 8, 7.</desc>
+  <defs>
+    <circle id="vertex" r="5" fill="#111"/>
+    <g id="winding" fill="#165a88">
+      <path d="M-10,6 A12,12 0 1,1 11,4" stroke="#165a88" stroke-width="2" fill="none"/>
+      <path d="M5,0 L9,10 L18,3 Z"/>
+    </g>
+    <g id="invocation">
+      <path d="M-48,0 L-96,-64 H96 L48,0 L0,52 Z" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="M-48,0 L0,-64 L48,0 Z" fill="#e7f3fb" stroke="#111" stroke-width="2"/>
+      <use xlink:href="#winding" y="-23"/>
+      <use xlink:href="#vertex" x="-48"/><use xlink:href="#vertex" x="48"/>
+      <use xlink:href="#vertex" x="-96" y="-64"/><use xlink:href="#vertex" y="-64"/>
+      <use xlink:href="#vertex" x="96" y="-64"/><use xlink:href="#vertex" y="52"/>
+    </g>
+  </defs>
+  <rect width="760" height="690" fill="white"/>
+  <g font-family="sans-serif" font-size="17" fill="#111">
+    <text x="24" y="32" font-size="21" font-weight="bold">Triangle strip with adjacency</text>
+    <text x="24" y="60">DrawInstanced(10, 1, 0, 0) with one GS invocation per primitive</text>
+    <g transform="translate(-40 6)">
+    <path d="M260,194 L180,126 H340 L420,82 L500,126 H660 L580,194 L500,248 L420,194 L340,248 Z" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="M260,194 L340,126 H500 L580,194 Z M340,126 L420,194 L500,126" fill="#e7f3fb" stroke="#111" stroke-width="2.5"/>
+    <use xlink:href="#winding" x="340" y="169"/>
+    <use xlink:href="#winding" x="420" y="151"/>
+    <use xlink:href="#winding" x="500" y="169"/>
+    <g text-anchor="middle">
+      <use xlink:href="#vertex" x="260" y="194"/><text x="241" y="200">0</text>
+      <use xlink:href="#vertex" x="180" y="126"/><text x="180" y="112">1</text>
+      <use xlink:href="#vertex" x="340" y="126"/><text x="328" y="112">2</text>
+      <use xlink:href="#vertex" x="340" y="248"/><text x="340" y="271">3</text>
+      <use xlink:href="#vertex" x="420" y="194"/><text x="420" y="220">4</text>
+      <use xlink:href="#vertex" x="420" y="82"/><text x="420" y="71">5</text>
+      <use xlink:href="#vertex" x="500" y="126"/><text x="512" y="112">6</text>
+      <use xlink:href="#vertex" x="500" y="248"/><text x="500" y="271">7</text>
+      <use xlink:href="#vertex" x="580" y="194"/><text x="599" y="200">8</text>
+      <use xlink:href="#vertex" x="660" y="126"/><text x="660" y="112">9</text>
+    </g>
+    </g>
+    <path d="M24,285 H736" stroke="#ccc"/>
+    <g text-anchor="middle">
+      <g transform="translate(135 410)">
+        <use xlink:href="#invocation"/>
+        <text x="-66" y="6">0</text><text x="-96" y="-78">1</text><text y="-78">2</text>
+        <text x="96" y="-78">6</text><text x="66" y="6">4</text><text y="75">3</text>
+      </g>
+      <g transform="translate(380 410)">
+        <use xlink:href="#invocation"/>
+        <text x="-66" y="6">2</text><text x="-96" y="-78">5</text><text y="-78">6</text>
+        <text x="96" y="-78">8</text><text x="66" y="6">4</text><text y="75">0</text>
+      </g>
+      <g transform="translate(625 410)">
+        <use xlink:href="#invocation"/>
+        <text x="-66" y="6">4</text><text x="-96" y="-78">2</text><text y="-78">6</text>
+        <text x="96" y="-78">9</text><text x="66" y="6">8</text><text y="75">7</text>
+      </g>
+      <g font-weight="bold">
+        <text x="135" y="312">vPrim = 0</text><text x="380" y="312">vPrim = 1</text><text x="625" y="312">vPrim = 2</text>
+      </g>
+      <rect x="24" y="500" width="712" height="32" fill="#e7f3fb"/>
+      <g font-family="monospace" font-size="16">
+        <text x="80" y="522">vPrim</text>
+        <text x="185" y="522">v[0][e]</text><text x="285" y="522">v[1][e]</text>
+        <text x="385" y="522">v[2][e]</text><text x="485" y="522">v[3][e]</text>
+        <text x="585" y="522">v[4][e]</text><text x="685" y="522">v[5][e]</text>
+        <text y="554"><tspan x="80">0</tspan><tspan x="185">0</tspan><tspan x="285">1</tspan><tspan x="385">2</tspan><tspan x="485">6</tspan><tspan x="585">4</tspan><tspan x="685">3</tspan></text>
+        <text y="582"><tspan x="80">1</tspan><tspan x="185">2</tspan><tspan x="285">5</tspan><tspan x="385">6</tspan><tspan x="485">8</tspan><tspan x="585">4</tspan><tspan x="685">0</tspan></text>
+        <text y="610"><tspan x="80">2</tspan><tspan x="185">4</tspan><tspan x="285">2</tspan><tspan x="385">6</tspan><tspan x="485">9</tspan><tspan x="585">8</tspan><tspan x="685">7</tspan></text>
+      </g>
+    </g>
+    <text x="24" y="645">Each entry gives the vertex number in the original strip. Input v[0][e] holds element e</text>
+    <text x="24" y="670">of the leading vertex. The remaining inputs follow the triangle's winding order.</text>
+  </g>
+</svg>

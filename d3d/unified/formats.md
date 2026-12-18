@@ -4,19 +4,17 @@
 
 ## Resource formats and view interpretation
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:element-layout -->A format specifies the layout of an element and the interpretation of its components. Different views can interpret the same data in different ways (for example, as raw bits or normalized integers).<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:element-layout --></ins>
+A format specifies the layout of an element and the interpretation of its components. Different views can interpret the same data in different ways (for example, as raw bits or normalized integers).
 
-<ins><!-- d3d12-review-inline:begin:formats:L-format-baseline:1 -->A resource can use a partially typeless format where the number of bits per component is specified, but not the data interpretation for those bits.
+A resource can use a partially typeless format where the number of bits per component is specified, but not the data interpretation for those bits.
 An example of a partially typeless format is `DXGI_FORMAT_R8G8B8A8_TYPELESS`.  This format has several subformats (making up a second tier) which fully resolve the
-interpretation of the data, including `DXGI_FORMAT_R8G8B8A8_UNORM`, `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB`, among others.<!-- d3d12-review-inline:end:formats:L-format-baseline:1 --></ins>
+interpretation of the data, including `DXGI_FORMAT_R8G8B8A8_UNORM`, `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB`, among others.
 
-When a resource with a partially typeless format is bound to a Shader for output or input, it must be fully qualified as one of the subformats which
-has the same bit counts for each component but now defines a specific type for each component.
+Under [ordinary format family casting](#casting), a view of a typeless texture selects a typed member of the same family. The view preserves the component widths and specifies how to interpret each component.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:family-scope -->The matching component widths are a rule of [ordinary format family casting](#casting). [R32_UINT UAV casting](#r32-uav-casting) and [explicit castable format lists](#cast-lists) permit other interpretations.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:family-scope --></ins>
+If the application supplies a nonempty [castable format list](#cast-lists) at resource creation, the list replaces the ordinary casting rules. A view can use only the resource's own format or a listed format. A listed format can divide the same bits into different components. Without an explicit list, [R32_UINT UAV casting](#r32-uav-casting) also permits this for certain textures.
 
-<ins><!-- d3d12-review-inline:begin:formats:L-typeless:0 -->A texture resource may be created with a typeless format. Its format supplies component bit widths without component types, and its description supplies dimensions in format elements. This is unlike a structured buffer view, which specifies a
-structure size/stride without defining the structure's members. Before the Resource is bound to the
+A texture resource may be created with a typeless format. Its format supplies element sizes, and its description supplies dimensions in format elements. Before the Resource is bound to the
 pipeline, Resource Views must be created which will fully qualify the
 component's types. These Resource Views also allow the Resource to be
 decomposed into smaller compatible subgroupings of the Subresources.
@@ -28,21 +26,13 @@ to fully qualify the format of the Resource, for example
 regroup only the two least detailed mip levels or select only a
 particular mip level. This allows the original Resource to be
 manipulated as if it were a Resource made up of only a few Subresources
-within the original Resource. View descriptions are defined in [Resource binding and root signatures](binding.md#view-descriptions).<!-- d3d12-review-inline:end:formats:L-typeless:0 --></ins>
+within the original Resource. View descriptions are defined in [Resource binding and root signatures](binding.md#view-descriptions).
 
-<ins><!-- d3d12-review-inline:begin:formats:L-typeless:1 -->The benefit of typeless resources is that memory may be used
-as weakly typed storage, enabling limited reuse or reinterpretation of the memory,
-as long as the component bit counts remain the same.
-The same typeless resource may be bound to multiple slots
-in the graphics pipeline with Views of different fully qualified formats at
-each location. This forces bit representations of formats to be well-defined
-with respect to each other.<!-- d3d12-review-inline:end:formats:L-typeless:1 --></ins>
+The same resource may be bound to multiple slots in the graphics pipeline simultaneously. Each view can independently select a format permitted for that resource.
 
-For example, a Resource created with the format R32G32B32A32_TYPELESS may be
-used as R32G32B32A32_FLOAT and R32G32B32A32_UINT at different locations in the
-pipeline simultaneously.
+For example, under ordinary casting rules, one view of an `R32G32B32A32_TYPELESS` texture can use `R32G32B32A32_FLOAT` while another uses `R32G32B32A32_UINT`.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:buffer-interpretation -->Buffer resources use `DXGI_FORMAT_UNKNOWN`. Typed, raw, and structured buffer views supply their respective interpretations.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:buffer-interpretation --></ins>
+Buffer resources use `DXGI_FORMAT_UNKNOWN`. Typed, raw, and structured buffer views supply their respective interpretations.
 
 <a id="format-values"></a>
 
@@ -288,27 +278,27 @@ Data in channels appearing to the left of `_UINT` in the format name are interpr
 
 #### `_FLOAT`
 
-<ins><!-- d3d12-review-inline:begin:formats:L-modifiers:9 -->Data in channels appearing to the left of `_FLOAT` in the format name are interpreted in the resource as floating point values (bit depth specified by format), and in the Shader as floating point values, with appropriate conversions either way.  Conversions are defined here: [Floating Point Conversion](numeric-and-data-rules.md#numeric-3-2-2).<!-- d3d12-review-inline:end:formats:L-modifiers:9 --></ins>
+Data in channels appearing to the left of `_FLOAT` in the format name are interpreted in the resource as floating point values (bit depth specified by format), and in the Shader as floating point values, with appropriate conversions either way.  Conversions are defined here: [Floating Point Conversion](numeric-and-data-rules.md#numeric-3-2-2).
 
 #### `_SRGB`
 
-<ins><!-- d3d12-review-inline:begin:formats:L-modifiers:11 -->R, G and B channels in format store sRGB-encoded nonlinear data.  Conversion to/from linear values is required (pre-filtering) when reading/writing data to those channels.  Conversions are defined here: [SRGB -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-7) and [FLOAT -> SRGB](numeric-and-data-rules.md#numeric-3-2-3-8). If a format with `_SRGB` has an A channel, the A channel is linear. This modifier is ignored for display scan-out (see [SRGB Display Scan-Out](../archive/D3D11_3_FunctionalSpec.htm#SRGBDisplayScanOut)).<!-- d3d12-review-inline:end:formats:L-modifiers:11 --></ins>
+R, G and B channels in format store sRGB-encoded nonlinear data.  Conversion to/from linear values is required (pre-filtering) when reading/writing data to those channels.  Conversions are defined here: [SRGB -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-7) and [FLOAT -> SRGB](numeric-and-data-rules.md#numeric-3-2-3-8). If a format with `_SRGB` has an A channel, the A channel is linear. This modifier is ignored for display scan-out (see [SRGB Display Scan-Out](../archive/D3D11_3_FunctionalSpec.htm#SRGBDisplayScanOut)).
 
 #### `_TYPELESS`
 
-<ins><!-- d3d12-review-inline:begin:formats:L-modifiers:13 -->A typeless format specifies the component bit counts. The application's view description specifies how to interpret the data. For [ordinary format family casting](#casting), the view format must have the same distribution of bits per component.<!-- d3d12-review-inline:end:formats:L-modifiers:13 --></ins>
+A typeless format specifies the component bit counts. The application's view description specifies how to interpret the data. For [ordinary format family casting](#casting), the view format must have the same distribution of bits per component.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:padding -->A name containing `TYPELESS` only for padding does not make the view's accessed components untyped: for example, `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is a [depth plane SRV](#depth-stencil-views) format.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:padding --></ins>
+A name containing `TYPELESS` only for padding does not make the view's accessed components untyped: for example, `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is a [depth plane SRV](#depth-stencil-views) format.
 
 <a id="missing-components"></a>
 
 ### Missing components
 
-<ins><!-- d3d12-review-inline:begin:formats:L-missing:0 -->The default value for missing components in an Element format is "0" for any component except A, which gets "1".
+The default value for missing components in an Element format is "0" for any component except A, which gets "1".
 The way "1" appears in the Shader depends on the Element format, in that it takes the specified data
 interpretation of the first typed component that is actually present in the format (starting from the left in RGBA order).
 If this interpretation is UNORM, SNORM, SRGB or FLOAT, then 1.0f is used for a missing A component.  If the interpretation is SINT or UINT,
-then 0x1 is used.<!-- d3d12-review-inline:end:formats:L-missing:0 --></ins>
+then 0x1 is used.
 
 For example, when the format `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is read into a Shader, the values
 for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 and A gets 0x00000001.  `DXGI_FORMAT_R16_SINT` provides 0 for G and B, and 0x00000001 for A.
@@ -319,23 +309,23 @@ for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 a
 
 ### Ordinary format family casting
 
-<ins><!-- d3d12-review-inline:begin:formats:N-legacy-cast:0:authored:migration-d482296fb14b5397-0 -->Formats in the same family share a typeless parent. For example, `R8G8B8A8_UNORM` and `R8G8B8A8_UINT` belong to the `R8G8B8A8_TYPELESS` family, but `R16G16_UNORM` does not. A typeless resource can use compatible typed members of its family.<!-- d3d12-review-inline:end:formats:N-legacy-cast:0:authored:migration-d482296fb14b5397-0 --></ins>
+Formats in the same family share a typeless parent. For example, `R8G8B8A8_UNORM` and `R8G8B8A8_UINT` belong to the `R8G8B8A8_TYPELESS` family, but `R16G16_UNORM` does not. A typeless resource can use compatible typed members of its family.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:ordinary-view-format -->Without the fully typed casting capability, ordinary views of a fully typed resource use the resource's own format. [Video format views](#video-views) are an exception. They use the compatible formats specified for each packed surface or logical plane.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:ordinary-view-format --></ins>
+Without the fully typed casting capability, ordinary views of a fully typed resource use the resource's own format. [Video format views](#video-views) are an exception. They use the compatible formats specified for each packed surface or logical plane.
 
 ### Fully typed format casting
 
-<ins><!-- d3d12-review-inline:begin:formats:C-typed:0 -->When [`D3D12_FEATURE_DATA_D3D12_OPTIONS3.CastingFullyTypedFormatSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) is true, the runtime supports creating resources
+When [`D3D12_FEATURE_DATA_D3D12_OPTIONS3.CastingFullyTypedFormatSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) is true, the runtime supports creating resources
 with fully typed formats and subsequently creating UAVs, SRVs, DSVs or
 RTVs with any fully qualified format within the same format family. The
 views just reinterpret the data in memory as if it is the type in the
 view format, ignoring the resource's original format. For
 example a resource created with format R8G8B8A8_UNORM can have an
 R8G8B8A8_UNORM_SRGB SRV created and the SRV just interprets the data
-as if it is UNORM_SRGB.<!-- d3d12-review-inline:end:formats:C-typed:0 --></ins>
+as if it is UNORM_SRGB.
 
-<ins><!-- d3d12-review-inline:begin:formats:C-typed:1 -->Support is reported by [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) with
-`D3D12_FEATURE_D3D12_OPTIONS3`.<!-- d3d12-review-inline:end:formats:C-typed:1 --></ins>
+Support is reported by [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) with
+`D3D12_FEATURE_D3D12_OPTIONS3`.
 
 Two exceptions to this relaxed casting are:
 
@@ -344,11 +334,10 @@ Two exceptions to this relaxed casting are:
     not allowed.
 
 2. Casting from `_SNORM` to `_UNORM` and vice versa is never allowed.
-    <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:snorm-validation -->The runtime does not validate this restriction. The debug layer will at least print an error.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:snorm-validation --></ins>
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:compression-casting -->For these pairs of formats, some hardware uses different memory compression techniques or clear behaviors. Reinterpreting the data could result in corruption.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:compression-casting --></ins>
+For these pairs of formats, some hardware uses different memory compression techniques or clear behaviors. Reinterpreting the data could result in corruption.
 
-<ins><!-- d3d12-review-inline:begin:formats:C-clear:0:modified:migration-00c1859187d27662-0 -->In the ordinary fully typed casting case described here, the fast-clear behavior follows the resource's created format. [Optimized clear values](resources.md#optimized-clear-value) have a separately typed `Format` definition.<!-- d3d12-review-inline:end:formats:C-clear:0:modified:migration-00c1859187d27662-0 --></ins>
+In the ordinary fully typed casting case described here, the fast-clear behavior follows the resource's created format. [Optimized clear values](resources.md#optimized-clear-value) have a separately typed `Format` definition.
 
 <a id="r32-uav-casting"></a>
 
@@ -356,17 +345,17 @@ Two exceptions to this relaxed casting are:
 
 ### R32_UINT UAV casting
 
-<ins><!-- d3d12-review-inline:begin:formats:N-r32-casting:0:authored:migration-0be0afbcf09d5c2f-0 -->An `R32_UINT` UAV can reinterpret a UAV-eligible texture created with `R10G10B10A2_TYPELESS`, `R8G8B8A8_TYPELESS`, `B8G8R8A8_TYPELESS`, `B8G8R8X8_TYPELESS`, `R16G16_TYPELESS`, or `R32_TYPELESS`. This is a special UAV interpretation, not permission for arbitrary cross-family SRVs/RTVs or arbitrary equal-byte-size casts. A nonempty explicit cast list takes precedence.<!-- d3d12-review-inline:end:formats:N-r32-casting:0:authored:migration-0be0afbcf09d5c2f-0 --></ins>
+An `R32_UINT` UAV can reinterpret a UAV-eligible texture created with `R10G10B10A2_TYPELESS`, `R8G8B8A8_TYPELESS`, `B8G8R8A8_TYPELESS`, `B8G8R8X8_TYPELESS`, `R16G16_TYPELESS`, or `R32_TYPELESS`. This is a special UAV interpretation, not permission for arbitrary cross-family SRVs/RTVs or arbitrary equal-byte-size casts. A nonempty explicit cast list takes precedence.
 
 <a id="cast-lists"></a>
 
 ### Explicit castable format lists
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:creation-list -->The application specifies the [list of castable formats](resources.md#initial-layout-and-format-lists) with `NumCastableFormats` and `pCastableFormats` when it creates a resource with [CreateCommittedResource3](resources.md#create-committed-resource3),
+The application specifies the [list of castable formats](resources.md#initial-layout-and-format-lists) with `NumCastableFormats` and `pCastableFormats` when it creates a resource with [CreateCommittedResource3](resources.md#create-committed-resource3),
 [CreatePlacedResource2](resources.md#create-placed-resource2),
-or [CreateReservedResource2](resources.md#create-reserved-resource2).<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:creation-list --></ins>
+or [CreateReservedResource2](resources.md#create-reserved-resource2).
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:list-gate -->Explicit format list casting requires [`D3D12_FEATURE_DATA_D3D12_OPTIONS12.RelaxedFormatCastingSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options12). A zero-count, null castable format list uses [ordinary casting rules](#casting).<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:list-gate --></ins>
+Explicit format list casting requires [`D3D12_FEATURE_DATA_D3D12_OPTIONS12.RelaxedFormatCastingSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options12). A zero-count, null castable format list uses [ordinary casting rules](#casting).
 
 The list:
 
@@ -375,33 +364,19 @@ The list:
 * MAY NOT contain planar formats.
 * If the resource's format is non-compressed, then the list may ONLY contain non-compressed formats.
 
-<ins><!-- d3d12-review-inline:begin:formats:C-list:3 -->Apart from the resource's own format, formats outside a nonempty explicit cast list MAY NOT be used as view target formats.<!-- d3d12-review-inline:end:formats:C-list:3 --></ins>
+Apart from the resource's own format, formats outside a nonempty explicit cast list MAY NOT be used as view target formats.
 
 Formats cast in this way are _reinterpreted_ as the target format for consumption in shaders.
 
-<ins><!-- d3d12-review-inline:begin:formats:C-list:2 -->If the resource's format is compressed, a view casting to an uncompressed format selects one mip. Ordinary array views select one array slice: `MipLevels` and `ArraySize` are 1 where those members exist. Writable and non-array views have their implicit one-mip/non-array extents. Cube array SRVs use `MipLevels == 1` and `NumCubes == 1`. Cube SRVs select one cube with `MipLevels == 1`.<!-- d3d12-review-inline:end:formats:C-list:2 --></ins>
+For example, an application can include `R32_UINT` in the castable format list of an `R8G8B8A8_UINT` texture and [create an `R32_UINT` SRV](binding.md#id3d12device-createshaderresourceview). A shader can then read the four 8-bit components of each texel as one 32-bit unsigned integer. Similarly, an `R16_UINT` SRV can expose the bits of an `R8G8_UINT` or `R16_FLOAT` texel when the list includes `R16_UINT`. See [raw gathers](common-shader-internals.md#raw-gather).
 
-#### Single-channel unsigned integer SRVs
-
-<ins><!-- d3d12-review-inline:begin:formats:C-integer:0 -->To enable retrieval of elements into raw integers,
-single-channel unsigned integer resource views can be created
-by [`ID3D12Device::CreateShaderResourceView`](binding.md#id3d12device-createshaderresourceview)
-for resources with identical element bit widths
-that list the view format at creation.
-For example,
-a resource view of type `DXGI_FORMAT_R32_UINT`
-can be created for a resource of type `DXGI_FORMAT_R8G8B8A8_UINT`
-and a resource view of type `DXGI_FORMAT_R16_UINT`
-can be created for a resource of type `DXGI_FORMAT_R8G8_UINT`.
-Additionally, same-size and same-channel aliasing can be performed
- as with a resource view of type `DXGI_FORMAT_R16_UINT`
- created for a resource of type `DXGI_FORMAT_R16_FLOAT`.<!-- d3d12-review-inline:end:formats:C-integer:0 --></ins>
+If the resource's format is compressed, a view casting to an uncompressed format must select one mip. Ordinary array views must select one array slice. `MipLevels` and `ArraySize` must each be 1 where those members exist. The mip count is implicit for writable views and the array size is implicit for non-array views. Cube array SRVs must specify `MipLevels == 1` and `NumCubes == 1`. Cube SRVs must select one cube with `MipLevels == 1`.
 
 <a id="block-compressed-formats"></a>
 
 ## Block-compressed formats
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:bc-baseline -->The graphics baseline includes the BC1 through BC7 texture formats.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:bc-baseline --></ins>
+The graphics baseline includes the BC1 through BC7 texture formats.
 
 <a id="bc-overview"></a>
 
@@ -414,20 +389,11 @@ is given a unique format name (identified by a four-character code and matching 
 Block Compressed formats can be used for Texture2D (including arrays), Texture3D or TextureCube (including arrays), including mipmap
 surfaces in these Resources.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:physical-size -->BC format surfaces are stored as full blocks, each block representing 4x4 pixels. The sizes for the lower level maps are computed as they are for all mipmapped surfaces, and thus may not be a multiple of 4, for example a top level map of 20 results in a second level map size of 10. For these cases, there is a differing 'physical' size and a 'virtual' size. The virtual size is that computed for each mip level without adjustment, which is 10 for the example. The physical size is the virtual size rounded up to the next multiple of 4, which is 12 for the example, and describes the texels covered by the stored blocks. The sampling hardware will apply texture address processing based on the virtual size (using, for example, border color if specified for accesses beyond 10), and thus for the example case will not access the 11th and 12th row of the resource. So for mipmap chains when an axis becomes < 4 in size, only texels 'a','b','e','f' (see the [memory layout diagram](#bc-memory-layout)) are used for a 2x2 map, and texel 'a' is used for 1x1. Note that this is similar to, but distinct from, the surface pitch, which can encompass additional padding beyond the physical surface size.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:physical-size --></ins>
+BC format surfaces are stored as full blocks, each block representing 4x4 pixels. The sizes for the lower level maps are computed as they are for all mipmapped surfaces, and thus may not be a multiple of 4, for example a top level width of 20 results in a second level width of 10. For these cases, there is a differing 'physical' size and a 'virtual' size. The virtual size is that computed for each mip level without adjustment, which is 10 for the example. The physical size is the virtual size rounded up to the next multiple of 4, which is 12 for the example, and describes the texels covered by the stored blocks. The sampling hardware will apply texture address processing based on the virtual size (using, for example, border color if specified for accesses beyond 10), and thus for the example case will not access the 11th and 12th row of the resource. So for mipmap chains when an axis becomes < 4 in size, only texels 'a','b','e','f' (see the [memory layout diagram](#bc-memory-layout)) are used for a 2x2 map, and texel 'a' is used for 1x1. Note that this is similar to, but distinct from, the surface pitch, which can encompass additional padding beyond the physical surface size.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:copy-edges -->The [BC copy bounds and alignment requirements](resource-operations.md#bc-copy-edges) define the transfer geometry for these formats.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:copy-edges --></ins>
+The [BC copy bounds and alignment requirements](resource-operations.md#bc-copy-edges) define the transfer geometry for these formats.
 
 Decompression always occurs before filtering.
-
-#### Premultiplied alpha in BC2 and BC3
-
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc-premultiplication -->Separate format names are not used in D3D12 to distinguish pre-multiplied alpha from non-pre-multiplied alpha. It is up to the application to change Shader code if appropriate for handling the distinction. If applications want to keep track of whether a format contains pre-multiplied alpha, that can be done by other means (such as storing private data for resources), which would work equally well for all formats, and not just the Block Compression formats. Note that in contrast to the pre-multiplied alpha property, the distinction of whether the resource contains SRGB data or not is indeed important for hardware, so separate formats are used for linear vs SRGB data where appropriate.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc-premultiplication --></ins>
-
-<!-- d3d12-review-context:begin:formats:options8-reference:0:authored:feature-query-layout -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
 
 <a id="bc-dimensions"></a>
 
@@ -448,8 +414,6 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS8 {
 [out] Indicates whether or not unaligned block-compressed textures are supported.
 
 If `false`, then D3D12 requires that the dimensions of the top-level mip of a block-compressed texture are aligned to multiples of 4 (such alignment requirements do not apply to less-detailed mips). If `true`, then no such alignment requirement applies to any mip level of a block-compressed texture.
-
-<!-- d3d12-review-context:end:formats:options8-reference:0:authored:feature-query-layout -->
 
 <a id="bc-error-tolerance"></a>
 
@@ -472,7 +436,7 @@ Values that the reference decodes to 0.0, 1.0 or -1.0 must always be exact.
 For BC6H and BC7, decompression hardware is required to be bit accurate;
 the hardware must give results that are identical to the decoder described in this specification.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:arithmetic-shift -->Right shifts of signed values in the decoder pseudocode are arithmetic right shifts.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:arithmetic-shift --></ins>
+Right shifts of signed values in the decoder pseudocode are arithmetic right shifts.
 
 <a id="bc-unorm-promotion"></a>
 
@@ -499,7 +463,7 @@ int UNORMPromote(int input, int baseBitCount, int targetBitCount)
 
 ### Promotion to wider SNORM values
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:modified:snorm-clamp -->
+
 ```cpp
 int SNORMPromote(int input, int baseBitCount, int targetBitCount)
 {
@@ -509,7 +473,7 @@ int SNORMPromote(int input, int baseBitCount, int targetBitCount)
     return UNORMPromote(input, baseBitCount-1, targetBitCount-1);
 }
 ```
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:modified:snorm-clamp -->
+
 
 <a id="bc-memory-layout"></a>
 
@@ -521,7 +485,7 @@ int SNORMPromote(int input, int baseBitCount, int targetBitCount)
 
 ### BC1 (UNORM and sRGB)
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc1-aliases -->BC1U/BC1G (DXGI\_FORMAT\_BC1\_UNORM[\_SRGB]) is known in older APIs as D3DFMT\_DXT1.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc1-aliases --></ins>
+BC1U/BC1G (DXGI\_FORMAT\_BC1\_UNORM[\_SRGB]) is known in older APIs as D3DFMT\_DXT1.
 
 ![BC1 block layout](../archive/images/d3d11/D3D11_3_BC1.png)
 
@@ -562,11 +526,11 @@ If an implementation provides more precise palette entries than it can linearize
 
 ### BC2 (UNORM and sRGB)
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc2-aliases -->BC2U/BC2G (DXGI\_FORMAT\_BC2\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT2 and D3DFMT\_DXT3, where DXT2 is the same as DXT3 except whether or not the color data is assumed to be pre-multiplied by alpha.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc2-aliases --></ins>
+BC2U/BC2G (DXGI\_FORMAT\_BC2\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT2 and D3DFMT\_DXT3, where DXT2 is the same as DXT3 except whether or not the color data is assumed to be pre-multiplied by alpha.
 
 ![BC2 block layout](../archive/images/d3d11/D3D11_3_BC2.png)
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:modified:bc2-interpolation -->
+
 ```cpp
 // Four-color block: derive the other two colors
 color_0_p = promoteToUNORM8(color_0)
@@ -585,7 +549,7 @@ color_3 = (color_0_p + 2 * color_1_p) / 3;
 // Derive alpha value for texel t:
 alpha = alpha[t]/15.0f
 ```
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:modified:bc2-interpolation -->
+
 
 - Implementations must follow the same precision rules as BC1 for color palette entries.
 - Alpha values must be filtered with at least UNORM8 precision.
@@ -601,11 +565,11 @@ alpha = alpha[t]/15.0f
 
 ### BC3 (UNORM and sRGB)
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc3-aliases -->BC3U/BC3G (DXGI\_FORMAT\_BC3\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT4 and D3DFMT\_DXT5, where DXT4 is the same as DXT5 except whether or not the color data is assumed to be pre-multiplied by alpha.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc3-aliases --></ins>
+BC3U/BC3G (DXGI\_FORMAT\_BC3\_UNORM[\_SRGB]) is known in older APIs as both D3DFMT\_DXT4 and D3DFMT\_DXT5, where DXT4 is the same as DXT5 except whether or not the color data is assumed to be pre-multiplied by alpha.
 
 ![BC3 block layout](../archive/images/d3d11/D3D11_3_BC3.png)
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:modified:bc3-interpolation -->
+
 ```cpp
 // Four-color block: derive the other two colors
 color_0_p = promoteToUNORM8(color_0)
@@ -621,7 +585,7 @@ color_3 = (color_0_p + 2 * color_1_p) / 3;
 //      10      = color_2,
 //      11      = color_3
 ```
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:modified:bc3-interpolation -->
+
 
 - Implementations must follow the same guidelines as BC1 for color palette entries.
 - Alpha values decode as with [BC4U](#bc4-unorm).
@@ -718,7 +682,7 @@ This general purpose format compresses dual-component UNORM data.
 
 **absolute\_error = 1.0/65535.0**
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:bc-variant-33 -->The R and G channels are decoded independently using the [BC4 UNORM rules](#bc4-unorm). The resulting B and A components are 0.0f and 1.0f, respectively.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:bc-variant-33 --></ins>
+The R and G channels are decoded independently using the [BC4 UNORM rules](#bc4-unorm). The resulting B and A components are 0.0f and 1.0f, respectively.
 
 <a id="bc5-snorm"></a>
 
@@ -728,7 +692,7 @@ This general purpose format compresses dual-component UNORM data.
 
 **absolute\_error = 1.0/32767.0**
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:bc-variant-34 -->The R and G channels are decoded independently using the [BC4 SNORM rules](#bc4-snorm). The resulting B and A components are 0.0f and 1.0f, respectively.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:bc-variant-34 --></ins>
+The R and G channels are decoded independently using the [BC4 SNORM rules](#bc4-snorm). The resulting B and A components are 0.0f and 1.0f, respectively.
 
 <a id="bc6h"></a>
 
@@ -749,7 +713,7 @@ All image tiles must be of the same format.
 
 Note that the 16 bit floating point format is often referred to as "half" format, containing 1 sign bit, 5 exponent bits, and 10 mantissa bits.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:signed-infinity -->BC6H supports floating point denorms. NaN is not represented. Signed BC6H can produce infinity, as determined by the bit-accurate decoder below. Encoders can clamp infinite input values to the corresponding maximum finite value and map NaN to zero before compression.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:signed-infinity --></ins>
+BC6H supports floating point denorms. NaN is not represented. Signed BC6H can produce infinity, as determined by the bit-accurate decoder below. Encoders can clamp infinite input values to the corresponding maximum finite value and map NaN to zero before compression.
 
 BC6H does not store any alpha data.
 
@@ -774,9 +738,9 @@ In the two region case (hereafter referred to as TWO), there are 32 possible par
 
 #### BC6H decoding
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc6h-valid -->For valid block modes, the pseudocode below outlines the steps to decompress the pixel at *(x,y)* given the 16-byte BC6H block.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc6h-valid --></ins>
+For valid block modes, the pseudocode below outlines the steps to decompress the pixel at *(x,y)* given the 16-byte BC6H block.
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:modified:bc6h-decoder -->
+
 ```cpp
 decompress(x, y, block)
 {
@@ -805,7 +769,7 @@ decompress(x, y, block)
     finish_unquantize(color);
 }
 ```
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:modified:bc6h-decoder -->
+
 
 See [sign extension](#bc6h-sign-extension) and [inverse endpoint transform](#bc6h-inverse-transform).
 
@@ -815,7 +779,7 @@ See [sign extension](#bc6h-sign-extension) and [inverse endpoint transform](#bc6
 
 ![BC6H](../archive/images/d3d11/D3D11_3_BC6H.png)
 
-The diagram above shows the 14 possible formats for BC6H blocks. The formats can be uniquely identified by the Mode bits. The first ten modes are used by TWO, and the mode field can be either 2 or 5 bits long. These blocks also have fields for the compressed endpoints (<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:two-mode-bits -->75 bits for a 2-bit mode field or 72 bits for a 5-bit mode field<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:two-mode-bits --></ins>), partition (5 bits), and indices (46 bits). As an example, the code "11.555 11.444 11.444" indicates both the precision of the red, green, and blue endpoints stored (11), as well as the number of bits used to store the delta values for the transformed endpoints (5, 4, and 4 bits for red, green, and blue, respectively, for 3 delta values.) The "6666" mode handles the case when the endpoints cannot be transformed; only the quantized endpoints are stored.
+The diagram above shows the 14 possible formats for BC6H blocks. The formats can be uniquely identified by the Mode bits. The first ten modes are used by TWO, and the mode field can be either 2 or 5 bits long. These blocks also have fields for the compressed endpoints (75 bits for a 2-bit mode field or 72 bits for a 5-bit mode field), partition (5 bits), and indices (46 bits). As an example, the code "11.555 11.444 11.444" indicates both the precision of the red, green, and blue endpoints stored (11), as well as the number of bits used to store the delta values for the transformed endpoints (5, 4, and 4 bits for red, green, and blue, respectively, for 3 delta values.) The "6666" mode handles the case when the endpoints cannot be transformed; only the quantized endpoints are stored.
 
 The last four modes are used by ONE, and the mode field is 5 bits. These blocks have fields for the endpoints (60 bits) and indices (63 bits). For ONE,
 the example endpoint code "11.9 11.9 11.9" indicates
@@ -938,9 +902,9 @@ For signed formats the results of the delta arithmetic must be sign extended as 
 Given the uncompressed endpoints, the next steps are to perform an initial unquantization step, interpolate, and then do a final unquantize. Separating the unquantize step into two substeps reduces the number of multiplications required compared to doing a full unquantize before interpolating.
 
 The code below illustrates the unquantizing process to retrieve estimates of the original 16 bit value,
-and then using the specified weights to <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:palette-size -->derive the remaining palette entries<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:palette-size --></ins>. The same operation is performed on each channel.
+and then using the specified weights to derive the remaining palette entries. The same operation is performed on each channel.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:palette-range -->Unquantized values range from -32768 to 65535 and require 17 signed bits. The reference interpolation expressions are evaluated without intermediate overflow.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:palette-range --></ins>
+Unquantized values range from -32768 to 65535 and require 17 signed bits. The reference interpolation expressions are evaluated without intermediate overflow.
 
 After interpolation, the values are passed to the finish\_unquantize function, which applies the final scaling.
 
@@ -1022,7 +986,7 @@ int unquantize(int comp, int uBitsPerComp)
 
 #### BC6H final unquantization
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:half-scaling -->finish\_unquantize is called after palette interpolation. The unquantize function postpones scaling by 31/32 for signed values and 31/64 for unsigned values until after palette interpolation, reducing the number of multiplications. finish\_unquantize applies the final scaling and returns an unsigned short value that is reinterpreted as half.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:half-scaling --></ins>
+finish\_unquantize is called after palette interpolation. The unquantize function postpones scaling by 31/32 for signed values and 31/64 for unsigned values until after palette interpolation, reducing the number of multiplications. finish\_unquantize applies the final scaling and returns an unsigned short value that is reinterpreted as half.
 
 ```cpp
 unsigned short finish_unquantize(int comp)
@@ -1064,7 +1028,7 @@ The BC7 decoder decompresses to the specified format prior to filtering.
 
 BC7 decompression hardware is required to be bit accurate; the hardware must give results that are identical to the decoder described in this specification.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:bc-variant-46 -->For `DXGI_FORMAT_BC7_UNORM_SRGB`, RGB values are linearized before filtering by the [sRGB conversion rules](numeric-and-data-rules.md#numeric-3-2-3-7). Alpha remains linear.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:bc-variant-46 --></ins>
+For `DXGI_FORMAT_BC7_UNORM_SRGB`, RGB values are linearized before filtering by the [sRGB conversion rules](numeric-and-data-rules.md#numeric-3-2-3-7). Alpha remains linear.
 
 <a id="bc7-implementation"></a>
 
@@ -1081,34 +1045,32 @@ For example, if the endpoint representation for the format was RGBP 5.5.5.1 then
 the P bit. If the representation was RGBAP 5.5.5.5.1 then the endpoint would be interpreted as an RGBA 6.6.6.6 value.
 Depending on the block mode the shared LSB may either be specified for both endpoints of a subset individually (2 P-bits per subset), or shared between the endpoints of the subset (1 P-bit per subset).
 
-BC7 defines a palette of colors on an approximate line between two endpoints. The mode specifies the number of interpolating endpoint pairs per block. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc7-indices -->BC7 stores palette indices per pixel, with separate color and alpha indices in modes 4 and 5.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc7-indices --></ins>
+BC7 defines a palette of colors on an approximate line between two endpoints. The mode specifies the number of interpolating endpoint pairs per block. BC7 stores palette indices per pixel, with separate color and alpha indices in modes 4 and 5.
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:bc7-alpha -->
 In BC7, alpha can be encoded in several different ways:
 
-- **Block types without explicit alpha encoding:** In these blocks the endpoints have an R.G.B-only representation and alpha is decoded as 1.0 for all texels. The block contains mode bits, partition bits, compressed endpoints, sometimes a P-bit, and compressed indices.
-- **Block types with combined color and alpha:** In these blocks the endpoint color values are specified in an R.G.B.A format, and alpha values are interpolated along with the color values. The block contains mode bits, sometimes partition bits, compressed endpoints, and compressed indices.
-- **Block types with separated color and alpha:** The block contains mode bits, rotation bits, sometimes an index selector bit, compressed endpoints, and compressed indices. In these blocks the alpha values and color values are specified separately, each with their own sets of indices.
+- **Block types without explicit alpha encoding:** In these blocks the endpoints have an R.G.B-only representation and alpha is decoded as 1.0 for all texels. A BC7 block consists of mode bits, partition bits, compressed endpoints, sometimes a P-bit, and compressed indices.
+- **Block types with combined color and alpha:** In these blocks the endpoint color values are specified in an R.G.B.A format, and alpha values are interpolated along with the color values. A block consists of mode bits, sometimes partition bits, compressed endpoints, and compressed indices.
+- **Block types with separated color and alpha:** A block consists of mode bits, rotation bits, sometimes an index selector bit, compressed endpoints, and compressed indices. In these blocks the alpha values and color values are specified separately, each with their own sets of indices.
   These blocks effectively have a vector channel (R.G.B) and a scalar channel (A) separately encoded.
   In these blocks a separate 2-bit field is also encoded that allows specification on a per-block basis of the channel that is encoded separately as a scalar,
   so the block can have 4 different representations – RGB|A, AGB|R, RAB|G, RGA|B. The channel order is swizzled back to RGBA after decoding, so the internal block format is transparent to the developer.
   Blocks with separate color and alpha also have two sets of index data – one for the vector channel and one for the scalar channel. In the case of Mode 4, these indices are of differing widths
   (3 or 2 bits). Mode 4 contains a one-bit selector which chooses whether the vector or scalar data uses the 3-bit indices.
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:bc7-alpha -->
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc7-fix-up -->For each subset, the encoder chooses the endpoint order so that the designated fix-up index has a zero MSB. The encoder omits this bit from each index stream.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc7-fix-up --></ins>
+For each subset, the encoder chooses the endpoint order so that the designated fix-up index has a zero MSB. The encoder omits this bit from each index stream.
 The indices with the "fix-up" bit are noted in the partition tables for [2 subsets](#bc7-partitions-two)
 and [3 subsets](#bc7-partitions-three) below. For block modes with only a single subset, the fix-up index is always index 0.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:bc7-two-streams -->In [mode 4](#bc7-mode-4) and [mode 5](#bc7-mode-5), the color and alpha streams each omit the MSB of index 0. The decoder restores both bits as zero. In mode 4 the 16 two-bit indices occupy 31 bits and the 16 three-bit indices occupy 47 bits. In mode 5 each stream occupies 31 bits.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:bc7-two-streams --></ins>
+In [mode 4](#bc7-mode-4) and [mode 5](#bc7-mode-5), the color and alpha streams each omit the MSB of index 0. The decoder restores both bits as zero. In mode 4 the 16 two-bit indices occupy 31 bits and the 16 three-bit indices occupy 47 bits. In mode 5 each stream occupies 31 bits.
 
 <a id="bc7-decoding"></a>
 
 #### BC7 decoding
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc7-valid -->For valid block modes, the pseudocode below outlines the steps to decompress the pixel at *(x,y)* given the 16-byte BC7 block.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc7-valid --></ins>
+For valid block modes, the pseudocode below outlines the steps to decompress the pixel at *(x,y)* given the 16-byte BC7 block.
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:modified:bc7-decoder -->
+
 ```cpp
 decompress(x, y, block)
 {
@@ -1159,7 +1121,7 @@ decompress(x, y, block)
 
 }
 ```
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:modified:bc7-decoder -->
+
 
 <a id="bc7-decoding-helpers"></a>
 
@@ -1244,7 +1206,7 @@ UINT8 interpolate(UINT8 e0, UINT8 e1, UINT8 index, UINT8 indexprecision)
 }
 ```
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bc7-color-bitcount -->`get_color_bitcount` gives the number of bits per color index before fix-up. In mode 4, `idxMode` selects two bits for color and three for alpha when zero, and three for color and two for alpha when one. Mode 5 uses two bits for each.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bc7-color-bitcount --></ins>
+`get_color_bitcount` gives the number of bits per color index before fix-up. In mode 4, `idxMode` selects two bits for color and three for alpha when zero, and three for color and two for alpha when one. Mode 5 uses two bits for each.
 
 ```cpp
 bitcount get_color_bitcount(block, mode)
@@ -1281,7 +1243,7 @@ Mode 8 (LSB 0x00) is reserved and should not be used by the encoder. If this mod
 
 - Color Only
 - 3 Subsets
-- <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:mode-zero-p -->R.G.B.P<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:mode-zero-p --></ins> 4.4.4.1 endpoints (unique P-bit per endpoint)
+- R.G.B.P 4.4.4.1 endpoints (unique P-bit per endpoint)
 - 3-bit indices
 - 16 partitions
 
@@ -1398,13 +1360,17 @@ Index 0 always contains the fixed index bit for subset 0. Partition order goes f
 
 ## Sampler feedback formats
 
-<ins><!-- d3d12-review-inline:begin:formats:sf-opaque-formats:0:authored:representation -->`DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE` and `DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE` select the [MinMip and MipRegionUsed feedback semantics](common-shader-internals.md#feedback-map-interpretation). Their storage encoding is implementation-defined and opaque to applications. [Transcoding](resource-operations.md#feedback-transcoding) produces or consumes the standardized decoded representation: an `R8_UINT` texture, or a byte-per-region buffer for non-arrayed MinMip feedback. [Resource creation](resources.md#sampler-feedback-resources) defines the logical dimensions and mip-region constraints.<!-- d3d12-review-inline:end:formats:sf-opaque-formats:0:authored:representation --></ins>
+`DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE` and `DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE` select the [MinMip and MipRegionUsed feedback semantics](common-shader-internals.md#feedback-map-interpretation). Their storage encoding is implementation-defined and opaque to applications. [Transcoding](resource-operations.md#feedback-transcoding) produces or consumes the standardized decoded representation: an `R8_UINT` texture, or a byte-per-region buffer for non-arrayed MinMip feedback. [Resource creation](resources.md#sampler-feedback-resources) defines the logical dimensions and mip-region constraints.
 
 <a id="planes"></a>
 
 ## Logical planes and view subresources
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:logical-planes -->The [`PlaneCount`](#d3d12-feature-data-format-info) result gives the number of logical planes in a format. The [subresource index](resources.md#subresources) includes the plane index.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:logical-planes --></ins>
+
+A planar format groups components into separate logical planes. For example, `NV12` stores luma in one plane and chroma in another. The two planes have different [sampling rates](#chroma-subsampling).
+
+
+The number of planes per format is a fixed property of that format. The [`PlaneCount`](#d3d12-feature-data-format-info) result allows components to discover that property, even for formats they may not know about. The [subresource index](resources.md#subresources) includes the plane index.
 
 ### Depth/stencil formats
 
@@ -1412,22 +1378,22 @@ The `DXGI_FORMAT_R24G8_TYPELESS` and `DXGI_FORMAT_R32G8X24_TYPELESS` families of
 
 Each format has a depth plane as plane 0, and a stencil plane as plane 1.
 
-<ins><!-- d3d12-review-inline:begin:formats:P-opaque:0:modified:migration-ec3a744173058eb9-0 -->Logical plane selection does not reveal the actual memory representation used by Depth and Stencil textures. They are indexed as planar where subresource index is used, independently of the physical representation. Buffer staging layouts are defined below.<!-- d3d12-review-inline:end:formats:P-opaque:0:modified:migration-ec3a744173058eb9-0 --></ins>
+Logical plane selection does not reveal the actual memory representation used by Depth and Stencil textures. They are indexed as planar where subresource index is used, independently of the physical representation. Buffer staging layouts are defined below.
 
 <a id="depth-stencil-views"></a>
 
 #### Depth/stencil view selection
 
-<ins><!-- d3d12-review-inline:begin:formats:P-selection:0:modified:migration-74a9834e965e48bf-0 -->Depth/stencil SRV formats select the logical aspect. Non-multisampled 2D and 2D-array SRVs additionally specify the matching `PlaneSlice`; the 1D and multisampled descriptions have no such member. DSV formats identify the depth/stencil components without a `PlaneSlice` member.<!-- d3d12-review-inline:end:formats:P-selection:0:modified:migration-74a9834e965e48bf-0 --></ins>
+For these two format families, the SRV format selects either the depth plane or the stencil plane. If the SRV description includes `PlaneSlice` (`D3D12_TEX2D_SRV` or `D3D12_TEX2D_ARRAY_SRV`), its value must match the plane selected by the format. A DSV covers both planes. Its description has no `PlaneSlice` member.
 
-| Planar format | <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:plane-label-81 -->Logical plane / `PlaneSlice` where present<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:plane-label-81 --></ins> | SRV format |
+| Planar format | Plane | SRV format |
 | --- | --- | --- |
 | `DXGI_FORMAT_R24G8_TYPELESS` | 0 | `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` |
 | `DXGI_FORMAT_R24G8_TYPELESS` | 1 | `DXGI_FORMAT_X24_TYPELESS_G8_UINT` |
 | `DXGI_FORMAT_R32G8X24_TYPELESS` | 0 | `DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS` |
 | `DXGI_FORMAT_R32G8X24_TYPELESS` | 1 | `DXGI_FORMAT_X32_TYPELESS_G8X24_UINT` |
 
-| Planar format | <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:plane-label-82 -->Plane covered<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:plane-label-82 --></ins> | DSV format |
+| Planar format | Plane covered | DSV format |
 | --- | --- | --- |
 | `DXGI_FORMAT_R24G8_TYPELESS` | 0 | `DXGI_FORMAT_D24_UNORM_S8_UINT` |
 | `DXGI_FORMAT_R24G8_TYPELESS` | 1 | `DXGI_FORMAT_D24_UNORM_S8_UINT` |
@@ -1438,7 +1404,7 @@ Each format has a depth plane as plane 0, and a stencil plane as plane 1.
 
 #### Buffer staging representations
 
-<ins><!-- d3d12-review-inline:begin:formats:P-layouts:0 -->Staging to depth and stencil formats uses a planar placed texture data layout. The [`CopyTextureRegion`](resource-operations.md#copytextureregion) API uses subresource index to identify which plane of the texture (either depth or stencil) that the operation applies to.<!-- d3d12-review-inline:end:formats:P-layouts:0 --></ins>
+Staging to depth and stencil formats uses a planar placed texture data layout. The [`CopyTextureRegion`](resource-operations.md#copytextureregion) API uses subresource index to identify which plane of the texture (either depth or stencil) that the operation applies to.
 
 ##### `DXGI_FORMAT_R24G8_TYPELESS`
 
@@ -1511,7 +1477,28 @@ texture data when copying to or from the stencil plane of a `DXGI_FORMAT_R32G8X2
 
 ### Video format views
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:video-planes -->
+<a id="chroma-subsampling"></a>
+
+#### Chroma subsampling
+
+
+In these YUV formats, each pixel has a luma sample (Y). Chroma subsampling reduces the number of samples of each color difference component, U (Cb) and V (Cr).
+
+Read `4:a:b` over two rows of four pixels. The first row has `a` samples of each chroma component. The second row contributes `b` new samples of each. For example, in 4:2:0, each 2 by 2 group of pixels shares one U sample and one V sample. The group has four Y samples.
+
+| Sampling | Luma samples per U and V pair (width by height) | Example |
+| --- | --- | --- |
+| 4:4:4 | 1 by 1 | `AYUV` |
+| 4:2:2 | 2 by 1 | `P208`, `YUY2` |
+| 4:2:0 | 2 by 2 | `NV12` |
+| 4:4:0 | 1 by 2 | `V208` |
+| 4:1:1 | 4 by 1 | `NV11` |
+
+The sampling ratio describes the sample counts. The resource format determines how the samples are grouped into planes or packed into elements. For example, `P208` and `YUY2` both use 4:2:2 sampling. `P208` separates luma and chroma into two planes, while `YUY2` packs two luma samples and a chroma pair into one element.
+
+
+#### Planar views
+
 For non-multisampled 2D and 2D array views of a planar video format, `PlaneSlice` selects the logical plane. The view format must be compatible with that plane. For `V208` and `V408`, all three planes accept the same view formats.
 
 | Resource format | Plane 0 | Plane 1 | Plane 2 |
@@ -1519,77 +1506,76 @@ For non-multisampled 2D and 2D array views of a planar video format, `PlaneSlice
 | `NV12`, `NV11`, `P208` | `R8_UNORM`, `R8_UINT` | `R8G8_UNORM`, `R8G8_UINT` | — |
 | `P010`, `P016` | `R16_UNORM`, `R16_UINT` | `R16G16_UNORM`, `R16G16_UINT`, `R32_UINT` (UAV only) | — |
 | `V208`, `V408` | `R8_UNORM`, `R8_UINT` | `R8_UNORM`, `R8_UINT` | `R8_UNORM`, `R8_UINT` |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:video-planes -->
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:planar-video-views -->For `P208`, `V208` and `V408`, plane 0 contains full-resolution luma. `P208` has one two-component chroma plane. `V208` and `V408` have two single-component chroma planes. The compatible view types are SRV, RTV and UAV, subject to [format support](#support).<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:planar-video-views --></ins>
 
-#### Planar YUV 4:2:0
+For the formats in the table above, plane 0 contains full-resolution luma. An `R8` or `R16` view reads a single component from the selected plane. For `NV12`, `NV11`, `P010` and `P016`, a two-channel view of plane 1 maps U to R and V to G. The listed formats support SRVs, RTVs and UAVs subject to [format support](#support) and the UAV-only restriction in the table.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:two-plane-srv -->For the two-plane NV12/P010/P016 cases, the luma (Y) plane and chroma (UV) plane are selected separately. Developers do this by calling [`CreateShaderResourceView`](binding.md#id3d12device-createshaderresourceview) twice for the same texture and passing in 1-channel and 2-channel formats. Passing in a 1-channel format compatible with the Y plane maps only the Y plane. Passing in a 2-channel format compatible with the UV planes (together) maps only the U and V planes as a single resource view.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:two-plane-srv --></ins>
+At resource creation, the luma width and height must be multiples of the horizontal and vertical subsampling factors, respectively. The runtime rejects resource dimensions that would give a fractional chroma width or height. See [copyable plane layouts](resource-operations.md#plane-copy-layouts) for transfer formats and pitches.
 
-##### DXGI_FORMAT_NV12
 
-Most common YUV 4:2:0 video resource format. Valid luminance data view formats for this video resource format are `DXGI_FORMAT_R8_UNORM` and `DXGI_FORMAT_R8_UINT`. Valid chrominance data view formats (width and height are each 1/2 of luminance view) for this video resource format are `DXGI_FORMAT_R8G8_UNORM` and `DXGI_FORMAT_R8G8_UINT`. Supported view types are SRV, RTV, and UAV. For luminance data view, the mapping to the view channel is Y->R8. For chrominance data view, the mapping to the view channel is U->R8 and V->G8. Width and height must be even.
+##### Planar YUV 4:2:0
 
-##### DXGI_FORMAT_P010
+To read both planes of an `NV12`, `P010` or `P016` texture, call [`CreateShaderResourceView`](binding.md#id3d12device-createshaderresourceview) twice for the same texture. Set `PlaneSlice` to 0 for luma (Y) and to 1 for interleaved chroma (UV). Use a compatible single-channel format for the luma view and a compatible two-channel format for the chroma view.
 
-10-bit per channel planar YUV 4:2:0 video resource format. Valid luminance data view formats for this video resource format are `DXGI_FORMAT_R16_UNORM` and `DXGI_FORMAT_R16_UINT`. The runtime does not enforce whether the lowest 6 bits are 0 (given that this video resource format is a 10-bit format that uses 16 bits). If required, application shader code would have to enforce this manually. From the runtime's point of view, `DXGI_FORMAT_P010` is no different than `DXGI_FORMAT_P016`. Valid chrominance data view formats (width and height are each 1/2 of luminance view) for this video resource format are `DXGI_FORMAT_R16G16_UNORM` and `DXGI_FORMAT_R16G16_UINT`. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:video-uav-92 -->For UAVs, an additional valid chrominance data view format is `DXGI_FORMAT_R32_UINT`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:video-uav-92 --></ins>  Supported view types are SRV, RTV, and UAV. For luminance data view, the mapping to the view channel is Y->R16. For chrominance data view, the mapping to the view channel is U->R16 and V->G16. Width and height must be even.
 
-##### DXGI_FORMAT_P016
+`NV12`, `P010` and `P016` require even resource width and height. The chroma plane has half the width and half the height of the luma plane. `NV12` uses 8-bit components and `P016` uses 16-bit components.
 
-16-bit per channel planar YUV 4:2:0 video resource format. Valid luminance data view formats for this video resource format are `DXGI_FORMAT_R16_UNORM` and `DXGI_FORMAT_R16_UINT`. Valid chrominance data view formats (width and height are each 1/2 of luminance view) for this video resource format are `DXGI_FORMAT_R16G16_UNORM` and `DXGI_FORMAT_R16G16_UINT`. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:video-uav-93 -->For UAVs, an additional valid chrominance data view format is `DXGI_FORMAT_R32_UINT`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:video-uav-93 --></ins>  Supported view types are SRV, RTV, and UAV. For luminance data view, the mapping to the view channel is Y->R16. For chrominance data view, the mapping to the view channel is U->R16 and V->G16. Width and height must be even.
+`P010` stores each 10-bit component in the high 10 bits of a 16-bit value. The runtime treats the view data as it does for `P016`. If the application requires the low six bits to be zero, it must enforce that requirement.
 
-##### DXGI_FORMAT_420_OPAQUE
 
-8-bit per channel planar YUV 4:2:0 video resource format. This format is subsampled where each pixel has its own Y value, but each 2x2 pixel block shares a single U and V value. The runtime requires that the width and height of all resources that are created with this format are multiples of 2. The runtime also requires that the left, right, top, and bottom members of any RECT that are used for this format are multiples of 2. This format differs from `DXGI_FORMAT_NV12` in that the layout of the data within the resource is completely opaque to applications. Applications cannot use the CPU to map the resource and then access the data within the resource. You cannot use shaders with this format. Because of this behavior, legacy hardware that supports a non-NV12 4:2:0 layout (for example, YV12, and so on) can be used. Also, new hardware that has a 4:2:0 implementation better than NV12 can be used when the application does not need the data to be in a standard layout.
+###### DXGI_FORMAT_420_OPAQUE
 
-#### Planar YUV 4:1:1
 
-##### DXGI_FORMAT_NV11
+`DXGI_FORMAT_420_OPAQUE` uses 8-bit components. The resource width and height must be even. The `left`, `right`, `top` and `bottom` coordinates of each `RECT` used with the format must also be even. The layout is opaque to the application. Applications cannot access the data through a CPU mapping or use the resource with shaders.
 
-Most common planar YUV 4:1:1 video resource format. Valid luminance data view formats for this video resource format are `DXGI_FORMAT_R8_UNORM` and `DXGI_FORMAT_R8_UINT`. Valid chrominance data view formats (<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:nv11-height -->width is 1/4 of the luminance view and height is unchanged<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:nv11-height --></ins>) for this video resource format are `DXGI_FORMAT_R8G8_UNORM` and `DXGI_FORMAT_R8G8_UINT`. Supported view types are SRV, RTV, and UAV. For luminance data view, the mapping to the view channel is Y->R8. For chrominance data view, the mapping to the view channel is U->R8 and V->G8. Width must be a multiple of 4.
 
-#### Planar YUV 4:2:2, 4:4:0 and 4:4:4
+##### Planar YUV 4:1:1
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:planar-geometry -->The chroma dimensions below are relative to the luma dimensions of the selected mip. See [copyable plane layouts](resource-operations.md#plane-copy-layouts) for transfer formats and pitches.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:planar-geometry --></ins>
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:chroma-layout -->
+`DXGI_FORMAT_NV11` uses 8-bit components. The resource width must be a multiple of four. The chroma plane has one quarter of the luma plane’s width and the same height.
+
+
+##### Planar YUV 4:2:2, 4:4:0 and 4:4:4
+
+
+`P208` stores U and V together in plane 1. `V208` and `V408` store the two chroma components in separate planes, 1 and 2.
+
+
+
 | Resource format | Subsampling | Chroma width | Chroma height | Resource dimensions |
 | --- | --- | --- | --- | --- |
-| `DXGI_FORMAT_P208` | 4:2:2 | `ceil(width / 2)` | `height` | Width must be even. |
-| `DXGI_FORMAT_V208` | 4:4:0 | `width` | `ceil(height / 2)` | Height must be even. |
+| `DXGI_FORMAT_P208` | 4:2:2 | `width / 2` | `height` | Width must be even. |
+| `DXGI_FORMAT_V208` | 4:4:0 | `width` | `height / 2` | Height must be even. |
 | `DXGI_FORMAT_V408` | 4:4:4 | `width` | `height` | No subsampling alignment. |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:chroma-layout -->
+
 
 #### Packed YUV 4:4:4
 
-##### DXGI_FORMAT_AYUV
 
-Most common YUV 4:4:4 video resource format. Valid view formats for this video resource format are `DXGI_FORMAT_R8G8B8A8_UNORM` and `DXGI_FORMAT_R8G8B8A8_UINT`. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:video-uav-88 -->For UAVs, an additional valid view format is `DXGI_FORMAT_R32_UINT`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:video-uav-88 --></ins>  Supported view types are SRV, RTV, and UAV. One view provides a straightforward mapping of the entire surface. The mapping to the view channel is V->R8, U->G8, Y->B8, and A->A8.
+Each view element contains one pixel. The channel columns show the video component in each view channel for the four-channel formats.
 
-##### DXGI_FORMAT_Y410
+| Resource format | Four-channel view formats | R | G | B | A | View types | Additional UAV format |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `AYUV` | `R8G8B8A8_UNORM`, `R8G8B8A8_UINT` | V | U | Y | Alpha | SRV, RTV, UAV | `R32_UINT` |
+| `Y410` | `R10G10B10A2_UNORM`, `R10G10B10A2_UINT` | U | Y | V | Alpha | SRV, UAV | `R32_UINT` |
+| `Y416` | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | U | Y | V | Alpha | SRV, UAV | None |
 
-10-bit per channel packed YUV 4:4:4 video resource format. Valid view formats for this video resource format are `DXGI_FORMAT_R10G10B10A2_UNORM` and `DXGI_FORMAT_R10G10B10A2_UINT`. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:video-uav-89 -->For UAVs, an additional valid view format is `DXGI_FORMAT_R32_UINT`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:video-uav-89 --></ins>  Supported view types are SRV and UAV. One view provides a straightforward mapping of the entire surface. The mapping to the view channel is U->R10, Y->G10, V->B10, and A->A2.
-
-##### DXGI_FORMAT_Y416
-
-16-bit per channel packed YUV 4:4:4 video resource format. Valid view formats for this video resource format are `DXGI_FORMAT_R16G16B16A16_UNORM` and `DXGI_FORMAT_R16G16B16A16_UINT`. Supported view types are SRV and UAV. One view provides a straightforward mapping of the entire surface. The mapping to the view channel is U->R16, Y->G16, V->B16, and A->A16.
 
 #### Packed YUV 4:2:2
 
-##### DXGI_FORMAT_YUY2
 
-Most common YUV 4:2:2 video resource format. Valid view formats for this video resource format are `DXGI_FORMAT_R8G8B8A8_UNORM` and `DXGI_FORMAT_R8G8B8A8_UINT`. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:video-uav-95 -->For UAVs, an additional valid view format is `DXGI_FORMAT_R32_UINT`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:video-uav-95 --></ins>  Supported view types are SRV and UAV. One view provides a straightforward mapping of the entire surface. The mapping to the view channel is Y0->R8, U0->G8, Y1->B8, and V0->A8. Width must be even.
+The resource width must be even. Each four-channel view element represents two horizontally adjacent pixels. R and B contain the first and second luma samples, respectively. G contains U and A contains V. Both pixels share U and V.
 
-A unique valid view format for this video resource format is `DXGI_FORMAT_R8G8_B8G8_UNORM`. With this view format, the width of the view appears to be twice what the `DXGI_FORMAT_R8G8B8A8_UNORM` or `DXGI_FORMAT_R8G8B8A8_UINT` view would be when hardware reconstructs RGBA automatically on read and before filtering.  With this view format, the mapping to the view channel is Y0->R8, U0->G8[0], Y1->B8, and V0->G8[1].
+| Resource format | Bits per component | Four-channel view formats | View types | Additional UAV format |
+| --- | --- | --- | --- | --- |
+| `YUY2` | 8 | `R8G8B8A8_UNORM`, `R8G8B8A8_UINT` | SRV, UAV | `R32_UINT` |
+| `Y210` | 10 in 16 | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | SRV, UAV | None |
+| `Y216` | 16 | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | SRV, UAV | None |
 
-##### DXGI_FORMAT_Y210
+`YUY2` also permits an `R8G8_B8G8_UNORM` view. The stored fields R, G[0], B and G[1] contain Y0, U, Y1 and V, respectively. The hardware reconstructs RGBA on read before filtering. This view is twice as wide as the four-channel views of the same resource.
 
-10-bit per channel packed YUV 4:2:2 video resource format. Valid view formats for this video resource format are `DXGI_FORMAT_R16G16B16A16_UNORM` and `DXGI_FORMAT_R16G16B16A16_UINT`. The runtime does not enforce whether the lowest 6 bits are 0 (given that this video resource format is a 10-bit format that uses 16 bits). If required, application shader code would have to enforce this manually. From the runtime's point of view, `DXGI_FORMAT_Y210` is no different than `DXGI_FORMAT_Y216`. Supported view types are SRV and UAV. One view provides a straightforward mapping of the entire surface. The mapping to the view channel is Y0->R16, U->G16, Y1->B16, and V->A16. Width must be even.
+`Y210` stores each 10-bit component in the high 10 bits of a 16-bit value. The runtime treats the view data as it does for `Y216`. If the application requires the low six bits to be zero, it must enforce that requirement.
 
-##### DXGI_FORMAT_Y216
-
-16-bit per channel packed YUV 4:2:2 video resource format. Valid view formats for this video resource format are `DXGI_FORMAT_R16G16B16A16_UNORM` and `DXGI_FORMAT_R16G16B16A16_UINT`. Supported view types are SRV and UAV. One view provides a straightforward mapping of the entire surface. The mapping to the view channel is Y0->R16, U->G16, Y1->B16, and V->A16. Width must be even.
 
 <a id="support"></a>
 
@@ -1607,7 +1593,7 @@ A unique valid view format for this video resource format is `DXGI_FORMAT_R8G8_B
 
 <a id="runtime-validation-for-format-queries"></a>
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:size-error -->[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) returns `E_INVALIDARG` if the payload size does not match the selected format query.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:size-error --></ins>
+[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) returns `E_INVALIDARG` if the payload size does not match the selected format query.
 
 <a id="format-query-cases"></a>
 
@@ -1615,13 +1601,13 @@ A unique valid view format for this video resource format is `DXGI_FORMAT_R8G8_B
 
 <a id="format-queries"></a>
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:query-table -->
+
 | Feature | Payload | Input/output |
 | --- | --- | --- |
 | `D3D12_FEATURE_FORMAT_SUPPORT` | [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) | Input `Format`, output `Support1` and `Support2` |
 | `D3D12_FEATURE_FORMAT_INFO` | [`D3D12_FEATURE_DATA_FORMAT_INFO`](#d3d12-feature-data-format-info) | Input `Format`, output logical `PlaneCount` |
 | `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` | [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels) | Input `Format`, `SampleCount`, `Flags`, output `NumQualityLevels` |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:query-table -->
+
 
 ### D3D12_FORMAT_SUPPORT1
 
@@ -1693,7 +1679,7 @@ typedef enum D3D12_FORMAT_SUPPORT2
 
 ### D3D12_FEATURE_DATA_FORMAT_SUPPORT
 
-<ins><!-- d3d12-review-inline:begin:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_FORMAT_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_SUPPORT-selector:0:authored:reference-normalization --></ins>
+Query: `D3D12_FEATURE_FORMAT_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
@@ -1708,17 +1694,17 @@ typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
 
 [`Format`](#dxgi-format)
 
-[in] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:format-103 -->The format to query.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:format-103 --></ins>
+[in] The format to query.
 
 [`Support1`](#d3d12-format-support1)
 
-[out] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:support-1 -->Bitwise OR of the supported resource types and operations.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:support-1 --></ins>
+[out] Bitwise OR of the supported resource types and operations.
 
 [`Support2`](#d3d12-format-support2)
 
-[out] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:support-2 -->Bitwise OR of the supported options, including UAV operations, tiled resources, multiplane overlays, sampler feedback and displayable formats.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:support-2 --></ins>
+[out] Bitwise OR of the supported options.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:empty-mask -->The runtime initializes both masks to `NONE`. `CheckFeatureSupport` returns `E_FAIL` if it cannot compute format support or if no support is reported.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:empty-mask --></ins>
+The runtime initializes both masks to `NONE`. `CheckFeatureSupport` returns `E_FAIL` if it cannot compute format support or if no support is reported.
 
 <a id="d3d12-feature-data-format-info"></a>
 
@@ -1726,7 +1712,7 @@ typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
 
 ### D3D12_FEATURE_DATA_FORMAT_INFO
 
-<ins><!-- d3d12-review-inline:begin:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_INFO-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_FORMAT_INFO` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:feature-query-layout-D3D12_FEATURE_DATA_FORMAT_INFO-selector:0:authored:reference-normalization --></ins>
+Query: `D3D12_FEATURE_FORMAT_INFO` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_FORMAT_INFO
@@ -1740,11 +1726,11 @@ typedef struct D3D12_FEATURE_DATA_FORMAT_INFO
 
 [`Format`](#dxgi-format)
 
-[in] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:format-104 -->The format to query.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:format-104 --></ins> <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:unknown-value -->`CheckFeatureSupport` returns `E_INVALIDARG` for a nonexistent API format value.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:unknown-value --></ins>
+[in] The format to query. `CheckFeatureSupport` returns `E_INVALIDARG` for a nonexistent API format value.
 
 [`PlaneCount`](#planes)
 
-[out] The number of <ins><!-- d3d12-review-inline:begin:formats:S-D3D12_FEATURE_DATA_FORMAT_INFO:3:modified:source-a9e90b5e05e1a745-0-0 -->logical planes in the specified format<!-- d3d12-review-inline:end:formats:S-D3D12_FEATURE_DATA_FORMAT_INFO:3:modified:source-a9e90b5e05e1a745-0-0 --></ins>.
+[out] The number of logical planes in the specified format.
 
 ### D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 
@@ -1764,7 +1750,7 @@ typedef enum D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
 
 ### D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
 
-<ins><!-- d3d12-review-inline:begin:formats:feature-query-layout-D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:formats:feature-query-layout-D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS-selector:0:authored:reference-normalization --></ins>
+Query: `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
 
 ```cpp
 typedef struct D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
@@ -1780,59 +1766,70 @@ typedef struct D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
 
 [`Format`](#dxgi-format)
 
-[in] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:format-106 -->The format to query.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:format-106 --></ins>
+[in] The format to query.
 
 `SampleCount`
 
-[in] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:sample-count -->The number of samples per pixel. `CheckFeatureSupport` returns `E_FAIL` if the support calculation fails, including when `SampleCount` is zero or exceeds 32.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:sample-count --></ins>
+[in] The number of samples per pixel. `CheckFeatureSupport` returns `E_FAIL` if the support calculation fails, including when `SampleCount` is zero or exceeds 32.
 
 [`Flags`](#d3d12-multisample-quality-level-flags)
 
-[in] <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:quality-flags -->Bitwise OR of the options for determining quality levels. `D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE` selects the tiled resource configuration.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:quality-flags --></ins>
+[in] Bitwise OR of the options for determining quality levels. `D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE` selects the tiled resource configuration.
 
 `NumQualityLevels`
 
-[out] The number of quality levels. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:zero-quality -->An unsupported configuration or a tiled resource restriction can produce a successful query with `NumQualityLevels == 0`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:zero-quality --></ins>
+[out] The number of quality levels. An unsupported configuration or a tiled resource restriction can produce a successful query with `NumQualityLevels == 0`.
 
-<ins><!-- d3d12-review-inline:begin:formats:N-query-cases:1:authored:migration-27771715f9b2b958-0 -->`NumQualityLevels` describes quality indices from zero through `NumQualityLevels - 1` when nonzero.<!-- d3d12-review-inline:end:formats:N-query-cases:1:authored:migration-27771715f9b2b958-0 --></ins>
+`NumQualityLevels` describes quality indices from zero through `NumQualityLevels - 1` when nonzero.
 
 <a id="typed-uav-loads"></a>
 
 ### Typed UAV load formats
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:typed-access -->Typed view access uses the bound format's interpretation, not a reinterpretation inferred from the shader's integer or floating-point spelling. Additional typed UAV load support requires typed store support. A device can support typed stores without supporting typed loads. Atomic support is separate.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:typed-access --></ins>
+A typed UAV load interprets the stored data according to the UAV's format. All D3D12 devices must support typed UAV loads for `R32_FLOAT`, `R32_UINT` and `R32_SINT`.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:typed-gates -->[`D3D12_FEATURE_DATA_D3D12_OPTIONS.TypedUAVLoadAdditionalFormats`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) identifies support for the additional set. The [graphics feature level guarantees](devices-and-capabilities.md#graphics-feature-level-guarantees) specify the minimum number of supported formats at each level. For individually optional formats, [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD` for each supported format.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:typed-gates --></ins>
+#### Additional set
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:modified:typed-formats -->
-| Support | Formats |
-| --- | --- |
-| Required | `R32_FLOAT`, `R32_UINT`, `R32_SINT` |
-| Additional set (all or none) | `R32G32B32A32_FLOAT`, `R32G32B32A32_UINT`, `R32G32B32A32_SINT`, `R16G16B16A16_FLOAT`, `R16G16B16A16_UINT`, `R16G16B16A16_SINT`, `R8G8B8A8_UNORM`, `R8G8B8A8_UINT`, `R8G8B8A8_SINT`, `R16_FLOAT`, `R16_UINT`, `R16_SINT`, `R8_UNORM`, `R8_UINT`, `R8_SINT` |
-| Individually optional | `R16G16B16A16_UNORM`, `R16G16B16A16_SNORM`, `R32G32_FLOAT`, `R32G32_UINT`, `R32G32_SINT`, `R10G10B10A2_UNORM`, `R10G10B10A2_UINT`, `R11G11B10_FLOAT`, `R8G8B8A8_SNORM`, `R16G16_FLOAT`, `R16G16_UNORM`, `R16G16_UINT`, `R16G16_SNORM`, `R16G16_SINT`, `R8G8_UNORM`, `R8G8_UINT`, `R8G8_SNORM`, `R8G8_SINT`, `R16_UNORM`, `R16_SNORM`, `R8_SNORM`, `A8_UNORM`, `B5G6R5_UNORM`, `B5G5R5A1_UNORM`, `B4G4R4A4_UNORM` |
-| Optional BGRA | The device reports [BGRA UAV load and store support](#bgra-uav-support) separately. |
-| Optional shared exponent format | [`R9G9B9E5_SHAREDEXP`](#shared-exponent-support) reports typed UAV load support in `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`. |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:modified:typed-formats -->
+[Feature level 12_0 and higher](devices-and-capabilities.md#graphics-feature-level-guarantees) require typed UAV loads for all 15 formats listed below. At feature levels 11_0 and 11_1, [`TypedUAVLoadAdditionalFormats`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) indicates support for the entire set. When it is `FALSE`, the runtime can still report typed UAV load support individually for `R8_UINT` in this set and `R8G8_UINT` in the optional list below.
 
-<a id="bgra-uav-support"></a>
+- `R32G32B32A32_FLOAT`, `R32G32B32A32_UINT`, `R32G32B32A32_SINT`
+- `R16G16B16A16_FLOAT`, `R16G16B16A16_UINT`, `R16G16B16A16_SINT`
+- `R8G8B8A8_UNORM`, `R8G8B8A8_UINT`, `R8G8B8A8_SINT`
+- `R16_FLOAT`, `R16_UINT`, `R16_SINT`
+- `R8_UNORM`, `R8_UINT`, `R8_SINT`
 
-### Optional BGRA UAV support
+#### Individually optional formats
 
-<ins><!-- d3d12-review-inline:begin:formats:S-bgra:0 -->BGRA UAV support can be
-exposed by drivers (including typed UAV load). This is optional. This capability is independent of format casting
-(though the relaxed format casting of fully typed formats described in [Format casting](#casting) applies to BGRA too).<!-- d3d12-review-inline:end:formats:S-bgra:0 --></ins>
+For each individually optional format, query [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) with `Format` set to the UAV's format. The device supports typed loads if `Support2` includes `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:bgra-query -->Applications can query BGRA UAV store and load support separately with [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support).<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:bgra-query --></ins>
+- `R16G16B16A16_UNORM`, `R16G16B16A16_SNORM`
+- `R32G32_FLOAT`, `R32G32_UINT`, `R32G32_SINT`
+- `R10G10B10A2_UNORM`, `R10G10B10A2_UINT`
+- `R11G11B10_FLOAT`
+- `R8G8B8A8_SNORM`
+- `R16G16_FLOAT`, `R16G16_UNORM`, `R16G16_UINT`, `R16G16_SNORM`, `R16G16_SINT`
+- `R8G8_UNORM`, `R8G8_UINT`, `R8G8_SNORM`, `R8G8_SINT`
+- `R16_UNORM`, `R16_SNORM`
+- `R8_SNORM`, `A8_UNORM`
+- `B5G6R5_UNORM`, `B5G5R5A1_UNORM`, `B4G4R4A4_UNORM`, `A4B4G4R4_UNORM`
+- `B8G8R8A8_UNORM`
+- [`R9G9B9E5_SHAREDEXP`](#shared-exponent-support)
+
+#### Typed stores and atomic operations
+
+A device that supports typed UAV loads for a format must also support typed UAV stores for that format. A device may support stores alone. To check typed UAV store support, test `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE` in `Support2`. Query the UAV format independently of [format casting](#casting) support.
+
+The UAV atomic flags in [`Support2`](#d3d12-format-support2) report which atomic operations the device supports.
 
 <a id="shared-exponent-support"></a>
 
 ### R9G9B9E5 optional view support
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:rgbe-conversions -->`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` stores three 9-bit mantissas and one shared 5-bit exponent. The [RGBE to FLOAT](numeric-and-data-rules.md#numeric-19-3-2-1) and [FLOAT to RGBE](numeric-and-data-rules.md#numeric-19-3-2-2) conversions define how to read and write these values.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:rgbe-conversions --></ins>
+`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` stores three 9-bit mantissas and one shared 5-bit exponent. The [RGBE to FLOAT](numeric-and-data-rules.md#numeric-19-3-2-1) and [FLOAT to RGBE](numeric-and-data-rules.md#numeric-19-3-2-2) conversions define how to read and write these values.
 
-<ins><!-- d3d12-review-inline:begin:formats:S-999:0 -->Render target and UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is optional. [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports the supported operations.<!-- d3d12-review-inline:end:formats:S-999:0 --></ins>
+Render target and UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is optional. [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports the supported operations.
 
-<ins><!-- d3d12-review-inline:begin:formats:S-999:1:modified:section-support-mask-routes -->Relevant bits from [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1) and [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2):<!-- d3d12-review-inline:end:formats:S-999:1:modified:section-support-mask-routes --></ins>
+Relevant bits from [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1) and [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2):
 
 - `D3D12_FORMAT_SUPPORT1_RENDER_TARGET`
 - `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET`
@@ -1843,9 +1840,9 @@ exposed by drivers (including typed UAV load). This is optional. This capability
 - `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`
 - `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE`
 
-<ins><!-- d3d12-review-inline:begin:formats:S-999:4 -->Multisample quality is queried separately with [`D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels).<!-- d3d12-review-inline:end:formats:S-999:4 --></ins>
+Multisample quality is queried separately with [`D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels).
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:write-mask -->For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `D3D12_RENDER_TARGET_BLEND_DESC::RenderTargetWriteMask` must be `D3D12_COLOR_WRITE_ENABLE_ALL`. Neither a zero mask nor a partial mask is valid. When `IndependentBlendEnable` is false, `RenderTarget[0]` supplies the mask for every target. Otherwise, each target uses its own mask. Although the format does not store alpha, `D3D12_COLOR_WRITE_ENABLE_ALPHA` is required to write the exponent.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:write-mask --></ins>
+For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `D3D12_RENDER_TARGET_BLEND_DESC::RenderTargetWriteMask` must be `D3D12_COLOR_WRITE_ENABLE_ALL`. Neither a zero mask nor a partial mask is valid. When `IndependentBlendEnable` is false, `RenderTarget[0]` supplies the mask for every target. Otherwise, each target uses its own mask. Although the format does not store alpha, `D3D12_COLOR_WRITE_ENABLE_ALPHA` is required to write the exponent.
 
 <a id="driver"></a>
 
@@ -1853,7 +1850,7 @@ exposed by drivers (including typed UAV load). This is optional. This capability
 
 ### Format list casting support
 
-Driver support for [format list casting](#cast-lists) is reported via `RelaxedFormatCastingSupported` in `D3D12DDI_OPTIONS_DATA_0090` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0090`. <ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:modified:casting-ddi-version -->This query is available starting with DDI version `e_DDI_12_8_0090`.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:modified:casting-ddi-version --></ins>
+Driver support for [format list casting](#cast-lists) is reported via `RelaxedFormatCastingSupported` in `D3D12DDI_OPTIONS_DATA_0090` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0090`. This query is available starting with DDI version 0090.
 
 <a id="driver-format-queries"></a>
 
@@ -1863,9 +1860,9 @@ Driver support for [format list casting](#cast-lists) is reported via `RelaxedFo
 
 ### Driver format query DDIs
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:driver-association -->`pfnCheckFormatSupport` and `pfnCheckMultisampleQualityLevels` are members of `D3D12DDI_DEVICE_FUNCS_CORE_0119`. They supply driver results for [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) and [`D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels), respectively.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:driver-association --></ins>
+`pfnCheckFormatSupport` and `pfnCheckMultisampleQualityLevels` are members of `D3D12DDI_DEVICE_FUNCS_CORE_0119`. They supply driver results for [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) and [`D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels), respectively.
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-query-roles:1:authored:migration-425fcfefd650bad8-0 -->Both queries write their results into caller-provided CPU storage before returning.<!-- d3d12-review-inline:end:formats:FQ-query-roles:1:authored:migration-425fcfefd650bad8-0 --></ins>
+Both queries write their results into caller-provided CPU storage before returning.
 
 <a id="driver-format-support"></a>
 
@@ -1899,56 +1896,56 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CHECKFORMATSUPPORT )(
 
 ##### Parameters
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:driver-parameters-132 -->
+
 | Parameter | Description |
 | --- | --- |
 | `hDevice` | Driver device receiving the call. |
 | [`Format`](#dxgi-format) | Format for the capability query. |
 | `pFormatSupport` | [out] Receives the [optional format support flags](#driver-format-mask). |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:driver-parameters-132 -->
+
 
 ##### Reporting format support
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-format-reporting:0:authored:migration-2e12e5367bba9b0a-0 -->`D3D12DDI_FORMAT_SUPPORT_*` reports optional format capabilities. A zero mask does not remove capabilities required for the format.<!-- d3d12-review-inline:end:formats:FQ-format-reporting:0:authored:migration-2e12e5367bba9b0a-0 --></ins>
+`D3D12DDI_FORMAT_SUPPORT_*` reports optional format capabilities. A zero mask does not remove capabilities required for the format.
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-format-reporting:1:authored:migration-452e16e3243c880f-0 -->The runtime combines required format capabilities with eligible optional driver reports using the [driver-to-API mask mapping](#driver-format-mask).<!-- d3d12-review-inline:end:formats:FQ-format-reporting:1:authored:migration-452e16e3243c880f-0 --></ins>
+The runtime combines required format capabilities with eligible optional driver reports using the [driver-to-API mask mapping](#driver-format-mask).
 
 <a id="driver-format-mask"></a>
 
 ##### Optional driver bits and API reporting
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-driver-bit-mapping:0:authored:migration-67bbc39f35d878e2-0 -->API names shortened to `Support1.*` and `Support2.*` have prefixes `D3D12_FORMAT_SUPPORT1_` and `D3D12_FORMAT_SUPPORT2_`. An indicated optional mapping is applied only where that format is eligible.<!-- d3d12-review-inline:end:formats:FQ-driver-bit-mapping:0:authored:migration-67bbc39f35d878e2-0 --></ins>
+The table omits the prefixes `D3D12DDI_FORMAT_SUPPORT_`, `D3D12_FORMAT_SUPPORT1_` and `D3D12_FORMAT_SUPPORT2_` from the three flag columns. The runtime applies each mapping only if the format permits that use. A dash means the driver bit does not directly set a public flag in that column.
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:driver-mask -->
-| Driver bit suffix | API reporting |
-| --- | --- |
-| `SHADER_SAMPLE` | Optional shader sampling → `Support1.SHADER_SAMPLE`. `NV12` shader load reporting follows shader sample support because this DDI has no independent shader load flag. |
-| `RENDERTARGET` | Optional render target use → `Support1.RENDER_TARGET`. |
-| `BLENDABLE` | Optional blending → `Support1.BLENDABLE`, only when render target use is supported. |
-| `MULTISAMPLE_RENDERTARGET` | Optional multisampled render target use → `Support1.MULTISAMPLE_RENDERTARGET`. [Multisample quality](#driver-multisample-quality) is queried separately. |
-| `MULTISAMPLE_LOAD` | Optional multisample loads → `Support1.MULTISAMPLE_LOAD`. |
-| `DECODER_OUTPUT` | Decoder output format reporting → `Support1.DECODER_OUTPUT` when the applicable video interface and format support are exposed. |
-| `VIDEO_PROCESSOR_OUTPUT` | Video processor output → `Support1.VIDEO_PROCESSOR_OUTPUT` under video/format eligibility. |
-| `VIDEO_PROCESSOR_INPUT` | Video processor input → `Support1.VIDEO_PROCESSOR_INPUT` under video/format eligibility. |
-| `VERTEX_BUFFER` | Optional vertex input → `Support1.IA_VERTEX_BUFFER`. |
-| `UAV_WRITES` | Optional typed UAV view/store → `Support1.TYPED_UNORDERED_ACCESS_VIEW` and `Support2.UAV_TYPED_STORE`. This is not typed load or atomic support. |
-| `BUFFER` | Optional typed buffer view support → `Support1.BUFFER`. |
-| `CAPTURE` | Capture engine output format reporting. This driver bit is not an extra bit in the public API support words declared above. |
-| `VIDEO_ENCODER` | Video encoder input format reporting → `Support1.VIDEO_ENCODER` under video/format eligibility. |
-| `OUTPUT_MERGER_LOGIC_OP` | The runtime derives `Support2.OUTPUT_MERGER_LOGIC_OP` from the format requirements and device logic operation capability rather than copying this bit. |
-| `SHADER_GATHER` | Optional gather → `Support1.SHADER_GATHER`. |
-| `MULTIPLANE_OVERLAY` | Multiplane overlay reporting → `Support2.MULTIPLANE_OVERLAY`. |
-| `TILED` | The driver reports tiled 1D, 2D, cube and array support, excluding 3D. The runtime derives `Support2.TILED` from format requirements and tiled resource capability rather than copying this bit. |
-| `UAV_READS` | Optional typed UAV load → `Support2.UAV_TYPED_LOAD`, subject to the [typed UAV load requirements for the format](#typed-uav-loads) and typed UAV store eligibility. |
-| `DISPLAY` | From DDI revision `_0107`, optional scanout reporting as `Support2.DISPLAYABLE` requires the driver's `DISPLAY` bit. Optional render target support can preserve `Support1.DISPLAY` for swap-chain use when that driver bit is clear. |
-| `NOT_SUPPORTED` | `D3D12DDI_FORMAT_SUPPORT_NOT_SUPPORTED` rejects `DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM` as a whole. It must be returned alone and is not valid for other formats. This is not an API support bit. |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:driver-mask -->
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:sampler-report -->The runtime derives `Support2.SAMPLER_FEEDBACK` from the format and device requirements. There is no separate optional driver bit for sampler feedback.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:sampler-report --></ins>
+| Driver bit | [`Support1`](#d3d12-format-support1) | [`Support2`](#d3d12-format-support2) | Notes |
+| --- | --- | --- | --- |
+| `SHADER_SAMPLE` | `SHADER_SAMPLE` | — | For `NV12`, the runtime also sets `SHADER_LOAD` when it sets `SHADER_SAMPLE`. |
+| `RENDERTARGET` | `RENDER_TARGET` | — | When both render target and swap chain support are optional, this bit also sets `Support1.DISPLAY`. |
+| `BLENDABLE` | `BLENDABLE` | — | Requires render target support. |
+| `MULTISAMPLE_RENDERTARGET` | `MULTISAMPLE_RENDERTARGET` | — | Query [multisample quality levels](#driver-multisample-quality) separately. |
+| `MULTISAMPLE_LOAD` | `MULTISAMPLE_LOAD` | — | |
+| `DECODER_OUTPUT` | `DECODER_OUTPUT` | — | Requires video support. |
+| `VIDEO_PROCESSOR_OUTPUT` | `VIDEO_PROCESSOR_OUTPUT` | — | Requires video support. |
+| `VIDEO_PROCESSOR_INPUT` | `VIDEO_PROCESSOR_INPUT` | — | Requires video support. |
+| `VERTEX_BUFFER` | `IA_VERTEX_BUFFER` | — | |
+| `UAV_WRITES` | `TYPED_UNORDERED_ACCESS_VIEW` | `UAV_TYPED_STORE` | |
+| `BUFFER` | `BUFFER` | — | |
+| `CAPTURE` | — | — | Reports capture engine output support. |
+| `VIDEO_ENCODER` | `VIDEO_ENCODER` | — | Requires video support. |
+| `OUTPUT_MERGER_LOGIC_OP` | — | — | The runtime derives `Support2.OUTPUT_MERGER_LOGIC_OP` from the format requirements and device logic operation support. |
+| `SHADER_GATHER` | `SHADER_GATHER` | — | |
+| `MULTIPLANE_OVERLAY` | — | `MULTIPLANE_OVERLAY` | |
+| `TILED` | — | — | The driver bit covers 1D, 2D, cube and array textures, excluding 3D. The runtime derives `Support2.TILED` from the format requirements and device tiled resource support. |
+| `UAV_READS` | — | `UAV_TYPED_LOAD` | Requires `TypedUAVLoadAdditionalFormats` except for [`R8_UINT` and `R8G8_UINT`](#typed-uav-loads). If typed stores are optional, the driver must also set `UAV_WRITES`. |
+| `DISPLAY` | `DISPLAY` | `DISPLAYABLE` | Starting with DDI version 0107, this bit enables swap chain use and scanout where each is optional. `RENDERTARGET` can also enable swap chain use, but not scanout. |
+| `NOT_SUPPORTED` | — | — | The driver must return this bit alone and only to reject `DXGI_FORMAT_R10G10B10_XR_BIAS_A2_UNORM` as a whole. |
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:rgbe-driver-group -->For `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`, the driver must report all or none of `RENDERTARGET`, `BLENDABLE`, `MULTISAMPLE_RENDERTARGET`, `MULTISAMPLE_LOAD`, `UAV_READS` and `UAV_WRITES` in the `D3D12DDI_FORMAT_SUPPORT_*` mask. These six driver bits are distinct from the [eight API support bits](#shared-exponent-support). `UAV_WRITES` contributes both typed view and store support. Multisample resolve has no separate driver bit.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:rgbe-driver-group --></ins>
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 -->Below DDI revision `_0107`, optional render target/UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is not reported regardless of the driver bits. Its shader resource support is unchanged. For eligible drivers, see [R9G9B9E5 optional view support](#shared-exponent-support).<!-- d3d12-review-inline:end:formats:FQ-driver-bit-mapping:5:authored:migration-7e943320565b4170-0 --></ins>
+The runtime derives `Support2.SAMPLER_FEEDBACK` from the format and device requirements. There is no separate optional driver bit for sampler feedback.
+
+For `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`, the driver must report all or none of `RENDERTARGET`, `BLENDABLE`, `MULTISAMPLE_RENDERTARGET`, `MULTISAMPLE_LOAD`, `UAV_READS` and `UAV_WRITES` in the `D3D12DDI_FORMAT_SUPPORT_*` mask. These six driver bits are distinct from the [eight API support bits](#shared-exponent-support). `UAV_WRITES` contributes both typed view and store support. Multisample resolve has no separate driver bit.
+
+Below DDI revision `_0107`, optional render target/UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is not reported regardless of the driver bits. Its shader resource support is unchanged. For eligible drivers, see [R9G9B9E5 optional view support](#shared-exponent-support).
 
 <a id="driver-multisample-quality"></a>
 
@@ -1972,7 +1969,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS )(
 
 ##### Parameters
 
-<!-- d3d12-review-context:begin:formats:editorial-20261217:0:authored:driver-parameters-136 -->
+
 | Parameter | Description |
 | --- | --- |
 | `hDevice` | Driver device receiving the call. |
@@ -1980,10 +1977,10 @@ typedef VOID ( APIENTRY* PFND3D12DDI_CHECKMULTISAMPLEQUALITYLEVELS )(
 | `SampleCount` | Multisample count being queried. |
 | `Flags` | `D3D12DDI_MULTISAMPLE_QUALITY_LEVEL_FLAG_TILED_RESOURCE` requests the tiled resource configuration. |
 | `pNumQualityLevels` | [out] Receives the number of supported multisample quality levels. |
-<!-- d3d12-review-context:end:formats:editorial-20261217:0:authored:driver-parameters-136 -->
+
 
 ##### Quality level reporting
 
-<ins><!-- d3d12-review-inline:begin:formats:FQ-quality-reporting:1:authored:migration-b670361af1ea3c58-0 -->The runtime can answer sample count 1 without invoking the DDI.<!-- d3d12-review-inline:end:formats:FQ-quality-reporting:1:authored:migration-b670361af1ea3c58-0 --></ins>
+The runtime can answer sample count 1 without invoking the DDI.
 
-<ins><!-- d3d12-review-inline:begin:formats:editorial-20261217:0:authored:quality-cap -->The runtime can reduce the exposed quality count to zero based on format or tiled resource capability even when the driver reports a positive count. The runtime caps the exposed count at `0x80000000`, reserving the upper half of the `UINT` quality value range for standard/custom sample pattern values.<!-- d3d12-review-inline:end:formats:editorial-20261217:0:authored:quality-cap --></ins>
+The runtime can reduce the exposed quality count to zero based on format or tiled resource capability even when the driver reports a positive count. The runtime caps the exposed count at `0x80000000`, reserving the upper half of the `UINT` quality value range for standard/custom sample pattern values.

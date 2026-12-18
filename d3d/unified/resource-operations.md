@@ -3243,13 +3243,13 @@ Number of entries in `pParams`.
 
 <a id="driver-availability"></a>
 
-Driver support for unrestricted copy alignments is reported via `UnrestrictedBufferTextureCopyPitchSupported` in `D3D12DDI_OPTIONS_DATA_0091` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0091`; available starting with DDI version `e_DDI_12_8_0091`.
+Driver support for unrestricted copy alignments is reported via `UnrestrictedBufferTextureCopyPitchSupported` in `D3D12DDI_OPTIONS_DATA_0091` when `GetCaps` is called with `D3D12DDICAPS_TYPE_OPTIONS_0091`. This query is available starting with DDI version 0091.
 
 ### Cross-dimension copy driver availability
 
 <a id="driver-availability-1"></a>
 
-Support for copying between textures whose dimensionality does not match will be implied by, and must be supported on, drivers that report their DDI version to be `e_DDI_12_8_0091` or greater.
+Support for copying between textures whose dimensionality does not match will be implied by, and must be supported on, drivers that report DDI version 0091 or greater.
 
 <a id="atomic-copy-driver"></a>
 <a id="current-driver-atomic-copy-association"></a>

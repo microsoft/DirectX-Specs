@@ -31,9 +31,9 @@ Groups can execute in any order. Threads within a group cooperate through TGSM, 
 
 For example, `[numthreads(10,8,3)]` declares 240 threads per group. `Dispatch(5,3,2)` launches 30 groups and therefore 7,200 shader invocations. For group `(2,1,0)`, local thread `(7,5,0)` has dispatch thread coordinates `(27,13,0)` and flattened group index 57.
 
-![Compute dispatch with 30 groups of 240 threads and the IDs of one thread](../archive/images/d3d11/D3D11_3_ComputeDispatchExample.png)
 
-The figure's ThreadGroupID, ThreadIDInGroup and ThreadID correspond to `SV_GroupID`, `SV_GroupThreadID` and `SV_DispatchThreadID`. The figure's "sub-groups" are [waves](common-shader-internals.md#execution-terminology).
+![Compute dispatch with 30 groups of 240 threads and the IDs of one thread](images/compute-dispatch.svg)
+
 
 <a id="generated-identifiers"></a>
 
@@ -361,43 +361,13 @@ Dispatch records work on DIRECT and COMPUTE command lists and BUNDLE recordings,
 
 <a id="driver-dispatch"></a>
 
-### Ordinary dispatch DDI
+### Dispatch DDI
 
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH )(
-    D3D12DDI_HCOMMANDLIST hCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
-```
-
-`PFND3D12DDI_DISPATCH` implements [Dispatch](#dispatch). Its three `UINT` arguments are `ThreadGroupCountX`, `ThreadGroupCountY` and `ThreadGroupCountZ` in that order.
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatch` implements [Dispatch](#dispatch) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );
 ```
-
-The `_0114` entry participates in [runtime bypass](execution.md#work-command-handles). Its arguments otherwise match the [ordinary dispatch DDI](#driver-dispatch).
-
-
-#### PFND3D12DDI_DISPATCH
-
-##### Parameters
-
-`hCommandList`
-
-Driver command list for the operation.
-
-`ThreadGroupCountX`
-
-Number of thread groups in the X dimension.
-
-`ThreadGroupCountY`
-
-Number of thread groups in the Y dimension.
-
-`ThreadGroupCountZ`
-
-Number of thread groups in the Z dimension.
-
-
 
 #### PFND3D12DDI_DISPATCH_0114
 

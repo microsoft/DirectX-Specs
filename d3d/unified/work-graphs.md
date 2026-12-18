@@ -2348,7 +2348,7 @@ Returns `0` for entrypoints that have empty input.
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:N-ddi:0:authored:migration-d45423eeee2b32ed-0 -->During state object construction, the runtime supplies [resolved node properties, record metadata and graph connectivity](state-objects.md#d3d12ddi_work_graph_desc_0108). Runtime-supplied node properties take precedence over shader declarations.<!-- d3d12-review-inline:end:work-graphs:N-ddi:0:authored:migration-d45423eeee2b32ed-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-ddi:1:authored:migration-0ebeb5289440cdb4-0 -->`pfnDispatchGraph` implements [DispatchGraph](#dispatchgraph), using `PFND3D12DDI_DISPATCH_GRAPH_0108` in the `_0108` command list table and `PFND3D12DDI_DISPATCH_GRAPH_0114` in the `_0114` table. Both use `D3D12DDI_DISPATCH_GRAPH_DESC_0108`.<!-- d3d12-review-inline:end:work-graphs:N-ddi:1:authored:migration-0ebeb5289440cdb4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:latest-table:0:modified:dispatchgraph -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchGraph` implements [DispatchGraph](#dispatchgraph) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:work-graphs:latest-table:0:modified:dispatchgraph --></ins>
 
 <a id="d3d12ddi_dispatch_mode_0108"></a>
 
@@ -2446,34 +2446,6 @@ typedef struct D3D12DDI_GPU_VIRTUAL_ADDRESS_AND_STRIDE
 } D3D12DDI_GPU_VIRTUAL_ADDRESS_AND_STRIDE;
 ```
 
-<a id="pfnd3d12ddi_dispatch_graph_0108"></a>
-
-### PFND3D12DDI_DISPATCH_GRAPH_0108
-
-```cpp
-typedef void ( APIENTRY* PFND3D12DDI_DISPATCH_GRAPH_0108 )( D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDI_DISPATCH_GRAPH_DESC_0108* pDesc );
-```
-
-#### Parameters
-
-<ins><!-- d3d12-review-inline:begin:work-graphs:ddi-parameters-PFND3D12DDI_DISPATCH_GRAPH_0108:0:authored:reference-completion -->`hCommandList`
-
-Driver command list for the operation.
-
-`pDesc`
-
-[in] Work graph dispatch description.<!-- d3d12-review-inline:end:work-graphs:ddi-parameters-PFND3D12DDI_DISPATCH_GRAPH_0108:0:authored:reference-completion --></ins>
-
-
-
-<a id="table-member-0108"></a>
-
-### D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnDispatchGraph
-
-```cpp
-PFND3D12DDI_DISPATCH_GRAPH_0108                         pfnDispatchGraph;
-```
-
 <a id="pfnd3d12ddi_dispatch_graph_0114"></a>
 
 ### PFND3D12DDI_DISPATCH_GRAPH_0114
@@ -2494,19 +2466,9 @@ Runtime API command list handle.
 
 
 
-<a id="table-member-0114"></a>
-
-### D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchGraph
-
-```cpp
-PFND3D12DDI_DISPATCH_GRAPH_0114                                         pfnDispatchGraph;
-```
-
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-driver-parameters:0:authored:migration-f3a0c612ef195500-0 -->The `_0114` dispatch form participates in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:work-graphs:N-driver-parameters:0:authored:migration-f3a0c612ef195500-0 --></ins>
-
 <a id="driver-current-graph-dispatch"></a>
 
-### Current graph dispatch recording boundary
+### Graph dispatch recording boundary
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:CS-graph-dispatch:1:authored:migration-833d95055ead72fc-0 -->For CPU input modes, the driver copies the description graph and record bytes it needs before returning. Runtime forwarding does not provide a deep copy. GPU mode descriptions and records are read during execution as specified by [DispatchGraph](#dispatchgraph).<!-- d3d12-review-inline:end:work-graphs:CS-graph-dispatch:1:authored:migration-833d95055ead72fc-0 --></ins>
 

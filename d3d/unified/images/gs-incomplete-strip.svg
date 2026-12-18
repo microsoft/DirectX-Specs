@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="412" viewBox="0 0 760 412" role="img" aria-labelledby="title desc">
+  <title id="title">Incomplete triangle strip with adjacency</title>
+  <desc id="desc">Adding vertex 10 alone leaves three complete triangles. Adding vertex 11 as well completes a fourth triangle with vertices 6, 10 and 8 and adjacent vertices 4, 9 and 11.</desc>
+  <defs>
+    <circle id="vertex" r="5" fill="#111"/>
+    <g id="winding" fill="#165a88">
+      <path d="M-10,6 A12,12 0 1,1 11,4" stroke="#165a88" stroke-width="2" fill="none"/>
+      <path d="M5,0 L9,10 L18,3 Z"/>
+    </g>
+  </defs>
+  <rect width="760" height="412" fill="white"/>
+  <g font-family="sans-serif" font-size="17" fill="#111">
+    <text x="24" y="32" font-size="21" font-weight="bold">Incomplete triangle strip with adjacency</text>
+    <text x="24" y="60">DrawInstanced(11, 1, 0, 0) with one GS invocation per primitive</text>
+    <g transform="translate(-40 6)" text-anchor="middle">
+      <path d="M260,194 L180,126 H340 L420,82 L500,126 H660 L580,194 L500,248 L420,194 L340,248 Z" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="5 4"/>
+      <path d="M260,194 L340,126 H500 L580,194 Z M340,126 L420,194 L500,126" fill="#e7f3fb" stroke="#111" stroke-width="2.5"/>
+      <use xlink:href="#winding" x="340" y="169"/>
+      <use xlink:href="#winding" x="420" y="151"/>
+      <use xlink:href="#winding" x="500" y="169"/>
+      <use xlink:href="#vertex" x="260" y="194"/><text x="241" y="200">0</text>
+      <use xlink:href="#vertex" x="180" y="126"/><text x="180" y="112">1</text>
+      <use xlink:href="#vertex" x="340" y="126"/><text x="328" y="112">2</text>
+      <use xlink:href="#vertex" x="340" y="248"/><text x="340" y="271">3</text>
+      <use xlink:href="#vertex" x="420" y="194"/><text x="420" y="220">4</text>
+      <use xlink:href="#vertex" x="420" y="82"/><text x="420" y="71">5</text>
+      <use xlink:href="#vertex" x="500" y="126"/><text x="512" y="112">6</text>
+      <use xlink:href="#vertex" x="500" y="248"/><text x="500" y="271">7</text>
+      <use xlink:href="#vertex" x="580" y="194"/><text x="599" y="200">8</text>
+      <use xlink:href="#vertex" x="660" y="126"/><text x="660" y="112">9</text>
+      <use xlink:href="#vertex" x="580" y="82"/>
+      <circle cx="580" cy="82" r="11" fill="none" stroke="#994000" stroke-width="2"/>
+      <text x="602" y="88" text-anchor="start" fill="#803500">10 (unused)</text>
+    </g>
+    <path d="M24,292 H736" stroke="#ccc"/>
+    <text x="24" y="322">Vertex 10 does not complete a primitive. The input assembler discards it, so the GS</text>
+    <text x="24" y="346">receives the same three primitives as in the ten-vertex example.</text>
+    <text x="24" y="376">Adding vertex 11 would complete a fourth triangle with vertices 6, 10 and 8.</text>
+    <text x="24" y="400">Its adjacent vertices would be 4, 9 and 11.</text>
+  </g>
+</svg>

@@ -2068,45 +2068,14 @@ Points to the resource, or NULL for a 1x1 contribution everywhere. `OPTIONS6.Sha
 
 ### Variable rate shading driver state
 
-<a id="ddi-rate"></a>
-
-#### PFND3D12DDI_RS_SET_SHADING_RATE_0062
-
-```cpp
-PFND3D12DDI_RS_SET_SHADING_RATE_0062 Pfnd3d12ddiRsSetShadingRate0062;
-
-VOID Pfnd3d12ddiRsSetShadingRate0062(
-  D3D12DDI_HCOMMANDLIST hCommandList,
-  D3D12DDI_SHADING_RATE_0062 ShadingRate,
-  const D3D12DDI_SHADING_RATE_COMBINER_0062 *Combiners
-);
-```
-
-##### Parameters
-
-`hCommandList`
-
-A handle to the command list.
-
-`ShadingRate`
-
-A [D3D12DDI_SHADING_RATE_0062](#d3d12ddi-shading-rate-0062) enum that indicates the shading rate.
-
-`Combiners`
-
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:DDI-ddi-rate:7 -->Pointer to a [D3D12DDI_SHADING_RATE_COMBINER_0062](#d3d12ddi-shading-rate-combiner-0062) enumeration selecting the shading rate combining operations. See [Combining contributions](#vrs-combiners).<!-- d3d12-review-inline:end:pixel-shaders:DDI-ddi-rate:7 --></ins>
-
 <a id="ddi-image"></a>
 
 #### PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062
 
 ```cpp
-PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 Pfnd3d12ddiRsSetShadingRateImage0062;
-
-VOID Pfnd3d12ddiRsSetShadingRateImage0062(
-  D3D12DDI_HCOMMANDLIST hCommandList,
-  D3D12DDI_HRESOURCE hShadingRateImage
-);
+typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 )(
+    D3D12DDI_HCOMMANDLIST hCommandList,
+    D3D12DDI_HRESOURCE hShadingRateImage);
 ```
 
 ##### Parameters
@@ -2121,23 +2090,16 @@ A handle to the resource that contains the shading rate image.
 
 <a id="driver-vrs-state"></a>
 
-#### Current VRS state representations
+#### Shading rate and image binding
 
-<ins><!-- d3d12-review-inline:begin:pixel-shaders:VR-current-roles:0:authored:migration-a8e60ba68bc111c7-0 -->Only shading rate selection participates in [runtime bypass](execution.md#work-command-handles). Image binding retains ordinary driver handles in both tables.<!-- d3d12-review-inline:end:pixel-shaders:VR-current-roles:0:authored:migration-a8e60ba68bc111c7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:pixel-shaders:latest-table:0:modified:vrs -->In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, shading rate selection participates in [runtime bypass](execution.md#work-command-handles). Shading rate image binding uses driver handles.<!-- d3d12-review-inline:end:pixel-shaders:latest-table:0:modified:vrs --></ins>
 
-<!-- d3d12-review-alert:begin:pixel-shaders:VR-current-roles:1:authored:migration-3ea8603e9c74e7e9-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Current table member | Signature | API contract |
-> |---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnRSSetShadingRate` | `PFND3D12DDI_RS_SET_SHADING_RATE_0062` | [RSSetShadingRate](#rssetshadingrate) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnRSSetShadingRate` | `PFND3D12DDI_RS_SET_SHADING_RATE_0114` | [RSSetShadingRate](#rssetshadingrate) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0108::pfnRSSetShadingRateImage` | `PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062` | [RSSetShadingRateImage](#rssetshadingrateimage) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnRSSetShadingRateImage` | `PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062` | [RSSetShadingRateImage](#rssetshadingrateimage) |
-
-<!-- d3d12-review-alert:end:pixel-shaders:VR-current-roles:1:authored:migration-3ea8603e9c74e7e9-0 -->
+<!-- d3d12-review-context:begin:pixel-shaders:latest-table:0:modified:vrs-slots -->
+| Member | Signature | API contract |
+| --- | --- | --- |
+| `pfnRSSetShadingRate` | `PFND3D12DDI_RS_SET_SHADING_RATE_0114` | [RSSetShadingRate](#rssetshadingrate) |
+| `pfnRSSetShadingRateImage` | `PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062` | [RSSetShadingRateImage](#rssetshadingrateimage) |
+<!-- d3d12-review-context:end:pixel-shaders:latest-table:0:modified:vrs-slots -->
 
 <a id="d3d12ddi-shading-rate-0062"></a>
 <a id="d3d12ddi-shading-rate-combiner-0062"></a>
@@ -2163,16 +2125,7 @@ typedef enum D3D12DDI_SHADING_RATE_COMBINER_0062
     D3D12DDI_SHADING_RATE_COMBINER_0062_SUM = 4,
 } D3D12DDI_SHADING_RATE_COMBINER_0062;
 
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_0062 )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    D3D12DDI_SHADING_RATE_0062 ShadingRate,
-    _In_reads_opt_(D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT) const D3D12DDI_SHADING_RATE_COMBINER_0062* Combiners);
-
 typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, D3D12DDI_SHADING_RATE_0062 ShadingRate,_In_reads_opt_(D3D12_RS_SET_SHADING_RATE_COMBINER_COUNT) const D3D12DDI_SHADING_RATE_COMBINER_0062* Combiners);
-
-typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    D3D12DDI_HRESOURCE hShadingRateImage);
 ```
 
 <ins><!-- d3d12-review-inline:begin:pixel-shaders:VR-rate-values:0:authored:migration-e7ab67fb97b5b266-0 -->The driver rate and combiner enums use the API numeric encodings.<!-- d3d12-review-inline:end:pixel-shaders:VR-rate-values:0:authored:migration-e7ab67fb97b5b266-0 --></ins>
@@ -2181,6 +2134,8 @@ typedef VOID ( APIENTRY* PFND3D12DDI_RS_SET_SHADING_RATE_IMAGE_0062 )(
 
 
 
+
+<a id="ddi-rate"></a>
 
 #### PFND3D12DDI_RS_SET_SHADING_RATE_0114
 
