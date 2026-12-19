@@ -8,10 +8,6 @@ the implicit caches used for driver compilations or runtime shader conversions.
 [`ShaderCacheControl`](#id3d12device9-shadercachecontrol) can enable, disable
 or clear both kinds of cache.<!-- d3d12-review-inline:end:shader-cache:framing:2:authored:opus-opening-model --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:opening-pipeline-data:0:authored:opus-pipeline-data -->Supported legacy [pipeline libraries](#pipeline-libraries) and
-[cached PSO blobs](#cached-pso-blobs) hold opaque pipeline cache data that an
-application can save and supply to later pipeline creation.<!-- d3d12-review-inline:end:shader-cache:opening-pipeline-data:0:authored:opus-pipeline-data --></ins>
-
 <ins><!-- d3d12-review-inline:begin:shader-cache:framing:0:authored:opus-offline-route -->[Offline driver/pipeline compilation](offline-compilation.md#compiler-runtime-design)
 produces vendor-dependent pipeline state and state object output from DXBC or
 DXIL bytecode. Its [compiler cache sessions](offline-compilation.md#output-storage)
@@ -1095,9 +1091,15 @@ device's selected state before any requested clear. A clear can fail
 after that change or after some caches have been cleared. Rollback is not guaranteed.
 Later selected caches or the driver hint need not have been processed.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:80:modified:edit --></ins>
 
+## Legacy pipeline caching
+
+<ins><!-- d3d12-review-inline:begin:shader-cache:opening-pipeline-data:0:authored:opus-pipeline-data -->An application can save opaque data for one PSO in a [cached blob](#cached-pso-blobs) or store named PSOs in a [pipeline library](#pipeline-libraries).<!-- d3d12-review-inline:end:shader-cache:opening-pipeline-data:0:authored:opus-pipeline-data --></ins>
+
 <a id="pipeline-libraries"></a>
 
-## Supported legacy pipeline libraries
+<a id="supported-legacy-pipeline-libraries"></a>
+
+### Pipeline libraries
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:81:modified:edit -->A pipeline library groups compatible PSOs by name. [`StorePipeline`](#id3d12pipelinelibrary-storepipeline) adds a PSO and [`Serialize`](#id3d12pipelinelibrary-serialize) writes the library to a contiguous block of memory.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:81:modified:edit --></ins>
 
@@ -1120,27 +1122,27 @@ Reusing a retained PSO does not repeat creation validation.<!-- d3d12-review-inl
 
 <a id="library-thread-safety"></a>
 
-### Library thread safety
+#### Library thread safety
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:84:modified:edit -->The pipeline library is thread-safe to use, and will internally synchronize as necessary, with one exception: multiple threads loading the same PSO should synchronize themselves, as this act may modify the state of that pipeline within the library in a non-thread-safe manner.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:84:modified:edit --></ins>
 
 <a id="id3d12device1-createpipelinelibrary"></a>
 
-### ID3D12Device1::CreatePipelineLibrary
+#### ID3D12Device1::CreatePipelineLibrary
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT CreatePipelineLibrary(const void *pLibraryBlob, SIZE_T BlobLength, REFIID riid, void** ppPipelineLibrary);
 ```
 
-#### Behavior
+##### Behavior
 
 Creates a cached pipeline library. For pipeline state objects (PSOs) that are expected to share data together, grouping them into a library before serializing them means that there's less overhead due to metadata, as well as the opportunity to avoid redundant or duplicated data being written to disk.
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:85:modified:edit -->If [`D3D12_FEATURE_DATA_SHADER_CACHE`](devices-and-capabilities.md#d3d12_feature_data_shader_cache) does not report [`D3D12_SHADER_CACHE_SUPPORT_LIBRARY`](#d3d12-shader-cache-support-flags), the method returns `DXGI_ERROR_UNSUPPORTED`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:85:modified:edit --></ins>
 
-#### Parameters
+##### Parameters
 
 `pLibraryBlob`
 
@@ -1164,7 +1166,7 @@ portable shader or standalone PSO description.<!-- d3d12-review-inline:end:shade
 
 [out, optional] Returns a pointer to the created library.
 
-#### Return values
+##### Return values
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:86:modified:edit -->The method returns `S_OK` when it creates a library. On failure, it returns<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:86:modified:edit --></ins> an [`HRESULT` error code](devices-and-capabilities.md#api-result-codes), including `E_INVALIDARG` if the blob is corrupted or unrecognized, `D3D12_ERROR_DRIVER_VERSION_MISMATCH` if the provided data came from an old driver or runtime, and `D3D12_ERROR_ADAPTER_NOT_FOUND` if the data came from different hardware.
 
@@ -1177,33 +1179,33 @@ the requested interface.<!-- d3d12-review-inline:end:shader-delivery-and-caching
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:88:modified:edit -->Malformed or truncated blobs also return `E_INVALIDARG`. Machine incompatibility can return
 `D3D12_ERROR_DRIVER_VERSION_MISMATCH`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:88:modified:edit --></ins>
 
-#### Remarks
+##### Remarks
 
 At no point in the lifecycle of a pipeline library is there duplication between PSOs with identical sub-components.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12Device1-CreatePipelineLibrary-remarks:4 -->A recommended solution for managing the lifetime of the provided pointer while only having to ref-count the returned interface is to leverage [`ID3D12Object::SetPrivateDataInterface`](devices-and-capabilities.md#id3d12object-setprivatedatainterface), and use an object which implements `IUnknown`, and frees the memory when the ref-count reaches 0.<!-- d3d12-review-inline:end:shader-cache:ID3D12Device1-CreatePipelineLibrary-remarks:4 --></ins>
 
-#### Examples
+##### Examples
 
 See the [Direct3D 12 pipeline state cache sample](https://github.com/microsoft/DirectX-Graphics-Samples/tree/master/Samples/Desktop/D3D12PipelineStateCache).
 
 <a id="id3d12pipelinelibrary-storepipeline"></a>
 
-### ID3D12PipelineLibrary::StorePipeline
+#### ID3D12PipelineLibrary::StorePipeline
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT StorePipeline(LPCWSTR pName, ID3D12PipelineState *pPipeline);
 ```
 
-#### Behavior
+##### Behavior
 
 Adds the input PSO to an internal database with the corresponding name.
 
 <a id="names-and-object-lifetime"></a>
 
-#### Parameters
+##### Parameters
 
 `pName`
 
@@ -1222,7 +1224,7 @@ PSO information, so releasing the application's PSO reference does not
 invalidate the library entry. Renaming the PSO afterward does not rename
 an existing library entry.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:90:modified:edit --></ins>
 
-#### Return values
+##### Return values
 
 This method returns an `HRESULT` success or error code, including `E_INVALIDARG` if the name already exists, `E_OUTOFMEMORY` if unable to allocate storage in the library.
 
@@ -1234,21 +1236,21 @@ name/entry mapping unchanged.<!-- d3d12-review-inline:end:shader-delivery-and-ca
 
 <a id="id3d12pipelinelibrary-loadgraphicspipeline"></a>
 
-### ID3D12PipelineLibrary::LoadGraphicsPipeline
+#### ID3D12PipelineLibrary::LoadGraphicsPipeline
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT LoadGraphicsPipeline(LPCWSTR pName, const D3D12_GRAPHICS_PIPELINE_STATE_DESC* pDesc, REFIID riid, void** ppPipelineState);
 ```
 
-#### Behavior
+##### Behavior
 
 Retrieves the requested PSO from the library.
 
 <a id="description-references-and-concurrency"></a>
 
-#### Parameters
+##### Parameters
 
 `pName`
 
@@ -1266,27 +1268,27 @@ Retrieves the requested PSO from the library.
 
 [out] Specifies a pointer that will reference the returned PSO.
 
-#### Return values
+##### Return values
 
 This method returns an `HRESULT` success or error code, which can include `E_INVALIDARG` if the name doesn’t exist, or if the input description doesn’t match the data in the library, and `E_OUTOFMEMORY` if unable to allocate the return PSO.
 
 <a id="id3d12pipelinelibrary-loadcomputepipeline"></a>
 
-### ID3D12PipelineLibrary::LoadComputePipeline
+#### ID3D12PipelineLibrary::LoadComputePipeline
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT LoadComputePipeline(LPCWSTR pName, const D3D12_COMPUTE_PIPELINE_STATE_DESC* pDesc, REFIID riid, void** ppPipelineState);
 ```
 
-#### Behavior
+##### Behavior
 
 Retrieves the requested PSO from the library.
 
 <a id="description-references-and-concurrency-1"></a>
 
-#### Parameters
+##### Parameters
 
 `pName`
 
@@ -1304,25 +1306,25 @@ Retrieves the requested PSO from the library.
 
 [out] Specifies a pointer that will reference the returned PSO.
 
-#### Return values
+##### Return values
 
 This method returns an `HRESULT` success or error code, which can include `E_INVALIDARG` if the name doesn’t exist, or if the input description doesn’t match the data in the library, and `E_OUTOFMEMORY` if unable to allocate the return PSO.
 
 <a id="id3d12pipelinelibrary1-loadpipeline"></a>
 
-### ID3D12PipelineLibrary1::LoadPipeline
+#### ID3D12PipelineLibrary1::LoadPipeline
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT LoadPipeline(LPCWSTR pName, const D3D12_PIPELINE_STATE_STREAM_DESC* pDesc, REFIID riid, void** ppPipelineState);
 ```
 
-#### Behavior
+##### Behavior
 
 Retrieves the requested PSO from the library.
 
-#### Parameters
+##### Parameters
 
 `pName`
 
@@ -1342,7 +1344,7 @@ Your app should typically set this argument and the following argument, `ppPipel
 
 [out] Specifies the pointer that will reference the PSO after the function successfully returns.
 
-#### Return values
+##### Return values
 
 This method returns an `HRESULT` success or error code, which can include `E_INVALIDARG` if the name doesn't exist or the stream description doesn't match the data in the library, and `E_OUTOFMEMORY` if the function is unable to allocate the resulting PSO.
 
@@ -1352,23 +1354,23 @@ This method returns an `HRESULT` success or error code, which can include `E_INV
 
 <a id="id3d12pipelinelibrary-getserializedsize"></a>
 
-### ID3D12PipelineLibrary::GetSerializedSize
+#### ID3D12PipelineLibrary::GetSerializedSize
 
-#### Declaration
+##### Declaration
 
 ```cpp
 SIZE_T GetSerializedSize();
 ```
 
-#### Behavior
+##### Behavior
 
 Returns the amount of memory required to serialize the current contents of the database.
 
-#### Return values
+##### Return values
 
 This method returns a `SIZE_T` object, containing the size required in bytes.
 
-#### Snapshot scope
+##### Snapshot scope
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:94:modified:edit -->The application must
 synchronize modifications across a size query/serialization pair if it relies
@@ -1377,22 +1379,22 @@ nonzero serialization metadata.<!-- d3d12-review-inline:end:shader-delivery-and-
 
 <a id="id3d12pipelinelibrary-serialize"></a>
 
-### ID3D12PipelineLibrary::Serialize
+#### ID3D12PipelineLibrary::Serialize
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT Serialize(void* pData, SIZE_T DataSizeInBytes);
 ```
 
-#### Behavior
+##### Behavior
 
 Writes the contents of the library to the provided memory, to be provided back to the runtime at a later time.
 
 <a id="output-storage-and-races"></a>
 <a id="output-storage"></a>
 
-#### Parameters
+##### Parameters
 
 `pData`
 
@@ -1402,7 +1404,7 @@ Writes the contents of the library to the provided memory, to be provided back t
 
 [in] <ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:4 -->The size provided must be at least the size returned from [GetSerializedSize](#id3d12pipelinelibrary-getserializedsize).<!-- d3d12-review-inline:end:shader-cache:ID3D12PipelineLibrary-Serialize-parameters:4 --></ins>
 
-#### Return values
+##### Return values
 
 This method returns an `HRESULT` success or error code, including `E_INVALIDARG` if the buffer provided isn’t big enough.
 
@@ -1411,10 +1413,11 @@ valid persisted library or assume that all destination bytes were zeroed.<!-- d3
 
 <a id="cached-pso-blobs"></a>
 
-## Supported legacy cached PSO blobs
+<a id="supported-legacy-cached-pso-blobs"></a>
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:97:modified:edit -->A cached PSO blob is an opaque optimization input for later pipeline creation.
-See [Cached pipeline data](pipeline-state.md#cached-data) for description matching and compatibility.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:97:modified:edit --></ins>
+### Cached PSO blobs
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:97:modified:edit -->A cached PSO blob is an opaque optimization input for later pipeline creation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:97:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:blob-model:1:authored:migration-563f778f6a9dd396-0 -->The ordinary `CachedPSO` creation input must remain readable for the duration of
 that creation call. Unlike the serialized library passed to
@@ -1423,24 +1426,52 @@ that creation call. Unlike the serialized library passed to
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:53:authored:edit-41 -->Loading a cached blob as part of PSO creation uses the enclosing call's
 [PSDB selection](runtime-cache-discovery.md#psdb-selection).<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:53:authored:edit-41 --></ins>
 
+<a id="d3d12-cached-pipeline-state"></a>
+
+#### D3D12_CACHED_PIPELINE_STATE
+
+```cpp
+typedef struct D3D12_CACHED_PIPELINE_STATE
+{
+    const void* pCachedBlob;
+    SIZE_T CachedBlobSizeInBytes;
+} D3D12_CACHED_PIPELINE_STATE;
+```
+
+<ins><!-- d3d12-review-inline:begin:pipeline:P-cache-compat:0 -->The application fills `D3D12_CACHED_PIPELINE_STATE` with data retrieved from [ID3D12PipelineState::GetCachedBlob](#id3d12pipelinestate-getcachedblob). The data is specific to the hardware, driver and machine that produced it. The application must supply a complete, valid creation description that matches the cached data. A mismatch may cause the creation method to return `E_INVALIDARG`.<!-- d3d12-review-inline:end:pipeline:P-cache-compat:0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:P-cache-compat:1 -->A driver or runtime version mismatch can result in `D3D12_ERROR_DRIVER_VERSION_MISMATCH`. A different adapter can result in `D3D12_ERROR_ADAPTER_NOT_FOUND`.<!-- d3d12-review-inline:end:pipeline:P-cache-compat:1 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:pipeline:N-cache-owner:0:authored:migration-71c2d4e164947d97-0 -->`CachedPSO.pCachedBlob == nullptr` with `CachedBlobSizeInBytes == 0` supplies no cache input.<!-- d3d12-review-inline:end:pipeline:N-cache-owner:0:authored:migration-71c2d4e164947d97-0 --></ins>
+
+##### Members
+
+`pCachedBlob`
+
+Specifies a pointer that references the memory location of the cache.
+
+`CachedBlobSizeInBytes`
+
+Specifies the size of the cache in bytes.
+
 <a id="id3d12pipelinestate-getcachedblob"></a>
 
-### ID3D12PipelineState::GetCachedBlob
+#### ID3D12PipelineState::GetCachedBlob
 
-#### Declaration
+##### Declaration
 
 ```cpp
 HRESULT GetCachedBlob(ID3DBlob** ppBlob);
 ```
 
-#### Behavior
+##### Behavior
 
 Gets the cached blob representing the pipeline state.
 
 <a id="ownership-and-legacy-behavior"></a>
 <a id="ownership-and-errors"></a>
 
-#### Parameters
+##### Parameters
 
 `ppBlob`
 
@@ -1449,7 +1480,7 @@ The caller owns the returned reference and must release it.
 `ID3DBlob::GetBufferPointer` and `GetBufferSize` expose the blob's bytes and
 byte length. The pointer is valid only while the blob's storage remains alive.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:98:modified:edit --></ins>
 
-#### Return values
+##### Return values
 
 This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
@@ -1565,6 +1596,14 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_SERIALIZE_LIBRARY_0010 )(
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:0:authored:migration-534f07be3358ed29-0 -->The runtime maps [StorePipeline](#id3d12pipelinelibrary-storepipeline)'s name to a library-local `UINT PipelineIndex`. The add DDI receives that index and no name string.<!-- d3d12-review-inline:end:shader-cache:PL-indices:0:authored:migration-534f07be3358ed29-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:1:authored:migration-f7867774d99028e0-0 -->Multiple indices may refer to the same PSO information. Successful add makes the PSO's cache information available through that index.<!-- d3d12-review-inline:end:shader-cache:PL-indices:1:authored:migration-f7867774d99028e0-0 --></ins>
+
+```cpp
+typedef struct D3D12DDI_LIBRARY_REFERENCE_0010
+{
+    D3D12DDI_HPIPELINELIBRARY hLibrary;
+    UINT PipelineIndex;
+} D3D12DDI_LIBRARY_REFERENCE_0010;
+```
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:2:authored:migration-5f18135090fa3ea8-0 -->Later component/PSO creation carries the association in `D3D12DDI_LIBRARY_REFERENCE_0010`. The association must survive driver serialization and recreation of the library. There is no separate library load DDI. Loads may reuse a retained PSO or create one with the library reference and complete creation description.<!-- d3d12-review-inline:end:shader-cache:PL-indices:2:authored:migration-5f18135090fa3ea8-0 --></ins>
 

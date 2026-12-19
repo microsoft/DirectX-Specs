@@ -2261,6 +2261,8 @@ typedef enum D3D12_TEXTURE_ADDRESS_MODE
 } D3D12_TEXTURE_ADDRESS_MODE;
 ```
 
+<a id="d3d12-comparison-func"></a>
+
 ```cpp
 typedef enum D3D12_COMPARISON_FUNC
 {

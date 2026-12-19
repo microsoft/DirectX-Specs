@@ -2,111 +2,116 @@
 
 # Unified D3D12 specification
 
-**Status: incomplete.** The chapters are bounded, source-preserving drafts.
-Existing specifications remain the reference material for functionality not
-yet consolidated.
+This specification describes D3D12 from the application programming interface (API) through the device driver interface (DDI) to the behavior of the hardware. Each chapter brings together the application, runtime and driver requirements for one topic.
 
-This specification describes the D3D12 API, device driver interface
-(DDI), and hardware contract in chapterized Markdown. It incorporates
-applicable hardware behavior from the
-[Direct3D 11.3 functional specification](../archive/D3D11_3_FunctionalSpec.htm)
-and integrates incremental feature specifications into an explicit description
-of supported behavior.
+**Draft:** This specification is incomplete. For topics not yet covered here, consult the [D3D12 feature specifications](../../README.md#direct3d-12) and, for inherited behavior, the [Direct3D 11.3 functional specification](../archive/D3D11_3_FunctionalSpec.htm).
 
 ## Scope
 
-The specification describes shipped D3D12 functionality, including supported older
-paths, capability-dependent behavior, and relevant compatibility history.
-
-<ins><!-- d3d12-review-inline:begin:index:dxbc-scope:0:authored:corrective-scope -->DXBC shader models 4.0, 4.1, 5.0 and 5.1 are in scope.<!-- d3d12-review-inline:end:index:dxbc-scope:0:authored:corrective-scope --></ins>
-Shader model availability and D3D12 applicability are distinct.
-
-The DXIL specification and its shader model 6.x contracts are also in scope as
-a supporting appendix. Common API, DDI, and hardware requirements have canonical
-definitions in the main chapters, referenced by the shader appendices.
-Main stage chapters describe overall behavior for both shader representations;
-the DXIL appendix supplies the complete behavior reference for every intrinsic.
+The specification describes shipped D3D12 functionality, including supported older paths, capability-dependent behavior, and relevant compatibility history.
 
 ## Chapters
 
-### Devices, storage and execution
+<a id="devices-storage-and-execution"></a>
 
-| Chapter | Current coverage |
-|---|---|
-| [Devices, feature levels and capabilities](devices-and-capabilities.md) | Common API result codes; object interfaces and [lifetime tracking](devices-and-capabilities.md#recording-state-lifetime-apis); adapter/device/node identity; ordinary and independent creation/configuration; runtime selection and SDK lifetime; feature queries, capability catalog and driver reporting; integrated [runtime and driver initialization](devices-and-capabilities.md#runtime-driver-initialization) |
-| [Resources and memory](resources.md) | Resource/heap ownership, creation/allocation and residency; reserved/tiled resource shapes, packed mips, tier access, tiling queries and queue mappings; CPU mapping and current driver sizing/create/open/destroy contracts |
-| [Formats](formats.md) | Format interpretation/casting and BC1-BC7 layout/decoding; opaque sampler feedback formats; logical planes and staging representations; format support queries and selected driver reporting contracts |
-| [Resource binding and root signatures](binding.md) | Descriptor heaps/tables/handles, view descriptions and creation, root arguments and signature versions, static/data promises, direct indexing, sampler extensions, APIs and selected driver contracts |
-| [Command queues](command-queues.md) | <ins><!-- d3d12-review-inline:begin:index:command-queue-route:0:authored:coverage -->Queue creation, grouping and dynamic priorities; runtime and driver queue lifetimes<!-- d3d12-review-inline:end:index:command-queue-route:0:authored:coverage --></ins> |
-| [Command recording and execution](execution.md) | Application and driver recording/storage lifecycle, submission transport and fence contracts, completion/lifetime and barrier interactions; [command queues](command-queues.md) and [meta commands](meta-commands.md) retain their conceptual references |
-| [Command list state initialization](command-list-state.md) | Canonical creation/Reset state, bundle entry/exit, and explicit feature/operation contributions for the pinned graphics interfaces |
-| [Synchronization and barriers](synchronization.md) | Common foundations; enhanced barriers, including [fence barriers](synchronization.md#fence-barriers); legacy states/barriers and promotion/decay; model interoperation and driver translation |
+### Devices and execution
 
-### Common shader rules and compute
+An application creates a device, records GPU work in command lists and submits those lists to command queues. Fences let the application coordinate work across queues and track completion on the CPU.
+
+- [Devices, feature levels and capabilities](devices-and-capabilities.md) — create a device, query support and follow [runtime and driver initialization](devices-and-capabilities.md#runtime-driver-initialization).
+- [Command queues](command-queues.md) — create queues, group them for scheduling and change their priorities.
+- [Command recording and execution](execution.md) — record and submit work, check [command list type compatibility](execution.md#command-list-type-compatibility) and track completion.
+- [Command list state initialization](command-list-state.md) — determine which state a command list starts with and which state a bundle inherits.
+
+### Resources and binding
+
+A resource provides storage for data. A view describes how to interpret that data. A root signature defines the layout of the arguments through which shaders access resources.
+
+- [Resources and memory](resources.md)
+- [Formats](formats.md)
+- [Resource binding and root signatures](binding.md)
+- [Resource operations](resource-operations.md) — copy, clear, resolve and discard resource contents.
+- [Synchronization and barriers](synchronization.md) — order GPU accesses, make writes visible and manage texture layouts.
 
 <a id="shared-shader-rules-and-compute"></a>
+<a id="common-shader-rules-and-compute"></a>
 
-| Chapter | Current coverage |
-|---|---|
-| [Numeric and data rules](numeric-and-data-rules.md) | Inherited floating-point representations/arithmetic, ULP/tolerances, normalized/integer/fixed-point/sRGB and packed-float conversions; native FP16 and scoped shader FP32 denormal control |
-| [Common shader internals](common-shader-internals.md) | Common execution and DXBC/DXIL program/storage/resource models; texture addressing/filtering/LOD/anisotropy/comparison/gather, precision and shader-visible feedback; stage-specific groups/quads/helpers retain their owners |
-| [Compute execution](compute.md) | Thread groups and IDs, DXBC/DXIL models, per-group TGSM allocation/lifetime, waves and quad derivatives; full Dispatch API and common grid limits |
-| [Memory model](memory-model.md) | **Provisional; substantial revision required.** Relocated shader memory consistency, atomics/coherency, shader barriers and shared-access rules; not a complete general model |
+### Shaders and pipeline state
+
+A pipeline state object combines shaders with the fixed-function state needed to execute them. A compute dispatch runs a grid of thread groups. A graphics pipeline connects stages that produce and process primitives.
+
+- [Numeric and data rules](numeric-and-data-rules.md)
+- [Common shader internals](common-shader-internals.md)
+- [Memory model](memory-model.md) **(provisional and incomplete)**
+- [Pipeline state and shader linkage](pipeline-state.md)
+- [Compute execution](compute.md)
 
 ### Graphics pipeline
 
-| Chapter | Current coverage |
-|---|---|
-| [Pipeline state and shader linkage](pipeline-state.md) | Ordinary graphics/compute PSO descriptions and streams, supporting state, shader compatibility with root signatures, cache blobs, selection and selected driver contracts |
-| [Input assembly and vertex processing](vertex-processing.md) | IA/direct draws, fetching and primitive assembly, generated IDs, VS, common interface capacities and view instancing rules, and selected driver responsibilities |
-| [Tessellation: hull and domain processing](tessellation.md) | DXIL/DXBC HS models, fixed-function patterns and factor processing, precision/watertightness, patch routing, DS and selected driver responsibilities |
-| [Geometry shaders and stream output](geometry-shaders-and-stream-output.md) | Invocation/streams/emission and output budgets, DXBC/DXIL models, PSO capture declarations, SO target/counter binding, whole-primitive overflow, canonical query links and selected driver responsibilities |
-| [Amplification and mesh shaders](amplification-and-mesh-shaders.md) | AS/MS groups, payloads, output/connectivity/attribute/storage rules, DXIL model, DispatchMesh, view/culling/order, canonical statistics links and selected driver responsibilities |
-| [Rasterization](rasterization.md) | Clipping/transforms and view selection, snapping/culling/depth bias, primitive/sample coverage, conservative rasterization and programmable sample patterns; four full setters and selected driver contracts |
-| [Pixel shaders](pixel-shaders.md) | Invocation/input/interpolation and barycentric models, derivatives/quads, outputs/early tests/helpers, ROV ordering and VRS; two full setters and selected driver DDIs |
-| [Output merger](output-merger.md) | Depth/stencil/bounds tests and updates, blending/logic/output masks, seven attachment/dynamic/render-pass APIs, complete selected pass access/flow and published driver contracts |
+The vertex and mesh paths produce primitives in different ways. Both can feed the same rasterizer, pixel shader and output merger.
 
-### Operations and observations
+- **Vertex path**
+  - [Input assembly and vertex processing](vertex-processing.md)
+  - [Tessellation: hull and domain processing](tessellation.md)
+  - [Geometry shaders and stream output](geometry-shaders-and-stream-output.md)
+- **Mesh path**
+  - [Amplification and mesh shaders](amplification-and-mesh-shaders.md)
+- **Rasterization and output**
+  - [Rasterization](rasterization.md)
+  - [Pixel shaders](pixel-shaders.md)
+  - [Output merger](output-merger.md)
 
-| Chapter | Current coverage |
-|---|---|
-| [Counters, queries, and predication](counters-queries-and-predication.md) | Query heaps/types/lifecycle and graphics/video APIs, canonical pipeline/SO statistics, GPU/CPU result resolution, queue clocks, buffer predicates and explicit current operation policies |
-| [Resource operations](resource-operations.md) | Buffer/texture/tile copies, immediate buffer writes, view clears, whole/regional resolves and graphics/video discard; eighteen API entries, formatted transfer regions, marker timing and clear/feedback conversion, with selected driver contracts |
-| [Indirect execution](indirect-execution.md) | Command signatures and ExecuteIndirect, inherited draw/indexed/dispatch argument behavior, tightly packed records/counts, root binding and typed-work constraints, incrementing constants, argument producers, state/context links and published driver contracts |
+<a id="operations-and-observations"></a>
+
+### Queries and command execution
+
+- [Counters, queries, and predication](counters-queries-and-predication.md) — measure GPU work and conditionally execute commands.
+- [Indirect execution](indirect-execution.md) — read command arguments from a buffer.
+- [Meta commands](meta-commands.md) — discover and execute operations implemented by the driver.
 
 ### State objects, raytracing and work graphs
 
-| Chapter | Current coverage |
-|---|---|
-| [State objects](state-objects.md) | Common collections/libraries/exports, subobjects and association/link rules; raytracing, work graph and generic program construction, incremental addition, selected properties/program identifiers, selection and published driver contracts |
-| [Acceleration structures](acceleration-structures.md) | BLAS/TLAS geometry and instances, representation/determinism, build/update/sizing, opaque storage and specialized copy/postbuild/serialization/matching; opacity-micromap construction/encoding/linkage, five APIs and published driver contracts |
-| [Ray traversal and inline raytracing](ray-traversal.md) | Ray descriptions/extents, fixed-function intersection/watertightness, mask/flag/opacity/OMM behavior, complete RayQuery state/operation model and common stored-result concepts |
-| [Raytracing shader pipelines, tables and execution reordering](raytracing-pipelines.md) | Six shader stages, dynamic calls/payload qualifiers, identifiers/records/table indexing, DispatchRays, recursion/stack properties and full shipped HitObject/SER behavior, with published driver responsibilities |
-| [Work graph execution](work-graphs.md) | Compute node launch modes, typed/empty records, allocation/completion/sharing, graph budgets, CPU/GPU dispatch inputs, node/entrypoint reflection, published handoff and driver scheduling |
+State objects combine shader libraries, exports and configuration into collections or executable programs. Raytracing pipelines and work graphs use this model. Inline raytracing lets a shader traverse an acceleration structure directly.
+
+- [State objects](state-objects.md)
+- **Raytracing**
+  - [Acceleration structures](acceleration-structures.md)
+  - [Ray traversal and inline raytracing](ray-traversal.md)
+  - [Raytracing shader pipelines, shader tables and execution reordering](raytracing-pipelines.md)
+- [Work graph execution](work-graphs.md)
 
 ### Shader delivery
 
-| Chapter | Current coverage |
-|---|---|
-| [Shader delivery and caching](shader-delivery-and-caching.md) | Application cache sessions and driver cache control; supported legacy pipeline libraries and cached blob retrieval, with storage/lifetime/compatibility and published driver contracts |
-| [Advanced Shader Delivery](advanced-shader-delivery.md) | SODB inputs, offline compilation, cache delivery/registration and runtime consumption, with subordinate API, compiler plugin DDI and database format references |
+[Shader delivery and caching](shader-delivery-and-caching.md) describes <ins><!-- d3d12-review-inline:begin:index:cache-input:0:modified:scope -->application cache sessions and control of the runtime and driver caches.<!-- d3d12-review-inline:end:index:cache-input:0:modified:scope --></ins>
+
+[Advanced Shader Delivery](advanced-shader-delivery.md) lets an application use code compiled for its GPU before it runs. The process has four stages:
+
+1. [State object databases and application identity](state-object-databases-and-identity.md) — capture creation inputs in the [published database format](state-object-database-format.md).
+2. [Offline compilation](offline-compilation.md) — compile those inputs for a target adapter family using a compiler plugin.
+3. [Shader cache registration](shader-cache-registration.md) — associate installed databases with an application and its components.
+4. [Runtime cache discovery and compatibility selection](runtime-cache-discovery.md) — find compatible databases and look up compiled values during object creation.
 
 ### Video
 
-| Chapter | Current coverage |
-|---|---|
-| [Video](video.md) | Video device/query model; decode, processing, motion estimation, opaque extensions and H.264/HEVC/AV1 encoding; subordinate API/control/codec/type/DDI references with specialist qualifications |
+[Video](video.md) introduces the video device, capability queries and the resource and protection rules common to video operations.
+
+- [Decoding](video-decode.md)
+- [Processing](video-processing.md)
+- [Encoding](video-encoding.md)
+  - [Capabilities and controls](video-encoding-controls.md)
+  - [H.264, HEVC and AV1 codec contracts](video-encoding-codecs.md)
+  - [Encoding type reference](video-encoding-types.md)
+- [Motion estimation](video-motion-estimation.md)
+- [Extension commands](video-extension-commands.md)
 
 ### Diagnostics and interoperability
 
-| Chapter | Current coverage |
-|---|---|
-| [Diagnostics](diagnostics.md) | Device removal reporting/recovery and DRED settings/records; debug controller configuration, object names, InfoQueue/messages; object-scoped feature/parameter controls, live object reports and resource assertions |
-| [Sharing and interoperability](sharing-and-interoperability.md) | Shared backing and NT handles; process/device/adapter and cross-API compatibility; shared resource/heap metadata creation and reflection; canonical resource/fence/state forwards and published open ABI |
+- [Diagnostics](diagnostics.md) — configure validation, inspect messages and investigate device removal.
+- [Sharing and interoperability](sharing-and-interoperability.md) — share resources and heaps across processes, devices and APIs.
 
 ### Shader appendices
 
-| Appendix | Current coverage |
-|---|---|
-| [DXBC reference](dxbc.md) | SM4.0–5.1 tokenized program/container and signature representation, declarations, register/operand encoding, instruction references, model differences and applicable feature encodings |
-| [DXIL reference](dxil.md) | Program/container representation, versioning, types, signatures, resources, metadata, intrinsic references, validation and applicable feature encodings |
+The shader model determines which instructions a program can use. Individual operations may also require specific device capabilities.
+
+- [DXBC reference](dxbc.md) — tokenized programs and instructions for shader models 4.0, 4.1, 5.0 and 5.1.
+- [DXIL reference](dxil.md) — LLVM-based programs, metadata, intrinsic operations and validation for shader model 6.x.

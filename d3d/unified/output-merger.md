@@ -49,7 +49,7 @@ such as clipping or depth bias that occurs prior to input to the pixel shader.
 
 ### Comparison functions
 
-`DepthFunc` and `StencilFunc` each select a [`D3D12_COMPARISON_FUNC`](pipeline-state.md#d3d12-comparison-func). For `DepthFunc`, the source is the [converted incoming depth](#depth-comparison) and the destination is the stored depth. For `StencilFunc`, the source is the masked reference and the destination is the masked stored stencil value.
+`DepthFunc` and `StencilFunc` each select a [`D3D12_COMPARISON_FUNC`](binding.md#d3d12-comparison-func). For `DepthFunc`, the source is the [converted incoming depth](#depth-comparison) and the destination is the stored depth. For `StencilFunc`, the source is the masked reference and the destination is the masked stored stencil value.
 
 | Constant | Behavior |
 | --- | --- |
@@ -107,7 +107,9 @@ For each covered sample, the output merger compares the stencil reference with t
 
 In this algorithm, `StencilMask` means the applicable `StencilReadMask`, `StencilBufferValue` is the stored eight-bit stencil value, and `CompFunc` is `StencilFunc`. The reference participates in the test through its stencil bits; increment/decrement/invert operate on the stored value, not the read-masked value.
 
-The test results select one of three [`D3D12_STENCIL_OP`](pipeline-state.md#d3d12-stencil-op) fields for the sample:
+<a id="stencil-outcomes"></a>
+
+The test results select one of three [`D3D12_STENCIL_OP`](#d3d12-stencil-op) fields for the sample:
 
 | Test result | Operation |
 | --- | --- |
@@ -115,16 +117,19 @@ The test results select one of three [`D3D12_STENCIL_OP`](pipeline-state.md#d3d1
 | Stencil passes and depth fails | `StencilDepthFailOp` |
 | Both pass | `StencilPassOp` |
 
-| Constant | Behavior |
-| --- | --- |
-| `D3D12_STENCIL_OP_KEEP` | Keep the existing stencil data. |
-| `D3D12_STENCIL_OP_ZERO` | Set the stencil data to 0. |
-| `D3D12_STENCIL_OP_REPLACE` | Set the stencil data to the [selected reference value](#stencil), including any pixel shader replacement. |
-| `D3D12_STENCIL_OP_INCR_SAT` | Increment the stencil value by 1, and clamp the result. |
-| `D3D12_STENCIL_OP_DECR_SAT` | Decrement the stencil value by 1, and clamp the result. |
-| `D3D12_STENCIL_OP_INVERT` | Invert the stencil data. |
-| `D3D12_STENCIL_OP_INCR` | Increment the stencil value by 1, and wrap the result if necessary. |
-| `D3D12_STENCIL_OP_DECR` | Decrement the stencil value by 1, and wrap the result if necessary. |
+<a id="d3d12-stencil-op"></a>
+<a id="d3d12_stencil_op"></a>
+
+| `D3D12_STENCIL_OP` | Value | Behavior |
+| --- | ---: | --- |
+| `D3D12_STENCIL_OP_KEEP` | `1` | Keep the existing stencil data. |
+| `D3D12_STENCIL_OP_ZERO` | `2` | Set the stencil data to 0. |
+| `D3D12_STENCIL_OP_REPLACE` | `3` | Set the stencil data to the [selected reference value](#stencil), including any pixel shader replacement. |
+| `D3D12_STENCIL_OP_INCR_SAT` | `4` | Increment the stencil value by 1, and clamp the result. |
+| `D3D12_STENCIL_OP_DECR_SAT` | `5` | Decrement the stencil value by 1, and clamp the result. |
+| `D3D12_STENCIL_OP_INVERT` | `6` | Invert the stencil data. |
+| `D3D12_STENCIL_OP_INCR` | `7` | Increment the stencil value by 1, and wrap the result if necessary. |
+| `D3D12_STENCIL_OP_DECR` | `8` | Decrement the stencil value by 1, and wrap the result if necessary. |
 
 ```
 NewStencilBufferValue = (StencilBufferValue & ~StencilWriteMask) |
@@ -176,13 +181,16 @@ For each covered sample, the output merger takes the pixel shader output as the 
 
 The [render target blend description](pipeline-state.md#d3d12-render-target-blend-desc) selects `BlendOp` for RGB and `BlendOpAlpha` for alpha. `SrcBlend` and `DestBlend` select the RGB factors. `SrcBlendAlpha` and `DestBlendAlpha` select the alpha factors.
 
-| [Blend operation](pipeline-state.md#d3d12-blend-op) | Result per component |
-| --- | --- |
-| `D3D12_BLEND_OP_ADD` | `S * SrcFactor + D * DestFactor` |
-| `D3D12_BLEND_OP_SUBTRACT` | `S * SrcFactor - D * DestFactor` |
-| `D3D12_BLEND_OP_REV_SUBTRACT` | `D * DestFactor - S * SrcFactor` |
-| `D3D12_BLEND_OP_MIN` | `min(S, D)` |
-| `D3D12_BLEND_OP_MAX` | `max(S, D)` |
+<a id="d3d12-blend-op"></a>
+<a id="d3d12_blend_op"></a>
+
+| `D3D12_BLEND_OP` | Value | Result per component |
+| --- | ---: | --- |
+| `D3D12_BLEND_OP_ADD` | `1` | `S * SrcFactor + D * DestFactor` |
+| `D3D12_BLEND_OP_SUBTRACT` | `2` | `S * SrcFactor - D * DestFactor` |
+| `D3D12_BLEND_OP_REV_SUBTRACT` | `3` | `D * DestFactor - S * SrcFactor` |
+| `D3D12_BLEND_OP_MIN` | `4` | `min(S, D)` |
+| `D3D12_BLEND_OP_MAX` | `5` | `max(S, D)` |
 
 <a id="blend-factors"></a>
 
@@ -190,27 +198,30 @@ The [render target blend description](pipeline-state.md#d3d12-render-target-blen
 
 For addition and subtraction, `SrcFactor` and `DestFactor` are the corresponding components of the selected factors. `MIN` and `MAX` ignore the factors for the components to which they apply. See [blending precision](#blending-precision).
 
-| Constant | Behavior |
-| --- | --- |
-| `D3D12_BLEND_ZERO` | The blend factor is (0, 0, 0, 0). No pre-blend operation. |
-| `D3D12_BLEND_ONE` | The blend factor is (1, 1, 1, 1). No pre-blend operation. |
-| `D3D12_BLEND_SRC_COLOR` | The blend factor is (Rₛ, Gₛ, Bₛ, Aₛ), that is color data (RGB) from a pixel shader. No pre-blend operation. |
-| `D3D12_BLEND_INV_SRC_COLOR` | The blend factor is (1 - Rₛ, 1 - Gₛ, 1 - Bₛ, 1 - Aₛ), that is color data (RGB) from a pixel shader. The pre-blend operation inverts the data, generating 1 - RGB. |
-| `D3D12_BLEND_SRC_ALPHA` | The blend factor is (Aₛ, Aₛ, Aₛ, Aₛ), that is alpha data (A) from a pixel shader. No pre-blend operation. |
-| `D3D12_BLEND_INV_SRC_ALPHA` | The blend factor is ( 1 - Aₛ, 1 - Aₛ, 1 - Aₛ, 1 - Aₛ), that is alpha data (A) from a pixel shader. The pre-blend operation inverts the data, generating 1 - A. |
-| `D3D12_BLEND_DEST_ALPHA` | The blend factor is (Ad Ad Ad Ad), that is alpha data from a render target. No pre-blend operation. |
-| `D3D12_BLEND_INV_DEST_ALPHA` | The blend factor is (1 - Ad 1 - Ad 1 - Ad 1 - Ad), that is alpha data from a render target. The pre-blend operation inverts the data, generating 1 - A. |
-| `D3D12_BLEND_DEST_COLOR` | The blend factor is (Rd, Gd, Bd, Ad), that is color data from a render target. No pre-blend operation. |
-| `D3D12_BLEND_INV_DEST_COLOR` | The blend factor is (1 - Rd, 1 - Gd, 1 - Bd, 1 - Ad), that is color data from a render target. The pre-blend operation inverts the data, generating 1 - RGB. |
-| `D3D12_BLEND_SRC_ALPHA_SAT` | The blend factor is (f, f, f, 1), where f = min(Aₛ, 1 - Ad). |
-| `D3D12_BLEND_BLEND_FACTOR` | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). No pre-blend operation. |
-| `D3D12_BLEND_INV_BLEND_FACTOR` | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). The pre-blend operation inverts the blend factor, generating 1 - blend\_factor. |
-| `D3D12_BLEND_SRC1_COLOR` | The blend factor is color data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
-| `D3D12_BLEND_INV_SRC1_COLOR` | The blend factor is color data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - RGB. This blend factor supports dual-source color blending. |
-| `D3D12_BLEND_SRC1_ALPHA` | The blend factor is alpha data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
-| `D3D12_BLEND_INV_SRC1_ALPHA` | The blend factor is alpha data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - A. This blend factor supports dual-source color blending. |
-| `D3D12_BLEND_ALPHA_FACTOR` | The blend factor is (A, A, A, A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). |
-| `D3D12_BLEND_INV_ALPHA_FACTOR` | The blend factor is (1 – A, 1 – A, 1 – A, 1 – A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). |
+<a id="d3d12-blend"></a>
+<a id="d3d12_blend"></a>
+
+| `D3D12_BLEND` | Value | Behavior |
+| --- | ---: | --- |
+| `D3D12_BLEND_ZERO` | `1` | The blend factor is (0, 0, 0, 0). No pre-blend operation. |
+| `D3D12_BLEND_ONE` | `2` | The blend factor is (1, 1, 1, 1). No pre-blend operation. |
+| `D3D12_BLEND_SRC_COLOR` | `3` | The blend factor is (Rₛ, Gₛ, Bₛ, Aₛ), that is color data (RGB) from a pixel shader. No pre-blend operation. |
+| `D3D12_BLEND_INV_SRC_COLOR` | `4` | The blend factor is (1 - Rₛ, 1 - Gₛ, 1 - Bₛ, 1 - Aₛ), that is color data (RGB) from a pixel shader. The pre-blend operation inverts the data, generating 1 - RGB. |
+| `D3D12_BLEND_SRC_ALPHA` | `5` | The blend factor is (Aₛ, Aₛ, Aₛ, Aₛ), that is alpha data (A) from a pixel shader. No pre-blend operation. |
+| `D3D12_BLEND_INV_SRC_ALPHA` | `6` | The blend factor is ( 1 - Aₛ, 1 - Aₛ, 1 - Aₛ, 1 - Aₛ), that is alpha data (A) from a pixel shader. The pre-blend operation inverts the data, generating 1 - A. |
+| `D3D12_BLEND_DEST_ALPHA` | `7` | The blend factor is (Ad Ad Ad Ad), that is alpha data from a render target. No pre-blend operation. |
+| `D3D12_BLEND_INV_DEST_ALPHA` | `8` | The blend factor is (1 - Ad 1 - Ad 1 - Ad 1 - Ad), that is alpha data from a render target. The pre-blend operation inverts the data, generating 1 - A. |
+| `D3D12_BLEND_DEST_COLOR` | `9` | The blend factor is (Rd, Gd, Bd, Ad), that is color data from a render target. No pre-blend operation. |
+| `D3D12_BLEND_INV_DEST_COLOR` | `10` | The blend factor is (1 - Rd, 1 - Gd, 1 - Bd, 1 - Ad), that is color data from a render target. The pre-blend operation inverts the data, generating 1 - RGB. |
+| `D3D12_BLEND_SRC_ALPHA_SAT` | `11` | The blend factor is (f, f, f, 1), where f = min(Aₛ, 1 - Ad). |
+| `D3D12_BLEND_BLEND_FACTOR` | `14` | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). No pre-blend operation. |
+| `D3D12_BLEND_INV_BLEND_FACTOR` | `15` | The blend factor is the blend factor set with [ID3D12GraphicsCommandList::OMSetBlendFactor](#omsetblendfactor). The pre-blend operation inverts the blend factor, generating 1 - blend\_factor. |
+| `D3D12_BLEND_SRC1_COLOR` | `16` | The blend factor is color data from pixel shader output o1. There is no pre-blend operation. This blend factor supports [dual-source color blending](#dual-source-blending). |
+| `D3D12_BLEND_INV_SRC1_COLOR` | `17` | The blend factor is color data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - RGB. This blend factor supports dual-source color blending. |
+| `D3D12_BLEND_SRC1_ALPHA` | `18` | The blend factor is alpha data from pixel shader output o1. There is no pre-blend operation. This blend factor supports dual-source color blending. |
+| `D3D12_BLEND_INV_SRC1_ALPHA` | `19` | The blend factor is alpha data from pixel shader output o1. The pre-blend operation inverts the data, generating 1 - A. This blend factor supports dual-source color blending. |
+| `D3D12_BLEND_ALPHA_FACTOR` | `20` | The blend factor is (A, A, A, A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). |
+| `D3D12_BLEND_INV_ALPHA_FACTOR` | `21` | The blend factor is (1 – A, 1 – A, 1 – A, 1 – A), where the constant, A, is taken from the blend factor set with [OMSetBlendFactor](#omsetblendfactor). |
 
 `D3D12_BLEND_ALPHA_FACTOR` and `D3D12_BLEND_INV_ALPHA_FACTOR` require [`AlphaBlendFactorSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) to be `TRUE`.
 
@@ -361,6 +372,7 @@ Extra output components would be ignored, and fewer components would produce und
 A logic operation applies the selected Boolean function to each pair of source and destination bits. It requires `OutputMergerLogicOp` support. Set `LogicOpEnable` to `TRUE` and both `IndependentBlendEnable` and `BlendEnable` to `FALSE`. All active render targets use `RenderTarget[0].LogicOp`.
 
 <a id="d3d12-logic-op"></a>
+<a id="d3d12_logic_op"></a>
 
 ```cpp
 typedef enum D3D12_LOGIC_OP
@@ -382,7 +394,7 @@ typedef enum D3D12_LOGIC_OP
     D3D12_LOGIC_OP_AND_INVERTED,   // ~s & d
     D3D12_LOGIC_OP_OR_REVERSE,     // s | ~d
     D3D12_LOGIC_OP_OR_INVERTED,    // ~s | d
-};
+} D3D12_LOGIC_OP;
 ```
 
 An implementation that supports logic operations must support them for all renderable UINT formats. When logic operations are enabled, rendering is undefined if any bound render target has a non-UINT format.
@@ -429,13 +441,16 @@ specified.  The masks simply limit writes.
 
 For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `RenderTargetWriteMask` must be `D3D12_COLOR_WRITE_ENABLE_ALL`. See [shared exponent format support](formats.md#shared-exponent-support) for render target and blending requirements.
 
-| Constant | Behavior |
-| --- | --- |
-| `D3D12_COLOR_WRITE_ENABLE_RED` | Allow data to be stored in the red component. |
-| `D3D12_COLOR_WRITE_ENABLE_GREEN` | Allow data to be stored in the green component. |
-| `D3D12_COLOR_WRITE_ENABLE_BLUE` | Allow data to be stored in the blue component. |
-| `D3D12_COLOR_WRITE_ENABLE_ALPHA` | Allow data to be stored in the alpha component. |
-| `D3D12_COLOR_WRITE_ENABLE_ALL` | Allow data to be stored in all components. |
+<a id="d3d12-color-write-enable"></a>
+<a id="d3d12_color_write_enable"></a>
+
+| `D3D12_COLOR_WRITE_ENABLE` | Value | Behavior |
+| --- | ---: | --- |
+| `D3D12_COLOR_WRITE_ENABLE_RED` | `1` | Allow data to be stored in the red component. |
+| `D3D12_COLOR_WRITE_ENABLE_GREEN` | `2` | Allow data to be stored in the green component. |
+| `D3D12_COLOR_WRITE_ENABLE_BLUE` | `4` | Allow data to be stored in the blue component. |
+| `D3D12_COLOR_WRITE_ENABLE_ALPHA` | `8` | Allow data to be stored in the alpha component. |
+| `D3D12_COLOR_WRITE_ENABLE_ALL` | `15` | Allow data to be stored in all components. |
 
 <a id="sample-mask"></a>
 
@@ -556,7 +571,7 @@ void OMSetBlendFactor(
 
 Sets the blend factor that modulates values for a pixel shader, render target, or both.
 
-The blending stage uses the stored factor when the PSO selects [D3D12_BLEND_BLEND_FACTOR](pipeline-state.md#d3d12-blend), `D3D12_BLEND_INV_BLEND_FACTOR`, `D3D12_BLEND_ALPHA_FACTOR` or `D3D12_BLEND_INV_ALPHA_FACTOR`. The runtime stores the factor even when the current PSO does not use it.
+The blending stage uses the stored factor when the PSO selects [D3D12_BLEND_BLEND_FACTOR](#d3d12-blend), `D3D12_BLEND_INV_BLEND_FACTOR`, `D3D12_BLEND_ALPHA_FACTOR` or `D3D12_BLEND_INV_ALPHA_FACTOR`. The runtime stores the factor even when the current PSO does not use it.
 
 
 All targets share the constant but perform their own format range clamping as defined in [blending precision](#blending-precision). See [base graphics state](command-list-state.md#base-graphics).

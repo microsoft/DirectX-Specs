@@ -1822,7 +1822,7 @@ typedef struct D3D12DDI_STATE_SUBOBJECT_0054
 Member                           | Definition
 ---------                           | ----------
 `Type` | Type of subobject. See [D3D12DDI_STATE_SUBOBJECT_TYPE](#d3d12ddi_state_subobject_type).
-`pDesc` | Pointer to subobject whose contents depend on Type.<br><br>Any data within the subobjects including shader bytecode remains valid for the lifetime of the state object, as the memory is owned by the runtime, with no references to data the app passed in to CreateStateObject. So the app doesn't have to keep its creation data around and the driver doesn't need to make copies of any part of a state object definition.
+`pDesc` | <ins><!-- d3d12-review-inline:begin:state-objects:bytecode-lifetime:0:modified:subobject -->Points to the subobject description selected by `Type`. The application need not retain its creation data after `CreateStateObject` returns. See [driver access to subobject data](#driver-current-state-object-services).<!-- d3d12-review-inline:end:state-objects:bytecode-lifetime:0:modified:subobject --></ins>
 
 <a id="published-ddi"></a>
 
@@ -2254,7 +2254,7 @@ components in them) are reused across runs of an application.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:0:authored:residual-size -->For creation and incremental addition, the driver’s private size query returns the number of bytes the driver needs for the new state object.<!-- d3d12-review-inline:end:state-objects:destination:0:authored:residual-size --></ins> <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 -->Creation and addition construct driver objects in runtime-supplied private storage. The driver unwinds failed construction. Successfully created objects receive destruction, including when later runtime initialization fails. Destroy releases driver-owned state without freeing runtime-supplied storage.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 -->The driver can reference the outer creation or addition argument only for the duration of the call. The [resolved subobject graph](#driver-contracts), including runtime-owned shader data, remains valid for the state object's lifetime.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 -->The driver can reference the outer creation or addition argument only for the duration of the call. The runtime retains the [resolved subobject graph](#driver-contracts) for the state object's lifetime. Starting with DDI version 0119, [shader bytecode is an exception](pipeline-state.md#shader-bytecode-lifetime).<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 --></ins>
 
 <a id="d3d12ddi_state_object_type"></a>
 
