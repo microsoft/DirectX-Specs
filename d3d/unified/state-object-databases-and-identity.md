@@ -41,7 +41,13 @@ inputs, including their shader bytecode. It is not a driver-compiled cache.<!-- 
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-keys:0:authored:edit-1 -->A group key is an opaque sequence of bytes and its byte count. Within a database, each group key identifies one pipeline state or state object description and one 32-bit version. The database also identifies the stored description by a content key. Several group keys can name the same description with different versions.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-keys:0:authored:edit-1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:shared-key-contract:0:modified:migration-9a748a7db9a48673-0 -->The application can choose a group key independently of the description. When the description for a given key changes across revised databases, update the version. For example, this allows a shader to change without modifying the calling code that references it by key. The version matches the inputs to [a group of precompiled binaries](compiler-invocation-and-cache-output.md#compiler-group-keys) in a PSDB, which also stores only one version per group key.<!-- d3d12-review-inline:end:sodb-input:shared-key-contract:0:modified:migration-9a748a7db9a48673-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 -->A stored state object addition is a graph node: its description contains the
+additions and its parent key identifies the already stored base. Existing
+collections referenced by key are [other dependencies](#id3d12stateobjectdatabase1-getstateobjectdependencies), with their export
+selection retained. Reconstructing only the addition's subobject array is not
+equivalent to reconstructing the resulting grown object.<!-- d3d12-review-inline:end:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:shared-key-contract:0:modified:migration-9a748a7db9a48673-0 -->The application can choose a group key independently of the description. When the description for a given key changes across revised databases, update the version. For example, this allows a shader to change without modifying the calling code that references it by key. The version matches the inputs to [a group of precompiled binaries](offline-compilation.md#compiler-group-keys) in a PSDB, which also stores only one version per group key.<!-- d3d12-review-inline:end:sodb-input:shared-key-contract:0:modified:migration-9a748a7db9a48673-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:0:authored:migration-51928ddfa827ff8a-0 -->The single-key methods use group keys. The store methods, reconstruction callbacks and [`FindObjectVersion`](#id3d12stateobjectdatabase-findobjectversion) use the same group version, distinct from the 64-bit application version and the database format version.<!-- d3d12-review-inline:end:sodb-input:identity-separation:0:authored:migration-51928ddfa827ff8a-0 --></ins>
 
@@ -60,12 +66,6 @@ The existing entry remains unchanged on this conflict.<!-- d3d12-review-inline:e
 the key in `D3D12_EXISTING_COLLECTION_BY_KEY_DESC`. Null or zero-size object keys
 are invalid and do not request enumeration. Key bytes must be readable for the
 specified count during the call.<!-- d3d12-review-inline:end:sodb-input:identity-separation:2:authored:migration-fe7698f635f0df8b-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 -->A stored state object addition is a graph node: its description contains the
-additions and its parent key identifies the already stored base. Existing
-collections referenced by key are other dependencies, with their export
-selection retained. Reconstructing only the addition's subobject array is not
-equivalent to reconstructing the resulting grown object.<!-- d3d12-review-inline:end:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 --></ins>
 
 <a id="d3d12_database_group_key"></a>
 
@@ -340,675 +340,6 @@ void EnableCapture(BOOL Enable, LPCWSTR pDatabaseFile);
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-capture:18:authored:edit-621 -->Optional input. The configuration copies this path. A null pointer or an empty string selects a file alongside the executable with the executable’s extension replaced by `.sodb`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-capture:18:authored:edit-621 --></ins>
 
-<a id="storage-only-forms"></a>
-
-## Driver-independent description forms
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:substitution-context:0:authored:migration-db839e7a9353f7fb-0 -->For the explicit driver-independent form, replace live root signature and existing collection pointers with the following subobjects. A lookup can return these forms without converting them to live objects. The existing collection by key is specific to database storage. Serialized root signatures can also be used outside the database.<!-- d3d12-review-inline:end:sodb-input:substitution-context:0:authored:migration-db839e7a9353f7fb-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:root-signature-versioned-input:0:authored:migration-c5b58ef9bece680a-0 -->In release
-1.619.1, the database setters also accept root signature API objects.
-In release 1.619.3, the database obtains the serialized container through
-`ID3D12RootSignature1::GetSerializedData`. See
-[Released storage corrections](#released-storage-corrections).<!-- d3d12-review-inline:end:sodb-input:root-signature-versioned-input:0:authored:migration-c5b58ef9bece680a-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 -->See [root signatures](binding.md#root-signatures) and [state object root signature associations](state-objects.md#root-binding).<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 --></ins>
-
-<!-- d3d12-review-alert:begin:sodb-input:serialized-root-members:1:authored:migration-62e4c3ec87e5c69c-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Storage location | Tag | Payload |
-> | --- | --- | --- |
-> | Pipeline state stream | `D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SERIALIZED_ROOT_SIGNATURE = 29` | [`D3D12_SERIALIZED_ROOT_SIGNATURE_DESC`](#d3d12_serialized_root_signature_desc) |
-> | State object global root signature | `D3D12_STATE_SUBOBJECT_TYPE_GLOBAL_SERIALIZED_ROOT_SIGNATURE = 31` | [`D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE`](#d3d12_global_serialized_root_signature) |
-> | State object local root signature | `D3D12_STATE_SUBOBJECT_TYPE_LOCAL_SERIALIZED_ROOT_SIGNATURE = 32` | [`D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE`](#d3d12_local_serialized_root_signature) |
-> | State object existing collection | `D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY = 36` | [`D3D12_EXISTING_COLLECTION_BY_KEY_DESC`](#d3d12_existing_collection_by_key_desc) |
-
-<!-- d3d12-review-alert:end:sodb-input:serialized-root-members:1:authored:migration-62e4c3ec87e5c69c-0 -->
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 -->See [Pipeline state streams](pipeline-state.md#streams), [`D3D12_STATE_SUBOBJECT`](state-objects.md#d3d12_state_subobject), and [Subobject associations](state-objects.md#subobject-association-behavior).<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:D126-compiler-root-helper-forward:0:authored:migration-3f6a0ad03e2dd79f-0 -->See the compiler host [D3D12CompilerSerializeVersionedRootSignature](offline-compilation.md#d3d12compilerserializeversionedrootsignature) for producing root signature blobs for offline inputs.<!-- d3d12-review-inline:end:sodb-input:D126-compiler-root-helper-forward:0:authored:migration-3f6a0ad03e2dd79f-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:psdb-621:0:authored:edit-50 -->The database omits the [PSDB session and its flags](shader-delivery-and-caching.md#psdb-subobject) from stored pipeline state and state object descriptions.<!-- d3d12-review-inline:end:state-object-databases-and-identity:psdb-621:0:authored:edit-50 --></ins>
-
-<a id="d3d12_serialized_root_signature_desc"></a>
-
-### D3D12_SERIALIZED_ROOT_SIGNATURE_DESC
-
-```cpp
-typedef struct D3D12_SERIALIZED_ROOT_SIGNATURE_DESC
-{
-    const void* pSerializedBlob;
-    SIZE_T SerializedBlobSizeInBytes;
-} D3D12_SERIALIZED_ROOT_SIGNATURE_DESC;
-```
-
-<a id="d3d12_global_serialized_root_signature"></a>
-
-### D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE
-
-```cpp
-typedef struct D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE
-{
-    D3D12_SERIALIZED_ROOT_SIGNATURE_DESC Desc;
-} D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE;
-```
-
-<a id="d3d12_local_serialized_root_signature"></a>
-
-### D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE
-
-```cpp
-typedef struct D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE
-{
-    D3D12_SERIALIZED_ROOT_SIGNATURE_DESC Desc;
-} D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE;
-```
-
-<a id="d3d12_existing_collection_by_key_desc"></a>
-
-### D3D12_EXISTING_COLLECTION_BY_KEY_DESC
-
-```cpp
-typedef struct D3D12_EXISTING_COLLECTION_BY_KEY_DESC
-{
-    const void* pKey;
-    UINT KeySize;
-    UINT NumExports; // Optional, if 0 all exports in the library/collection will be surfaced
-    const D3D12_EXPORT_DESC* pExports;
-} D3D12_EXISTING_COLLECTION_BY_KEY_DESC;
-```
-
-#### Members
-
-`pKey`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:1 -->A nonnull pointer to a unique sequence of bytes that identifies an already
-stored collection in the database.<!-- d3d12-review-inline:end:sodb-input:existing-members:1 --></ins>
-
-`KeySize`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:3 -->The nonzero size in bytes of `pKey`.<!-- d3d12-review-inline:end:sodb-input:existing-members:3 --></ins>
-
-`NumExports`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:5 -->Size of the `pExports` array. If 0, all of the collection's exports get exported.<!-- d3d12-review-inline:end:sodb-input:existing-members:5 --></ins>
-
-[`pExports`](state-objects.md#d3d12_export_desc)
-
-Optional input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:7 -->When `NumExports` is nonzero, `pExports` must identify that many readable export descriptions for the duration of the store call.<!-- d3d12-review-inline:end:sodb-input:existing-members:7 --></ins>
-
-#### Remarks
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:existing-applicability:0:modified:migration-174fbed15a36728a-0 -->`D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY` identifies an existing collection by key instead of by `ID3D12StateObject` pointer. The application must not use this form with state object creation or compilation APIs such as `ID3D12Device5::CreateStateObject` or `ID3D12Compiler::CompileStateObject`.<!-- d3d12-review-inline:end:sodb-input:existing-applicability:0:modified:migration-174fbed15a36728a-0 --></ins>
-
-<a id="restoring-stored-input-graphs"></a>
-
-## Restoring stored input graphs
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-restore:0:authored:edit-178 -->[FindPipelineStateDesc1](#id3d12stateobjectdatabase1-findpipelinestatedesc1) and [FindStateObjectDesc1](#id3d12stateobjectdatabase1-findstateobjectdesc1) accept either a group key or a content key. The callback receives versions paired with group keys unless `NO_GROUPS` suppresses them. The application can supply callbacks to substitute live root signatures and, for state objects, live existing collections. With `NO_DESERIALIZE`, there is no description to restore. See [pipeline state flags](#d3d12_find_pipeline_state_desc_flags) and [state object flags](#d3d12_find_state_object_desc_flags).<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-restore:0:authored:edit-178 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-singlekey:0:authored:edit-179 -->For the single-key methods [FindPipelineStateDesc](#id3d12stateobjectdatabase-findpipelinestatedesc) and [FindStateObjectDesc](#id3d12stateobjectdatabase-findstateobjectdesc), restore the input graph as follows:<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-singlekey:0:authored:edit-179 --></ins>
-
-1. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-ca8a87db5ee8f83c-0 -->Find the requested description by its group key. Preserve the returned group version in the caller’s bookkeeping.<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-ca8a87db5ee8f83c-0 --></ins>
-2. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-fa7e0d53c3b4deb0-1 -->For a PSO stream, when the consuming creation API requires root signature<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-fa7e0d53c3b4deb0-1 --></ins>
-   API objects, construct them from serialized blobs and substitute ordinary
-   root signature stream records.
-3. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-c8e0a435896df10e-2 -->For a state object, restore each referenced existing collection before<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-c8e0a435896df10e-2 --></ins>
-   replacing its key descriptor with an ordinary existing-collection descriptor.
-   Retain `NumExports` and `pExports` semantics. Convert serialized global and
-   local root signatures to ordinary root signature subobjects when the
-   consuming creation API requires that form.
-4. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-0dfad39540dc15f2-3 -->Repair pointers in association records to the reconstructed subobjects.<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-0dfad39540dc15f2-3 --></ins>
-   For an addition, restore its parent graph first and use the resulting parent
-   API object with `AddToStateObject`. Otherwise use `CreateStateObject`.
-5. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-7ec374e04a3e9092-4 -->Keep all caller-created buffers and referenced API objects alive for their<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-7ec374e04a3e9092-4 --></ins>
-   creation calls under the owning creation contracts. Borrowed reconstruction buffers
-   cannot be retained after the callback returns; deep-copy a description and
-   its reachable data if creation is deferred.
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:psdb-621:1:authored:edit-51 -->When creating an object from a restored description, supply any desired
-per-object [PSDB selection](runtime-cache-discovery.md#psdb-selection)
-again. Otherwise the device's selection applies.<!-- d3d12-review-inline:end:state-object-databases-and-identity:psdb-621:1:authored:edit-51 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 -->Creation can occur during a reconstruction callback after these substitutions.
-Creating the pipeline state or state object has
-its own `HRESULT`, validation and capability requirements. Failure in a
-`void` callback has no callback return value through which to report that
-creation failure: record it in caller-owned context and check it separately
-from the lookup result.<!-- d3d12-review-inline:end:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 -->For offline compilation, see the [compiler input and ownership contract](compiler-invocation-and-cache-output.md#input-ownership) for serialized root signatures, live compiler collections and live addition parents after restoring database key dependencies. See [Compiler output groups](compiler-invocation-and-cache-output.md#id3d12compilercachesession-storegroupvaluekeys). An SODB object mapping is not a PSDB group or compiled value.<!-- d3d12-review-inline:end:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 --></ins>
-
-<a id="reconstruction-callbacks"></a>
-
-## Reconstruction callbacks
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 -->The caller supplies the callback and optional `pContext`. The database passes
-that context through and does not take ownership of it or of the caller's key.
-The callback and caller-owned key/context storage must remain valid until the
-calling method returns. A callback key can refer to the caller's original input key.<!-- d3d12-review-inline:end:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 -->Reconstruction and callback invocation are synchronous within the calling
-method. Reconstructed descriptions and all reachable borrowed data, including
-any returned parent key data, remain valid until the callback returns. Consume
-or copy them during that interval. The application must not free
-runtime-provided reconstruction buffers.<!-- d3d12-review-inline:end:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-borrowed:0:authored:edit-14 -->For `ID3D12StateObjectDatabase1`, copy any key bytes, group arrays or descriptions needed after the callback returns. The database passes the same `pContext` to all callbacks for one operation.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-borrowed:0:authored:edit-14 --></ins>
-
-<a id="d3d12applicationdescfunc"></a>
-
-### D3D12ApplicationDescFunc
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12ApplicationDescFunc) (
-    const D3D12_APPLICATION_DESC* pApplicationDesc,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12ApplicationDescFunc:8 -->[`GetApplicationDesc`](#id3d12stateobjectdatabase-getapplicationdesc) calls this function with the stored application description. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of borrowed data.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12ApplicationDescFunc:8 --></ins>
-
-#### Parameters
-
-[`pApplicationDesc`](#d3d12_application_desc)
-
-Input. Describes the target application and version.
-
-`pContext`
-
-Optional input/output, caller-owned. An application specified context pointer that is passed to the callback.  Use this to pass parameters to the callback function.
-
-<a id="d3d12pipelinestatefunc"></a>
-
-### D3D12PipelineStateFunc
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12PipelineStateFunc) (
-    const void* pKey,
-    UINT KeySize,
-    UINT Version,
-    const D3D12_PIPELINE_STATE_STREAM_DESC* pDesc,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12PipelineStateFunc:14 -->[`FindPipelineStateDesc`](#id3d12stateobjectdatabase-findpipelinestatedesc) calls this function with the reconstructed pipeline state stream. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of borrowed data.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12PipelineStateFunc:14 --></ins>
-
-#### Parameters
-
-`pKey`
-
-Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:32:modified:revision -->The requested group key.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:32:modified:revision --></ins>
-
-`KeySize`
-
-Input. The size in bytes of `pKey`.
-
-`Version`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12PipelineStateFunc:15 -->The [version of the requested group](#keys-and-versions).<!-- d3d12-review-inline:end:sodb-input:callback-D3D12PipelineStateFunc:15 --></ins>
-
-[`pDesc`](pipeline-state.md#d3d12-pipeline-state-stream-desc)
-
-Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:34:modified:revision -->The reconstructed pipeline state stream description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:34:modified:revision --></ins>
-
-`pContext`
-
-Optional input/output, caller-owned. An application specified context pointer that is passed to the callback.  Use this to pass parameters to the callback function.
-
-<a id="d3d12stateobjectfunc"></a>
-
-### D3D12StateObjectFunc
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12StateObjectFunc) (
-    const void* pKey,
-    UINT KeySize,
-    UINT Version,
-    const D3D12_STATE_OBJECT_DESC* pDesc,
-    const void* pParentKey,
-    UINT ParentKeySize,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12StateObjectFunc:18 -->[`FindStateObjectDesc`](#id3d12stateobjectdatabase-findstateobjectdesc) calls this function with the reconstructed state object description and any parent key. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of borrowed data.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12StateObjectFunc:18 --></ins>
-
-#### Parameters
-
-`pKey`
-
-Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:36:modified:revision -->The requested group key.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:36:modified:revision --></ins>
-
-`KeySize`
-
-Input. The size in bytes of `pKey`.
-
-`Version`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12StateObjectFunc:19 -->The [version of the requested group](#keys-and-versions).<!-- d3d12-review-inline:end:sodb-input:callback-D3D12StateObjectFunc:19 --></ins>
-
-[`pDesc`](state-objects.md#d3d12_state_object_desc)
-
-Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:38:modified:revision -->The reconstructed state object description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:38:modified:revision --></ins>
-
-`pParentKey`
-
-Optional input. <ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12StateObjectFunc:12 -->A unique sequence of bytes that uniquely identifies the parent object in the database. For an ordinary creation description with no parent, `pParentKey` is null and `ParentKeySize` is zero.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12StateObjectFunc:12 --></ins>
-
-`ParentKeySize`
-
-Input. The size in bytes of `pParentKey`.
-
-`pContext`
-
-Optional input/output, caller-owned. An application specified context pointer that is passed to the callback.  Use this to pass parameters to the callback function.
-
-<a id="d3d12applicationdescfunc1"></a>
-
-### D3D12ApplicationDescFunc1
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12ApplicationDescFunc1) (
-    const D3D12_APPLICATION_DESC* pApplicationDesc,
-    REFGUID AppId,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-15 -->`GetApplicationDesc1` calls this function with the stored application metadata.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-15 --></ins>
-
-#### Parameters
-
-[`pApplicationDesc`](#d3d12_application_desc)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-16 -->Input. The stored application description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-16 --></ins>
-
-`AppId`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-17 -->Input. The stored application identifier, or `GUID_NULL` when no identifier is recorded.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-17 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-18 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-18 --></ins>
-
-<a id="d3d12lookuprootsignaturefunc"></a>
-
-### D3D12LookupRootSignatureFunc
-
-#### Declaration
-
-```cpp
-typedef HRESULT(__stdcall* D3D12LookupRootSignatureFunc) (
-    const D3D12_DATABASE_ROOT_SIGNATURE_KEY* pRootSignatureKey,
-    ID3D12RootSignature** ppRootSignature,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-27 -->The database calls this function before retrieving serialized root signature data.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-27 --></ins>
-
-#### Parameters
-
-[`pRootSignatureKey`](#d3d12_database_root_signature_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-28 -->Input. The database key of the root signature.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-28 --></ins>
-
-`ppRootSignature`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-29 -->Output. Supply a referenced root signature interface on success.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-29 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-30 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-30 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-31 -->Return `S_OK` for a hit. For a miss, leave the output null and return `DXGI_ERROR_NOT_FOUND`. The database then calls the creation callback. Other failures stop reconstruction.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-31 --></ins>
-
-<a id="d3d12createrootsignaturefunc"></a>
-
-### D3D12CreateRootSignatureFunc
-
-#### Declaration
-
-```cpp
-typedef HRESULT(__stdcall* D3D12CreateRootSignatureFunc) (
-    const D3D12_DATABASE_ROOT_SIGNATURE_KEY* pRootSignatureKey,
-    const void* pSerializedRootSignature,
-    SIZE_T SerializedRootSignatureSize,
-    ID3D12RootSignature** ppRootSignature,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-32 -->The database calls this function when it needs a live root signature and lookup did not supply one.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-32 --></ins>
-
-#### Parameters
-
-[`pRootSignatureKey`](#d3d12_database_root_signature_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-33 -->Input. The database key of the root signature.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-33 --></ins>
-
-`pSerializedRootSignature`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-34 -->Input. The serialized root signature bytes.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-34 --></ins>
-
-`SerializedRootSignatureSize`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-35 -->Size of the serialized root signature in bytes.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-35 --></ins>
-
-`ppRootSignature`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-36 -->Output. Supply a referenced root signature interface on success.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-36 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-37 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-37 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-38 -->Return `S_OK` on success or a failing `HRESULT` to stop reconstruction.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-38 --></ins>
-
-<a id="d3d12lookupstateobjectfunc"></a>
-
-### D3D12LookupStateObjectFunc
-
-#### Declaration
-
-```cpp
-typedef HRESULT(__stdcall* D3D12LookupStateObjectFunc) (
-    const D3D12_DATABASE_STATE_OBJECT_KEY* pStateObjectKey,
-    const D3D12_DATABASE_GROUP_KEY* pGroupKey,
-    IUnknown** ppStateObject,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-39 -->Resolves an existing collection for `FindStateObjectDesc1`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-39 --></ins>
-
-#### Parameters
-
-[`pStateObjectKey`](#d3d12_database_state_object_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-40 -->Input. The stored collection’s state object key.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-40 --></ins>
-
-[`pGroupKey`](#d3d12_database_group_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-41 -->Input. A group naming the collection.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-41 --></ins>
-
-`ppStateObject`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-42 -->Output. Supply a referenced interface for the matching live collection.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-42 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-43 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-43 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-44 -->Return `S_OK` with the collection or a failing `HRESULT`. The find method propagates a failure and returns `DXGI_ERROR_NOT_FOUND` if the callback succeeds with a null output.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-44 --></ins>
-
-<a id="d3d12enumeratepipelinestatefunc"></a>
-
-### D3D12EnumeratePipelineStateFunc
-
-#### Declaration
-
-```cpp
-typedef BOOL(__stdcall* D3D12EnumeratePipelineStateFunc) (
-    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
-    const UINT* pVersions,
-    UINT NumGroupKeys,
-    const D3D12_DATABASE_PIPELINE_STATE_KEY* pPipelineStateKey,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-46 -->`EnumeratePipelineStates` calls this function once per enumerated description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-46 --></ins>
-
-#### Parameters
-
-[`pGroupKeys`](#d3d12_database_group_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-47 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-47 --></ins>
-
-`pVersions`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-48 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-48 --></ins>
-
-`NumGroupKeys`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-49 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-49 --></ins>
-
-[`pPipelineStateKey`](#d3d12_database_pipeline_state_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-50 -->Input. The content key of this pipeline state description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-50 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-51 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-51 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-52 -->Return `TRUE` to continue or `FALSE` to stop enumeration.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-52 --></ins>
-
-<a id="d3d12pipelinestatefunc1"></a>
-
-### D3D12PipelineStateFunc1
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12PipelineStateFunc1) (
-    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
-    const UINT* pVersions,
-    UINT NumGroupKeys,
-    const D3D12_DATABASE_PIPELINE_STATE_KEY* pPipelineStateKey,
-    const D3D12_PIPELINE_STATE_STREAM_DESC* pDesc,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-60 -->`FindPipelineStateDesc1` calls this function with the selected key and lookup results. `NumGroupKeys` is zero when group retrieval is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-60 --></ins>
-
-#### Parameters
-
-[`pGroupKeys`](#d3d12_database_group_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-61 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-61 --></ins>
-
-`pVersions`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-62 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-62 --></ins>
-
-`NumGroupKeys`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-63 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-63 --></ins>
-
-[`pPipelineStateKey`](#d3d12_database_pipeline_state_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-64 -->Input. The content key of this pipeline state description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-64 --></ins>
-
-[`pDesc`](pipeline-state.md#d3d12-pipeline-state-stream-desc)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-65 -->Optional input. The reconstructed pipeline state stream description, or null when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-65 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-66 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-66 --></ins>
-
-<a id="d3d12enumeratestateobjectfunc"></a>
-
-### D3D12EnumerateStateObjectFunc
-
-#### Declaration
-
-```cpp
-typedef BOOL(__stdcall* D3D12EnumerateStateObjectFunc) (
-    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
-    const UINT* pVersions,
-    UINT NumGroupKeys,
-    const D3D12_DATABASE_STATE_OBJECT_KEY* pStateObjectKey,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-85 -->`EnumerateStateObjects` calls this function once per enumerated description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-85 --></ins>
-
-#### Parameters
-
-[`pGroupKeys`](#d3d12_database_group_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-86 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-86 --></ins>
-
-`pVersions`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-87 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-87 --></ins>
-
-`NumGroupKeys`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-88 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-88 --></ins>
-
-[`pStateObjectKey`](#d3d12_database_state_object_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-89 -->Input. The content key of this state object description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-89 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-90 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-90 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-91 -->Return `TRUE` to continue or `FALSE` to stop enumeration.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-91 --></ins>
-
-<a id="d3d12stateobjectfunc1"></a>
-
-### D3D12StateObjectFunc1
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12StateObjectFunc1) (
-    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
-    const UINT* pVersions,
-    UINT NumGroupKeys,
-    const D3D12_DATABASE_STATE_OBJECT_KEY* pStateObjectKey,
-    const D3D12_STATE_OBJECT_DESC* pDesc,
-    const D3D12_DATABASE_STATE_OBJECT_KEY* pParentKey,
-    const D3D12_DATABASE_GROUP_KEY* pParentGroupKey,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-99 -->`FindStateObjectDesc1` calls this function with the selected key and lookup results. `NumGroupKeys` is zero when group retrieval is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-99 --></ins>
-
-#### Parameters
-
-[`pGroupKeys`](#d3d12_database_group_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-100 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-100 --></ins>
-
-`pVersions`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-101 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-101 --></ins>
-
-`NumGroupKeys`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-102 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-102 --></ins>
-
-[`pStateObjectKey`](#d3d12_database_state_object_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-103 -->Input. The content key of this state object description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-103 --></ins>
-
-[`pDesc`](state-objects.md#d3d12_state_object_desc)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-104 -->Optional input. The reconstructed state object description, or null when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-104 --></ins>
-
-[`pParentKey`](#d3d12_database_state_object_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-105 -->Optional input. The parent state object key for an addition. Null without a parent or when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-105 --></ins>
-
-[`pParentGroupKey`](#d3d12_database_group_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-106 -->Optional input. A group naming that parent, when available. Null when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-106 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-107 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-107 --></ins>
-
-<a id="d3d12stateobjectdependenciesfunc"></a>
-
-### D3D12StateObjectDependenciesFunc
-
-#### Declaration
-
-```cpp
-typedef void(__stdcall* D3D12StateObjectDependenciesFunc) (
-    const D3D12_DATABASE_STATE_OBJECT_KEY* pParentStateObjectKey,
-    UINT NumExistingCollections,
-    const D3D12_DATABASE_STATE_OBJECT_KEY* pExistingCollections,
-    void* pContext
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-130 -->Receives the direct dependencies of the selected state object.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-130 --></ins>
-
-#### Parameters
-
-[`pParentStateObjectKey`](#d3d12_database_state_object_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-131 -->Optional input. The parent key for an addition, otherwise null.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-131 --></ins>
-
-`NumExistingCollections`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-132 -->Number of distinct existing collections referenced by the description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-132 --></ins>
-
-[`pExistingCollections`](#d3d12_database_state_object_key)
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-133 -->Input. An array of `NumExistingCollections` state object keys.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-133 --></ins>
-
-`pContext`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-134 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-134 --></ins>
-
 <a id="database-factory"></a>
 
 ## Database factory and files
@@ -1054,6 +385,33 @@ new database file or open an existing valid database.
 `D3D12_STATE_OBJECT_DATABASE_FLAG_READ_ONLY` opens an existing valid database
 for reading. It must not create or update the database. Unsupported flag bits
 are invalid.<!-- d3d12-review-inline:end:sodb-input:file-mode-contract:0:authored:migration-fb920cab6da52071-0 --></ins>
+
+<a id="d3d12_journal_mode"></a>
+
+### D3D12_JOURNAL_MODE
+
+```cpp
+typedef enum D3D12_JOURNAL_MODE
+{
+    D3D12_JOURNAL_MODE_DEFAULT = 0,
+    D3D12_JOURNAL_MODE_DELETE = 1,
+    D3D12_JOURNAL_MODE_WAL = 2,
+} D3D12_JOURNAL_MODE;
+```
+
+#### Constants
+
+`D3D12_JOURNAL_MODE_DEFAULT`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-11 -->Leave the journal mode unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-11 --></ins>
+
+`D3D12_JOURNAL_MODE_DELETE`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-12 -->Use a rollback journal that the database deletes on commit.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-12 --></ins>
+
+`D3D12_JOURNAL_MODE_WAL`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-13 -->Use write-ahead logging (WAL). Commits append changes to the log. A checkpoint transfers committed changes to the database file.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-13 --></ins>
 
 <a id="d3d12_state_object_database_desc"></a>
 
@@ -1170,6 +528,23 @@ HRESULT CreateStateObjectDatabaseFromFile1(
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:backlog-sodb-diagnostics:11:authored:edit-621 -->The method returns `DXGI_ERROR_CACHE_CORRUPT` for an incorrect [`PRAGMA application_id`](state-object-database-format.md#published-sql-schema) or an unsupported schema version. It returns `DXGI_ERROR_UNSUPPORTED` for an unrecognized feature with a [reject policy](#enumeration-and-dependencies). Other file and allocation failures produce a failing `HRESULT`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:backlog-sodb-diagnostics:11:authored:edit-621 --></ins>
 
+<a id="reconstruction-callbacks"></a>
+
+## Reconstruction callbacks
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 -->The caller supplies the callback and optional `pContext`. The database passes
+that context through and does not take ownership of it or of the caller's key.
+The callback and caller-owned key/context storage must remain valid until the
+calling method returns. A callback key can refer to the caller's original input key.<!-- d3d12-review-inline:end:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 -->Reconstruction and callback invocation are synchronous within the calling
+method. Reconstructed descriptions and all reachable borrowed data, including
+any returned parent key data, remain valid until the callback returns. Consume
+or copy them during that interval. The application must not free
+runtime-provided reconstruction buffers.<!-- d3d12-review-inline:end:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-borrowed:0:authored:edit-14 -->For `ID3D12StateObjectDatabase1`, copy any key bytes, group arrays or descriptions needed after the callback returns. The database passes the same `pContext` to all callbacks for one operation.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-borrowed:0:authored:edit-14 --></ins>
+
 <a id="database-metadata-methods"></a>
 
 ## Database metadata methods
@@ -1202,6 +577,33 @@ call.<!-- d3d12-review-inline:end:sodb-input:SetApplicationDesc-parameters:1 -->
 and value data into storage; caller buffers need only remain valid during the
 call. Null `pApplicationDesc`, null/empty `pExeFilename`, or null/empty `pName`
 returns `E_INVALIDARG`. Read-only storage returns `DXGI_ERROR_ACCESS_DENIED`.<!-- d3d12-review-inline:end:sodb-input:returns-SetApplicationDesc:0:authored:migration-93e13e503f1808d4-0 --></ins>
+
+<a id="d3d12applicationdescfunc"></a>
+
+### D3D12ApplicationDescFunc
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12ApplicationDescFunc) (
+    const D3D12_APPLICATION_DESC* pApplicationDesc,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12ApplicationDescFunc:8 -->[`GetApplicationDesc`](#id3d12stateobjectdatabase-getapplicationdesc) calls this function with the stored application description. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of borrowed data.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12ApplicationDescFunc:8 --></ins>
+
+#### Parameters
+
+[`pApplicationDesc`](#d3d12_application_desc)
+
+Input. Describes the target application and version.
+
+`pContext`
+
+Optional input/output, caller-owned. An application specified context pointer that is passed to the callback.  Use this to pass parameters to the callback function.
 
 <a id="id3d12stateobjectdatabase-getapplicationdesc"></a>
 
@@ -1264,6 +666,38 @@ HRESULT SetApplicationDesc1(
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-setapplicationdesc1:0:authored:edit-22 -->The method returns `S_OK` on success, `E_INVALIDARG` for a null description or a missing or empty required string, or `DXGI_ERROR_ACCESS_DENIED` for a read-only database.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-setapplicationdesc1:0:authored:edit-22 --></ins>
 
+<a id="d3d12applicationdescfunc1"></a>
+
+### D3D12ApplicationDescFunc1
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12ApplicationDescFunc1) (
+    const D3D12_APPLICATION_DESC* pApplicationDesc,
+    REFGUID AppId,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-15 -->`GetApplicationDesc1` calls this function with the stored application metadata.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-15 --></ins>
+
+#### Parameters
+
+[`pApplicationDesc`](#d3d12_application_desc)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-16 -->Input. The stored application description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-16 --></ins>
+
+`AppId`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-17 -->Input. The stored application identifier, or `GUID_NULL` when no identifier is recorded.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-17 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-18 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12applicationdescfunc1:0:authored:edit-18 --></ins>
+
 <a id="id3d12stateobjectdatabase1-getapplicationdesc1"></a>
 
 ### ID3D12StateObjectDatabase1::GetApplicationDesc1
@@ -1293,6 +727,231 @@ HRESULT GetApplicationDesc1(
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-getapplicationdesc1:0:authored:edit-26 -->The method returns `S_OK` on success or `E_INVALIDARG` for a null callback. If no description is stored, the method returns `DXGI_ERROR_NOT_FOUND` without calling the callback.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-getapplicationdesc1:0:authored:edit-26 --></ins>
+
+<a id="storage-only-forms"></a>
+
+## Driver-independent description forms
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:substitution-context:0:authored:migration-db839e7a9353f7fb-0 -->For the explicit driver-independent form, replace live root signature and existing collection pointers with the following subobjects. A lookup can return these forms without converting them to live objects. The existing collection by key is specific to database storage. Serialized root signatures can also be used outside the database.<!-- d3d12-review-inline:end:sodb-input:substitution-context:0:authored:migration-db839e7a9353f7fb-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:root-signature-versioned-input:0:authored:migration-c5b58ef9bece680a-0 -->In release
+1.619.1, the database setters also accept root signature API objects.
+In release 1.619.3, the database obtains the serialized container through
+`ID3D12RootSignature1::GetSerializedData`. See
+[Released storage corrections](#released-storage-corrections).<!-- d3d12-review-inline:end:sodb-input:root-signature-versioned-input:0:authored:migration-c5b58ef9bece680a-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 -->See [root signatures](binding.md#root-signatures) and [state object root signature associations](state-objects.md#root-binding).<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:0:authored:migration-3dc7b2eb09794296-0 --></ins>
+
+<!-- d3d12-review-alert:begin:sodb-input:serialized-root-members:1:authored:migration-62e4c3ec87e5c69c-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Storage location | Tag | Payload |
+> | --- | --- | --- |
+> | Pipeline state stream | `D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SERIALIZED_ROOT_SIGNATURE = 29` | [`D3D12_SERIALIZED_ROOT_SIGNATURE_DESC`](#d3d12_serialized_root_signature_desc) |
+> | State object global root signature | `D3D12_STATE_SUBOBJECT_TYPE_GLOBAL_SERIALIZED_ROOT_SIGNATURE = 31` | [`D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE`](#d3d12_global_serialized_root_signature) |
+> | State object local root signature | `D3D12_STATE_SUBOBJECT_TYPE_LOCAL_SERIALIZED_ROOT_SIGNATURE = 32` | [`D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE`](#d3d12_local_serialized_root_signature) |
+> | State object existing collection | `D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY = 36` | [`D3D12_EXISTING_COLLECTION_BY_KEY_DESC`](#d3d12_existing_collection_by_key_desc) |
+
+<!-- d3d12-review-alert:end:sodb-input:serialized-root-members:1:authored:migration-62e4c3ec87e5c69c-0 -->
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 -->See [Pipeline state streams](pipeline-state.md#streams), [`D3D12_STATE_SUBOBJECT`](state-objects.md#d3d12_state_subobject), and [Subobject associations](state-objects.md#subobject-association-behavior).<!-- d3d12-review-inline:end:sodb-input:serialized-root-members:2:authored:migration-f605d0a876572e76-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:D126-compiler-root-helper-forward:0:authored:migration-3f6a0ad03e2dd79f-0 -->See the compiler host [D3D12CompilerSerializeVersionedRootSignature](offline-compilation.md#d3d12compilerserializeversionedrootsignature) for producing root signature blobs for offline inputs.<!-- d3d12-review-inline:end:sodb-input:D126-compiler-root-helper-forward:0:authored:migration-3f6a0ad03e2dd79f-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:psdb-621:0:authored:edit-50 -->The database omits the [PSDB session and its flags](shader-delivery-and-caching.md#psdb-subobject) from stored pipeline state and state object descriptions.<!-- d3d12-review-inline:end:state-object-databases-and-identity:psdb-621:0:authored:edit-50 --></ins>
+
+<a id="d3d12_serialized_root_signature_desc"></a>
+
+### D3D12_SERIALIZED_ROOT_SIGNATURE_DESC
+
+```cpp
+typedef struct D3D12_SERIALIZED_ROOT_SIGNATURE_DESC
+{
+    const void* pSerializedBlob;
+    SIZE_T SerializedBlobSizeInBytes;
+} D3D12_SERIALIZED_ROOT_SIGNATURE_DESC;
+```
+
+<a id="d3d12_global_serialized_root_signature"></a>
+
+### D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE
+
+```cpp
+typedef struct D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE
+{
+    D3D12_SERIALIZED_ROOT_SIGNATURE_DESC Desc;
+} D3D12_GLOBAL_SERIALIZED_ROOT_SIGNATURE;
+```
+
+<a id="d3d12_local_serialized_root_signature"></a>
+
+### D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE
+
+```cpp
+typedef struct D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE
+{
+    D3D12_SERIALIZED_ROOT_SIGNATURE_DESC Desc;
+} D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE;
+```
+
+<a id="d3d12_existing_collection_by_key_desc"></a>
+
+### D3D12_EXISTING_COLLECTION_BY_KEY_DESC
+
+```cpp
+typedef struct D3D12_EXISTING_COLLECTION_BY_KEY_DESC
+{
+    const void* pKey;
+    UINT KeySize;
+    UINT NumExports; // Optional, if 0 all exports in the library/collection will be surfaced
+    const D3D12_EXPORT_DESC* pExports;
+} D3D12_EXISTING_COLLECTION_BY_KEY_DESC;
+```
+
+#### Members
+
+`pKey`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:1 -->A nonnull pointer to a unique sequence of bytes that identifies an already
+stored collection in the database.<!-- d3d12-review-inline:end:sodb-input:existing-members:1 --></ins>
+
+`KeySize`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:3 -->The nonzero size in bytes of `pKey`.<!-- d3d12-review-inline:end:sodb-input:existing-members:3 --></ins>
+
+`NumExports`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:5 -->Size of the `pExports` array. If 0, all of the collection's exports get exported.<!-- d3d12-review-inline:end:sodb-input:existing-members:5 --></ins>
+
+[`pExports`](state-objects.md#d3d12_export_desc)
+
+Optional input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:7 -->When `NumExports` is nonzero, `pExports` must identify that many readable export descriptions for the duration of the store call.<!-- d3d12-review-inline:end:sodb-input:existing-members:7 --></ins>
+
+#### Remarks
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:existing-applicability:0:modified:migration-174fbed15a36728a-0 -->`D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY` identifies an existing collection by key instead of by `ID3D12StateObject` pointer. The application must not use this form with state object creation or compilation APIs such as `ID3D12Device5::CreateStateObject` or `ID3D12Compiler::CompileStateObject`.<!-- d3d12-review-inline:end:sodb-input:existing-applicability:0:modified:migration-174fbed15a36728a-0 --></ins>
+
+<a id="restoring-stored-input-graphs"></a>
+
+## Restoring stored input graphs
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-singlekey:0:authored:edit-179 -->For the single-key methods [FindPipelineStateDesc](#id3d12stateobjectdatabase-findpipelinestatedesc) and [FindStateObjectDesc](#id3d12stateobjectdatabase-findstateobjectdesc), restore the input graph as follows:<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-singlekey:0:authored:edit-179 --></ins>
+
+1. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-ca8a87db5ee8f83c-0 -->Find the requested description by its group key. Preserve the returned group version in the caller’s bookkeeping.<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-ca8a87db5ee8f83c-0 --></ins>
+2. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-fa7e0d53c3b4deb0-1 -->For a PSO stream, when the consuming creation API requires root signature<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-fa7e0d53c3b4deb0-1 --></ins>
+   API objects, construct them from serialized blobs and substitute ordinary
+   root signature stream records.
+3. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-c8e0a435896df10e-2 -->For a state object, restore each referenced existing collection before<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-c8e0a435896df10e-2 --></ins>
+   replacing its key descriptor with an ordinary existing-collection descriptor.
+   Retain `NumExports` and `pExports` semantics. Convert serialized global and
+   local root signatures to ordinary root signature subobjects when the
+   consuming creation API requires that form.
+4. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-0dfad39540dc15f2-3 -->Repair pointers in association records to the reconstructed subobjects.<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-0dfad39540dc15f2-3 --></ins>
+   For an addition, restore its parent graph first and use the resulting parent
+   API object with `AddToStateObject`. Otherwise use `CreateStateObject`.
+5. <ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:1:authored:migration-7ec374e04a3e9092-4 -->Keep all caller-created buffers and referenced API objects alive for their<!-- d3d12-review-inline:end:sodb-input:restore-graph:1:authored:migration-7ec374e04a3e9092-4 --></ins>
+   creation calls under the owning creation contracts. Borrowed reconstruction buffers
+   cannot be retained after the callback returns; deep-copy a description and
+   its reachable data if creation is deferred.
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-restore:0:authored:edit-178 -->[FindPipelineStateDesc1](#id3d12stateobjectdatabase1-findpipelinestatedesc1) and [FindStateObjectDesc1](#id3d12stateobjectdatabase1-findstateobjectdesc1) accept either a group key or a content key. The [callback](#reconstruction-callbacks) receives versions paired with group keys unless `NO_GROUPS` suppresses them. The application can supply callbacks to substitute live root signatures and, for state objects, live existing collections. With `NO_DESERIALIZE`, there is no description to restore. See [pipeline state flags](#d3d12_find_pipeline_state_desc_flags) and [state object flags](#d3d12_find_state_object_desc_flags).<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-restore:0:authored:edit-178 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:psdb-621:1:authored:edit-51 -->When creating an object from a restored description, supply any desired
+per-object [PSDB selection](runtime-cache-discovery.md#psdb-selection)
+again. Otherwise the device's selection applies.<!-- d3d12-review-inline:end:state-object-databases-and-identity:psdb-621:1:authored:edit-51 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 -->Creation can occur during a reconstruction callback after these substitutions.
+Creating the pipeline state or state object has
+its own `HRESULT`, validation and capability requirements. Failure in a
+`void` callback has no callback return value through which to report that
+creation failure: record it in caller-owned context and check it separately
+from the lookup result.<!-- d3d12-review-inline:end:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 -->For offline compilation, see the [compiler input and ownership contract](offline-compilation.md#input-ownership) for serialized root signatures, live compiler collections and live addition parents after restoring database key dependencies. See [Compiler output groups](offline-compilation.md#id3d12compilercachesession-storegroupvaluekeys). An SODB object mapping is not a PSDB group or compiled value.<!-- d3d12-review-inline:end:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 --></ins>
+
+<a id="d3d12lookuprootsignaturefunc"></a>
+
+### D3D12LookupRootSignatureFunc
+
+#### Declaration
+
+```cpp
+typedef HRESULT(__stdcall* D3D12LookupRootSignatureFunc) (
+    const D3D12_DATABASE_ROOT_SIGNATURE_KEY* pRootSignatureKey,
+    ID3D12RootSignature** ppRootSignature,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-27 -->The database calls this function before retrieving serialized root signature data.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-27 --></ins>
+
+#### Parameters
+
+[`pRootSignatureKey`](#d3d12_database_root_signature_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-28 -->Input. The database key of the root signature.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-28 --></ins>
+
+`ppRootSignature`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-29 -->Output. Supply a referenced root signature interface on success.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-29 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-30 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-30 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-31 -->Return `S_OK` for a hit. For a miss, leave the output null and return `DXGI_ERROR_NOT_FOUND`. The database then calls the creation callback. Other failures stop reconstruction.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookuprootsignaturefunc:0:authored:edit-31 --></ins>
+
+<a id="d3d12createrootsignaturefunc"></a>
+
+### D3D12CreateRootSignatureFunc
+
+#### Declaration
+
+```cpp
+typedef HRESULT(__stdcall* D3D12CreateRootSignatureFunc) (
+    const D3D12_DATABASE_ROOT_SIGNATURE_KEY* pRootSignatureKey,
+    const void* pSerializedRootSignature,
+    SIZE_T SerializedRootSignatureSize,
+    ID3D12RootSignature** ppRootSignature,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-32 -->The database calls this function when it needs a live root signature and lookup did not supply one.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-32 --></ins>
+
+#### Parameters
+
+[`pRootSignatureKey`](#d3d12_database_root_signature_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-33 -->Input. The database key of the root signature.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-33 --></ins>
+
+`pSerializedRootSignature`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-34 -->Input. The serialized root signature bytes.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-34 --></ins>
+
+`SerializedRootSignatureSize`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-35 -->Size of the serialized root signature in bytes.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-35 --></ins>
+
+`ppRootSignature`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-36 -->Output. Supply a referenced root signature interface on success.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-36 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-37 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-37 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-38 -->Return `S_OK` on success or a failing `HRESULT` to stop reconstruction.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12createrootsignaturefunc:0:authored:edit-38 --></ins>
 
 <a id="pipeline-input-methods"></a>
 
@@ -1343,6 +1002,48 @@ existing entry unchanged. Read-only storage returns `DXGI_ERROR_ACCESS_DENIED`.
 The stream and its referenced data are consumed during the call, not retained
 as caller pointers. Parsing/storage failures are reported by `HRESULT`;
 successful storage is not GPU or driver capability validation.<!-- d3d12-review-inline:end:sodb-input:store-pso-completion:0:authored:migration-1ab20eb013569f13-0 --></ins>
+
+<a id="d3d12pipelinestatefunc"></a>
+
+### D3D12PipelineStateFunc
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12PipelineStateFunc) (
+    const void* pKey,
+    UINT KeySize,
+    UINT Version,
+    const D3D12_PIPELINE_STATE_STREAM_DESC* pDesc,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12PipelineStateFunc:14 -->[`FindPipelineStateDesc`](#id3d12stateobjectdatabase-findpipelinestatedesc) calls this function with the reconstructed pipeline state stream. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of borrowed data.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12PipelineStateFunc:14 --></ins>
+
+#### Parameters
+
+`pKey`
+
+Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:32:modified:revision -->The requested group key.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:32:modified:revision --></ins>
+
+`KeySize`
+
+Input. The size in bytes of `pKey`.
+
+`Version`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12PipelineStateFunc:15 -->The [version of the requested group](#keys-and-versions).<!-- d3d12-review-inline:end:sodb-input:callback-D3D12PipelineStateFunc:15 --></ins>
+
+[`pDesc`](pipeline-state.md#d3d12-pipeline-state-stream-desc)
+
+Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:34:modified:revision -->The reconstructed pipeline state stream description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:34:modified:revision --></ins>
+
+`pContext`
+
+Optional input/output, caller-owned. An application specified context pointer that is passed to the callback.  Use this to pass parameters to the callback function.
 
 <a id="id3d12stateobjectdatabase-findpipelinestatedesc"></a>
 
@@ -1452,6 +1153,53 @@ typedef enum D3D12_FIND_PIPELINE_STATE_DESC_FLAGS
 `D3D12_FIND_PIPELINE_STATE_DESC_FLAG_NO_DESERIALIZE`
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_find_pipeline_state_desc_flags:0:authored:edit-69 -->Check that the description exists and pass a null description to the callback. The application must omit all reconstruction callbacks other than the result callback.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_find_pipeline_state_desc_flags:0:authored:edit-69 --></ins>
+
+<a id="d3d12pipelinestatefunc1"></a>
+
+### D3D12PipelineStateFunc1
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12PipelineStateFunc1) (
+    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_DATABASE_PIPELINE_STATE_KEY* pPipelineStateKey,
+    const D3D12_PIPELINE_STATE_STREAM_DESC* pDesc,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-60 -->`FindPipelineStateDesc1` calls this function with the selected key and lookup results. `NumGroupKeys` is zero when group retrieval is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-60 --></ins>
+
+#### Parameters
+
+[`pGroupKeys`](#d3d12_database_group_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-61 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-61 --></ins>
+
+`pVersions`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-62 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-62 --></ins>
+
+`NumGroupKeys`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-63 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-63 --></ins>
+
+[`pPipelineStateKey`](#d3d12_database_pipeline_state_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-64 -->Input. The content key of this pipeline state description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-64 --></ins>
+
+[`pDesc`](pipeline-state.md#d3d12-pipeline-state-stream-desc)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-65 -->Optional input. The reconstructed pipeline state stream description, or null when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-65 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-66 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12pipelinestatefunc1:0:authored:edit-66 --></ins>
 
 <a id="id3d12stateobjectdatabase1-findpipelinestatedesc1"></a>
 
@@ -1566,6 +1314,58 @@ The description and all reachable input data are consumed during the call.
 Parent and existing-collection keys identify already stored state object inputs,
 not live COM pointers. An unrelated PSO cannot satisfy those dependencies.
 See [Restoring stored input graphs](#restoring-stored-input-graphs).<!-- d3d12-review-inline:end:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 --></ins>
+
+<a id="d3d12stateobjectfunc"></a>
+
+### D3D12StateObjectFunc
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12StateObjectFunc) (
+    const void* pKey,
+    UINT KeySize,
+    UINT Version,
+    const D3D12_STATE_OBJECT_DESC* pDesc,
+    const void* pParentKey,
+    UINT ParentKeySize,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12StateObjectFunc:18 -->[`FindStateObjectDesc`](#id3d12stateobjectdatabase-findstateobjectdesc) calls this function with the reconstructed state object description and any parent key. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of borrowed data.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12StateObjectFunc:18 --></ins>
+
+#### Parameters
+
+`pKey`
+
+Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:36:modified:revision -->The requested group key.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:36:modified:revision --></ins>
+
+`KeySize`
+
+Input. The size in bytes of `pKey`.
+
+`Version`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12StateObjectFunc:19 -->The [version of the requested group](#keys-and-versions).<!-- d3d12-review-inline:end:sodb-input:callback-D3D12StateObjectFunc:19 --></ins>
+
+[`pDesc`](state-objects.md#d3d12_state_object_desc)
+
+Input. <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:38:modified:revision -->The reconstructed state object description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:38:modified:revision --></ins>
+
+`pParentKey`
+
+Optional input. <ins><!-- d3d12-review-inline:begin:sodb-input:callback-D3D12StateObjectFunc:12 -->A unique sequence of bytes that uniquely identifies the parent object in the database. For an ordinary creation description with no parent, `pParentKey` is null and `ParentKeySize` is zero.<!-- d3d12-review-inline:end:sodb-input:callback-D3D12StateObjectFunc:12 --></ins>
+
+`ParentKeySize`
+
+Input. The size in bytes of `pParentKey`.
+
+`pContext`
+
+Optional input/output, caller-owned. An application specified context pointer that is passed to the callback.  Use this to pass parameters to the callback function.
 
 <a id="id3d12stateobjectdatabase-findstateobjectdesc"></a>
 
@@ -1694,6 +1494,104 @@ typedef enum D3D12_FIND_STATE_OBJECT_DESC_FLAGS
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_find_state_object_desc_flags:0:authored:edit-110 -->Check that the description exists and pass a null description to the callback. The application must omit all reconstruction callbacks other than the result callback.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_find_state_object_desc_flags:0:authored:edit-110 --></ins>
 
+<a id="d3d12lookupstateobjectfunc"></a>
+
+### D3D12LookupStateObjectFunc
+
+#### Declaration
+
+```cpp
+typedef HRESULT(__stdcall* D3D12LookupStateObjectFunc) (
+    const D3D12_DATABASE_STATE_OBJECT_KEY* pStateObjectKey,
+    const D3D12_DATABASE_GROUP_KEY* pGroupKey,
+    IUnknown** ppStateObject,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-39 -->Resolves an existing collection for `FindStateObjectDesc1`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-39 --></ins>
+
+#### Parameters
+
+[`pStateObjectKey`](#d3d12_database_state_object_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-40 -->Input. The stored collection’s state object key.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-40 --></ins>
+
+[`pGroupKey`](#d3d12_database_group_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-41 -->Input. A group naming the collection.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-41 --></ins>
+
+`ppStateObject`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-42 -->Output. Supply a referenced interface for the matching live collection.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-42 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-43 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-43 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-44 -->Return `S_OK` with the collection or a failing `HRESULT`. The find method propagates a failure and returns `DXGI_ERROR_NOT_FOUND` if the callback succeeds with a null output.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12lookupstateobjectfunc:0:authored:edit-44 --></ins>
+
+<a id="d3d12stateobjectfunc1"></a>
+
+### D3D12StateObjectFunc1
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12StateObjectFunc1) (
+    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_DATABASE_STATE_OBJECT_KEY* pStateObjectKey,
+    const D3D12_STATE_OBJECT_DESC* pDesc,
+    const D3D12_DATABASE_STATE_OBJECT_KEY* pParentKey,
+    const D3D12_DATABASE_GROUP_KEY* pParentGroupKey,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-99 -->`FindStateObjectDesc1` calls this function with the selected key and lookup results. `NumGroupKeys` is zero when group retrieval is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-99 --></ins>
+
+#### Parameters
+
+[`pGroupKeys`](#d3d12_database_group_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-100 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-100 --></ins>
+
+`pVersions`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-101 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-101 --></ins>
+
+`NumGroupKeys`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-102 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-102 --></ins>
+
+[`pStateObjectKey`](#d3d12_database_state_object_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-103 -->Input. The content key of this state object description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-103 --></ins>
+
+[`pDesc`](state-objects.md#d3d12_state_object_desc)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-104 -->Optional input. The reconstructed state object description, or null when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-104 --></ins>
+
+[`pParentKey`](#d3d12_database_state_object_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-105 -->Optional input. The parent state object key for an addition. Null without a parent or when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-105 --></ins>
+
+[`pParentGroupKey`](#d3d12_database_group_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-106 -->Optional input. A group naming that parent, when available. Null when deserialization is suppressed.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-106 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-107 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectfunc1:0:authored:edit-107 --></ins>
+
 <a id="id3d12stateobjectdatabase1-findstateobjectdesc1"></a>
 
 ### ID3D12StateObjectDatabase1::FindStateObjectDesc1
@@ -1754,40 +1652,6 @@ HRESULT FindStateObjectDesc1(
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-findstateobjectdesc1:0:authored:edit-129 -->The method returns `S_OK` on success or `DXGI_ERROR_NOT_FOUND` for a missing entry or an entry [skipped by feature filtering](#enumeration-and-dependencies). It returns `E_INVALIDARG` for both keys or neither key, a null result callback, unknown flag bits or an invalid combination of flags and callbacks. Reconstruction can also fail with an error from a supplied callback.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-findstateobjectdesc1:0:authored:edit-129 --></ins>
 
-## Group version lookup
-
-<a id="id3d12stateobjectdatabase-findobjectversion"></a>
-
-### ID3D12StateObjectDatabase::FindObjectVersion
-
-#### Declaration
-
-```cpp
-HRESULT FindObjectVersion( const void* pKey, UINT KeySize, UINT* pVersion);
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:behavior-FindObjectVersion:0:modified:migration-69b55691de1fa2f7-0 -->Retrieves the [group version](#keys-and-versions) for a pipeline state or state object description, even when [feature filtering](#enumeration-and-dependencies) skips the description.<!-- d3d12-review-inline:end:sodb-input:behavior-FindObjectVersion:0:modified:migration-69b55691de1fa2f7-0 --></ins>
-
-#### Parameters
-
-`pKey`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:FindObjectVersion-arguments:1 -->A required nonnull pointer to the group key bytes, readable for `KeySize` bytes during the call.<!-- d3d12-review-inline:end:sodb-input:FindObjectVersion-arguments:1 --></ins>
-
-`KeySize`
-
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:FindObjectVersion-arguments:3 -->The nonzero size in bytes of `pKey`.<!-- d3d12-review-inline:end:sodb-input:FindObjectVersion-arguments:3 --></ins>
-
-`pVersion`
-
-Output. <ins><!-- d3d12-review-inline:begin:sodb-input:FindObjectVersion-arguments:5:modified:source-d979136e93b0b15b-0-0 -->Required writable pointer to caller-owned storage, valid for the duration of the call. On success it receives the 32-bit group version. No value is specified on failure.<!-- d3d12-review-inline:end:sodb-input:FindObjectVersion-arguments:5:modified:source-d979136e93b0b15b-0-0 --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:sodb-input:completion-FindObjectVersion:0:authored:migration-5fd49c4bb107d8d1-0 -->The method returns `S_OK` on success or `DXGI_ERROR_NOT_FOUND` if the group key is absent.<!-- d3d12-review-inline:end:sodb-input:completion-FindObjectVersion:0:authored:migration-5fd49c4bb107d8d1-0 --></ins>
-
 <a id="enumeration-and-dependencies"></a>
 
 ## Enumeration and dependencies
@@ -1819,6 +1683,52 @@ HRESULT GetPipelineStateDescCount( UINT* pCount);
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-getpipelinestatedesccount:0:authored:edit-55 -->The method returns `S_OK` on success or `E_INVALIDARG` if `pCount` is null.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-getpipelinestatedesccount:0:authored:edit-55 --></ins>
+
+<a id="d3d12enumeratepipelinestatefunc"></a>
+
+### D3D12EnumeratePipelineStateFunc
+
+#### Declaration
+
+```cpp
+typedef BOOL(__stdcall* D3D12EnumeratePipelineStateFunc) (
+    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_DATABASE_PIPELINE_STATE_KEY* pPipelineStateKey,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-46 -->`EnumeratePipelineStates` calls this function once per enumerated description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-46 --></ins>
+
+#### Parameters
+
+[`pGroupKeys`](#d3d12_database_group_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-47 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-47 --></ins>
+
+`pVersions`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-48 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-48 --></ins>
+
+`NumGroupKeys`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-49 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-49 --></ins>
+
+[`pPipelineStateKey`](#d3d12_database_pipeline_state_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-50 -->Input. The content key of this pipeline state description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-50 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-51 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-51 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-52 -->Return `TRUE` to continue or `FALSE` to stop enumeration.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratepipelinestatefunc:0:authored:edit-52 --></ins>
 
 <a id="id3d12stateobjectdatabase1-enumeratepipelinestates"></a>
 
@@ -1874,6 +1784,52 @@ HRESULT GetStateObjectDescCount( UINT* pCount);
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-getstateobjectdesccount:0:authored:edit-94 -->The method returns `S_OK` on success or `E_INVALIDARG` if `pCount` is null.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-getstateobjectdesccount:0:authored:edit-94 --></ins>
 
+<a id="d3d12enumeratestateobjectfunc"></a>
+
+### D3D12EnumerateStateObjectFunc
+
+#### Declaration
+
+```cpp
+typedef BOOL(__stdcall* D3D12EnumerateStateObjectFunc) (
+    const D3D12_DATABASE_GROUP_KEY* pGroupKeys,
+    const UINT* pVersions,
+    UINT NumGroupKeys,
+    const D3D12_DATABASE_STATE_OBJECT_KEY* pStateObjectKey,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-85 -->`EnumerateStateObjects` calls this function once per enumerated description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-85 --></ins>
+
+#### Parameters
+
+[`pGroupKeys`](#d3d12_database_group_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-86 -->Input. The group keys associated with this description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-86 --></ins>
+
+`pVersions`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-87 -->Input. The version of each group in `pGroupKeys`, in the same order.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-87 --></ins>
+
+`NumGroupKeys`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-88 -->The number of elements in each array.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-88 --></ins>
+
+[`pStateObjectKey`](#d3d12_database_state_object_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-89 -->Input. The content key of this state object description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-89 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-90 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-90 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-91 -->Return `TRUE` to continue or `FALSE` to stop enumeration.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12enumeratestateobjectfunc:0:authored:edit-91 --></ins>
+
 <a id="id3d12stateobjectdatabase1-enumeratestateobjects"></a>
 
 ### ID3D12StateObjectDatabase1::EnumerateStateObjects
@@ -1903,6 +1859,43 @@ HRESULT EnumerateStateObjects(
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-enumeratestateobjects:0:authored:edit-98 -->The method returns `S_OK` on success or `E_INVALIDARG` for a null callback. Stopping at the callback’s request is successful.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-enumeratestateobjects:0:authored:edit-98 --></ins>
+
+<a id="d3d12stateobjectdependenciesfunc"></a>
+
+### D3D12StateObjectDependenciesFunc
+
+#### Declaration
+
+```cpp
+typedef void(__stdcall* D3D12StateObjectDependenciesFunc) (
+    const D3D12_DATABASE_STATE_OBJECT_KEY* pParentStateObjectKey,
+    UINT NumExistingCollections,
+    const D3D12_DATABASE_STATE_OBJECT_KEY* pExistingCollections,
+    void* pContext
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-130 -->Receives the direct dependencies of the selected state object.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-130 --></ins>
+
+#### Parameters
+
+[`pParentStateObjectKey`](#d3d12_database_state_object_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-131 -->Optional input. The parent key for an addition, otherwise null.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-131 --></ins>
+
+`NumExistingCollections`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-132 -->Number of distinct existing collections referenced by the description.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-132 --></ins>
+
+[`pExistingCollections`](#d3d12_database_state_object_key)
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-133 -->Input. An array of `NumExistingCollections` state object keys.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-133 --></ins>
+
+`pContext`
+
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-134 -->Optional input/output. The calling method passes this pointer through unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12stateobjectdependenciesfunc:0:authored:edit-134 --></ins>
 
 <a id="id3d12stateobjectdatabase1-getstateobjectdependencies"></a>
 
@@ -1943,6 +1936,40 @@ HRESULT GetStateObjectDependencies(
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-getstateobjectdependencies:0:authored:edit-140 -->The method returns `S_OK` on success, `DXGI_ERROR_NOT_FOUND` for a missing state object or `E_INVALIDARG` for a null callback or an invalid key selection.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-getstateobjectdependencies:0:authored:edit-140 --></ins>
+
+## Group version lookup
+
+<a id="id3d12stateobjectdatabase-findobjectversion"></a>
+
+### ID3D12StateObjectDatabase::FindObjectVersion
+
+#### Declaration
+
+```cpp
+HRESULT FindObjectVersion( const void* pKey, UINT KeySize, UINT* pVersion);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:behavior-FindObjectVersion:0:modified:migration-69b55691de1fa2f7-0 -->Retrieves the [group version](#keys-and-versions) for a pipeline state or state object description, even when [feature filtering](#enumeration-and-dependencies) skips the description.<!-- d3d12-review-inline:end:sodb-input:behavior-FindObjectVersion:0:modified:migration-69b55691de1fa2f7-0 --></ins>
+
+#### Parameters
+
+`pKey`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:FindObjectVersion-arguments:1 -->A required nonnull pointer to the group key bytes, readable for `KeySize` bytes during the call.<!-- d3d12-review-inline:end:sodb-input:FindObjectVersion-arguments:1 --></ins>
+
+`KeySize`
+
+Input. <ins><!-- d3d12-review-inline:begin:sodb-input:FindObjectVersion-arguments:3 -->The nonzero size in bytes of `pKey`.<!-- d3d12-review-inline:end:sodb-input:FindObjectVersion-arguments:3 --></ins>
+
+`pVersion`
+
+Output. <ins><!-- d3d12-review-inline:begin:sodb-input:FindObjectVersion-arguments:5:modified:source-d979136e93b0b15b-0-0 -->Required writable pointer to caller-owned storage, valid for the duration of the call. On success it receives the 32-bit group version. No value is specified on failure.<!-- d3d12-review-inline:end:sodb-input:FindObjectVersion-arguments:5:modified:source-d979136e93b0b15b-0-0 --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:sodb-input:completion-FindObjectVersion:0:authored:migration-5fd49c4bb107d8d1-0 -->The method returns `S_OK` on success or `DXGI_ERROR_NOT_FOUND` if the group key is absent.<!-- d3d12-review-inline:end:sodb-input:completion-FindObjectVersion:0:authored:migration-5fd49c4bb107d8d1-0 --></ins>
 
 <a id="transactions-and-checkpoints"></a>
 
@@ -2059,33 +2086,6 @@ BOOL IsTransactionActive();
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-istransactionactive:0:authored:edit-154 -->The method returns `TRUE` while an outer transaction is active, including within a savepoint. Otherwise it returns `FALSE`.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-istransactionactive:0:authored:edit-154 --></ins>
-
-<a id="d3d12_journal_mode"></a>
-
-### D3D12_JOURNAL_MODE
-
-```cpp
-typedef enum D3D12_JOURNAL_MODE
-{
-    D3D12_JOURNAL_MODE_DEFAULT = 0,
-    D3D12_JOURNAL_MODE_DELETE = 1,
-    D3D12_JOURNAL_MODE_WAL = 2,
-} D3D12_JOURNAL_MODE;
-```
-
-#### Constants
-
-`D3D12_JOURNAL_MODE_DEFAULT`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-11 -->Leave the journal mode unchanged.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-11 --></ins>
-
-`D3D12_JOURNAL_MODE_DELETE`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-12 -->Use a rollback journal that the database deletes on commit.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-12 --></ins>
-
-`D3D12_JOURNAL_MODE_WAL`
-
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-13 -->Use write-ahead logging (WAL). Commits append changes to the log. A checkpoint transfers committed changes to the database file.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-d3d12_journal_mode:0:authored:edit-13 --></ins>
 
 <a id="d3d12_checkpoint_mode"></a>
 

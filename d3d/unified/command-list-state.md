@@ -8,13 +8,25 @@ A draw or dispatch uses state established by earlier commands, such as the selec
 
 A *recording* is the command sequence produced between `CreateCommandList` or a successful `Reset` and `Close`.
 
-The initial values in this reference apply at the start of each recording. `CreateCommandList1` creates an initially closed object. Its first recording begins with `Reset`. A new direct/compute recording does not inherit the previous recording's bindings. A bundle instead combines its explicitly recorded state with the permitted incoming state of the direct list that executes it.
+The initial values in this reference apply at the start of each recording. `CreateCommandList1` creates an initially closed object. Its first recording begins with `Reset`. A new direct/compute recording does not inherit the previous recording's bindings. A bundle instead combines its explicitly recorded state with the <ins><!-- d3d12-review-inline:begin:command-list-state:structure:0:modified:bundle -->[permitted incoming state](#base-bundle-state)<!-- d3d12-review-inline:end:command-list-state:structure:0:modified:bundle --></ins> of the direct list that executes it.
 
 Resetting a command list does not initialize resource or query data, reclaim allocator storage, or establish GPU completion. See [recorded commands and allocator storage](execution.md#command-storage).
+
+<a id="clear-state"></a>
+
+## Clearing command list state
+
+**Related APIs:** [ID3D12GraphicsCommandList::ClearState](execution.md#api-id3d12graphicscommandlist-clearstate).
+
+`ClearState` records state changes on a direct or compute command list. It is not valid on copy lists or bundles, or inside an active render pass. It does not end outstanding queries.
+
+It installs the supplied or default [PSO](#pipeline-selection) and restores [resource bindings](#resource-binding) and [predication](#queries) to their initial state. On a direct list it also restores [buffer bindings](#buffer-bindings), [output bindings](#output-bindings), [base graphics state](#base-graphics), the [depth bounds range](#depth-bounds) when supported, and [VRS rate, combiners and image binding](#shading-rate) when supported. It clears the [protected resource session](#protection) selection where supported. The selected PSO supplies [dynamic depth bias and strip cut](#dynamic-state).
 
 <a id="state-index"></a>
 
 ## State families
+
+<ins><!-- d3d12-review-inline:begin:command-list-state:structure:1:authored:clear -->For the state restored within a recording and the exception for outstanding queries, see [Clearing command list state](#clear-state).<!-- d3d12-review-inline:end:command-list-state:structure:1:authored:clear --></ins>
 
 | State family | Canonical definition |
 |---|---|
@@ -82,6 +94,24 @@ All pipeline state objects referenced by a bundle must have the same number of r
 ### Work graph backing memory
 
 Rebinding a work graph after list `Reset` is not itself a request to reinitialize its backing allocation. `D3D12_SET_WORK_GRAPH_FLAG_INITIALIZE` concerns the allocation's contents and previous use, not whether the command list object has been reset. The [initialization flag's requirements](state-objects.md#d3d12_set_work_graph_flags) include synchronization with previous uses of that memory. `DispatchGraph`, like work graph program selection, is not supported in bundles.
+
+<a id="dynamic-state"></a>
+
+## Dynamic PSO-derived state
+
+**Related APIs:** [ID3D12GraphicsCommandList9::IASetIndexBufferStripCutValue](vertex-processing.md#iasetindexbufferstripcutvalue), [ID3D12GraphicsCommandList9::RSSetDepthBias](rasterization.md#rssetdepthbias), [SetPipelineState](pipeline-state.md#id3d12graphicscommandlist-setpipelinestate).
+
+<a id="dynamic-application-state"></a>
+
+### Application state: RSSetDepthBias and IASetIndexBufferStripCutValue
+
+The initial PSO supplies the depth bias tuple and index buffer strip cut value for direct command lists and bundles.
+
+The dynamic calls require the respective PSO flags, `D3D12_PIPELINE_STATE_FLAG_DYNAMIC_DEPTH_BIAS` and `D3D12_PIPELINE_STATE_FLAG_DYNAMIC_INDEX_BUFFER_STRIP_CUT`, and device support: `D3D12_FEATURE_DATA_D3D12_OPTIONS16::DynamicDepthBiasSupported` and `D3D12_FEATURE_DATA_D3D12_OPTIONS15::DynamicIndexBufferStripCutSupported`.
+
+Calling these functions _does not_ change the pipeline state object's description. For example, if an application sets the pipeline state with depth bias state *A*, calls `RSSetDepthBias` with depth bias state *B*, and then sets the same pipeline state again, the depth bias state must then be *A*.
+
+`RSSetDepthBias` and `IASetIndexBufferStripCutValue` are both valid calls inside a bundle, and the respective state changes must be preserved upon exiting bundle execution.
 
 <a id="resource-binding"></a>
 
@@ -233,6 +263,8 @@ to apply on the parent command list upon returning. Note that
 inherit pipeline state (because the `CreateCommandList` or `Reset` call defines the
 initial pipeline state). Bundles also do not inherit primitive topology.
 
+<ins><!-- d3d12-review-inline:begin:command-list-state:structure:2:authored:mask -->See also [view instance mask inheritance](#view-mask).<!-- d3d12-review-inline:end:command-list-state:structure:2:authored:mask --></ins>
+
 <a id="stencil-references"></a>
 
 ### Stencil references
@@ -333,34 +365,6 @@ If no per-primitive attribute is specified, a shading rate of 1X1 is inferred fr
 A direct command list starts with the default command list rate and combiners and no shading rate image bound. Shading rate image binding requires Tier 2 support. Bundles inherit the command list rate, combiners and image binding. Calls to `RSSetShadingRate` and `RSSetShadingRateImage` in a bundle update the parent's state.
 
 `ClearState` also restores both combiners to `PASSTHROUGH`. Changing pipeline state alone does not select a new shading rate image or replace these command list settings.
-
-<a id="dynamic-state"></a>
-
-## Dynamic PSO-derived state
-
-**Related APIs:** [ID3D12GraphicsCommandList9::IASetIndexBufferStripCutValue](vertex-processing.md#iasetindexbufferstripcutvalue), [ID3D12GraphicsCommandList9::RSSetDepthBias](rasterization.md#rssetdepthbias), [SetPipelineState](pipeline-state.md#id3d12graphicscommandlist-setpipelinestate).
-
-<a id="dynamic-application-state"></a>
-
-### Application state: RSSetDepthBias and IASetIndexBufferStripCutValue
-
-The initial PSO supplies the depth bias tuple and index buffer strip cut value for direct command lists and bundles.
-
-The dynamic calls require the respective PSO flags, `D3D12_PIPELINE_STATE_FLAG_DYNAMIC_DEPTH_BIAS` and `D3D12_PIPELINE_STATE_FLAG_DYNAMIC_INDEX_BUFFER_STRIP_CUT`, and device support: `D3D12_FEATURE_DATA_D3D12_OPTIONS16::DynamicDepthBiasSupported` and `D3D12_FEATURE_DATA_D3D12_OPTIONS15::DynamicIndexBufferStripCutSupported`.
-
-Calling these functions _does not_ change the pipeline state object's description. For example, if an application sets the pipeline state with depth bias state *A*, calls `RSSetDepthBias` with depth bias state *B*, and then sets the same pipeline state again, the depth bias state must then be *A*.
-
-`RSSetDepthBias` and `IASetIndexBufferStripCutValue` are both valid calls inside a bundle, and the respective state changes must be preserved upon exiting bundle execution.
-
-<a id="dynamic-driver-state"></a>
-
-### Driver state
-
-To legally dynamically update the depth bias state after pipeline assignment, the assigned pipeline MUST have been created with `D3D12DDI_PIPELINE_STATE_FLAG_DYNAMIC_DEPTH_BIAS`. Likewise, to legally dynamically update the IB strip cut value, the assigned pipeline MUST have been created with `D3D12DDI_PIPELINE_STATE_FLAG_DYNAMIC_INDEX_BUFFER_STRIP_CUT`.
-
-For drivers, these flags are only _hints_ about whether or not state is allowed to be changed; they do not alter the behavior of calls to `pfnSetPipelineState`. When setting the pipeline state, the depth bias state and IB strip cut must still be set according to their descriptions in the pipeline state object, regardless of the presence of their corresponding dynamic flags.
-
-For pipelines created with the corresponding flag, the _current_ depth bias state may be changed via the command list function, `pfnRSSetDepthBias`, and the _current_ IB strip cut value may be changed via the command list function, `pfnIASetIndexBufferStripCutValue`.
 
 <a id="queries"></a>
 
@@ -476,12 +480,14 @@ Command list annotations mark points with `SetMarker` and instrumentation region
 
 The D3D12 runtime manages marker data by maintaining an internal copy whose lifetime is tied to the associated command allocator. When the command allocator is reset, all marker data linked to it is discarded. If the marker is set in the context of a command queue instead of a command list, its lifetime is instead bound to the command queue.
 
-<a id="clear-state"></a>
+<a id="dynamic-driver-state"></a>
 
-## Clearing command list state
+## Driver state
 
-**Related APIs:** [ID3D12GraphicsCommandList::ClearState](execution.md#api-id3d12graphicscommandlist-clearstate).
+<ins><!-- d3d12-review-inline:begin:command-list-state:structure:3:authored:dynamic -->**See also:** [Dynamic PSO-derived state](#dynamic-state).<!-- d3d12-review-inline:end:command-list-state:structure:3:authored:dynamic --></ins>
 
-`ClearState` records state changes on a direct or compute command list. It is not valid on copy lists or bundles, or inside an active render pass. It does not end outstanding queries.
+To legally dynamically update the depth bias state after pipeline assignment, the assigned pipeline MUST have been created with `D3D12DDI_PIPELINE_STATE_FLAG_DYNAMIC_DEPTH_BIAS`. Likewise, to legally dynamically update the IB strip cut value, the assigned pipeline MUST have been created with `D3D12DDI_PIPELINE_STATE_FLAG_DYNAMIC_INDEX_BUFFER_STRIP_CUT`.
 
-It installs the supplied or default [PSO](#pipeline-selection) and restores [resource bindings](#resource-binding) and [predication](#queries) to their initial state. On a direct list it also restores [buffer bindings](#buffer-bindings), [output bindings](#output-bindings), [base graphics state](#base-graphics), the [depth bounds range](#depth-bounds) when supported, and [VRS rate, combiners and image binding](#shading-rate) when supported. It clears the [protected resource session](#protection) selection where supported. The selected PSO supplies [dynamic depth bias and strip cut](#dynamic-state).
+For drivers, these flags are only _hints_ about whether or not state is allowed to be changed; they do not alter the behavior of calls to `pfnSetPipelineState`. When setting the pipeline state, the depth bias state and IB strip cut must still be set according to their descriptions in the pipeline state object, regardless of the presence of their corresponding dynamic flags.
+
+For pipelines created with the corresponding flag, the _current_ depth bias state may be changed via the command list function, `pfnRSSetDepthBias`, and the _current_ IB strip cut value may be changed via the command list function, `pfnIASetIndexBufferStripCutValue`.

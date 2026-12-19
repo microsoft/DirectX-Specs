@@ -23,7 +23,7 @@ Devices whose maximum supported feature level is [CORE](devices-and-capabilities
 
 ## Thread groups and invocations
 
-A dispatch launches a three-dimensional grid of thread groups. Each group executes the same compute entry point and has its own thread group shared memory (TGSM). A shader's `[numthreads(X,Y,Z)]` declaration fixes the three-dimensional arrangement of threads within every group. The Dispatch arguments specify groups, not threads.
+A dispatch launches a three-dimensional grid of thread groups. Each group executes the same compute entry point and has its own thread group shared memory (TGSM). A shader's `[numthreads(X,Y,Z)]` declaration fixes the three-dimensional arrangement of threads within every group. The [Dispatch](#dispatch) arguments specify groups, not threads.
 
 Groups can execute in any order. Threads within a group cooperate through TGSM, UAVs, atomics and explicit synchronization.
 
@@ -51,6 +51,38 @@ Components are 32-bit unsigned integers. Let `groupSize = (X,Y,Z)` from `numthre
 The flattened local index is in `[0, X*Y*Z-1]`. X changes fastest, then Y, then Z. It is not a flattened index of the whole dispatch and is not in general a wave lane index.
 
 Behavior is undefined if the mathematical result of `SV_GroupID * groupSize + localID` exceeds `UINT32_MAX` in any component.
+
+<a id="dispatch-grids"></a>
+<a id="dispatch-dimensions"></a>
+
+## Dispatch dimensions and capabilities
+
+<a id="shared-grid-limits"></a>
+
+### Common grid limits
+
+| Operation/grid | Ordinary per-axis bound | Expanded one-dimensional bound | Independent total group bound |
+|---|---|---|---|
+| Direct or indirect compute dispatch | Each axis at most 65,535 | X at most [`Max1DDispatchSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | No mesh/work graph total is imposed by this compute grid rule |
+| API, indirect or amplification shader mesh dispatch | Each axis at most 65,535 | X at most [`Max1DDispatchMeshSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | `X*Y*Z < 2^22` (at most 4,194,303) |
+| Work graph execution grid | Each axis at most 65,535 | X at most [`Max1DDispatchSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | `X*Y*Z < 2^24` (at most 16,777,215) |
+
+The ordinary per-axis limit is `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`. The mesh and work graph total limits are `D3D12_MS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID` and `D3D12_WORK_GRAPHS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID`, respectively.
+
+When the pipeline has an amplification shader, API DispatchMesh dimensions launch amplification shader groups. Without one, they launch mesh shader groups directly. The amplification shader's DispatchMesh intrinsic launches a separate child mesh shader grid. Both grids are subject to the mesh row above. CPU validation of the API DispatchMesh arguments does not establish that the child grid is valid.
+
+<a id="dispatch-validation"></a>
+<a id="validation-and-driver-responsibilities"></a>
+
+During ordinary command list recording, the runtime passes oversized dispatch dimensions to the driver unchanged. The debug layer reports an error when it detects an oversized grid.
+
+<a id="work-graph-grids"></a>
+
+### Work graph grid configuration
+
+The work graph grid limits apply to CPU input records, GPU input records and shader-produced records. Dynamic grids must also fit the node's configured maximum grid. See [shader grid declarations](work-graphs.md#shader-function-attributes) and [state object grid overrides](work-graphs.md#d3d12_broadcasting_launch_overrides). The independent 24-bit total applies even when the device's compute 1D capability is larger.
+
+The selected shader compiler requires directly authored `NodeDispatchGrid` and `NodeMaxDispatchGrid` attribute values to be positive, at most 65,535 per axis and at most 16,777,215 in total. State object dispatch grid or maximum grid overrides can supply expanded one-dimensional X values, subject to the configured-grid and total constraints above.
 
 <a id="shader-representations"></a>
 
@@ -100,7 +132,7 @@ The default TGSM limit per compute group is 32 KiB (32,768 bytes). Any thread in
 
 SM6.10 and later can use an [explicit groupshared limit](dxil.md#groupshared-limit).
 
-The static allocation must also fit the [compute shader capacity](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits) reported in `MaxGroupSharedMemoryPerGroupCS`. See [pipeline creation](pipeline-state.md#groupshared-capacity).
+The static allocation must also fit the [compute shader capacity](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits) reported in `MaxGroupSharedMemoryPerGroupCS`.
 
 DXBC exposes up to 8,192 32-bit scalar locations across all `g#` declarations. `dcl_tgsm_raw` declares a byte count multiple of four. `dcl_tgsm_structured` declares `structByteStride * structCount` bytes, with a four-byte-multiple stride. DXIL's typed shared globals are allocated according to their types, not by counting each typed element as one DWORD.
 
@@ -243,41 +275,11 @@ represents the corresponding (GroupThreadID.x, GroupThreadID.y) values:
 |:-----------:|
 |(6,2) (7,2)<br>(6,3) (7,3)|
 
+### Quad operations and gradients
+
 `QuadReadLaneAt` and the across-X/Y/diagonal operations are available in compute from SM6.0 with wave operation support. For SM6.0-6.5 their thread-to-quad mapping is implementation-dependent. SM6.6 supplies the layouts above. SM6.7 adds native [`QuadAny` and `QuadAll`](common-shader-internals.md#quad-votes), which test all four lanes of a quad and require quad-uniform flow control. Quad-uniform control may differ between quads of the same wave.
 
 Gradients of shader-computed values require [quad-uniform control flow](common-shader-internals.md#quad-uniformity). The [pixel shader examples](pixel-shaders.md#quad-gradient-examples) show the distinction between direct shader inputs and temporaries.
-
-<a id="dispatch-grids"></a>
-<a id="dispatch-dimensions"></a>
-
-## Dispatch dimensions and capabilities
-
-<a id="shared-grid-limits"></a>
-
-### Common grid limits
-
-| Operation/grid | Ordinary per-axis bound | Expanded one-dimensional bound | Independent total group bound |
-|---|---|---|---|
-| Direct or indirect compute dispatch | Each axis at most 65,535 | X at most [`Max1DDispatchSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | No mesh/work graph total is imposed by this compute grid rule |
-| API, indirect or amplification shader mesh dispatch | Each axis at most 65,535 | X at most [`Max1DDispatchMeshSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | `X*Y*Z < 2^22` (at most 4,194,303) |
-| Work graph execution grid | Each axis at most 65,535 | X at most [`Max1DDispatchSize`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22), with Y=Z=1 | `X*Y*Z < 2^24` (at most 16,777,215) |
-
-The ordinary per-axis limit is `D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION`. The mesh and work graph total limits are `D3D12_MS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID` and `D3D12_WORK_GRAPHS_DISPATCH_MAX_THREAD_GROUPS_PER_GRID`, respectively.
-
-When the pipeline has an amplification shader, API DispatchMesh dimensions launch amplification shader groups. Without one, they launch mesh shader groups directly. The amplification shader's DispatchMesh intrinsic launches a separate child mesh shader grid. Both grids are subject to the mesh row above. CPU validation of the API DispatchMesh arguments does not establish that the child grid is valid.
-
-<a id="dispatch-validation"></a>
-<a id="validation-and-driver-responsibilities"></a>
-
-During ordinary command list recording, the runtime passes oversized dispatch dimensions to the driver unchanged. The debug layer reports an error when it detects an oversized grid.
-
-<a id="work-graph-grids"></a>
-
-### Work graph grid configuration
-
-The work graph grid limits apply to CPU input records, GPU input records and shader-produced records. Dynamic grids must also fit the node's configured maximum grid. See [shader grid declarations](work-graphs.md#shader-function-attributes) and [state object grid overrides](state-objects.md#d3d12_broadcasting_launch_overrides). The independent 24-bit total applies even when the device's compute 1D capability is larger.
-
-The selected shader compiler requires directly authored `NodeDispatchGrid` and `NodeMaxDispatchGrid` attribute values to be positive, at most 65,535 per axis and at most 16,777,215 in total. State object dispatch grid or maximum grid overrides can supply expanded one-dimensional X values, subject to the configured-grid and total constraints above.
 
 <a id="dispatch"></a>
 

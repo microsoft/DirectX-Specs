@@ -8,7 +8,7 @@
 
 D3D12 applications record commands on the CPU and submit the recordings for GPU execution. The device creates three kinds of objects that work together:
 
-- A *command list* records a sequence of commands.
+- A *command list* records a sequence of [commands](#command-list-type-compatibility).
 - A *command allocator* provides memory for the recorded commands. An allocator can hold multiple recordings.
 - A *command queue* orders work submitted for GPU execution. The application submits command lists to a queue of the corresponding type.
 
@@ -72,161 +72,6 @@ updates, and a queued Wait does not require the calling CPU thread to wait
 for the fence threshold. The runtime manages the queue's synchronization transport without
 a UMD command queue object.
 
-<a id="command-list-type-compatibility"></a>
-
-### Command list type compatibility
-
-✅ means the command list type supports the method. An em dash (—) means it does not. A linked condition identifies a restriction specific to that type. The device must support the feature and the application must meet the method's parameter and state requirements.
-
-See [render pass restrictions](output-merger.md#render-pass-operation-surface) for commands recorded inside a render pass and [predication](counters-queries-and-predication.md#predication-operation-matrix) for the effect of an active predicate.
-
-<a id="list-types-recording"></a>
-
-#### Recording and instrumentation
-
-| Method | DIRECT | COMPUTE | COPY | BUNDLE |
-| --- | :---: | :---: | :---: | :---: |
-| [`GetType`](#command-list-get-type) | ✅ | ✅ | ✅ | ✅ |
-| [`Reset`](#list-reset), [`Close`](#close) | ✅ | ✅ | ✅ | ✅ |
-| [`ClearState`](#api-id3d12graphicscommandlist-clearstate) | ✅ | ✅ | — | — |
-| [`SetMarker`](diagnostics.md#id3d12graphicscommandlist-setmarker), [`BeginEvent`](diagnostics.md#id3d12graphicscommandlist-beginevent), [`EndEvent`](diagnostics.md#id3d12graphicscommandlist-endevent) | ✅ | ✅ | ✅ | ✅ |
-| [`SetProtectedResourceSession`](#api-id3d12graphicscommandlist3-setprotectedresourcesession) | ✅ | ✅ | ✅ | — |
-| [`SetPredication`](counters-queries-and-predication.md#graphics-setpredication) | ✅ | ✅ | — | — |
-| [`ExecuteBundle`](#executebundle) | ✅ | — | — | — |
-
-<a id="list-types-bindings"></a>
-
-#### Pipeline state and bindings
-
-| Method | DIRECT | COMPUTE | COPY | BUNDLE |
-| --- | :---: | :---: | :---: | :---: |
-| [`SetPipelineState`](pipeline-state.md#id3d12graphicscommandlist-setpipelinestate), [`SetPipelineState1`](state-objects.md#setpipelinestate1) | ✅ | ✅ | — | ✅ |
-| [`SetProgram`](state-objects.md#setprogram) | ✅ | ✅ | — | [No work graphs](state-objects.md#setprogram) |
-| [`SetDescriptorHeaps`](binding.md#id3d12graphicscommandlist-setdescriptorheaps) | ✅ | ✅ | — | [Matching heaps](command-list-state.md#bundle-bindings) |
-| [`SetGraphicsRootSignature`](binding.md#id3d12graphicscommandlist-setgraphicsrootsignature), [`SetGraphicsRootDescriptorTable`](binding.md#id3d12graphicscommandlist-setgraphicsrootdescriptortable) | ✅ | — | — | ✅ |
-| [`SetGraphicsRoot32BitConstant`](binding.md#id3d12graphicscommandlist-setgraphicsroot32bitconstant), [`SetGraphicsRoot32BitConstants`](binding.md#id3d12graphicscommandlist-setgraphicsroot32bitconstants) | ✅ | — | — | ✅ |
-| [`SetGraphicsRootConstantBufferView`](binding.md#id3d12graphicscommandlist-setgraphicsrootconstantbufferview), [`SetGraphicsRootShaderResourceView`](binding.md#id3d12graphicscommandlist-setgraphicsrootshaderresourceview), [`SetGraphicsRootUnorderedAccessView`](binding.md#id3d12graphicscommandlist-setgraphicsrootunorderedaccessview) | ✅ | — | — | ✅ |
-| [`SetComputeRootSignature`](binding.md#id3d12graphicscommandlist-setcomputerootsignature), [`SetComputeRootDescriptorTable`](binding.md#id3d12graphicscommandlist-setcomputerootdescriptortable) | ✅ | ✅ | — | ✅ |
-| [`SetComputeRoot32BitConstant`](binding.md#id3d12graphicscommandlist-setcomputeroot32bitconstant), [`SetComputeRoot32BitConstants`](binding.md#id3d12graphicscommandlist-setcomputeroot32bitconstants) | ✅ | ✅ | — | ✅ |
-| [`SetComputeRootConstantBufferView`](binding.md#id3d12graphicscommandlist-setcomputerootconstantbufferview), [`SetComputeRootShaderResourceView`](binding.md#id3d12graphicscommandlist-setcomputerootshaderresourceview), [`SetComputeRootUnorderedAccessView`](binding.md#id3d12graphicscommandlist-setcomputerootunorderedaccessview) | ✅ | ✅ | — | ✅ |
-
-<a id="list-types-graphics"></a>
-
-#### Graphics state and render passes
-
-| Method | DIRECT | COMPUTE | COPY | BUNDLE |
-| --- | :---: | :---: | :---: | :---: |
-| [`IASetPrimitiveTopology`](vertex-processing.md#iasetprimitivetopology), [`IASetIndexBufferStripCutValue`](vertex-processing.md#iasetindexbufferstripcutvalue) | ✅ | — | — | ✅ |
-| [`IASetIndexBuffer`](vertex-processing.md#iasetindexbuffer), [`IASetVertexBuffers`](vertex-processing.md#iasetvertexbuffers) | ✅ | — | — | ✅ |
-| [`SOSetTargets`](geometry-shaders-and-stream-output.md#sosettargets) | ✅ | — | — | — |
-| [`RSSetViewports`](rasterization.md#rssetviewports), [`RSSetScissorRects`](rasterization.md#rssetscissorrects) | ✅ | — | — | — |
-| [`RSSetDepthBias`](rasterization.md#rssetdepthbias), [`SetSamplePositions`](rasterization.md#setsamplepositions), [`SetViewInstanceMask`](vertex-processing.md#setviewinstancemask) | ✅ | — | — | ✅ |
-| [`RSSetShadingRate`](pixel-shaders.md#rssetshadingrate), [`RSSetShadingRateImage`](pixel-shaders.md#rssetshadingrateimage) | ✅ | — | — | ✅ |
-| [`OMSetRenderTargets`](output-merger.md#omsetrendertargets) | ✅ | — | — | — |
-| [`OMSetBlendFactor`](output-merger.md#omsetblendfactor), [`OMSetDepthBounds`](output-merger.md#omsetdepthbounds) | ✅ | — | — | ✅ |
-| [`OMSetStencilRef`](output-merger.md#omsetstencilref), [`OMSetFrontAndBackStencilRef`](output-merger.md#omsetfrontandbackstencilref) | ✅ | — | — | ✅ |
-| [`BeginRenderPass`](output-merger.md#beginrenderpass), [`EndRenderPass`](output-merger.md#endrenderpass) | ✅ | — | — | — |
-
-<a id="list-types-dispatch"></a>
-
-#### Draw, dispatch and indirect execution
-
-| Method | DIRECT | COMPUTE | COPY | BUNDLE |
-| --- | :---: | :---: | :---: | :---: |
-| [`DrawInstanced`](vertex-processing.md#drawinstanced), [`DrawIndexedInstanced`](vertex-processing.md#drawindexedinstanced) | ✅ | — | — | ✅ |
-| [`DispatchMesh`](amplification-and-mesh-shaders.md#dispatchmesh) | ✅ | — | — | ✅ |
-| [`Dispatch`](compute.md#dispatch), [`DispatchRays`](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays) | ✅ | ✅ | — | ✅ |
-| [`DispatchGraph`](work-graphs.md#id3d12graphicscommandlist10dispatchgraph) | ✅ | ✅ | — | — |
-| [`ExecuteIndirect`](indirect-execution.md#executeindirect) | ✅ | [Work type](indirect-execution.md#recording-contexts) | — | [Signature](indirect-execution.md#recording-contexts) |
-| [`BuildRaytracingAccelerationStructure`](acceleration-structures.md#buildraytracingaccelerationstructure), [`CopyRaytracingAccelerationStructure`](acceleration-structures.md#copyraytracingaccelerationstructure) | ✅ | ✅ | — | — |
-| [`EmitRaytracingAccelerationStructurePostbuildInfo`](acceleration-structures.md#emitraytracingaccelerationstructurepostbuildinfo) | ✅ | ✅ | — | — |
-| [`InitializeMetaCommand`](meta-commands.md#initializemetacommand), [`ExecuteMetaCommand`](meta-commands.md#executemetacommand) | ✅ | ✅ | — | — |
-
-<a id="list-types-resources"></a>
-
-#### Resource operations
-
-| Method | DIRECT | COMPUTE | COPY | BUNDLE |
-| --- | :---: | :---: | :---: | :---: |
-| [`CopyBufferRegion`](resource-operations.md#copybufferregion), [`CopyBufferRegions`](resource-operations.md#copybufferregions) | ✅ | ✅ | ✅ | — |
-| [`AtomicCopyBufferUINT`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint), [`AtomicCopyBufferUINT64`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint64) | ✅ | ✅ | ✅ | — |
-| [`CopyTextureRegion`](resource-operations.md#copytextureregion), [`CopyTextureRegions`](resource-operations.md#copytextureregions) | ✅ | ✅ | ✅ | — |
-| [`CopyResource`](resource-operations.md#copyresource), [`CopyResources`](resource-operations.md#copyresources) | ✅ | ✅ | ✅ | — |
-| [`CopyTiles`](resource-operations.md#copytiles), [`CopyTilesAsync`](resource-operations.md#copytilesasync) | ✅ | ✅ | ✅ | — |
-| [`WriteBufferImmediate`](resource-operations.md#id3d12graphicscommandlist2-writebufferimmediate) | ✅ | ✅ | ✅ | ✅ |
-| [`FillBuffers`](resource-operations.md#fillbuffers) | ✅ | ✅ | — | — |
-| [`ConvertLinearAlgebraMatrix`](resource-operations.md#convertlinearalgebramatrix) | ✅ | ✅ | — | — |
-| [`ClearRenderTargetView`](resource-operations.md#clearrendertargetview), [`ClearDepthStencilView`](resource-operations.md#cleardepthstencilview) | ✅ | — | — | — |
-| [`ClearBoundRenderTargetViews`](resource-operations.md#clearboundrendertargetviews), [`ClearBoundDepthStencilView`](resource-operations.md#clearbounddepthstencilview) | ✅ | — | — | [No fallback](resource-operations.md#async-runtime-fallback) |
-| [`ClearUnorderedAccessViewFloat`](resource-operations.md#clearunorderedaccessviewfloat), [`ClearUnorderedAccessViewUint`](resource-operations.md#clearunorderedaccessviewuint) | ✅ | ✅ | — | — |
-| [`ClearTextureSubresources`](resource-operations.md#cleartexturesubresources), [`DiscardResource`](resource-operations.md#discardresource) | ✅ | ✅ | — | — |
-| [`ResolveSubresource`](resource-operations.md#resolvesubresource), [`ResolveSubresourceRegion`](resource-operations.md#resolvesubresourceregion), [`ResolveSubresourceRegionAsync`](resource-operations.md#resolvesubresourceregionasync) | ✅ | — | — | — |
-
-<a id="list-types-queries"></a>
-
-#### Queries and synchronization
-
-| Method | DIRECT | COMPUTE | COPY | BUNDLE |
-| --- | :---: | :---: | :---: | :---: |
-| [`BeginQuery`](counters-queries-and-predication.md#graphics-beginquery) | ✅ | — | — | — |
-| [`EndQuery`](counters-queries-and-predication.md#graphics-endquery) | ✅ | [Timestamps](counters-queries-and-predication.md#query-support) | [Timestamps](counters-queries-and-predication.md#query-support) | — |
-| [`ResolveQueryData`](counters-queries-and-predication.md#graphics-resolvequerydata), [`ResolveQueryDataAsync`](counters-queries-and-predication.md#resolvequerydataasync) | ✅ | [Timestamps](counters-queries-and-predication.md#gpu-resolve-support) | [Timestamps](counters-queries-and-predication.md#gpu-resolve-support) | — |
-| [`ResourceBarrier`](synchronization.md#legacy-resource-barrier), [`Barrier`](synchronization.md#enhanced-barrier) | ✅ | ✅ | ✅ | — |
-| [`SignalBarrier`](synchronization.md#signal-barrier), [`WaitBarrier`](synchronization.md#wait-barrier) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | — |
-
-<a id="video-list-types"></a>
-
-#### Video command lists
-
-The columns correspond to `VIDEO_DECODE`, `VIDEO_PROCESS` and `VIDEO_ENCODE`. Linked checkmarks lead to the method on the corresponding video interface. All [video queries](counters-queries-and-predication.md#query-support) use `EndQuery` without `BeginQuery`.
-
-##### Recording and state
-
-| Method | DECODE | PROCESS | ENCODE |
-| --- | :---: | :---: | :---: |
-| [`GetType`](#command-list-get-type) | ✅ | ✅ | ✅ |
-| `Reset` | [✅](video-decode.md#decode-reset) | [✅](video-processing.md#process-reset) | [✅](video-motion-estimation.md#encode-reset) |
-| `Close` | [✅](video-decode.md#decode-close) | [✅](video-processing.md#process-close) | [✅](video-motion-estimation.md#encode-close) |
-| `ClearState` | [✅](video-decode.md#decode-clear-state) | [✅](video-processing.md#process-clear-state) | [✅](video-motion-estimation.md#encode-clear-state) |
-| `SetMarker` | [✅](diagnostics.md#id3d12videodecodecommandlist-setmarker) | [✅](diagnostics.md#id3d12videoprocesscommandlist-setmarker) | [✅](diagnostics.md#id3d12videoencodecommandlist-setmarker) |
-| `BeginEvent` | [✅](diagnostics.md#id3d12videodecodecommandlist-beginevent) | [✅](diagnostics.md#id3d12videoprocesscommandlist-beginevent) | [✅](diagnostics.md#id3d12videoencodecommandlist-beginevent) |
-| `EndEvent` | [✅](diagnostics.md#id3d12videodecodecommandlist-endevent) | [✅](diagnostics.md#id3d12videoprocesscommandlist-endevent) | [✅](diagnostics.md#id3d12videoencodecommandlist-endevent) |
-| `SetProtectedResourceSession` | [✅](video-decode.md#api-id3d12videodecodecommandlist2-setprotectedresourcesession) | [✅](video-processing.md#api-id3d12videoprocesscommandlist2-setprotectedresourcesession) | [✅](video-encoding.md#api-id3d12videoencodecommandlist-setprotectedresourcesession) |
-| `SetPredication` | [✅](counters-queries-and-predication.md#videodecode-setpredication) | [✅](counters-queries-and-predication.md#videoprocess-setpredication) | [✅](counters-queries-and-predication.md#videoencode-setpredication) |
-
-##### Video operations
-
-| Method | DECODE | PROCESS | ENCODE |
-| --- | :---: | :---: | :---: |
-| `DecodeFrame` | [✅](video-decode.md#decode-frame) | — | — |
-| `DecodeFrame1` | [✅](video-decode.md#decode-frame1) | — | — |
-| `ProcessFrames` | — | [✅](video-processing.md#process-frames) | — |
-| `ProcessFrames1` | — | [✅](video-processing.md#process-frames1) | — |
-| `ProcessFrames2` | — | [✅](video-processing.md#process-frames2) | — |
-| `EstimateMotion` | — | — | [✅](video-motion-estimation.md#motion-estimate) |
-| `ResolveMotionVectorHeap` | — | — | [✅](video-motion-estimation.md#motion-resolve) |
-| `EncodeFrame` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist2--encodeframe) |
-| `EncodeFrame1` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist4--encodeframe1) |
-| `ResolveEncoderOutputMetadata` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata) |
-| `ResolveEncoderOutputMetadata1` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1) |
-| `ResolveInputParamLayout` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist4--resolveinputparamlayout) |
-| `InitializeExtensionCommand` | [✅](video-extension-commands.md#videodecodecommandlist2-initializeextensioncommand) | [✅](video-extension-commands.md#videoprocesscommandlist2-initializeextensioncommand) | [✅](video-extension-commands.md#videoencodecommandlist1-initializeextensioncommand) |
-| `ExecuteExtensionCommand` | [✅](video-extension-commands.md#videodecodecommandlist2-executeextensioncommand) | [✅](video-extension-commands.md#videoprocesscommandlist2-executeextensioncommand) | [✅](video-extension-commands.md#videoencodecommandlist1-executeextensioncommand) |
-
-##### Resource operations, queries and synchronization
-
-| Method | DECODE | PROCESS | ENCODE |
-| --- | :---: | :---: | :---: |
-| `DiscardResource` | [✅](resource-operations.md#id3d12videodecodecommandlist-discardresource) | [✅](resource-operations.md#id3d12videoprocesscommandlist-discardresource) | [✅](resource-operations.md#id3d12videoencodecommandlist-discardresource) |
-| [`WriteBufferImmediate`](resource-operations.md#writebufferimmediate-contract) | [✅](resource-operations.md#id3d12videodecodecommandlist-writebufferimmediate) [if supported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) | [✅](resource-operations.md#id3d12videoprocesscommandlist-writebufferimmediate) [if supported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) | [✅](resource-operations.md#id3d12videoencodecommandlist-writebufferimmediate) [if supported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) |
-| [`BeginQuery`](counters-queries-and-predication.md#query-support) | — | — | — |
-| `EndQuery` | [✅](counters-queries-and-predication.md#videodecode-endquery) | [✅](counters-queries-and-predication.md#videoprocess-endquery) | [✅](counters-queries-and-predication.md#videoencode-endquery) |
-| `ResolveQueryData` | [✅](counters-queries-and-predication.md#videodecode-resolvequerydata) | [✅](counters-queries-and-predication.md#videoprocess-resolvequerydata) | [✅](counters-queries-and-predication.md#videoencode-resolvequerydata) |
-| `ResourceBarrier` | [✅](synchronization.md#decode-resource-barrier) | [✅](synchronization.md#process-resource-barrier) | [✅](synchronization.md#encode-resource-barrier) |
-| `Barrier` | [✅](synchronization.md#decode-enhanced-barrier) | [✅](synchronization.md#process-enhanced-barrier) | [✅](synchronization.md#encode-enhanced-barrier) |
-| [`SignalBarrier`](synchronization.md#signal-barrier) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) |
-| [`WaitBarrier`](synchronization.md#wait-barrier) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) |
-
 <a id="recording-lifecycle"></a>
 
 ## Recording lifecycle
@@ -282,26 +127,6 @@ command list type returns `E_INVALIDARG`.
 This method returns `E_OUTOFMEMORY` if there is insufficient memory to create the command allocator.
 
 See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
-
-<a id="command-list-get-type"></a>
-
-### ID3D12CommandList::GetType
-
-#### Declaration
-
-```cpp
-D3D12_COMMAND_LIST_TYPE GetType();
-```
-
-#### Behavior
-
-Gets the type of the command list, such as direct, bundle, compute, or copy.
-
-#### Return values
-
-This method returns the type of the command list,
-as a `D3D12_COMMAND_LIST_TYPE` enumeration constant,
-such as direct, bundle, compute, or copy.
 
 <a id="creation"></a>
 
@@ -387,7 +212,7 @@ HRESULT CreateCommandList1(
 
 `type`
 
-[in] The [command list type](#command-list-types) to create.
+[in] The [command list type](#create-command-allocator) to create.
 
 `flags`
 
@@ -404,6 +229,26 @@ HRESULT CreateCommandList1(
 #### Return values
 
 `CreateCommandList1` has the same [success and common failure results](#command-list-creation-results) as `CreateCommandList`.
+
+<a id="command-list-get-type"></a>
+
+### ID3D12CommandList::GetType
+
+#### Declaration
+
+```cpp
+D3D12_COMMAND_LIST_TYPE GetType();
+```
+
+#### Behavior
+
+Gets the type of the command list, such as direct, bundle, compute, or copy.
+
+#### Return values
+
+This method returns the type of the command list,
+as a `D3D12_COMMAND_LIST_TYPE` enumeration constant,
+such as direct, bundle, compute, or copy.
 
 <a id="lifecycle"></a>
 
@@ -655,6 +500,161 @@ Specifies the [ID3D12GraphicsCommandList](#executebundle) that determines the bu
 
 This method returns no value. If the caller is not a direct command list or `pCommandList` is not a closed bundle, the runtime drops the call and the parent’s [Close](#close) returns `E_INVALIDARG`. See [deferred recording errors](#lifecycle-driver-errors).
 
+<a id="command-list-type-compatibility"></a>
+
+## Command list type compatibility
+
+✅ means the command list type supports the method. An em dash (—) means it does not. A linked condition identifies a restriction specific to that type. The device must support the feature and the application must meet the method's parameter and state requirements.
+
+See [render pass restrictions](output-merger.md#render-pass-operation-surface) for commands recorded inside a render pass and [predication](counters-queries-and-predication.md#predication-operation-matrix) for the effect of an active predicate.
+
+<a id="list-types-recording"></a>
+
+### Recording and instrumentation
+
+| Method | DIRECT | COMPUTE | COPY | BUNDLE |
+| --- | :---: | :---: | :---: | :---: |
+| [`GetType`](#command-list-get-type) | ✅ | ✅ | ✅ | ✅ |
+| [`Reset`](#list-reset), [`Close`](#close) | ✅ | ✅ | ✅ | ✅ |
+| [`ClearState`](#api-id3d12graphicscommandlist-clearstate) | ✅ | ✅ | — | — |
+| [`SetMarker`](diagnostics.md#id3d12graphicscommandlist-setmarker), [`BeginEvent`](diagnostics.md#id3d12graphicscommandlist-beginevent), [`EndEvent`](diagnostics.md#id3d12graphicscommandlist-endevent) | ✅ | ✅ | ✅ | ✅ |
+| [`SetProtectedResourceSession`](#api-id3d12graphicscommandlist3-setprotectedresourcesession) | ✅ | ✅ | ✅ | — |
+| [`SetPredication`](counters-queries-and-predication.md#graphics-setpredication) | ✅ | ✅ | — | — |
+| [`ExecuteBundle`](#executebundle) | ✅ | — | — | — |
+
+<a id="list-types-bindings"></a>
+
+### Pipeline state and bindings
+
+| Method | DIRECT | COMPUTE | COPY | BUNDLE |
+| --- | :---: | :---: | :---: | :---: |
+| [`SetPipelineState`](pipeline-state.md#id3d12graphicscommandlist-setpipelinestate), [`SetPipelineState1`](state-objects.md#setpipelinestate1) | ✅ | ✅ | — | ✅ |
+| [`SetProgram`](state-objects.md#setprogram) | ✅ | ✅ | — | [No work graphs](state-objects.md#setprogram) |
+| [`SetDescriptorHeaps`](binding.md#id3d12graphicscommandlist-setdescriptorheaps) | ✅ | ✅ | — | [Matching heaps](command-list-state.md#bundle-bindings) |
+| [`SetGraphicsRootSignature`](binding.md#id3d12graphicscommandlist-setgraphicsrootsignature), [`SetGraphicsRootDescriptorTable`](binding.md#id3d12graphicscommandlist-setgraphicsrootdescriptortable) | ✅ | — | — | ✅ |
+| [`SetGraphicsRoot32BitConstant`](binding.md#id3d12graphicscommandlist-setgraphicsroot32bitconstant), [`SetGraphicsRoot32BitConstants`](binding.md#id3d12graphicscommandlist-setgraphicsroot32bitconstants) | ✅ | — | — | ✅ |
+| [`SetGraphicsRootConstantBufferView`](binding.md#id3d12graphicscommandlist-setgraphicsrootconstantbufferview), [`SetGraphicsRootShaderResourceView`](binding.md#id3d12graphicscommandlist-setgraphicsrootshaderresourceview), [`SetGraphicsRootUnorderedAccessView`](binding.md#id3d12graphicscommandlist-setgraphicsrootunorderedaccessview) | ✅ | — | — | ✅ |
+| [`SetComputeRootSignature`](binding.md#id3d12graphicscommandlist-setcomputerootsignature), [`SetComputeRootDescriptorTable`](binding.md#id3d12graphicscommandlist-setcomputerootdescriptortable) | ✅ | ✅ | — | ✅ |
+| [`SetComputeRoot32BitConstant`](binding.md#id3d12graphicscommandlist-setcomputeroot32bitconstant), [`SetComputeRoot32BitConstants`](binding.md#id3d12graphicscommandlist-setcomputeroot32bitconstants) | ✅ | ✅ | — | ✅ |
+| [`SetComputeRootConstantBufferView`](binding.md#id3d12graphicscommandlist-setcomputerootconstantbufferview), [`SetComputeRootShaderResourceView`](binding.md#id3d12graphicscommandlist-setcomputerootshaderresourceview), [`SetComputeRootUnorderedAccessView`](binding.md#id3d12graphicscommandlist-setcomputerootunorderedaccessview) | ✅ | ✅ | — | ✅ |
+
+<a id="list-types-graphics"></a>
+
+### Graphics state and render passes
+
+| Method | DIRECT | COMPUTE | COPY | BUNDLE |
+| --- | :---: | :---: | :---: | :---: |
+| [`IASetPrimitiveTopology`](vertex-processing.md#iasetprimitivetopology), [`IASetIndexBufferStripCutValue`](vertex-processing.md#iasetindexbufferstripcutvalue) | ✅ | — | — | ✅ |
+| [`IASetIndexBuffer`](vertex-processing.md#iasetindexbuffer), [`IASetVertexBuffers`](vertex-processing.md#iasetvertexbuffers) | ✅ | — | — | ✅ |
+| [`SOSetTargets`](geometry-shaders-and-stream-output.md#sosettargets) | ✅ | — | — | — |
+| [`RSSetViewports`](rasterization.md#rssetviewports), [`RSSetScissorRects`](rasterization.md#rssetscissorrects) | ✅ | — | — | — |
+| [`RSSetDepthBias`](rasterization.md#rssetdepthbias), [`SetSamplePositions`](rasterization.md#setsamplepositions), [`SetViewInstanceMask`](vertex-processing.md#setviewinstancemask) | ✅ | — | — | ✅ |
+| [`RSSetShadingRate`](pixel-shaders.md#rssetshadingrate), [`RSSetShadingRateImage`](pixel-shaders.md#rssetshadingrateimage) | ✅ | — | — | ✅ |
+| [`OMSetRenderTargets`](output-merger.md#omsetrendertargets) | ✅ | — | — | — |
+| [`OMSetBlendFactor`](output-merger.md#omsetblendfactor), [`OMSetDepthBounds`](output-merger.md#omsetdepthbounds) | ✅ | — | — | ✅ |
+| [`OMSetStencilRef`](output-merger.md#omsetstencilref), [`OMSetFrontAndBackStencilRef`](output-merger.md#omsetfrontandbackstencilref) | ✅ | — | — | ✅ |
+| [`BeginRenderPass`](output-merger.md#beginrenderpass), [`EndRenderPass`](output-merger.md#endrenderpass) | ✅ | — | — | — |
+
+<a id="list-types-dispatch"></a>
+
+### Draw, dispatch and indirect execution
+
+| Method | DIRECT | COMPUTE | COPY | BUNDLE |
+| --- | :---: | :---: | :---: | :---: |
+| [`DrawInstanced`](vertex-processing.md#drawinstanced), [`DrawIndexedInstanced`](vertex-processing.md#drawindexedinstanced) | ✅ | — | — | ✅ |
+| [`DispatchMesh`](amplification-and-mesh-shaders.md#dispatchmesh) | ✅ | — | — | ✅ |
+| [`Dispatch`](compute.md#dispatch), [`DispatchRays`](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays) | ✅ | ✅ | — | ✅ |
+| [`DispatchGraph`](work-graphs.md#id3d12graphicscommandlist10dispatchgraph) | ✅ | ✅ | — | — |
+| [`ExecuteIndirect`](indirect-execution.md#executeindirect) | ✅ | [Work type](indirect-execution.md#recording-contexts) | — | [Signature](indirect-execution.md#recording-contexts) |
+| [`BuildRaytracingAccelerationStructure`](acceleration-structures.md#buildraytracingaccelerationstructure), [`CopyRaytracingAccelerationStructure`](acceleration-structures.md#copyraytracingaccelerationstructure) | ✅ | ✅ | — | — |
+| [`EmitRaytracingAccelerationStructurePostbuildInfo`](acceleration-structures.md#emitraytracingaccelerationstructurepostbuildinfo) | ✅ | ✅ | — | — |
+| [`InitializeMetaCommand`](meta-commands.md#initializemetacommand), [`ExecuteMetaCommand`](meta-commands.md#executemetacommand) | ✅ | ✅ | — | — |
+
+<a id="list-types-resources"></a>
+
+### Resource operations
+
+| Method | DIRECT | COMPUTE | COPY | BUNDLE |
+| --- | :---: | :---: | :---: | :---: |
+| [`CopyBufferRegion`](resource-operations.md#copybufferregion), [`CopyBufferRegions`](resource-operations.md#copybufferregions) | ✅ | ✅ | ✅ | — |
+| [`AtomicCopyBufferUINT`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint), [`AtomicCopyBufferUINT64`](resource-operations.md#id3d12graphicscommandlist1-atomiccopybufferuint64) | ✅ | ✅ | ✅ | — |
+| [`CopyTextureRegion`](resource-operations.md#copytextureregion), [`CopyTextureRegions`](resource-operations.md#copytextureregions) | ✅ | ✅ | ✅ | — |
+| [`CopyResource`](resource-operations.md#copyresource), [`CopyResources`](resource-operations.md#copyresources) | ✅ | ✅ | ✅ | — |
+| [`CopyTiles`](resource-operations.md#copytiles), [`CopyTilesAsync`](resource-operations.md#copytilesasync) | ✅ | ✅ | ✅ | — |
+| [`WriteBufferImmediate`](resource-operations.md#id3d12graphicscommandlist2-writebufferimmediate) | ✅ | ✅ | ✅ | ✅ |
+| [`FillBuffers`](resource-operations.md#fillbuffers) | ✅ | ✅ | — | — |
+| [`ConvertLinearAlgebraMatrix`](resource-operations.md#convertlinearalgebramatrix) | ✅ | ✅ | — | — |
+| [`ClearRenderTargetView`](resource-operations.md#clearrendertargetview), [`ClearDepthStencilView`](resource-operations.md#cleardepthstencilview) | ✅ | — | — | — |
+| [`ClearBoundRenderTargetViews`](resource-operations.md#clearboundrendertargetviews), [`ClearBoundDepthStencilView`](resource-operations.md#clearbounddepthstencilview) | ✅ | — | — | [No fallback](resource-operations.md#async-runtime-fallback) |
+| [`ClearUnorderedAccessViewFloat`](resource-operations.md#clearunorderedaccessviewfloat), [`ClearUnorderedAccessViewUint`](resource-operations.md#clearunorderedaccessviewuint) | ✅ | ✅ | — | — |
+| [`ClearTextureSubresources`](resource-operations.md#cleartexturesubresources), [`DiscardResource`](resource-operations.md#discardresource) | ✅ | ✅ | — | — |
+| [`ResolveSubresource`](resource-operations.md#resolvesubresource), [`ResolveSubresourceRegion`](resource-operations.md#resolvesubresourceregion), [`ResolveSubresourceRegionAsync`](resource-operations.md#resolvesubresourceregionasync) | ✅ | — | — | — |
+
+<a id="list-types-queries"></a>
+
+### Queries and synchronization
+
+| Method | DIRECT | COMPUTE | COPY | BUNDLE |
+| --- | :---: | :---: | :---: | :---: |
+| [`BeginQuery`](counters-queries-and-predication.md#graphics-beginquery) | ✅ | — | — | — |
+| [`EndQuery`](counters-queries-and-predication.md#graphics-endquery) | ✅ | [Timestamps](counters-queries-and-predication.md#query-support) | [Timestamps](counters-queries-and-predication.md#query-support) | — |
+| [`ResolveQueryData`](counters-queries-and-predication.md#graphics-resolvequerydata), [`ResolveQueryDataAsync`](counters-queries-and-predication.md#resolvequerydataasync) | ✅ | [Timestamps](counters-queries-and-predication.md#gpu-resolve-support) | [Timestamps](counters-queries-and-predication.md#gpu-resolve-support) | — |
+| [`ResourceBarrier`](synchronization.md#legacy-resource-barrier), [`Barrier`](synchronization.md#enhanced-barrier) | ✅ | ✅ | ✅ | — |
+| [`SignalBarrier`](synchronization.md#signal-barrier), [`WaitBarrier`](synchronization.md#wait-barrier) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | — |
+
+<a id="video-list-types"></a>
+
+### Video command lists
+
+The columns correspond to `VIDEO_DECODE`, `VIDEO_PROCESS` and `VIDEO_ENCODE`. Linked checkmarks lead to the method on the corresponding video interface. All [video queries](counters-queries-and-predication.md#query-support) use `EndQuery` without `BeginQuery`.
+
+#### Recording and state
+
+| Method | DECODE | PROCESS | ENCODE |
+| --- | :---: | :---: | :---: |
+| [`GetType`](#command-list-get-type) | ✅ | ✅ | ✅ |
+| `Reset` | [✅](video-decode.md#decode-reset) | [✅](video-processing.md#process-reset) | [✅](video.md#encode-reset) |
+| `Close` | [✅](video-decode.md#decode-close) | [✅](video-processing.md#process-close) | [✅](video.md#encode-close) |
+| `ClearState` | [✅](video-decode.md#decode-clear-state) | [✅](video-processing.md#process-clear-state) | [✅](video.md#encode-clear-state) |
+| `SetMarker` | [✅](diagnostics.md#id3d12videodecodecommandlist-setmarker) | [✅](diagnostics.md#id3d12videoprocesscommandlist-setmarker) | [✅](diagnostics.md#id3d12videoencodecommandlist-setmarker) |
+| `BeginEvent` | [✅](diagnostics.md#id3d12videodecodecommandlist-beginevent) | [✅](diagnostics.md#id3d12videoprocesscommandlist-beginevent) | [✅](diagnostics.md#id3d12videoencodecommandlist-beginevent) |
+| `EndEvent` | [✅](diagnostics.md#id3d12videodecodecommandlist-endevent) | [✅](diagnostics.md#id3d12videoprocesscommandlist-endevent) | [✅](diagnostics.md#id3d12videoencodecommandlist-endevent) |
+| `SetProtectedResourceSession` | [✅](video-decode.md#api-id3d12videodecodecommandlist2-setprotectedresourcesession) | [✅](video-processing.md#api-id3d12videoprocesscommandlist2-setprotectedresourcesession) | [✅](video.md#api-id3d12videoencodecommandlist-setprotectedresourcesession) |
+| `SetPredication` | [✅](counters-queries-and-predication.md#videodecode-setpredication) | [✅](counters-queries-and-predication.md#videoprocess-setpredication) | [✅](counters-queries-and-predication.md#videoencode-setpredication) |
+
+#### Video operations
+
+| Method | DECODE | PROCESS | ENCODE |
+| --- | :---: | :---: | :---: |
+| `DecodeFrame` | [✅](video-decode.md#decode-frame) | — | — |
+| `DecodeFrame1` | [✅](video-decode.md#decode-frame1) | — | — |
+| `ProcessFrames` | — | [✅](video-processing.md#process-frames) | — |
+| `ProcessFrames1` | — | [✅](video-processing.md#process-frames1) | — |
+| `ProcessFrames2` | — | [✅](video-processing.md#process-frames2) | — |
+| `EstimateMotion` | — | — | [✅](video-motion-estimation.md#motion-estimate) |
+| `ResolveMotionVectorHeap` | — | — | [✅](video-motion-estimation.md#motion-resolve) |
+| `EncodeFrame` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist2--encodeframe) |
+| `EncodeFrame1` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist4--encodeframe1) |
+| `ResolveEncoderOutputMetadata` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist2--resolveencoderoutputmetadata) |
+| `ResolveEncoderOutputMetadata1` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist4--resolveencoderoutputmetadata1) |
+| `ResolveInputParamLayout` | — | — | [✅](video-encoding.md#id3d12videoencodecommandlist4--resolveinputparamlayout) |
+| `InitializeExtensionCommand` | [✅](video-extension-commands.md#videodecodecommandlist2-initializeextensioncommand) | [✅](video-extension-commands.md#videoprocesscommandlist2-initializeextensioncommand) | [✅](video-extension-commands.md#videoencodecommandlist1-initializeextensioncommand) |
+| `ExecuteExtensionCommand` | [✅](video-extension-commands.md#videodecodecommandlist2-executeextensioncommand) | [✅](video-extension-commands.md#videoprocesscommandlist2-executeextensioncommand) | [✅](video-extension-commands.md#videoencodecommandlist1-executeextensioncommand) |
+
+#### Resource operations, queries and synchronization
+
+| Method | DECODE | PROCESS | ENCODE |
+| --- | :---: | :---: | :---: |
+| `DiscardResource` | [✅](resource-operations.md#id3d12videodecodecommandlist-discardresource) | [✅](resource-operations.md#id3d12videoprocesscommandlist-discardresource) | [✅](resource-operations.md#id3d12videoencodecommandlist-discardresource) |
+| [`WriteBufferImmediate`](resource-operations.md#writebufferimmediate-contract) | [✅](resource-operations.md#id3d12videodecodecommandlist-writebufferimmediate) [if supported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) | [✅](resource-operations.md#id3d12videoprocesscommandlist-writebufferimmediate) [if supported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) | [✅](resource-operations.md#id3d12videoencodecommandlist-writebufferimmediate) [if supported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options3) |
+| [`BeginQuery`](counters-queries-and-predication.md#query-support) | — | — | — |
+| `EndQuery` | [✅](counters-queries-and-predication.md#videodecode-endquery) | [✅](counters-queries-and-predication.md#videoprocess-endquery) | [✅](counters-queries-and-predication.md#videoencode-endquery) |
+| `ResolveQueryData` | [✅](counters-queries-and-predication.md#videodecode-resolvequerydata) | [✅](counters-queries-and-predication.md#videoprocess-resolvequerydata) | [✅](counters-queries-and-predication.md#videoencode-resolvequerydata) |
+| `ResourceBarrier` | [✅](synchronization.md#decode-resource-barrier) | [✅](synchronization.md#process-resource-barrier) | [✅](synchronization.md#encode-resource-barrier) |
+| `Barrier` | [✅](synchronization.md#decode-enhanced-barrier) | [✅](synchronization.md#process-enhanced-barrier) | [✅](synchronization.md#encode-enhanced-barrier) |
+| [`SignalBarrier`](synchronization.md#signal-barrier) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) |
+| [`WaitBarrier`](synchronization.md#wait-barrier) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) | [Tier 1](devices-and-capabilities.md#d3d12-feature-data-fence-barriers) |
+
 <a id="submission"></a>
 
 ## Submission and ordering
@@ -751,47 +751,7 @@ The fence APIs provide powerful synchronization functionality but can create pot
 
 [`ID3D12Device3::EnqueueMakeResident`](resources.md#enqueue-make-resident) also signals a fence value. Its signal indicates completion of residency work, not completion of the application's GPU accesses to those resources.
 
-When [subregion notifications](video-encoding-controls.md#source-s04-003) are enabled, the video encoder can signal `ppSubregionFences[i]` while `EncodeFrame1` continues. The signal makes the [output byte ranges for subregion `i`](video-encoding-controls.md#source-s04-009) available for readback, not the entire frame.
-
-<a id="status-fences"></a>
-
-### Protected session status fences
-
-The D3D12 protected resource session has a status fence whose fence value is incremented whenever protected content becomes invalid.  The application can query the session status. Content invalidation typically occurs when the system enters a sleep state and wakes back up. Driver or hardware tamper protection can also invalidate the content.
-
-[`ID3D12ProtectedSession::GetStatusFence`](#api-id3d12protectedsession-getstatusfence) returns this read-only fence.
-
-Read-only status fences must not be signaled through `ID3D12Fence::Signal`, `ID3D12CommandQueue::Signal`, or `ID3D12Device3::EnqueueMakeResident`. Their value changes indicate protected content invalidation, not completion of submitted application work.
-
-<a id="api-id3d12protectedsession-getstatusfence"></a>
-
-#### ID3D12ProtectedSession::GetStatusFence
-
-##### Declaration
-
-```cpp
-HRESULT GetStatusFence(
-    REFIID riid,
-    void** ppFence);
-```
-
-##### Behavior
-
-Retrieves the fence for the protected session. From the fence, you can retrieve the current uniqueness validity value (using [ID3D12Fence::GetCompletedValue](#id3d12fencegetcompletedvalue)), and add monitors for changes to its value. This is a read-only fence.
-
-##### Parameters
-
-`riid`
-
-Requests an interface on the status fence.
-
-`ppFence`
-
-Receives a caller-owned COM reference, which the caller releases.
-
-##### Return values
-
-Returns `S_OK` on success, or `E_NOINTERFACE` if the status fence does not support `riid`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
+When [subregion notifications](video-encoding-controls.md#source-s04-003) are enabled, the video encoder can signal `ppSubregionFences[i]` while `EncodeFrame1` continues. The signal makes the [output byte ranges for subregion `i`](video-encoding.md#source-s04-009) available for readback, not the entire frame.
 
 <a id="fence-flags"></a>
 
@@ -913,6 +873,46 @@ The result reports the fence's effective flags, which can omit a requested flag.
 #### Remarks
 
 The flags returned by `GetCreationFlags` are used mainly for opening a shared fence.
+
+<a id="status-fences"></a>
+
+### Protected session status fences
+
+The D3D12 protected resource session has a status fence whose fence value is incremented whenever protected content becomes invalid.  The application can query the session status. Content invalidation typically occurs when the system enters a sleep state and wakes back up. Driver or hardware tamper protection can also invalidate the content.
+
+[`ID3D12ProtectedSession::GetStatusFence`](#api-id3d12protectedsession-getstatusfence) returns this read-only fence.
+
+Read-only status fences must not be signaled through `ID3D12Fence::Signal`, `ID3D12CommandQueue::Signal`, or `ID3D12Device3::EnqueueMakeResident`. Their value changes indicate protected content invalidation, not completion of submitted application work.
+
+<a id="api-id3d12protectedsession-getstatusfence"></a>
+
+#### ID3D12ProtectedSession::GetStatusFence
+
+##### Declaration
+
+```cpp
+HRESULT GetStatusFence(
+    REFIID riid,
+    void** ppFence);
+```
+
+##### Behavior
+
+Retrieves the fence for the protected session. From the fence, you can retrieve the current uniqueness validity value (using [ID3D12Fence::GetCompletedValue](#id3d12fencegetcompletedvalue)), and add monitors for changes to its value. This is a read-only fence.
+
+##### Parameters
+
+`riid`
+
+Requests an interface on the status fence.
+
+`ppFence`
+
+Receives a caller-owned COM reference, which the caller releases.
+
+##### Return values
+
+Returns `S_OK` on success, or `E_NOINTERFACE` if the status fence does not support `riid`. See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="queue-signal"></a>
 
@@ -1844,6 +1844,109 @@ Submission private data is input to the KMD. The runtime may augment the submitt
 | `pArgs` | `PFND3DDDI_SUBMITCOMMANDTOHWQUEUECB` | [in] Hardware queue command submission request. |
 
 
+<a id="driver-runtime-services"></a>
+
+### Driver presentation services
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_BLT ) ( D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDIARG_BLT* pArgs );
+
+typedef struct D3D12DDIARG_BLT
+{
+    D3D12DDI_HRESOURCE          hDstResource;
+    UINT                        DstSubresource;
+    UINT                        DstLeft;
+    UINT                        DstTop;
+    UINT                        DstRight;
+    UINT                        DstBottom;
+    D3D12DDI_HRESOURCE          hSrcResource;
+    UINT                        SrcSubresource;
+    UINT                        SrcLeft;
+    UINT                        SrcTop;
+    UINT                        SrcRight;
+    UINT                        SrcBottom;
+    DXGI_DDI_ARG_BLT_FLAGS      Flags;
+    DXGI_DDI_MODE_ROTATION      Rotate;
+} D3D12DDIARG_BLT;
+
+typedef UINT ( APIENTRY* PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_PRESENT_0001* pArgs );
+
+typedef struct D3D12DDI_ARG_PRESENTSURFACE
+{
+    D3D12DDI_HRESOURCE hSurface;
+    UINT               SubResourceIndex;
+} D3D12DDI_ARG_PRESENTSURFACE;
+
+typedef struct D3D12DDIARG_PRESENT_0001
+{
+    CONST D3D12DDI_ARG_PRESENTSURFACE*  phSurfacesToPresent;
+    UINT                                SurfacesToPresent;
+    D3D12DDI_HRESOURCE                  hDstResource;
+    UINT                                DstSubResourceIndex;
+    DXGI_DDI_PRESENT_FLAGS              Flags;
+    DXGI_DDI_FLIP_INTERVAL_TYPE         FlipInterval;
+    D3DDDI_VIDEO_PRESENT_SOURCE_ID      VidPnSourceID;
+    CONST RECT*                         pDirtyRects;
+    UINT                                DirtyRects;
+    UINT                                PrivateDriverDataSize;
+    VOID*                               pPrivateDriverData;
+    BOOL                                OptimizeForComposition;
+} D3D12DDIARG_PRESENT_0001;
+
+typedef VOID ( APIENTRY* PFND3D12DDI_PRESENT_0051 ) ( D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HCOMMANDQUEUE hCommandQueue, _In_ CONST D3D12DDIARG_PRESENT_0001* pArgs,
+    _Out_ D3D12DDI_PRESENT_0051* pPresent, _Out_opt_ D3D12DDI_PRESENT_CONTEXTS_0051* pPresentContexts, _Out_opt_ D3D12DDI_PRESENT_HWQUEUES_0051* pPresentHwQueues );
+
+typedef struct D3D12DDI_PRESENT_0051
+{
+    D3DKMT_HANDLE   BroadcastSrcAllocation[D3DDDI_MAX_BROADCAST_CONTEXT+1];
+    D3DKMT_HANDLE   BroadcastDstAllocation[D3DDDI_MAX_BROADCAST_CONTEXT+1];
+    BOOL            AddedGpuWork;
+    UINT            BackBufferMultiplicity;
+
+    BOOL                        SyncIntervalOverrideValid;
+    DXGI_DDI_FLIP_INTERVAL_TYPE SyncIntervalOverride;
+} D3D12DDI_PRESENT_0051;
+
+typedef struct D3D12DDI_PRESENT_CONTEXTS_0051
+{
+    HANDLE          hContext;
+    UINT            BroadcastContextCount;
+    HANDLE          BroadcastContext[D3DDDI_MAX_BROADCAST_CONTEXT];
+} D3D12DDI_PRESENT_CONTEXTS_0051;
+
+typedef struct D3D12DDI_PRESENT_HWQUEUES_0051
+{
+    UINT            BroadcastQueueCount;
+    HANDLE          hHwQueues[D3DDDI_MAX_BROADCAST_CONTEXT+1];
+} D3D12DDI_PRESENT_HWQUEUES_0051;
+
+```
+
+Blt is deprecated and unused.
+
+`GetPresentPrivateDriverDataSize` returns the number of bytes required for the present request. The runtime supplies that storage to `Present` from the allocator. The storage remains valid for the recorded operation. If the size is zero, the runtime supplies no private data storage.
+
+`Present` writes allocation and broadcast information, `AddedGpuWork`, back buffer multiplicity and any interval override to `pPresent`. For software scheduling the driver writes `pPresentContexts`. For hardware scheduling it writes `pPresentHwQueues`. The runtime passes null for the unused output. The driver may or may not record work into the command list as part of the `Present` operation. If no work was recorded, an otherwise-empty command list does not need to be submitted by the runtime/application to the queue prior to sending a present history token to the OS.
+
+<a id="pfnd3d12ddi_blt"></a>
+<a id="pfnd3d12ddi_get_present_private_driver_data_size"></a>
+<a id="pfnd3d12ddi_present_0051"></a>
+
+#### Parameters
+
+
+| Parameter | Applies to | Description |
+| --- | --- | --- |
+| `hCommandList` | `PFND3D12DDI_BLT`, `PFND3D12DDI_PRESENT_0051` | Driver command list for the operation. |
+| `pArgs` | `PFND3D12DDI_BLT` | [in] Presentation blit description. |
+| `hDevice` | `PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE` | Driver device receiving the call. |
+| `pArgs` | `PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE`, `PFND3D12DDI_PRESENT_0051` | [in] Presentation inputs. |
+| `hCommandQueue` | `PFND3D12DDI_PRESENT_0051` | Driver command queue for the operation. |
+| `pPresent` | `PFND3D12DDI_PRESENT_0051` | [out] Receives the driver's presentation result description. |
+| `pPresentContexts` | `PFND3D12DDI_PRESENT_0051` | [out, optional] Receives the contexts used for presentation. |
+| `pPresentHwQueues` | `PFND3D12DDI_PRESENT_0051` | [out, optional] Receives the hardware queues used for presentation. |
+
+
 <a id="fence-driver-objects"></a>
 
 ### Fence driver objects and backing
@@ -2311,109 +2414,6 @@ requested operation.
 | `pArgs` | `PFND3D12DDI_CREATESYNCHRONIZATIONOBJECT2CB` | [in, out] Creation inputs and returned OS synchronization object handle. |
 | `pArgs` | `PFND3D12DDI_WAITFORSYNCHRONIZATIONOBJECT2CB` | [in] Context, OS synchronization objects and fence threshold. |
 | `pArgs` | `PFND3D12DDI_SIGNALSYNCHRONIZATIONOBJECT2CB` | [in] Signal request with broadcast contexts and flag-selected fence or event data. |
-
-
-<a id="driver-runtime-services"></a>
-
-### Driver presentation services
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_BLT ) ( D3D12DDI_HCOMMANDLIST hCommandList, _In_ CONST D3D12DDIARG_BLT* pArgs );
-
-typedef struct D3D12DDIARG_BLT
-{
-    D3D12DDI_HRESOURCE          hDstResource;
-    UINT                        DstSubresource;
-    UINT                        DstLeft;
-    UINT                        DstTop;
-    UINT                        DstRight;
-    UINT                        DstBottom;
-    D3D12DDI_HRESOURCE          hSrcResource;
-    UINT                        SrcSubresource;
-    UINT                        SrcLeft;
-    UINT                        SrcTop;
-    UINT                        SrcRight;
-    UINT                        SrcBottom;
-    DXGI_DDI_ARG_BLT_FLAGS      Flags;
-    DXGI_DDI_MODE_ROTATION      Rotate;
-} D3D12DDIARG_BLT;
-
-typedef UINT ( APIENTRY* PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE ) ( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_PRESENT_0001* pArgs );
-
-typedef struct D3D12DDI_ARG_PRESENTSURFACE
-{
-    D3D12DDI_HRESOURCE hSurface;
-    UINT               SubResourceIndex;
-} D3D12DDI_ARG_PRESENTSURFACE;
-
-typedef struct D3D12DDIARG_PRESENT_0001
-{
-    CONST D3D12DDI_ARG_PRESENTSURFACE*  phSurfacesToPresent;
-    UINT                                SurfacesToPresent;
-    D3D12DDI_HRESOURCE                  hDstResource;
-    UINT                                DstSubResourceIndex;
-    DXGI_DDI_PRESENT_FLAGS              Flags;
-    DXGI_DDI_FLIP_INTERVAL_TYPE         FlipInterval;
-    D3DDDI_VIDEO_PRESENT_SOURCE_ID      VidPnSourceID;
-    CONST RECT*                         pDirtyRects;
-    UINT                                DirtyRects;
-    UINT                                PrivateDriverDataSize;
-    VOID*                               pPrivateDriverData;
-    BOOL                                OptimizeForComposition;
-} D3D12DDIARG_PRESENT_0001;
-
-typedef VOID ( APIENTRY* PFND3D12DDI_PRESENT_0051 ) ( D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HCOMMANDQUEUE hCommandQueue, _In_ CONST D3D12DDIARG_PRESENT_0001* pArgs,
-    _Out_ D3D12DDI_PRESENT_0051* pPresent, _Out_opt_ D3D12DDI_PRESENT_CONTEXTS_0051* pPresentContexts, _Out_opt_ D3D12DDI_PRESENT_HWQUEUES_0051* pPresentHwQueues );
-
-typedef struct D3D12DDI_PRESENT_0051
-{
-    D3DKMT_HANDLE   BroadcastSrcAllocation[D3DDDI_MAX_BROADCAST_CONTEXT+1];
-    D3DKMT_HANDLE   BroadcastDstAllocation[D3DDDI_MAX_BROADCAST_CONTEXT+1];
-    BOOL            AddedGpuWork;
-    UINT            BackBufferMultiplicity;
-
-    BOOL                        SyncIntervalOverrideValid;
-    DXGI_DDI_FLIP_INTERVAL_TYPE SyncIntervalOverride;
-} D3D12DDI_PRESENT_0051;
-
-typedef struct D3D12DDI_PRESENT_CONTEXTS_0051
-{
-    HANDLE          hContext;
-    UINT            BroadcastContextCount;
-    HANDLE          BroadcastContext[D3DDDI_MAX_BROADCAST_CONTEXT];
-} D3D12DDI_PRESENT_CONTEXTS_0051;
-
-typedef struct D3D12DDI_PRESENT_HWQUEUES_0051
-{
-    UINT            BroadcastQueueCount;
-    HANDLE          hHwQueues[D3DDDI_MAX_BROADCAST_CONTEXT+1];
-} D3D12DDI_PRESENT_HWQUEUES_0051;
-
-```
-
-Blt is deprecated and unused.
-
-`GetPresentPrivateDriverDataSize` returns the number of bytes required for the present request. The runtime supplies that storage to `Present` from the allocator. The storage remains valid for the recorded operation. If the size is zero, the runtime supplies no private data storage.
-
-`Present` writes allocation and broadcast information, `AddedGpuWork`, back buffer multiplicity and any interval override to `pPresent`. For software scheduling the driver writes `pPresentContexts`. For hardware scheduling it writes `pPresentHwQueues`. The runtime passes null for the unused output. The driver may or may not record work into the command list as part of the `Present` operation. If no work was recorded, an otherwise-empty command list does not need to be submitted by the runtime/application to the queue prior to sending a present history token to the OS.
-
-<a id="pfnd3d12ddi_blt"></a>
-<a id="pfnd3d12ddi_get_present_private_driver_data_size"></a>
-<a id="pfnd3d12ddi_present_0051"></a>
-
-#### Parameters
-
-
-| Parameter | Applies to | Description |
-| --- | --- | --- |
-| `hCommandList` | `PFND3D12DDI_BLT`, `PFND3D12DDI_PRESENT_0051` | Driver command list for the operation. |
-| `pArgs` | `PFND3D12DDI_BLT` | [in] Presentation blit description. |
-| `hDevice` | `PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE` | Driver device receiving the call. |
-| `pArgs` | `PFND3D12DDI_GET_PRESENT_PRIVATE_DRIVER_DATA_SIZE`, `PFND3D12DDI_PRESENT_0051` | [in] Presentation inputs. |
-| `hCommandQueue` | `PFND3D12DDI_PRESENT_0051` | Driver command queue for the operation. |
-| `pPresent` | `PFND3D12DDI_PRESENT_0051` | [out] Receives the driver's presentation result description. |
-| `pPresentContexts` | `PFND3D12DDI_PRESENT_0051` | [out, optional] Receives the contexts used for presentation. |
-| `pPresentHwQueues` | `PFND3D12DDI_PRESENT_0051` | [out, optional] Receives the hardware queues used for presentation. |
 
 
 <a id="driver-clock-calibration"></a>

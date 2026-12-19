@@ -32,30 +32,13 @@ When thinking of shared resources, two limiting factors impact support:
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-object-kinds:2:authored:migration-f01ca919b91546a2-0 -->An application must not export a placed or reserved resource object with `CreateSharedHandle`. A placed resource uses its explicitly created heap's sharing path. Separate devices or processes can create their own reserved resources and map them to a shared heap, subject to [tiled resource compatibility](resources.md#tiled-data-compatibility). This does not share the reserved resource's mappings or allow cross-adapter reserved resource sharing.<!-- d3d12-review-inline:end:sharing-interop:SH-object-kinds:2:authored:migration-f01ca919b91546a2-0 --></ins>
 
-<a id="shared-heaps"></a>
-
-## Sharing heaps across processes
-
-Shared heaps are specified with the `D3D12_HEAP_FLAG_SHARED` member of the [**`D3D12_HEAP_FLAGS`**](resources.md#heap-flags) enum.
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-30747ffb6823553f-0 -->Creating shared heaps with `D3D12_HEAP_FLAG_SHARED` is not supported on CPU-accessible heaps:<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-30747ffb6823553f-0 --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-296442405167b46b-1 -->`D3D12_HEAP_TYPE_UPLOAD`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-296442405167b46b-1 --></ins>, <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-6f0e9453db242804-2 -->`D3D12_HEAP_TYPE_READBACK`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-6f0e9453db242804-2 --></ins>, and <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-947f684205e5fc61-3 -->`D3D12_HEAP_TYPE_CUSTOM`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-947f684205e5fc61-3 --></ins> without <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-0ffed037f09ac83a-4 -->`D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-0ffed037f09ac83a-4 --></ins>.
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-gpu-upload-forward:0:authored:migration-38c0df37d3b56e66-0 -->The CPU-accessible [GPU upload heap](resources.md#gpu-upload) likewise does not support creation with shared heap flags.<!-- d3d12-review-inline:end:sharing-interop:SH-gpu-upload-forward:0:authored:migration-38c0df37d3b56e66-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-shared-creation-scope:0:authored:migration-909d82eafc4b4cae-0 -->These CPU access restrictions apply when creating heaps with shared flags. They are not a blanket prohibition on opening [compatible existing or imported CPU-accessible backing](resources.md#existing-memory-heaps).<!-- d3d12-review-inline:end:sharing-interop:SH-shared-creation-scope:0:authored:migration-909d82eafc4b4cae-0 --></ins>
-
-Precluding a non-deterministic choice of undefined texture layout can significantly impair deferred rendering scenarios on some GPUs, so it is not the default behavior for placed and committed resources. Deferred rendering is impaired on some GPU architectures because deterministic texture layouts decrease the effective memory bandwidth achieved when rendering simultaneously to multiple render target textures of the same format and size. GPU architectures are evolving away from leveraging non-deterministic texture layouts in order to support standardized swizzle patterns and standardized layouts efficiently for deferred rendering.
-
-Shared heaps come with other minor costs as well:
-
-- Shared heap data can't be recycled as flexibly as in-process heaps due to information disclosure concerns, so physical memory is zero'ed more often.
-- There is a minor additional CPU overhead and increased system memory usage during creation and destruction of shared heaps.
-
 <a id="adapter-domains"></a>
 
 ## Same adapter, linked nodes, and different adapters
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:count -->Same-adapter sharing between devices is distinct from visibility between linked nodes of a device and from sharing between separate adapters. [GetNodeCount](devices-and-capabilities.md#id3d12device-getnodecount) reports the number of nodes in the adapter. The heap's [creation and visible node masks](resources.md#heap-properties) determine node placement and visibility.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:count --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:node-queries -->For a heap, [ID3D12Heap::GetDesc](resources.md#heap-get-desc) supplies the node masks in `D3D12_HEAP_DESC::Properties`. For a committed or placed resource, [ID3D12Resource::GetHeapProperties](resources.md#resource-get-heap-properties) supplies them in `D3D12_HEAP_PROPERTIES`. These masks are also available for [opened objects](#id3d12device-opensharedhandle).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:node-queries --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-domain-distinction:1:authored:migration-319dfa90b56e1393-0 -->`D3D12_CROSS_NODE_SHARING_TIER` describes sharing across linked nodes of an adapter. Its values are reported by [D3D12_FEATURE_DATA_D3D12_OPTIONS::CrossNodeSharingTier](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) and [D3D12_FEATURE_DATA_CROSS_NODE::SharingTier](devices-and-capabilities.md#d3d12_feature_data_cross_node). It is not a tier for arbitrary unlinked adapters. [D3D12_FEATURE_DATA_CROSS_NODE::AtomicShaderInstructions](devices-and-capabilities.md#d3d12_feature_data_cross_node) and [D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS](resources.md#heap-flags) define the additional linked node atomic capability and heap requirements.<!-- d3d12-review-inline:end:sharing-interop:SH-domain-distinction:1:authored:migration-319dfa90b56e1393-0 --></ins>
 
@@ -80,8 +63,27 @@ typedef enum D3D12_CROSS_NODE_SHARING_TIER {
 | `D3D12_CROSS_NODE_SHARING_TIER_NOT_SUPPORTED` | If an adapter has only 1 node, then cross-node sharing doesn't apply, so the **CrossNodeSharingTier** member of the [D3D12_FEATURE_DATA_D3D12_OPTIONS](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) structure is set to `D3D12_CROSS_NODE_SHARING_TIER_NOT_SUPPORTED`. |
 | `D3D12_CROSS_NODE_SHARING_TIER_1` | Tier 1. Devices that set the **CrossNodeSharingTier** member of the [D3D12_FEATURE_DATA_D3D12_OPTIONS](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) structure to `D3D12_CROSS_NODE_SHARING_TIER_1` only support the following cross-node copy operations:<br>- [ID3D12GraphicsCommandList::CopyBufferRegion](resource-operations.md#copybufferregion)<br>- [ID3D12GraphicsCommandList::CopyTextureRegion](resource-operations.md#copytextureregion)<br>- [ID3D12GraphicsCommandList::CopyResource](resource-operations.md#copyresource)<br><br>Additionally, the cross-node resource must be the destination of the copy operation. |
 | `D3D12_CROSS_NODE_SHARING_TIER_1_EMULATED` | Tier 1 Emulated. Devices that set the **CrossNodeSharingTier** member of the [D3D12_FEATURE_DATA_D3D12_OPTIONS](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) structure to `D3D12_CROSS_NODE_SHARING_TIER_1_EMULATED` have Tier 1 support. However, drivers stage these copy operations through a driver-internal system memory allocation. This will cause these copy operations to consume time on the destination GPU as well as the source. |
-| `D3D12_CROSS_NODE_SHARING_TIER_2` | Tier 2. Devices that set the **CrossNodeSharingTier** member of the [D3D12_FEATURE_DATA_D3D12_OPTIONS](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) structure to `D3D12_CROSS_NODE_SHARING_TIER_2` support all operations across nodes, except for the following:<br>- Render target views.<br>- Depth stencil views.<br>- UAV atomic operations. Similar to CPU/GPU interop, shaders may perform UAV atomic operations; however, no atomicity across <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:atomicity -->linked nodes<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:atomicity --></ins> is guaranteed.<br><br><ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:node-queries -->For a heap, [ID3D12Heap::GetDesc](resources.md#heap-get-desc) supplies the node masks in `D3D12_HEAP_DESC::Properties`. For a committed or placed resource, [ID3D12Resource::GetHeapProperties](resources.md#resource-get-heap-properties) supplies them in `D3D12_HEAP_PROPERTIES`. These masks are also available for [opened objects](#id3d12device-opensharedhandle).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:node-queries --></ins> |
+| `D3D12_CROSS_NODE_SHARING_TIER_2` | Tier 2. Devices that set the **CrossNodeSharingTier** member of the [D3D12_FEATURE_DATA_D3D12_OPTIONS](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) structure to `D3D12_CROSS_NODE_SHARING_TIER_2` support all operations across nodes, except for the following:<br>- Render target views.<br>- Depth stencil views.<br>- UAV atomic operations. Similar to CPU/GPU interop, shaders may perform UAV atomic operations; however, no atomicity across <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:atomicity -->linked nodes<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:atomicity --></ins> is guaranteed. |
 | `D3D12_CROSS_NODE_SHARING_TIER_3` | Indicates support for [**`D3D12_HEAP_FLAG_ALLOW_SHADER_ATOMICS`**](resources.md#heap-flags) on heaps that are visible to multiple nodes. |
+
+<a id="shared-heaps"></a>
+
+## Sharing heaps across processes
+
+Shared heaps are specified with the `D3D12_HEAP_FLAG_SHARED` member of the [**`D3D12_HEAP_FLAGS`**](resources.md#heap-flags) enum.
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-30747ffb6823553f-0 -->Creating shared heaps with `D3D12_HEAP_FLAG_SHARED` is not supported on CPU-accessible heaps:<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-30747ffb6823553f-0 --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-296442405167b46b-1 -->`D3D12_HEAP_TYPE_UPLOAD`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-296442405167b46b-1 --></ins>, <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-6f0e9453db242804-2 -->`D3D12_HEAP_TYPE_READBACK`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-6f0e9453db242804-2 --></ins>, and <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-947f684205e5fc61-3 -->`D3D12_HEAP_TYPE_CUSTOM`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-947f684205e5fc61-3 --></ins> without <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-process-cpu:0:modified:migration-0ffed037f09ac83a-4 -->`D3D12_CPU_PAGE_PROPERTY_NOT_AVAILABLE`<!-- d3d12-review-inline:end:sharing-interop:SH-process-cpu:0:modified:migration-0ffed037f09ac83a-4 --></ins>.
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-gpu-upload-forward:0:authored:migration-38c0df37d3b56e66-0 -->The CPU-accessible [GPU upload heap](resources.md#gpu-upload) likewise does not support creation with shared heap flags.<!-- d3d12-review-inline:end:sharing-interop:SH-gpu-upload-forward:0:authored:migration-38c0df37d3b56e66-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-shared-creation-scope:0:authored:migration-909d82eafc4b4cae-0 -->These CPU access restrictions apply when creating heaps with shared flags. They are not a blanket prohibition on opening [compatible existing or imported CPU-accessible backing](resources.md#existing-memory-heaps).<!-- d3d12-review-inline:end:sharing-interop:SH-shared-creation-scope:0:authored:migration-909d82eafc4b4cae-0 --></ins>
+
+Precluding a non-deterministic choice of undefined texture layout can significantly impair deferred rendering scenarios on some GPUs, so it is not the default behavior for placed and committed resources. Deferred rendering is impaired on some GPU architectures because deterministic texture layouts decrease the effective memory bandwidth achieved when rendering simultaneously to multiple render target textures of the same format and size. GPU architectures are evolving away from leveraging non-deterministic texture layouts in order to support standardized swizzle patterns and standardized layouts efficiently for deferred rendering.
+
+Shared heaps come with other minor costs as well:
+
+- Shared heap data can't be recycled as flexibly as in-process heaps due to information disclosure concerns, so physical memory is zero'ed more often.
+- There is a minor additional CPU overhead and increased system memory usage during creation and destruction of shared heaps.
 
 <a id="cross-adapter-heaps"></a>
 
@@ -91,7 +93,7 @@ typedef enum D3D12_CROSS_NODE_SHARING_TIER {
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:gpu-copy -->Cross-adapter shared heaps enable multiple adapters to share data without the CPU marshaling the data between them. While adapter capabilities determine how efficiently adapters can pass data between them, merely enabling GPU copies increases the effective bandwidth achieved.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:gpu-copy --></ins>
 
-Cross-adapter sharing works with heaps created by calling [**ID3D12Device::CreateHeap**](resources.md#create-heap). Your application can then create resources via [**CreatePlacedResource**](resources.md#create-placed-resource). It is also allowed by resources/heaps created by [**CreateCommittedResource**](resources.md#shared-cross-adapter-creation) but only for row-major `D3D12_RESOURCE_DIMENSION_TEXTURE2D` resources (refer to [**`D3D12_RESOURCE_DIMENSION`**](resources.md#resource-dimensions)). Cross-adapter sharing does not work with [**CreateReservedResource**](resources.md#create-reserved-resource).
+Cross-adapter sharing works with heaps created by calling [**ID3D12Device::CreateHeap**](resources.md#create-heap). Your application can then create resources via [**CreatePlacedResource**](resources.md#create-placed-resource). It is also allowed by resources/heaps created by <ins><!-- d3d12-review-inline:begin:sharing-and-interoperability:architecture:0:modified:committed-links -->[**CreateCommittedResource**](resources.md#create-committed-resource) but only for [row-major `D3D12_RESOURCE_DIMENSION_TEXTURE2D` resources](resources.md#shared-cross-adapter-creation)<!-- d3d12-review-inline:end:sharing-and-interoperability:architecture:0:modified:committed-links --></ins> (refer to [**`D3D12_RESOURCE_DIMENSION`**](resources.md#resource-dimensions)). Cross-adapter sharing does not work with [**CreateReservedResource**](resources.md#create-reserved-resource).
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:adapter-storage -->Cross-adapter shared resources are only supported in system memory. There is no mechanism to share cross-adapter resources across Direct3D API versions.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:adapter-storage --></ins>
 
@@ -106,70 +108,13 @@ Cross-adapter sharing works with heaps created by calling [**ID3D12Device::Creat
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:pair -->`D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER` is required if and only if the heap has `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`. The resource flag also enables the simultaneous access behavior defined in [resource flags](resources.md#resource-flags) and [simultaneous access](synchronization.md#simultaneous-access).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:pair --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:layouts -->Cross-adapter placed resources can use `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` or `D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`. Cross-adapter textures in these layouts require one mip level and do not use YUV or planar formats. See [row-major restrictions and the standard swizzle exception](resources.md#texture-layout). The exception does not make a copy-only layout usable as a render target, depth-stencil, or UAV layout.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:layouts --></ins>
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:layouts -->Cross-adapter placed resources can use `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` or `D3D12_TEXTURE_LAYOUT_64KB_STANDARD_SWIZZLE`. Cross-adapter textures in these layouts require one mip level and do not use YUV or planar formats. See [texture layout restrictions](resources.md#texture-layout). The standard swizzle exception for cross-adapter shared heaps does not make a copy-only layout usable as a render target, depth-stencil, or UAV layout.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:layouts --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-cross-layouts:2:authored:migration-f3ef303cc9528ca5-0 -->[CrossAdapterRowMajorTextureSupported](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) distinguishes shader resource, unordered access, and render target views of cross-adapter textures with `D3D12_TEXTURE_LAYOUT_ROW_MAJOR` from copy-only support. An application must not infer those view capabilities from successful creation or from `CrossNodeSharingTier`.<!-- d3d12-review-inline:end:sharing-interop:SH-cross-layouts:2:authored:migration-f3ef303cc9528ca5-0 --></ins>
 
 <a id="cross-adapter-guid-layouts"></a>
 
 <ins><!-- d3d12-review-inline:begin:sharing-and-interoperability:layout621:2:authored:guid-placed -->Cross-adapter sharing with [`D3D12_TEXTURE_LAYOUT_GUID`](resources.md#texture-layout-guid) requires placed resources. Both adapters must support the chosen GUID and agree on its storage layout. Use [CreatePlacedResource3](resources.md#create-placed-resource3) on each adapter. The texture must have one mip level. Supported YUV and planar formats are allowed. [CreateCommittedResource4](resources.md#create-committed-resource4) returns `E_INVALIDARG` for a GUID layout with `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`.<!-- d3d12-review-inline:end:sharing-and-interoperability:layout621:2:authored:guid-placed --></ins>
-
-<a id="cross-api-compatibility"></a>
-<a id="sharing-between-d3d-api-versions"></a>
-
-## Sharing between Direct3D API versions
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:storage-only -->Of the resources and heaps that D3D12 can share, only committed resources and certain heaps can be shared with earlier runtimes. D3D11 can open a shared D3D12 resource only if it supports sharing with a [D3D11 resource description](#d3d11-description-baseline) that converts to the shared D3D12 description.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:storage-only --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:tile-pool -->D3D11 can open default shared heaps and their custom heap equivalents as shared tile pools. This requires `L1` heaps on discrete adapters or `L0` heaps on UMA adapters, in both cases without CPU access. Heaps that do not match these D3D11-compatible default heap properties can only be opened by D3D12.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:tile-pool --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:tier-query -->The [D3D12_FEATURE_DATA_D3D12_OPTIONS4](devices-and-capabilities.md#d3d12_feature_data_d3d12_options4) payload reports the cross-API sharing tier as a `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER` value. Each tier includes the formats of the lower tiers. The separate [D3D12_FEATURE_DATA_DISPLAYABLE](devices-and-capabilities.md#d3d12_feature_data_displayable) query uses the same enum for a different capability.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:tier-query --></ins>
-
-The resource data formats mentioned are members of the [DXGI_FORMAT enumeration](formats.md#dxgi-format).
-
-```cpp
-typedef enum D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER {
-  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_0 = 0,
-  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_1,
-  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_2
-} D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER;
-```
-
-<a id="sharing-formats"></a>
-
-<!-- d3d12-review-context:begin:sharing-interop:SH-tier-dispute:0:authored:migration-7cf3a9f55bab63eb-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
-
-> **Draft qualification — format tier reconciliation:** The following table remains qualified pending feature owner clarification. It preserves the owning D3D12 public reference, with its nonexistent format identifier corrected. Its tier-1 format family coverage and tier-2 addition require reconciliation: the owning D3D11 tier-3 reference identifies `DXGI_FORMAT_R11G11B10_FLOAT`, whereas this D3D12 table names `NV12`. The table is not a verified exhaustive acceptance matrix. Resource shape, format support, and the consuming API's creation restrictions remain required.
-
-<!-- d3d12-review-context:end:sharing-interop:SH-tier-dispute:0:authored:migration-7cf3a9f55bab63eb-0 -->
-
-| Tier | Related D3D11 tier | Formats added at this tier |
-|---|---|---|
-| `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_0` | [D3D11_SHARED_RESOURCE_TIER::D3D11_SHARED_RESOURCE_TIER_1](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_shared_resource_tier) | • `DXGI_FORMAT_R8G8B8A8_UNORM`<br>• `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB`<br>• `DXGI_FORMAT_B8G8R8A8_UNORM`<br>• `DXGI_FORMAT_B8G8R8A8_UNORM_SRGB`<br>• `DXGI_FORMAT_B8G8R8X8_UNORM`<br>• `DXGI_FORMAT_B8G8R8X8_UNORM_SRGB`<br>• `DXGI_FORMAT_R10G10B10A2_UNORM`<br>• `DXGI_FORMAT_R16G16B16A16_FLOAT` |
-| `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_1` | [D3D11_SHARED_RESOURCE_TIER::D3D11_SHARED_RESOURCE_TIER_2](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_shared_resource_tier) | • `DXGI_FORMAT_R16G16B16A16_TYPELESS`<br>• `DXGI_FORMAT_R10G10B10A2_TYPELESS`<br>• `DXGI_FORMAT_R8G8B8A8_TYPELESS`<br>• <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:format -->`DXGI_FORMAT_B8G8R8X8_TYPELESS`<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:format --></ins><br>• `DXGI_FORMAT_R16G16_TYPELESS`<br>• `DXGI_FORMAT_R8G8_TYPELESS`<br>• `DXGI_FORMAT_R32_TYPELESS`<br>• `DXGI_FORMAT_R16_TYPELESS`<br>• `DXGI_FORMAT_R8_TYPELESS`<br>This level of support is built into WDDM 2.4. Also see [Extended support for shared Texture2D resources](https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features#extended-support-for-shared-texture2d-resources). |
-| `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_2` | [D3D11_SHARED_RESOURCE_TIER::D3D11_SHARED_RESOURCE_TIER_3](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_shared_resource_tier) | • `DXGI_FORMAT_NV12` (also see [Extended NV12 texture support](https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-4-features#extended-nv12-texture-support)) |
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-cross-api-tier-qualification:0:authored:migration-97688c89704dd07a-0 -->The table's D3D11 tiers are related capability reports, not numeric aliases for the D3D12 tier values. In particular, the D3D11 tier's own definition has additional NT handle format qualifications.<!-- d3d12-review-inline:end:sharing-interop:SH-cross-api-tier-qualification:0:authored:migration-97688c89704dd07a-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-cross-api-tier-qualification:1:authored:migration-59e69e4041554045-0 -->For NT handle interoperation, D3D11 opens a shared resource through [ID3D11Device1::OpenSharedResource1](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11device1-opensharedresource1) and a shared fence through [ID3D11Device5::OpenSharedFence](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_4/nf-d3d11_4-id3d11device5-opensharedfence).<!-- d3d12-review-inline:end:sharing-interop:SH-cross-api-tier-qualification:1:authored:migration-59e69e4041554045-0 --></ins>
-
-<a id="d3d11-description-baseline"></a>
-
-### D3D11 description baseline
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:modified:migration-35f32135cc479440-0 -->D3D11.1 guarantees<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:modified:migration-35f32135cc479440-0 --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:guarantee -->sharing for<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:guarantee --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:baseline-shape -->single-sample `Texture2D` resources in the eight formats listed for [tier 0](#sharing-formats)<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:baseline-shape --></ins><ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:creation-conditions -->. For this guarantee, the resources must be created with one mip level, an array size of 1, bind flags of<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:creation-conditions --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:a0ea7c17d498-0 -->[**`D3D11_BIND_SHADER_RESOURCE`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_bind_flag)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:a0ea7c17d498-0 --></ins> and <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:73ee736ad853-1 -->[**`D3D11_BIND_RENDER_TARGET`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_bind_flag)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:73ee736ad853-1 --></ins> combined, usage default (<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:3b766f99d214-2 -->[**`D3D11_USAGE_DEFAULT`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_usage)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:3b766f99d214-2 --></ins>), and only these <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:04fc8833a95a-3 -->[**`D3D11_RESOURCE_MISC_FLAG`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:04fc8833a95a-3 --></ins> values:
-
-- [**`D3D11_RESOURCE_MISC_SHARED`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
-- [**`D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
-- [**`D3D11_RESOURCE_MISC_SHARED_NTHANDLE`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
-- [**`D3D11_RESOURCE_MISC_GDI_COMPATIBLE`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:baseline-mode -->For this guarantee, specify `D3D11_RESOURCE_MISC_SHARED`, `D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX`, or `D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX` together with `D3D11_RESOURCE_MISC_SHARED_NTHANDLE`. `D3D11_RESOURCE_MISC_GDI_COMPATIBLE` is not a sharing mode.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:baseline-mode --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-guarantee-scope:0:authored:migration-31faa32041d66451-0 -->This is a baseline guaranteed sharing shape, not an exhaustive list of legal descriptions for every sharing tier. The applicable extended sharing capabilities and consuming API's creation rules can permit additional shapes. The guarantee does not override the [qualified cross-API tier table](#cross-api-compatibility).<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-guarantee-scope:0:authored:migration-31faa32041d66451-0 --></ins>
 
 <a id="nt-handles"></a>
 
@@ -186,18 +131,6 @@ typedef enum D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER {
 <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-names:0:authored:migration-3f26d78bdd089034-0 -->A name denotes an object in a Windows object namespace. The name and security descriptor must remain valid for the duration of the API call. The returned handle does not borrow the caller's string or security descriptor storage. Use of a name can conflict with a name already created by another participant. A name alone does not authenticate its creator.<!-- d3d12-review-inline:end:sharing-interop:SH-names:0:authored:migration-3f26d78bdd089034-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:namespace -->`Global\` and `Local\` select the global and session namespaces respectively, with case-sensitive prefixes. An unprefixed name uses the applicable Windows default namespace. The [kernel object namespace contract](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces) defines session and global namespace behavior.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:namespace --></ins>
-
-<a id="sharing-synchronization"></a>
-
-## Synchronization is separate from sharing
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-sync:0:authored:migration-be8783564adae694-0 -->Exporting, opening, duplicating, naming, or closing a shared handle does not signal or wait for a fence, submit work, transfer resource ownership, perform a resource barrier, or acquire or release a keyed mutex.<!-- d3d12-review-inline:end:sharing-interop:SH-sync:0:authored:migration-be8783564adae694-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:ordering -->Applications must coordinate conflicting accesses with fences and barriers. See [queue submission](execution.md#submission), [queue signal](execution.md#queue-signal), [queue wait](execution.md#queue-waits), [fence observation](execution.md#fence-observation-requirements), and [queue, layout, and access compatibility](synchronization.md#queue-compatibility). See [enhanced barriers](synchronization.md#enhanced-barriers), [legacy barriers](synchronization.md#legacy-barriers), and [aliasing](synchronization.md#enhanced-aliasing). A fence value orders only the work established by its signal and wait. Sharing a fence does not automatically associate it with a particular resource.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:ordering --></ins>
-
-For cross-adapter sharing, all of the usual cross-queue resource sharing rules still apply. Your application must issue the appropriate barriers to ensure proper synchronization and coherence between the two adapters. Your application should use cross-adapter fences to coordinate the scheduling of command lists submitted to multiple adapters.
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-sync:3:authored:migration-8c9a5ab6d704177f-0 -->When the application uses a fence to synchronize work across adapters, the fence must be created for cross-adapter sharing under the [full fence creation flag requirements](execution.md#fence-observation-requirements). Before a consumer uses shared bytes, the producer's writes must be made available using the applicable barrier and queue ordering rules. After consumption, a separate return signal can make reuse safe.<!-- d3d12-review-inline:end:sharing-interop:SH-sync:3:authored:migration-8c9a5ab6d704177f-0 --></ins>
 
 <a id="id3d12device-createsharedhandle"></a>
 
@@ -256,6 +189,43 @@ Returns `S_OK` if successful; otherwise, returns one of the following values:
 - <ins><!-- d3d12-review-inline:begin:sharing-interop:API-CreateSharedHandle-returns:2:occurrence:a069968a70b6-2 -->`E_OUTOFMEMORY` if sufficient memory is not available to create the handle.<!-- d3d12-review-inline:end:sharing-interop:API-CreateSharedHandle-returns:2:occurrence:a069968a70b6-2 --></ins>
 - Possibly other error codes that are described in the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes) topic.
 
+<a id="id3d12device-opensharedhandlebyname"></a>
+
+## ID3D12Device::OpenSharedHandleByName
+
+### Declaration
+
+```cpp
+HRESULT OpenSharedHandleByName(
+    LPCWSTR Name,
+    DWORD Access,
+    HANDLE* pNTHandle);
+```
+
+### Behavior
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:lookup -->The method opens an existing shared object by name and writes a non-inheritable NT handle to `*pNTHandle`. Windows duplication can create an inheritable handle when permitted. [OpenSharedHandle](#id3d12device-opensharedhandle) obtains the corresponding interface.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:lookup --></ins>
+
+### Parameters
+
+`Name`
+
+[in] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:name -->The null-terminated Unicode name of an existing shared object, using the [case-sensitive naming rules of CreateSharedHandle](#id3d12device-createsharedhandle).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:name --></ins>
+
+`Access`
+
+[in] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:access -->Must be `GENERIC_ALL`. The caller must have the required access.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:access --></ins>
+
+`pNTHandle`
+
+[out] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:named-output -->Required pointer to writable `HANDLE` storage. A null pointer is not a validation-only request.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:named-output --></ins>
+
+### Return values
+
+This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:lookup-result -->A successful call returns `S_OK`. A missing name, access denial, or invalid access request fails rather than creating a new object. On failure the Windows implementation sets `*pNTHandle` to null.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:lookup-result --></ins>
+
 <a id="id3d12device-opensharedhandle"></a>
 
 ## ID3D12Device::OpenSharedHandle
@@ -297,42 +267,74 @@ This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:validation -->For a null `ppvObj`, the runtime must validate the applicable handle, object kind, requested `riid`, opening-device compatibility, and other opening conditions for every supported shared object kind. Successful validation must return `S_FALSE` without returning a COM interface reference to the application. Failed validation returns the appropriate failure code.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:validation --></ins>
 
-<a id="id3d12device-opensharedhandlebyname"></a>
+<a id="sharing-synchronization"></a>
 
-## ID3D12Device::OpenSharedHandleByName
+## Synchronization is separate from sharing
 
-### Declaration
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-sync:0:authored:migration-be8783564adae694-0 -->Exporting, opening, duplicating, naming, or closing a shared handle does not signal or wait for a fence, submit work, transfer resource ownership, perform a resource barrier, or acquire or release a keyed mutex.<!-- d3d12-review-inline:end:sharing-interop:SH-sync:0:authored:migration-be8783564adae694-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:ordering -->Applications must coordinate conflicting accesses with fences and barriers. See [queue submission](execution.md#submission), [queue signal](execution.md#queue-signal), [queue wait](execution.md#queue-waits), [fence observation](execution.md#fence-observation-requirements), and [queue, layout, and access compatibility](synchronization.md#queue-compatibility). See [enhanced barriers](synchronization.md#enhanced-barriers), [legacy barriers](synchronization.md#legacy-barriers), and [aliasing](synchronization.md#enhanced-aliasing). A fence value orders only the work established by its signal and wait. Sharing a fence does not automatically associate it with a particular resource.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:ordering --></ins>
+
+For cross-adapter sharing, all of the usual cross-queue resource sharing rules still apply. Your application must issue the appropriate barriers to ensure proper synchronization and coherence between the two adapters. Your application should use cross-adapter fences to coordinate the scheduling of command lists submitted to multiple adapters.
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-sync:3:authored:migration-8c9a5ab6d704177f-0 -->When the application uses a fence to synchronize work across adapters, the fence must be created for cross-adapter sharing under the [full fence creation flag requirements](execution.md#fence-observation-requirements). Before a consumer uses shared bytes, the producer's writes must be made available using the applicable barrier and queue ordering rules. After consumption, a separate return signal can make reuse safe.<!-- d3d12-review-inline:end:sharing-interop:SH-sync:3:authored:migration-8c9a5ab6d704177f-0 --></ins>
+
+<a id="cross-api-compatibility"></a>
+<a id="sharing-between-d3d-api-versions"></a>
+
+## Sharing between Direct3D API versions
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:storage-only -->Of the resources and heaps that D3D12 can share, only committed resources and certain heaps can be shared with earlier runtimes. D3D11 can open a shared D3D12 resource only if it supports sharing with a [D3D11 resource description](#d3d11-description-baseline) that converts to the shared D3D12 description.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:storage-only --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:tile-pool -->D3D11 can open default shared heaps and their custom heap equivalents as shared tile pools. This requires `L1` heaps on discrete adapters or `L0` heaps on UMA adapters, in both cases without CPU access. Heaps that do not match these D3D11-compatible default heap properties can only be opened by D3D12.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:tile-pool --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:tier-query -->The [D3D12_FEATURE_DATA_D3D12_OPTIONS4](devices-and-capabilities.md#d3d12_feature_data_d3d12_options4) payload reports the cross-API sharing tier as a `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER` value. Each tier includes the formats of the lower tiers. The separate [D3D12_FEATURE_DATA_DISPLAYABLE](devices-and-capabilities.md#d3d12_feature_data_displayable) query uses the same enum for a different capability.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:tier-query --></ins>
+
+The resource data formats mentioned are members of the [DXGI_FORMAT enumeration](formats.md#dxgi-format).
 
 ```cpp
-HRESULT OpenSharedHandleByName(
-    LPCWSTR Name,
-    DWORD Access,
-    HANDLE* pNTHandle);
+typedef enum D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER {
+  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_0 = 0,
+  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_1,
+  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_2
+} D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER;
 ```
 
-### Behavior
+<a id="sharing-formats"></a>
 
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:lookup -->The method opens an existing shared object by name and writes a non-inheritable NT handle to `*pNTHandle`. Windows duplication can create an inheritable handle when permitted. [OpenSharedHandle](#id3d12device-opensharedhandle) obtains the corresponding interface.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:lookup --></ins>
+<!-- d3d12-review-context:begin:sharing-interop:SH-tier-dispute:0:authored:migration-7cf3a9f55bab63eb-0 -->
 
-### Parameters
+> [!WARNING]
+> **Authored synthesis - human review pending.**
 
-`Name`
+> **Draft qualification — format tier reconciliation:** The following table remains qualified pending feature owner clarification. It preserves the owning D3D12 public reference, with its nonexistent format identifier corrected. Its tier-1 format family coverage and tier-2 addition require reconciliation: the owning D3D11 tier-3 reference identifies `DXGI_FORMAT_R11G11B10_FLOAT`, whereas this D3D12 table names `NV12`. The table is not a verified exhaustive acceptance matrix. Resource shape, format support, and the consuming API's creation restrictions remain required.
 
-[in] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:name -->The null-terminated Unicode name of an existing shared object, using the [case-sensitive naming rules of CreateSharedHandle](#id3d12device-createsharedhandle).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:name --></ins>
+<!-- d3d12-review-context:end:sharing-interop:SH-tier-dispute:0:authored:migration-7cf3a9f55bab63eb-0 -->
 
-`Access`
+| Tier | Related D3D11 tier | Formats added at this tier |
+|---|---|---|
+| `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_0` | [D3D11_SHARED_RESOURCE_TIER::D3D11_SHARED_RESOURCE_TIER_1](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_shared_resource_tier) | • `DXGI_FORMAT_R8G8B8A8_UNORM`<br>• `DXGI_FORMAT_R8G8B8A8_UNORM_SRGB`<br>• `DXGI_FORMAT_B8G8R8A8_UNORM`<br>• `DXGI_FORMAT_B8G8R8A8_UNORM_SRGB`<br>• `DXGI_FORMAT_B8G8R8X8_UNORM`<br>• `DXGI_FORMAT_B8G8R8X8_UNORM_SRGB`<br>• `DXGI_FORMAT_R10G10B10A2_UNORM`<br>• `DXGI_FORMAT_R16G16B16A16_FLOAT` |
+| `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_1` | [D3D11_SHARED_RESOURCE_TIER::D3D11_SHARED_RESOURCE_TIER_2](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_shared_resource_tier) | • `DXGI_FORMAT_R16G16B16A16_TYPELESS`<br>• `DXGI_FORMAT_R10G10B10A2_TYPELESS`<br>• `DXGI_FORMAT_R8G8B8A8_TYPELESS`<br>• <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:format -->`DXGI_FORMAT_B8G8R8X8_TYPELESS`<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:format --></ins><br>• `DXGI_FORMAT_R16G16_TYPELESS`<br>• `DXGI_FORMAT_R8G8_TYPELESS`<br>• `DXGI_FORMAT_R32_TYPELESS`<br>• `DXGI_FORMAT_R16_TYPELESS`<br>• `DXGI_FORMAT_R8_TYPELESS`<br>This level of support is built into WDDM 2.4. Also see [Extended support for shared Texture2D resources](https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features#extended-support-for-shared-texture2d-resources). |
+| `D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER_2` | [D3D11_SHARED_RESOURCE_TIER::D3D11_SHARED_RESOURCE_TIER_3](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_shared_resource_tier) | • `DXGI_FORMAT_NV12` (also see [Extended NV12 texture support](https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-4-features#extended-nv12-texture-support)) |
 
-[in] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:access -->Must be `GENERIC_ALL`. The caller must have the required access.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:access --></ins>
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-cross-api-tier-qualification:0:authored:migration-97688c89704dd07a-0 -->The table's D3D11 tiers are related capability reports, not numeric aliases for the D3D12 tier values. In particular, the D3D11 tier's own definition has additional NT handle format qualifications.<!-- d3d12-review-inline:end:sharing-interop:SH-cross-api-tier-qualification:0:authored:migration-97688c89704dd07a-0 --></ins>
 
-`pNTHandle`
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-cross-api-tier-qualification:1:authored:migration-59e69e4041554045-0 -->For NT handle interoperation, D3D11 opens a shared resource through [ID3D11Device1::OpenSharedResource1](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11device1-opensharedresource1) and a shared fence through [ID3D11Device5::OpenSharedFence](https://learn.microsoft.com/en-us/windows/win32/api/d3d11_4/nf-d3d11_4-id3d11device5-opensharedfence).<!-- d3d12-review-inline:end:sharing-interop:SH-cross-api-tier-qualification:1:authored:migration-59e69e4041554045-0 --></ins>
 
-[out] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:named-output -->Required pointer to writable `HANDLE` storage. A null pointer is not a validation-only request.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:named-output --></ins>
+<a id="d3d11-description-baseline"></a>
 
-### Return values
+### D3D11 description baseline
 
-This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:modified:migration-35f32135cc479440-0 -->D3D11.1 guarantees<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:modified:migration-35f32135cc479440-0 --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:guarantee -->sharing for<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:guarantee --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:baseline-shape -->single-sample `Texture2D` resources in the eight formats listed for [tier 0](#sharing-formats)<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:baseline-shape --></ins><ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:creation-conditions -->. For this guarantee, the resources must be created with one mip level, an array size of 1, bind flags of<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:creation-conditions --></ins> <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:a0ea7c17d498-0 -->[**`D3D11_BIND_SHADER_RESOURCE`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_bind_flag)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:a0ea7c17d498-0 --></ins> and <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:73ee736ad853-1 -->[**`D3D11_BIND_RENDER_TARGET`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_bind_flag)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:73ee736ad853-1 --></ins> combined, usage default (<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:3b766f99d214-2 -->[**`D3D11_USAGE_DEFAULT`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_usage)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:3b766f99d214-2 --></ins>), and only these <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:04fc8833a95a-3 -->[**`D3D11_RESOURCE_MISC_FLAG`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-description-guarantee:0:occurrence:04fc8833a95a-3 --></ins> values:
 
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:lookup-result -->A successful call returns `S_OK`. A missing name, access denial, or invalid access request fails rather than creating a new object. On failure the Windows implementation sets `*pNTHandle` to null.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:lookup-result --></ins>
+- [**`D3D11_RESOURCE_MISC_SHARED`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
+- [**`D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
+- [**`D3D11_RESOURCE_MISC_SHARED_NTHANDLE`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
+- [**`D3D11_RESOURCE_MISC_GDI_COMPATIBLE`**](https://learn.microsoft.com/en-us/windows/desktop/api/D3D11/ne-d3d11-d3d11_resource_misc_flag)
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:baseline-mode -->For this guarantee, specify `D3D11_RESOURCE_MISC_SHARED`, `D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX`, or `D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX` together with `D3D11_RESOURCE_MISC_SHARED_NTHANDLE`. `D3D11_RESOURCE_MISC_GDI_COMPATIBLE` is not a sharing mode.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:baseline-mode --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-d3d11-guarantee-scope:0:authored:migration-31faa32041d66451-0 -->This is a baseline guaranteed sharing shape, not an exhaustive list of legal descriptions for every sharing tier. The applicable extended sharing capabilities and consuming API's creation rules can permit additional shapes. The guarantee does not override the [qualified cross-API tier table](#cross-api-compatibility).<!-- d3d12-review-inline:end:sharing-interop:SH-d3d11-guarantee-scope:0:authored:migration-31faa32041d66451-0 --></ins>
 
 <a id="compatibility-creation"></a>
 
@@ -392,27 +394,6 @@ typedef struct D3D11_RESOURCE_FLAGS {
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:wrapping -->The [D3D11 bind flags](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_bind_flag), [miscellaneous flags](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_resource_misc_flag), and [CPU access flags](https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ne-d3d11-d3d11_cpu_access_flag) retain their D3D11 meanings. The flag inference and `Map` behavior of [CreateWrappedResource](https://learn.microsoft.com/en-us/windows/win32/api/d3d11on12/nf-d3d11on12-id3d11on12device-createwrappedresource) do not apply to `CreateSharedResource`.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:wrapping --></ins>
 
-<a id="reflection-selectors"></a>
-
-### D3D12_REFLECT_SHARED_PROPERTY
-
-```cpp
-typedef enum D3D12_REFLECT_SHARED_PROPERTY
-{
-    D3D12_REFLECT_SHARED_PROPERTY_D3D11_RESOURCE_FLAGS,       // D3D11_RESOURCE_FLAGS
-    D3D12_REFELCT_SHARED_PROPERTY_COMPATIBILITY_SHARED_FLAGS, // D3D12_COMPATIBILITY_SHARED_FLAGS
-    D3D12_REFLECT_SHARED_PROPERTY_NON_NT_SHARED_HANDLE,       // HANDLE
-} D3D12_REFLECT_SHARED_PROPERTY;
-```
-
-| Selector | Payload | Exact `DataSize` | Applicable object | Value written |
-|---|---|---|---|---|
-| `D3D12_REFLECT_SHARED_PROPERTY_D3D11_RESOURCE_FLAGS` | `D3D11_RESOURCE_FLAGS` | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:size-0 -->`sizeof(D3D11_RESOURCE_FLAGS)` (four `UINT` fields, 16 bytes)<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:size-0 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:applicable-0 -->Resource created/opened with retained D3D11 creation metadata.<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:applicable-0 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:value-0 -->A copy of the retained flags, not inferred flags or a pointer to runtime storage.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:value-0 --></ins> |
-| `D3D12_REFELCT_SHARED_PROPERTY_COMPATIBILITY_SHARED_FLAGS` | `D3D12_COMPATIBILITY_SHARED_FLAGS` | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:size-1 -->`sizeof(D3D12_COMPATIBILITY_SHARED_FLAGS)`<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:size-1 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:applicable-1 -->Shared heap or committed resource's shared implicit heap.<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:applicable-1 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:value-1 -->The retained compatibility bit mask by value.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:value-1 --></ins> |
-| `D3D12_REFLECT_SHARED_PROPERTY_NON_NT_SHARED_HANDLE` | `HANDLE` | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:size-2 -->`sizeof(HANDLE)` in the caller's ABI<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:size-2 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:applicable-2 -->Shared heap or committed resource with non-NT handle compatibility.<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:applicable-2 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:value-2 -->A [borrowed non-NT shared handle](#non-nt-lifetime).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:value-2 --></ins> |
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:placed-reflection -->An explicit heap can supply heap sharing properties, but it does not have resource-specific D3D11 creation metadata. A placed resource is not its heap and does not acquire heap reflection properties merely by residing in shared storage.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:placed-reflection --></ins>
-
 <a id="id3d12compatibilitydevice-createsharedresource"></a>
 
 ## ID3D12CompatibilityDevice::CreateSharedResource
@@ -448,7 +429,7 @@ HRESULT CreateSharedResource(
 
 [in] <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:param-464 -->Flags for the implicit heap.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:param-464 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:heap-flags -->`HeapFlags` must contain `D3D12_HEAP_FLAG_SHARED`. If it contains `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`, `CompatibilityFlags` must be `D3D12_COMPATIBILITY_SHARED_FLAG_NONE`. The [cross-adapter committed resource restrictions](#cross-adapter-heaps) also apply.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:heap-flags --></ins>
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:heap-flags -->`HeapFlags` must contain `D3D12_HEAP_FLAG_SHARED`. If it contains `D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER`, `CompatibilityFlags` must be `D3D12_COMPATIBILITY_SHARED_FLAG_NONE`. The [cross-adapter heap restrictions](#cross-adapter-heaps) and [committed resource restrictions](resources.md#shared-cross-adapter-creation) also apply.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:heap-flags --></ins>
 
 [`pDesc`](resources.md#resource-description)
 
@@ -556,6 +537,27 @@ HRESULT CreateSharedHeap(
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:API-CreateSharedHeap-returns:1:authored:migration-a5119cf83bd4e1a3-0 -->For a non-null output, validation failure cleanup sets `*ppHeap` to null.<!-- d3d12-review-inline:end:sharing-interop:API-CreateSharedHeap-returns:1:authored:migration-a5119cf83bd4e1a3-0 --></ins>
 
+<a id="reflection-selectors"></a>
+
+## D3D12_REFLECT_SHARED_PROPERTY
+
+```cpp
+typedef enum D3D12_REFLECT_SHARED_PROPERTY
+{
+    D3D12_REFLECT_SHARED_PROPERTY_D3D11_RESOURCE_FLAGS,       // D3D11_RESOURCE_FLAGS
+    D3D12_REFELCT_SHARED_PROPERTY_COMPATIBILITY_SHARED_FLAGS, // D3D12_COMPATIBILITY_SHARED_FLAGS
+    D3D12_REFLECT_SHARED_PROPERTY_NON_NT_SHARED_HANDLE,       // HANDLE
+} D3D12_REFLECT_SHARED_PROPERTY;
+```
+
+| Selector | Payload | Exact `DataSize` | Applicable object | Value written |
+|---|---|---|---|---|
+| `D3D12_REFLECT_SHARED_PROPERTY_D3D11_RESOURCE_FLAGS` | `D3D11_RESOURCE_FLAGS` | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:size-0 -->`sizeof(D3D11_RESOURCE_FLAGS)` (four `UINT` fields, 16 bytes)<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:size-0 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:applicable-0 -->Resource created/opened with retained D3D11 creation metadata.<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:applicable-0 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:value-0 -->A copy of the retained flags, not inferred flags or a pointer to runtime storage.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:value-0 --></ins> |
+| `D3D12_REFELCT_SHARED_PROPERTY_COMPATIBILITY_SHARED_FLAGS` | `D3D12_COMPATIBILITY_SHARED_FLAGS` | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:size-1 -->`sizeof(D3D12_COMPATIBILITY_SHARED_FLAGS)`<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:size-1 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:applicable-1 -->Shared heap or committed resource's shared implicit heap.<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:applicable-1 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:value-1 -->The retained compatibility bit mask by value.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:value-1 --></ins> |
+| `D3D12_REFLECT_SHARED_PROPERTY_NON_NT_SHARED_HANDLE` | `HANDLE` | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:size-2 -->`sizeof(HANDLE)` in the caller's ABI<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:size-2 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:applicable-2 -->Shared heap or committed resource with non-NT handle compatibility.<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:applicable-2 --></ins> | <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:value-2 -->A [borrowed non-NT shared handle](#non-nt-lifetime).<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:value-2 --></ins> |
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:placed-reflection -->An explicit heap can supply heap sharing properties, but it does not have resource-specific D3D11 creation metadata. A placed resource is not its heap and does not acquire heap reflection properties merely by residing in shared storage.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:placed-reflection --></ins>
+
 <a id="id3d12compatibilitydevice-reflectsharedproperties"></a>
 
 ## ID3D12CompatibilityDevice::ReflectSharedProperties
@@ -619,11 +621,7 @@ HRESULT ReflectSharedProperties(
 
 ## Driver responsibilities and shared private data
 
-<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:private-data -->For a [D3D11-compatible default heap](#cross-api-compatibility), the driver must construct private data that its D3D11 driver can interpret as a shared tile pool.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:private-data --></ins>
-
 Drivers must be sure that GPU read/write operations to cross-adapter shared heaps are coherent with other GPUs on the system. For example, the driver may need to exclude the heap data from residing in GPU caches that typically don’t need to be flushed when the CPU can't directly access the heap data.
-
-<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-driver-boundary:0:authored:migration-029ebb7fa86a4c6f-0 -->Cross-DDI opening requires compatible resource properties and allocation/private data representations.<!-- d3d12-review-inline:end:sharing-interop:SH-driver-boundary:0:authored:migration-029ebb7fa86a4c6f-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:authored:other-opens -->For a shared fence, the runtime uses [CreateFence](execution.md#fence-creation-lifecycle) to initialize driver state. Opening a protected resource session uses the [protected session driver lifecycle](resources.md#protected-session-driver-lifecycle).<!-- d3d12-review-inline:end:sharing-interop:destination:0:authored:other-opens --></ins>
 
@@ -633,5 +631,9 @@ Drivers must be sure that GPU read/write operations to cross-adapter shared heap
 ### Opening shared heaps and resources
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:heap-open -->When the runtime opens a shared heap or resource, the driver receives the kernel allocation information and driver-private metadata.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:heap-open --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:SH-driver-boundary:0:authored:migration-029ebb7fa86a4c6f-0 -->Cross-DDI opening requires compatible resource properties and allocation/private data representations.<!-- d3d12-review-inline:end:sharing-interop:SH-driver-boundary:0:authored:migration-029ebb7fa86a4c6f-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sharing-interop:destination:0:modified:private-data -->For a [D3D11-compatible default heap](#cross-api-compatibility), the driver must construct private data that its D3D11 driver can interpret as a shared tile pool.<!-- d3d12-review-inline:end:sharing-interop:destination:0:modified:private-data --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sharing-interop:SH-open-ddi-payload:0:authored:migration-96eb4bddb52282f7-0 -->Heap and resource opening uses the [common open lifecycle](resources.md#open-heap-resource-ddi) and [private storage sizing](resources.md#heap-resource-private-sizing).<!-- d3d12-review-inline:end:sharing-interop:SH-open-ddi-payload:0:authored:migration-96eb4bddb52282f7-0 --></ins>

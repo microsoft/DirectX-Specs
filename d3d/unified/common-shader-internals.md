@@ -4,6 +4,494 @@
 
 Each shader stage defines when a shader runs, what inputs it receives and how the pipeline uses its outputs. The stages have a common programming model for executing instructions, controlling the flow of a program, accessing resources and sampling textures. The shader stage and shader model determine which operations are available.
 
+<a id="program-model"></a>
+
+## Program organization and availability
+
+DXBC uses declared register files and tokenized instructions. DXIL uses typed static single assignment (SSA) values, LLVM instructions and `dx.op` operations.
+
+The D3D12 shader paths described here use SM4.0-5.1 DXBC shader assets and supported SM6.x DXIL shaders. `D3D12_FEATURE_SHADER_MODEL` reports the supported shader model. Shader model, DXIL version, and optional device capabilities are distinct conditions. SM5.1 is the first shader model designed for D3D12, and the first one which allows dynamic indexing of resources. <ins><!-- d3d12-review-inline:begin:common-shader-internals:structure:0:modified:shader-profiles -->D3D12 devices that support a graphics feature level support at least SM5.1. For the shader requirements of [CORE](devices-and-capabilities.md#compute-only-feature-level) and [GENERIC](devices-and-capabilities.md#generic-feature-level), see Devices and capabilities.<!-- d3d12-review-inline:end:common-shader-internals:structure:0:modified:shader-profiles --></ins>
+
+<a id="archive-7-1"></a>
+
+### Instruction Counts
+
+There are no limits on total shader program length or execution time (accounting for loops and subroutines), aside from any limitations in what may be expressed in the shader representation's encoding.
+
+The absence of these program limits does not guarantee unbounded device execution time or forward progress.
+
+<a id="archive-7-2"></a>
+
+### Common instruction set
+
+Aside from a few exceptions, the operations available to all shader stages are identical. The exceptions are operations that only make sense in a particular shader stage.
+
+See [pixel shader derivatives](pixel-shaders.md#derivatives), [compute quads](compute.md#compute-quads), <ins><!-- d3d12-review-inline:begin:common-shader-internals:structure:1:modified:node-derivatives -->[amplification and mesh shader derivatives](amplification-and-mesh-shaders.md#derivatives), and [work graph nodes](work-graphs.md#quad-and-derivative-operation-semantics)<!-- d3d12-review-inline:end:common-shader-internals:structure:1:modified:node-derivatives --></ins>. Explicit LOD and explicit gradient forms do not need implicit derivatives.
+
+<a id="dxbc-model"></a>
+
+## DXBC values, constants and linkage
+
+<a id="archive-7-3"></a>
+
+### Temporary Storage
+
+Temporary storage is composed of a single Element type, which is a 4-tuple of untyped 32-bit quantities.
+Temporary storage consists of two classes of storage: registers, which are non-indexed single elements; and arrays,
+which are indexable 1D arrays of elements. Temporary storage is read/write, and is uninitialized at the start of a
+Shader execution instance. Reads of temporary storage that has not been previously written within a Shader execution
+instance return undefined values, but cannot return data outside of the GPU process context.
+
+Temporary registers are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_tempDCL) r#, and can be used as a temporary operand in D3D12 instructions.
+
+Temporary arrays are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_indexableTempDCL) as x#[n], where “n” is the array length (indexed with 0..n-1).
+Temporary arrays must be indexed by an r# scalar, statically indexed x# scalar, and/or an optional immediate constant (literal),
+and can have only one level of index nesting (e.g. x0[x1[r0.x+1].x+1] is not legal, but x0[x1[1].x+1] is legal). A temporary array reference, x#[?], can be used
+as a temporary operand in D3D12 instructions (i.e. anywhere an r# can be used). Out of bounds access to x#[?] is undefined, except that
+data outside the GPU process context is never visible.
+
+The total quantity of temporary storage per Shader execution instance is 4096 elements, which can be utilized in
+any combination of registers and arrays. i.e. the total number of r# and x# declared must be <= 4096.
+
+Note that the namespace for r# and x# (the #) are independent. e.g. Suppose r2 and x2[5] are declared. They are independent, but together
+both count as 6 units of storage against the limit of 4096 temporary registers.
+
+To provide a run-time stack, a program allocates a temporary array of a fixed size. The program should provide its own stack bounds checking,
+e.g., skip calls if the stack push would exceed the array bounds.
+
+There is no limit on the total number of times temporary registers (the same one or different ones) that can appear in a single instruction or in a shader.
+
+<a id="dxbc-double-packing"></a>
+
+### Double-precision DXBC values
+
+An exception to the 4-vector register convention exists for double-precision floating-point instructions, which operate on pairs of doubles.
+Double-precision floating-point values are in IEEE 754R format. One double is stored in .xy with the least significant 32 bits in x, and the most significant 32 bits in y.
+Similarly the second double is stored in .zw with the least significant 32 bits in z, and the most significant 32 bits in w.
+
+The permissible swizzles for double operations are .xyzw, .xyxy, .zwxy, .zwzw. The permissible write masks for double operations are .xy, .zw, and .xyzw.
+
+<a id="archive-7-4"></a>
+
+### Immediate Constants
+
+For any instruction source argument that is capable of taking a temporary register, it is also permitted
+to supply 32-bit immediate scalar or 32-bit immediate 4-vector in the Shader code.
+
+There is no limit on the total number of times immediate constants can appear in a single instruction or in a shader.
+
+<a id="archive-7-5"></a>
+
+### Constant Buffers
+
+A constant buffer is accessed as a read-only operand to shader operations. See [root signatures](binding.md#root-signatures).
+
+In Shader code, just as a t# register is a placeholder for a Texture, a cb# register is a placeholder for a ConstantBuffer at logical register #. A ConstantBuffer is accessed in a Shader
+using: cb#[index] as an operand to Shader instructions, where 'index' can be either an r# or statically indexed x# containing a 32-bit unsigned integer,
+an immediate 32-bit unsigned integer constant, or a combination of the two, added together.
+e.g. "mov r0, cb3[x3[0].x+6]" represents moving Element 7 from the ConstantBuffer assigned to slot 3 into r0, assuming x3[0].x contains 1.
+
+There is no limit on the total number of times constant buffer reads (from any buffer and location in the buffer) that can appear in a single instruction or in a shader.
+
+The declaration of a ConstantBuffer (cb# register) in a Shader includes the following information:
+
+- The size of the ConstantBuffer can be declared (a special flag allows for unknown-length).
+- The Shader must indicate whether the ConstantBuffer will be accessed via Shader-computed offset values or only by literal offsets.
+- The order that the declaration of a cb# appears in a Shader, relative to other cb# declarations, defines the priority
+  of that ConstantBuffer, starting at highest priority.
+
+For constant buffer descriptors that retain buffer bounds checking under the [descriptor promises](binding.md#static-promises), out of bounds access returns 0 in all
+components. Out of bounds behavior is always with respect to the size of the buffer bound at that slot.
+[Root constant buffer views](binding.md#root-descriptors) contain an address but no buffer size for bounds checking.
+
+If the constant buffer bound to a slot is larger than the size declared in the shader for that slot,
+implementations are allowed to return incorrect data (not necessarily 0)
+for indices that are larger than the declared size but smaller than the buffer size.
+
+Reads through a [null constant buffer descriptor](binding.md#null-descriptors) return zero.
+
+<a id="archive-7-5-1"></a>
+
+#### Immediate Constant Buffer
+
+A DXBC shader program can [declare](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_icbDCL)
+a single Immediate Constant Buffer with up to 4096 4-vector
+values. The data is tied to the shader program permanently, but otherwise behaves (gets accessed) by the shader exactly the same way as Constant Buffers.
+
+There is no limit on the total number of times immediate constant buffer reads (from any location in the buffer) can appear in a single instruction or in a shader.
+
+<a id="archive-7-6"></a>
+
+### Shader Output Type Interpretation
+
+The application is given control over the data type interpretation for
+Shader outputs (i.e. writing raw integer values vs. writing normalized float values)
+by simply choosing an appropriate format to interpret the output resource's contents as.
+See [format interpretation](formats.md#interpretation).
+
+<a id="archive-7-7"></a>
+
+### Shader Input/Output
+
+See the DXBC interfaces for [vertex](vertex-processing.md#vertex-logical-interfaces), [hull](tessellation.md#dxbc-hull-processing), [domain](tessellation.md#domain-logical-interfaces), [geometry](geometry-shaders-and-stream-output.md#gs-dxbc-interface), [pixel](pixel-shaders.md#dxbc-storage), and [compute](compute.md#dxbc-compute) shaders.
+
+One thing in common about input/output registers for all shaders is that if they are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_indexRange)
+to be dynamically indexable from the shader, and the shader indexes them out of the declared range, results are undefined,
+although no data from outside the GPU process context is ever visible.
+
+<a id="core-operations"></a>
+
+## Integer, floating-point and control flow operations
+
+In DXIL, integer operations use [typed SSA values](#dxil-model) instead of the untyped DXBC registers described below.
+
+<a id="archive-7-8"></a>
+<a id="integer-instructions"></a>
+
+### DXBC Integer Instructions
+
+<a id="archive-7-8-1"></a>
+
+#### Overview
+
+There is a collection of instructions available to Shaders
+which are dedicated to performing integer arithmetic and bitwise operations.
+Operands and output registers for integer instructions can be any of the register
+classes available to the floating point instructions. There is no data type associated with registers;
+Shader instructions determine how the data stored in registers is interpreted.
+Integer instructions simply assume that the data being read from operands and
+written to the destination are all 32-bit values (unsigned or signed 2's complement, depending on the instruction).
+
+<a id="archive-7-8-2"></a>
+
+#### Implementation Notes
+
+For the default full-precision DXBC path, shader register storage is made up of 32-bit\*4-component quantities,
+and integer arithmetic on these registers is required to be performed at full 32 bit in all cases.
+
+See [minimum-precision model](#minimum-precision).
+
+<a id="archive-7-8-3"></a>
+
+#### Bitwise Operations
+
+The bitwise instructions are listed in the [Bitwise Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#BitwiseInstructions) sub-section
+of the full instruction listing.
+
+<a id="archive-7-8-4"></a>
+
+#### Integer Arithmetic Operations
+
+See the [Integer Arithmetic Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#IntegerArithmeticInstructions) sub-section of the full instruction listing.
+
+<a id="archive-7-8-5"></a>
+
+#### Integer/Float Conversion Operations
+
+There is no implicit conversion between floating-point and integer values. Contents of registers are interpreted as float or ints by
+the particular instruction being executed. Two instructions exist that allow explicit conversions to be performed,
+listed in the [Type Conversion Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#TypeConversionInstructions) sub-section of the full instruction listing.
+
+<a id="archive-7-8-6"></a>
+
+#### Integer Addressing of Register Banks
+
+Integer offsets for reads from register banks are available. These offsets must be scalar values (i.e. a
+select swizzle must be used to select one component of any vector-valued register used as an index) and are considered
+to be unsigned 32 bit values.
+
+This indexing mechanism applied to indexable x# registers allows compilers to generate stack-like behavior for Shader subroutines.
+
+An example syntax for indexing is:
+
+```
+mov r1, cb7[3+r2.x]
+```
+
+This instruction assumes that an unsigned 32-bit integer value exists in r2.x, and uses that value to offset into ConstantBuffer
+7, starting from location 3 in the ConstantBuffer. Thus, if r2.x contains integer value 2, entry 5 of ConstantBuffer 7 would be referenced.
+
+<a id="archive-7-9"></a>
+
+### Floating-point operations
+
+Floating-point operations must follow the D3D12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1).
+
+<a id="archive-7-9-1"></a>
+<a id="float-rounding"></a>
+
+#### Integral rounding
+
+[Integral rounding](numeric-and-data-rules.md#fp32-rounding) returns a floating-point value rounded to an integer, using nearest-even, toward-negative-infinity, toward-positive-infinity or toward-zero rounding.
+
+<a id="archive-7-10"></a>
+
+### Vector vs Scalar Instruction Set
+
+The DXBC intermediate language (IL) and register model are 4-vec oriented. This does not constrain the hardware implementation to a vector machine: implementations may operate on scalars or combinations of layouts.
+
+Register indexing addresses input/output registers as vectors. It does not provide subcomponent scalar array indexing. See [DXIL value model](#dxil-model).
+
+<a id="archive-7-12"></a>
+<a id="limitations-on-flow-control-and-subroutine-nesting"></a>
+
+### DXBC flow control and subroutine nesting
+
+A flow control block is defined as an
+[if](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_IF_CONDITION) block,
+[loop](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_LOOP) block, or
+[switch](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_SWITCH) block.
+Flow control blocks can nest up to 64 deep per subroutine (and main). Behavior
+of flow control instructions beyond this nesting limit is undefined.
+
+Subroutines can nest up to 32 deep.
+If there are already 32 entries on the return
+address stack and a "call" is issued, the call is skipped over.
+
+For DXIL, see [Control flow and functions](#dxil-control-flow).
+
+<a id="dxil-model"></a>
+
+## DXIL values, storage, signatures and operation families
+
+A DXIL module identifies its shader model and entry functions in metadata. Signature metadata describes pipeline inputs and outputs. Resource metadata describes SRV, UAV, CBV and sampler ranges.
+
+<a id="primitive-types"></a>
+
+### Scalar type support
+
+SM6.0 assumes native hardware support for i32 and float types.
+
+In the baseline scalarized representation, i8 is supported only in a few intrinsics to signify masks, enumeration constant values, or in metadata. It's not supported for memory access or computation by the shader.
+
+HLSL min12int, min16int and min16uint data types are mapped to i16.
+
+The precision semantics of `half` and `i16` depend on the [DXIL minimum-precision mode](#dxil-minimum-precision).
+
+Native 16-bit operations have [shader model, compiler mode and device support requirements](numeric-and-data-rules.md#native16). Double-precision operations require [double support](numeric-and-data-rules.md#numeric-3-1-4). Integer 64-bit operations require [`Int64ShaderOps`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options1). Shader Model 6.9 requires 64-bit integer shader operations.
+
+### Values and storage
+
+There is no limit on the number of virtual values in DXIL. The IR is guaranteed to be in an SSA form.
+
+In the baseline DXIL representation, HLSL vectors are scalarized. They do not participate in computation; however, they may be present in declarations to convey original variable layout to tools, debuggers, and reflection.
+
+Matrices are lowered to vectors, and are not referenced by instructions. They may be present in declarations to convey original variable layout to tools, debuggers, and reflection.
+
+DXIL 1.9 and later also support [native vector types and operations](#dxil-vectors).
+
+In the baseline scalarized representation, instructions may reference only 1D arrays of primitive types. However, complex arrays, e.g., multidimensional arrays or user-defined types, may be present to convey original variable layout to tools, debuggers, and reflection.
+
+Original HLSL user-defined types (UDTs) are lowered and are not referenced by instructions. However, they may be present in declarations to convey original variable layout to tools, debuggers, and reflection. Some resource operations return 'grouping' UDTs that group several return values; such UDTs are immediately 'decomposed' into components that are then consumed by other instructions.
+
+Explicit conversions between types are supported via LLVM instructions.
+
+There is no immediate constant buffer in DXIL. Instead, indexable constants are represented via LLVM global initialized constants in address space ASicb.
+
+A texture buffer is mapped to RawBuffer. Texture buffer variable declarations are present for reflection purposes only.
+
+Indexable threadlocal memory (DXBC x-registers) is linear in DXIL. Threadlocal variables are "declared" via alloca instructions. Threadlocal variables are assumed to reside in addrspace(0). The variables are not allocated into some memory pool; the driver compiler can do this, if desired. Accesses to threadlocal variables occur via pointer load/store instructions.
+
+<a id="dxil-vectors"></a>
+
+### DXIL vectors
+
+Native vectors are allowed in DXIL version 1.9 or greater.
+These can be stored in allocas, static globals, groupshared variables, and SSA values.
+They can be loaded from or stored to raw buffers and used as arguments to a selection
+of element-wise intrinsic functions as well as the standard math operators.
+They cannot be used in shader signatures, constant buffers, typed buffer, or texture types.
+
+Devices that support Shader Model 6.9 are required to fully support this feature.
+
+<a id="dxil-vector-storage"></a>
+
+#### Vector storage and indexing
+
+In alloca and variable representations, individual vectors are represented as a single native vector and arrays of vectors remain as arrays of native vectors, though multi-dimensional arrays are flattened to one dimension.
+
+Single-element vectors are represented as scalars, except in exported library functions, which retain vector representations to correctly match overloads when linking. Native vector use in earlier shader models is restricted to exported library functions.
+
+Native vectors can be dynamically accessed using `extractelement`, `insertelement`, `shufflevector` or `getelementptr` operations.
+
+<a id="dxil-vector-elementwise"></a>
+
+#### Vector operations
+
+Elementwise intrinsics compute each result element from the corresponding elements of their vector arguments.
+
+The scalar variants of these DXIL intrinsics can be used in conjunction with the vector variants within the same shader.
+
+The [DXIL appendix](dxil.md#native-vectors) defines the native vector buffer intrinsics, their operands and return types, supported intrinsic overloads, and vector reductions and dot products.
+
+<a id="dxil-control-flow"></a>
+
+### Control flow and functions
+
+The DXIL control-flow graph must be reducible, as checked by T1-T2 test. There is no fixed DXIL control-flow nesting limit. Switch label blocks may fall through.
+
+DXIL uses LLVM functions and call instructions. Recursion is not allowed. Function parameters can be passed by value or by reference. Driver compilers may inline functions.
+
+### Signatures
+
+Formal parameters of a shader entry function in HLSL specify how the shader interacts with the graphics pipeline. Input parameters, referred to as an input signature, specify values received by the shader. Output parameters, referred to as an output signature, specify values produced by the shader. The shader compiler maps HLSL input and output signatures into DXIL specifications that conform to hardware constraints outlined in the Direct3D Functional Specification. DXIL specifications are also called signatures.
+
+Signature mapping is a complex process, as there are many constraints. All signature parameters must fit into a finite space of N 4x32-bit registers. For efficiency reasons, parameters are packed together in a way that does not violate specification constraints. The process is called signature packing. Most signatures are tightly packed; however, the VS input signature is not packed, as the values are coming from the Input Assembler (IA) stage rather than the graphics pipeline. Alternately, the PS output signature is allocated to align the SV_Target semantic index with the output register index.
+
+### Operations
+
+DXIL uses a subset of core LLVM IR instructions that make sense for HLSL, where the meaning of the LLVM IR operation matches the meaning of the HLSL operation.
+
+Operations missing in core LLVM IR, such as abs, fma, discard, etc., are represented by external functions, whose name is prefixed with dx.op.
+
+The very first parameter of each such external function is the opcode of the operation, which is an i32 constant. For example, dx.op.unary computes a unary function T res = opcode(T input). Opcode defines which unary function to perform.
+
+Arithmetic and bitwise operations use typed LLVM IR instructions, including `add`/`fadd`, `sdiv`/`udiv`, and `and`/`or`/`xor`. `fptosi`, `fptoui`, `sitofp` and `uitofp` perform explicit numeric conversions between floating-point and integer values. For arithmetic precision and exceptional values, see [Numeric and data rules](numeric-and-data-rules.md#numeric-3-1).
+
+For [integral rounding](#float-rounding), the corresponding DXIL operations are `Round_ne`, `Round_ni`, `Round_pi` and `Round_z`.
+
+Operations involving shader resources and samplers are expressed via external function calls.
+
+Wherever applicable, the return type indicates the "precision" at which the operation is executed. For example, sample intrinsic that returns half data is allowed to be executed at half precision, assuming hardware supports this; however, if the return type is float, the sample operation must be executed in float precision. If lower-precision is not supported by hardware, it is allowed to execute a higher-precision variant of the operation.
+
+A resource access uses a typed resource handle. Sampler operations additionally use a sampler handle. Sample/load returns group the data components with a mapping status result.
+
+<a id="minimum-precision"></a>
+
+## Minimum precision and native arithmetic
+
+Minimum-precision declarations permit an implementation to use higher precision. They do not request a particular physical register allocation. D3D12 reports minimum-precision support through [`D3D12_FEATURE_DATA_D3D12_OPTIONS::MinPrecisionSupport`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options). See [Native 16-bit shader execution](numeric-and-data-rules.md#native16).
+
+<a id="dxil-minimum-precision"></a>
+
+### DXIL minimum precision
+
+DXIL represents 16-bit minimum-precision floating-point and integer values as `half` (`f16` in overload names) and `i16` when the [`UseNativeLowPrecision` flag](dxil.md#native-low-precision) is unset. There is no separate 10-bit minimum-precision level in DXIL.
+
+Setting that flag selects native 16-bit semantics for the same IR types, subject to the [native 16-bit support requirements](numeric-and-data-rules.md#native16). With the flag unset, the [16-bit minimum-precision numeric rules](#archive-7-20-2-2) apply, and execution at higher precision remains permitted.
+
+<a id="archive-7-20-2"></a>
+
+### Precision Levels
+
+#### DXBC precision profiles
+
+Historical SM4/SM5 minimum-precision availability and representation are summarized below. “Optional” describes the historical shader profile, not a new D3D12 format support query. Native float16 representation follows the [float16 numeric definition](numeric-and-data-rules.md#numeric-3-1-5).
+
+<a id="LowPrecisionTable"></a>
+
+| | Default Precision | Min 10-bit fixed point (2.8) | Min 16-bit int / float | 32-bit int/float | 64-bit float |
+|---|---|---|---|---|---|
+| Executing at higher precision allowed? | - | Y | Y | N | N |
+| Shader Constants | - | N | N | Y | Y |
+| Required support | fp32 / int32 | opt | opt | Y | opt |
+| Float range | - | [-2,2) | See the float16 definition | Full IEEE 754 | Full IEEE 754 |
+| Float magnitude range | - | 2^-8...2 | On SM 4+, includes INF/NAN | Full IEEE 754 | Full IEEE 754 |
+| Int range | - | - | Full range signed and unsigned on SM4+ | full | - |
+
+<a id="archive-7-20-2-1"></a>
+
+#### DXBC 10-bit min precision level
+
+This is a 2.8 fixed point value, though the fixed point semantics may not be identical to the general [fixed point semantics](numeric-and-data-rules.md#numeric-3-2-4). Following those fixed point semantics is recommended for future hardware that may choose to implement the 10-bit precision level.
+
+8-bit UNORM data is invertable when passed through 10-bit min-precision storage. For example: Suppose UNORM 8-bit data that is point sampled from the texture format DXGI_FORMAT_R8G8B8A8_UNORM gets read into a shader and is stored and passed around in the 10-bit representation. If that data is subsequently written unchanged out to a UNORM 8-bit output (such as a DXGI_FORMAT_R8G8B8A8_UNORM rendertarget) the output UNORM value matches the input UNORM value. This guarantee does not (cannot) apply for other formats passing through 10-bit, such as 8-bit UNORM_SRGB or higher precision UNORM values like 16-bit UNORM.
+
+From the shader point of view the 10-bit min-precision level appears as a float value with at minimum [-2,2) range.
+
+Support for 10-bit minimum precision does not imply support for 16-bit minimum precision.
+
+<a id="archive-7-20-2-2"></a>
+
+#### 16-bit min-precision level
+
+<a id="archive-7-20-2-2-1"></a>
+
+##### float16
+
+For float values, this is [16-bit floating point](numeric-and-data-rules.md#numeric-3-1-5).
+
+Conversion from float32 (e.g. from shader constants) to float16 may or may not flush float16 denorm to 0, and round to zero is used, per the [floating point conversion rules](numeric-and-data-rules.md#numeric-3-2-2) for high to low precision float. Float16 arithmetic operations within the shader may or may not flush float16 denorm to 0, and may either round to nearest even or truncate to a representable number. Out of range values in conversion from float32 or arithmetic may produce +/-MAX_FLOAT16 or +/- INF.
+
+<a id="archive-7-20-2-3"></a>
+
+##### int16/uint16
+
+Integer arithmetic is available on 16-bit minimum-precision values; implementations may use wider integer operations without truncating results to 16 bits.
+
+### DXBC minimum-precision operand rules
+
+<a id="archive-7-20-3-3"></a>
+
+#### Usage Cases
+
+The dest and source operand tokens in SM 4.0+ can use the MIN_PRECISION enum in the following circumstances:
+
+- Any instruction that returns values to the shader
+
+  - e.g. mul
+
+- Any memory fetch (incl texture sampling) or data move
+- Type conversion instructions
+
+  - Those involving doubles, e.g. ftod or dtof only allow precision lowering on the float32 side of the operation.
+  - Other conversions, such as f32tof16, allow precision lowering on either side of the operation.
+
+- Exceptions (precision lowering not allowed)
+
+  - double precision arithmetic
+  - atomic operations
+  - load/store to non-Typed Unordered Access Views (Typed UAVs ok, since that involves format conv.)
+  - Geometry Shader stream output
+
+- Input and output attribute declarations
+
+  - At VS input, the input data types continue to be defined externally (Input Layout), but MIN_PRECISION can still be part of the shader input declaration, indicating how the shader will expect to see the data after it has been read in (post format conversion).
+
+<a id="archive-7-20-3-4"></a>
+
+#### Interpreting minimum precision
+
+- Source operands are incoming stored at the (minimum) precision indicated on the operand. If no minimum precision is specified (default) the operand precision is 32-bit.
+- The precision specified on the output operand determines the minimum storage needed for the output as well as the minimum precision for the operation.
+- Mixing precisions across operands and the instruction is valid, but should be rare. Drivers may need to expand format changes into separate individual type conversions to the instruction’s precision unless the conversion is supported natively.
+- Precisions on the index value in dynamic indexing scenarios or other addressing (such as texture coordinates for a texture fetch) just follow the precision indicated on the value, unaffected by the instruction precision. The same applies for condition parameters in conditional instructions (like movc).
+
+<a id="archive-7-20-3-5"></a>
+
+#### Shader Constants
+
+For Shader Models 4+, Shader Constants feeding 16-bit in the shader are specified as float32 or UINT32/INT32 as appropriate (i.e. unchanged from the way constants feed into float32 arithmetic).
+
+Shader constants are defined at full 32-bit per component. New hardware implementing low precision is encouraged to design efficient downconversion support upon constant access, otherwise some driver work or extra conversion instructions will need to be added by the driver into shaders that read 32-bit per component constants into lower precision shader operations.
+
+<a id="archive-7-20-3-6"></a>
+
+#### Referencing Shader Constants within Shaders
+
+When referencing a shader constant from a low precision instruction, if the constant value is out of the range of the instruction’s precision level, the value read is undefined. For constant values within range of a low precision instruction reference, the precision of the value may still get quantized down from full 32 bits.
+
+Shader constants referenced in shader source operands will be marked at the precision they are to be referenced at, even though they come down the API/DDI at 32-bit per component.
+
+- The constant buffer precision indicated on reference may be different than the precision of a given instruction, since multiple instructions in the shader at different precisions may read the same constant.
+- The HLSL compiler guarantees that all accesses of a given constant are marked with the same precision, indicating how much storage is needed for them regardless of what precision operations that reference them are using.
+- Implementations that may need to downconvert constants ahead of shader invocation (likely not ideal) can easily determine the required precision/storage for constants within a shader just by observing how they are tagged on first reference in the shader.
+- In cases of dynamic indexing of constants, there is no way to know which parts of a constant buffer will be referenced at what precision ahead of time. The minimum-precision declaration model does not provide per-index constant precision declarations.
+
+<a id="archive-7-20-3-7"></a>
+
+#### Component Swizzling
+
+Low precision data is referenced by component in masks and swizzles – xyzw - just like default precision data. It is as though the registers do have a smaller number of bits (for hardware that supports lower precision). This is unlike the way double precision is mapped, where xy contains one double and zw contains another. Low precision doesn’t yield sub-fields within .x for example.
+
+The HLSL compiler will not generate code that mixes precisions in different components of any xyzw register (mostly for simplicity, even though this may not matter for hardware).
+
+<a id="archive-7-20-3-8"></a>
+
+#### Low Precision Shader Limits
+
+The use of min / low precision specifiers never increases the maximum amount of resources available to a shader (such as limits on inputs, outputs or temp storage), since the shader must always be able to function on hardware that does not operate at low precision.
+
 <a id="execution-terminology"></a>
 
 ## Execution model
@@ -43,18 +531,6 @@ All shader invocations in the wave pick the same path.
 
 All four lanes of the quad follow the same path. Different quads in a wave can follow different paths.
 
-<a id="wave-participation"></a>
-
-### Wave operation participation
-
-These intrinsics are dependent on active lanes and therefore flow control. In
-the model of this document, implementations must enforce that the number of
-active lanes exactly corresponds to the programmer’s view of flow control.
-
-Wave-wide votes/reductions operate on the active lanes at that operation. Divergent control flow can change this participating set. Reading a value from an inactive or nonexistent source lane is undefined. A program must not assume a fixed wave width or a stage-specific mapping not supplied by an explicit contract.
-
-See [pixel shader helper participation](pixel-shaders.md#wave-helper-participation).
-
 <a id="waves"></a>
 
 ## Wave operations
@@ -71,6 +547,18 @@ They are treated as if flow control excludes these operations on helper lanes,
 therefore values read from or returned to helper lanes by these operations are undefined.
 
 In the reference signatures, `<type>` and `<int_type>` stand for operand types supported by the operation and target shader model. Bitwise operations use integer types.
+
+<a id="wave-participation"></a>
+
+### Wave operation participation
+
+These intrinsics are dependent on active lanes and therefore flow control. In
+the model of this document, implementations must enforce that the number of
+active lanes exactly corresponds to the programmer’s view of flow control.
+
+Wave-wide votes/reductions operate on the active lanes at that operation. Divergent control flow can change this participating set. Reading a value from an inactive or nonexistent source lane is undefined. A program must not assume a fixed wave width or a stage-specific mapping not supplied by an explicit contract.
+
+See [pixel shader helper participation](pixel-shaders.md#wave-helper-participation).
 
 <a id="wave-query-intrinsics"></a>
 
@@ -452,16 +940,6 @@ val0 \| val1 \| val2 ...
 
 val0 ^ val1 ^ val2 ...
 
-<a id="matrix-support"></a>
-
-## Linear algebra
-
-SM6.10 [linear algebra operations](dxil.md#linear-algebra-operations) act on thread-local values or on a matrix distributed across a wave or a thread group. Distributed matrices require a compute shader. The [matrix scope](dxil.md#linear-algebra-matrix-types) determines which threads must participate and which operations require uniform control flow.
-
-A shader using linear algebra requires [tier 1.0](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support). Its operand types, dimensions, execution scope and storage destinations must satisfy the [operation capabilities](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_matrix_operation_support) as well as the shader’s type rules. A matrix can be constructed without being used in a multiplication.
-
-For vector-matrix multiplication, the input interpretation comes from the vector element type, an explicit interpretation of packed data or the result of a [conversion](dxil.md#linalgconvert). See [conversion rules](dxil.md#linear-algebra-components) and [multiplication precision](dxil.md#linear-algebra-arithmetic).
-
 <a id="quad-operations"></a>
 
 ## Quad operations
@@ -571,383 +1049,57 @@ bool QuadAll(bool expr) {
 }
 ```
 
-<a id="program-model"></a>
+<a id="matrix-support"></a>
 
-## Program organization and availability
+## Linear algebra
 
-DXBC uses declared register files and tokenized instructions. DXIL uses typed static single assignment (SSA) values, LLVM instructions and `dx.op` operations.
+SM6.10 [linear algebra operations](dxil.md#linear-algebra-operations) act on thread-local values or on a matrix distributed across a wave or a thread group. Distributed matrices require a compute shader. The [matrix scope](dxil.md#linear-algebra-matrix-types) determines which threads must participate and which operations require uniform control flow.
 
-The D3D12 shader paths described here use SM4.0-5.1 DXBC shader assets and supported SM6.x DXIL shaders. `D3D12_FEATURE_SHADER_MODEL` reports the supported shader model. Shader model, DXIL version, and optional device capabilities are distinct conditions. SM5.1 is the first shader model designed for D3D12, and the first one which allows dynamic indexing of resources. All D3D12 devices support at least SM5.1.
+A shader using linear algebra requires [tier 1.0](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_support). Its operand types, dimensions, execution scope and storage destinations must satisfy the [operation capabilities](devices-and-capabilities.md#d3d12_feature_data_linear_algebra_matrix_operation_support) as well as the shader’s type rules. A matrix can be constructed without being used in a multiplication.
 
-<a id="archive-7-1"></a>
+For vector-matrix multiplication, the input interpretation comes from the vector element type, an explicit interpretation of packed data or the result of a [conversion](dxil.md#linalgconvert). See [conversion rules](dxil.md#linear-algebra-components) and [multiplication precision](dxil.md#linear-algebra-arithmetic).
 
-## Instruction Counts
+<a id="matrix-validation"></a>
 
-There are no limits on total shader program length or execution time (accounting for loops and subroutines), aside from any limitations in what may be expressed in the shader representation's encoding.
+### Shader validation
 
-The absence of these program limits does not guarantee unbounded device execution time or forward progress.
+<ins><!-- d3d12-review-inline:begin:common-shader-internals:matrix621:0:authored:features -->The shader feature information indicates use of linear algebra with `D3D_SHADER_FEATURE_LINEAR_ALGEBRA` (`0x200000000`). The corresponding [DXIL shader flag](dxil.md#shader-flags) is bit 41.<!-- d3d12-review-inline:end:common-shader-internals:matrix621:0:authored:features --></ins>
 
-<a id="archive-7-2"></a>
+<ins><!-- d3d12-review-inline:begin:common-shader-internals:matrix621:0:authored:psv -->During [PSO creation](pipeline-state.md#creation-validation), the runtime checks the requirements recorded in the shader’s `PSV0` data against the device’s linear algebra capabilities. For matrix construction and wave or thread group multiplication, a single power-of-two wave size must satisfy all recorded shapes. It must be within both the device and shader ranges and divide the thread count of the group.<!-- d3d12-review-inline:end:common-shader-internals:matrix621:0:authored:psv --></ins>
 
-## Common instruction set
+<ins><!-- d3d12-review-inline:begin:common-shader-internals:matrix621:0:authored:projection -->Construction records identify the matrix use by the omitted dimension of a product. A zero `M` identifies B, a zero `N` identifies A and a zero `K` identifies the accumulator. The runtime accepts a construction match in either wave or thread group scope because the record does not distinguish the two. It checks multiplication separately at the recorded scope.<!-- d3d12-review-inline:end:common-shader-internals:matrix621:0:authored:projection --></ins>
 
-Aside from a few exceptions, the operations available to all shader stages are identical. The exceptions are operations that only make sense in a particular shader stage.
+<ins><!-- d3d12-review-inline:begin:common-shader-internals:matrix621:0:authored:thread -->For a thread vector-matrix product the runtime checks the vector and matrix interpretations with the result type as both bias and output type. A transposed matrix requires transpose support. Outer product requires the recorded input and result types. Atomic accumulation requires support for each recorded destination.<!-- d3d12-review-inline:end:common-shader-internals:matrix621:0:authored:thread --></ins>
 
-See [pixel shader derivatives](pixel-shaders.md#derivatives), [compute quads](compute.md#compute-quads), and [amplification and mesh shader derivatives](amplification-and-mesh-shaders.md#derivatives). Explicit LOD and explicit gradient forms do not need implicit derivatives.
-
-<a id="dxbc-model"></a>
-
-## DXBC values, constants and linkage
-
-<a id="archive-7-3"></a>
-
-### Temporary Storage
-
-Temporary storage is composed of a single Element type, which is a 4-tuple of untyped 32-bit quantities.
-Temporary storage consists of two classes of storage: registers, which are non-indexed single elements; and arrays,
-which are indexable 1D arrays of elements. Temporary storage is read/write, and is uninitialized at the start of a
-Shader execution instance. Reads of temporary storage that has not been previously written within a Shader execution
-instance return undefined values, but cannot return data outside of the GPU process context.
-
-Temporary registers are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_tempDCL) r#, and can be used as a temporary operand in D3D12 instructions.
-
-Temporary arrays are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_indexableTempDCL) as x#[n], where “n” is the array length (indexed with 0..n-1).
-Temporary arrays must be indexed by an r# scalar, statically indexed x# scalar, and/or an optional immediate constant (literal),
-and can have only one level of index nesting (e.g. x0[x1[r0.x+1].x+1] is not legal, but x0[x1[1].x+1] is legal). A temporary array reference, x#[?], can be used
-as a temporary operand in D3D12 instructions (i.e. anywhere an r# can be used). Out of bounds access to x#[?] is undefined, except that
-data outside the GPU process context is never visible.
-
-The total quantity of temporary storage per Shader execution instance is 4096 elements, which can be utilized in
-any combination of registers and arrays. i.e. the total number of r# and x# declared must be <= 4096.
-
-Note that the namespace for r# and x# (the #) are independent. e.g. Suppose r2 and x2[5] are declared. They are independent, but together
-both count as 6 units of storage against the limit of 4096 temporary registers.
-
-To provide a run-time stack, a program allocates a temporary array of a fixed size. The program should provide its own stack bounds checking,
-e.g., skip calls if the stack push would exceed the array bounds.
-
-There is no limit on the total number of times temporary registers (the same one or different ones) that can appear in a single instruction or in a shader.
-
-<a id="dxbc-double-packing"></a>
-
-### Double-precision DXBC values
-
-An exception to the 4-vector register convention exists for double-precision floating-point instructions, which operate on pairs of doubles.
-Double-precision floating-point values are in IEEE 754R format. One double is stored in .xy with the least significant 32 bits in x, and the most significant 32 bits in y.
-Similarly the second double is stored in .zw with the least significant 32 bits in z, and the most significant 32 bits in w.
-
-The permissible swizzles for double operations are .xyzw, .xyxy, .zwxy, .zwzw. The permissible write masks for double operations are .xy, .zw, and .xyzw.
-
-<a id="archive-7-4"></a>
-
-### Immediate Constants
-
-For any instruction source argument that is capable of taking a temporary register, it is also permitted
-to supply 32-bit immediate scalar or 32-bit immediate 4-vector in the Shader code.
-
-There is no limit on the total number of times immediate constants can appear in a single instruction or in a shader.
-
-<a id="archive-7-5"></a>
-
-### Constant Buffers
-
-A constant buffer is accessed as a read-only operand to shader operations. See [root signatures](binding.md#root-signatures).
-
-In Shader code, just as a t# register is a placeholder for a Texture, a cb# register is a placeholder for a ConstantBuffer at logical register #. A ConstantBuffer is accessed in a Shader
-using: cb#[index] as an operand to Shader instructions, where 'index' can be either an r# or statically indexed x# containing a 32-bit unsigned integer,
-an immediate 32-bit unsigned integer constant, or a combination of the two, added together.
-e.g. "mov r0, cb3[x3[0].x+6]" represents moving Element 7 from the ConstantBuffer assigned to slot 3 into r0, assuming x3[0].x contains 1.
-
-There is no limit on the total number of times constant buffer reads (from any buffer and location in the buffer) that can appear in a single instruction or in a shader.
-
-The declaration of a ConstantBuffer (cb# register) in a Shader includes the following information:
-
-- The size of the ConstantBuffer can be declared (a special flag allows for unknown-length).
-- The Shader must indicate whether the ConstantBuffer will be accessed via Shader-computed offset values or only by literal offsets.
-- The order that the declaration of a cb# appears in a Shader, relative to other cb# declarations, defines the priority
-  of that ConstantBuffer, starting at highest priority.
-
-For constant buffer descriptors that retain buffer bounds checking under the [descriptor promises](binding.md#static-promises), out of bounds access returns 0 in all
-components. Out of bounds behavior is always with respect to the size of the buffer bound at that slot.
-[Root constant buffer views](binding.md#root-descriptors) contain an address but no buffer size for bounds checking.
-
-If the constant buffer bound to a slot is larger than the size declared in the shader for that slot,
-implementations are allowed to return incorrect data (not necessarily 0)
-for indices that are larger than the declared size but smaller than the buffer size.
-
-Reads through a [null constant buffer descriptor](binding.md#null-descriptors) return zero.
-
-<a id="archive-7-5-1"></a>
-
-#### Immediate Constant Buffer
-
-A DXBC shader program can [declare](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_icbDCL)
-a single Immediate Constant Buffer with up to 4096 4-vector
-values. The data is tied to the shader program permanently, but otherwise behaves (gets accessed) by the shader exactly the same way as Constant Buffers.
-
-There is no limit on the total number of times immediate constant buffer reads (from any location in the buffer) can appear in a single instruction or in a shader.
-
-<a id="archive-7-6"></a>
-
-### Shader Output Type Interpretation
-
-The application is given control over the data type interpretation for
-Shader outputs (i.e. writing raw integer values vs. writing normalized float values)
-by simply choosing an appropriate format to interpret the output resource's contents as.
-See [format interpretation](formats.md#interpretation).
-
-<a id="archive-7-7"></a>
-
-### Shader Input/Output
-
-See the DXBC interfaces for [vertex](vertex-processing.md#vertex-logical-interfaces), [hull](tessellation.md#dxbc-hull-processing), [domain](tessellation.md#domain-logical-interfaces), [geometry](geometry-shaders-and-stream-output.md#gs-dxbc-interface), [pixel](pixel-shaders.md#dxbc-storage), and [compute](compute.md#dxbc-compute) shaders.
-
-One thing in common about input/output registers for all shaders is that if they are [declared](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_indexRange)
-to be dynamically indexable from the shader, and the shader indexes them out of the declared range, results are undefined,
-although no data from outside the GPU process context is ever visible.
-
-<a id="core-operations"></a>
-
-## Integer, floating-point and control flow operations
-
-In DXIL, integer operations use [typed SSA values](#dxil-model) instead of the untyped DXBC registers described below.
-
-<a id="archive-7-8"></a>
-<a id="integer-instructions"></a>
-
-### DXBC Integer Instructions
-
-<a id="archive-7-8-1"></a>
-
-#### Overview
-
-There is a collection of instructions available to Shaders
-which are dedicated to performing integer arithmetic and bitwise operations.
-Operands and output registers for integer instructions can be any of the register
-classes available to the floating point instructions. There is no data type associated with registers;
-Shader instructions determine how the data stored in registers is interpreted.
-Integer instructions simply assume that the data being read from operands and
-written to the destination are all 32-bit values (unsigned or signed 2's complement, depending on the instruction).
-
-<a id="archive-7-8-2"></a>
-
-#### Implementation Notes
-
-For the default full-precision DXBC path, shader register storage is made up of 32-bit\*4-component quantities,
-and integer arithmetic on these registers is required to be performed at full 32 bit in all cases.
-
-See [minimum-precision model](#minimum-precision).
-
-<a id="archive-7-8-3"></a>
-
-#### Bitwise Operations
-
-The bitwise instructions are listed in the [Bitwise Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#BitwiseInstructions) sub-section
-of the full instruction listing.
-
-<a id="archive-7-8-4"></a>
-
-#### Integer Arithmetic Operations
-
-See the [Integer Arithmetic Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#IntegerArithmeticInstructions) sub-section of the full instruction listing.
-
-<a id="archive-7-8-5"></a>
-
-#### Integer/Float Conversion Operations
-
-There is no implicit conversion between floating-point and integer values. Contents of registers are interpreted as float or ints by
-the particular instruction being executed. Two instructions exist that allow explicit conversions to be performed,
-listed in the [Type Conversion Instructions](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#TypeConversionInstructions) sub-section of the full instruction listing.
-
-<a id="archive-7-8-6"></a>
-
-#### Integer Addressing of Register Banks
-
-Integer offsets for reads from register banks are available. These offsets must be scalar values (i.e. a
-select swizzle must be used to select one component of any vector-valued register used as an index) and are considered
-to be unsigned 32 bit values.
-
-This indexing mechanism applied to indexable x# registers allows compilers to generate stack-like behavior for Shader subroutines.
-
-An example syntax for indexing is:
-
-```
-mov r1, cb7[3+r2.x]
-```
-
-This instruction assumes that an unsigned 32-bit integer value exists in r2.x, and uses that value to offset into ConstantBuffer
-7, starting from location 3 in the ConstantBuffer. Thus, if r2.x contains integer value 2, entry 5 of ConstantBuffer 7 would be referenced.
-
-<a id="archive-7-9"></a>
-
-### Floating-point operations
-
-Floating-point operations must follow the D3D12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1).
-
-<a id="archive-7-9-1"></a>
-<a id="float-rounding"></a>
-
-#### Integral rounding
-
-[Integral rounding](numeric-and-data-rules.md#fp32-rounding) returns a floating-point value rounded to an integer, using nearest-even, toward-negative-infinity, toward-positive-infinity or toward-zero rounding.
-
-<a id="archive-7-10"></a>
-
-### Vector vs Scalar Instruction Set
-
-The DXBC intermediate language (IL) and register model are 4-vec oriented. This does not constrain the hardware implementation to a vector machine: implementations may operate on scalars or combinations of layouts.
-
-Register indexing addresses input/output registers as vectors. It does not provide subcomponent scalar array indexing. See [DXIL value model](#dxil-model).
-
-<a id="archive-7-12"></a>
-<a id="limitations-on-flow-control-and-subroutine-nesting"></a>
-
-### DXBC flow control and subroutine nesting
-
-A flow control block is defined as an
-[if](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_IF_CONDITION) block,
-[loop](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_LOOP) block, or
-[switch](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#inst_SWITCH) block.
-Flow control blocks can nest up to 64 deep per subroutine (and main). Behavior
-of flow control instructions beyond this nesting limit is undefined.
-
-Subroutines can nest up to 32 deep.
-If there are already 32 entries on the return
-address stack and a "call" is issued, the call is skipped over.
-
-For DXIL, see [Control flow and functions](#dxil-control-flow).
+<ins><!-- d3d12-review-inline:begin:common-shader-internals:matrix621:0:authored:errors -->If the runtime detects invalid linear algebra metadata or an unsupported linear algebra requirement during PSO creation, the creation method returns `E_INVALIDARG`.<!-- d3d12-review-inline:end:common-shader-internals:matrix621:0:authored:errors --></ins>
 
 <a id="resource-access"></a>
 
 ## Resource selection and memory access boundaries
 
-For a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), the [CORE binding requirements](binding.md#core-binding-model) define the exception to descriptor bounds checking.
-
 Shader Model 5.1 and later shaders can select resources and samplers with shader-computed indices. DXIL represents resources as handles. Shader Model 6.6 and later shaders can also select descriptors through [direct heap indexing](binding.md#direct-indexing).
 
 A potentially non-uniform resource or sampler index must carry the `NonUniformResourceIndex` indication. Omitting the required indication gives undefined results. For implicit derivatives, the selected resource and contributing coordinate values must satisfy the stage's derivative/quad rules. For these derivative operations, Shader Model 6.7 provides native [`QuadAny`](#quadany) and [`QuadAll`](#quadall), making it simpler to maintain quad-uniform control flow even if different quads of a wave diverge.
+
+For a device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level), the [CORE binding requirements](binding.md#core-binding-model) define the exception to descriptor bounds checking.
 
 Typed accesses use the resource dimension's element coordinates. Raw accesses use byte offsets. Structured accesses use a structure index and byte offset within the structure. See [DXBC alignment](memory-model.md#shared-memory-alignment) and [resource/shared memory access bounds](memory-model.md#shared-memory-bounds) for their distinct invalid and out-of-bounds cases. DXIL raw buffer and native 16-bit access alignment depends on the operation and type rather than a universal four-byte rule. [Typed UAV load support](formats.md#typed-uav-loads) depends on the device and format, separately from ordinary SRV texture loads.
 
 See [multisampled texture UAVs](binding.md#multisampled-texture-uavs).
 
-<a id="dxil-model"></a>
-
-## DXIL values, storage, signatures and operation families
-
-A DXIL module identifies its shader model and entry functions in metadata. Signature metadata describes pipeline inputs and outputs. Resource metadata describes SRV, UAV, CBV and sampler ranges.
-
-<a id="primitive-types"></a>
-
-### Scalar type support
-
-SM6.0 assumes native hardware support for i32 and float types.
-
-In the baseline scalarized representation, i8 is supported only in a few intrinsics to signify masks, enumeration constant values, or in metadata. It's not supported for memory access or computation by the shader.
-
-HLSL min12int, min16int and min16uint data types are mapped to i16.
-
-The precision semantics of `half` and `i16` depend on the [DXIL minimum-precision mode](#dxil-minimum-precision).
-
-Native 16-bit operations have [shader model, compiler mode and device support requirements](numeric-and-data-rules.md#native16). Double-precision operations require [double support](numeric-and-data-rules.md#numeric-3-1-4). Integer 64-bit operations require [`Int64ShaderOps`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options1). Shader Model 6.9 requires 64-bit integer shader operations.
-
-### Values and storage
-
-There is no limit on the number of virtual values in DXIL. The IR is guaranteed to be in an SSA form.
-
-In the baseline DXIL representation, HLSL vectors are scalarized. They do not participate in computation; however, they may be present in declarations to convey original variable layout to tools, debuggers, and reflection.
-
-DXIL 1.9 and later also support [native vector types and operations](#dxil-vectors).
-
-Matrices are lowered to vectors, and are not referenced by instructions. They may be present in declarations to convey original variable layout to tools, debuggers, and reflection.
-
-In the baseline scalarized representation, instructions may reference only 1D arrays of primitive types. However, complex arrays, e.g., multidimensional arrays or user-defined types, may be present to convey original variable layout to tools, debuggers, and reflection.
-
-Original HLSL user-defined types (UDTs) are lowered and are not referenced by instructions. However, they may be present in declarations to convey original variable layout to tools, debuggers, and reflection. Some resource operations return 'grouping' UDTs that group several return values; such UDTs are immediately 'decomposed' into components that are then consumed by other instructions.
-
-Explicit conversions between types are supported via LLVM instructions.
-
-There is no immediate constant buffer in DXIL. Instead, indexable constants are represented via LLVM global initialized constants in address space ASicb.
-
-A texture buffer is mapped to RawBuffer. Texture buffer variable declarations are present for reflection purposes only.
-
-Indexable threadlocal memory (DXBC x-registers) is linear in DXIL. Threadlocal variables are "declared" via alloca instructions. Threadlocal variables are assumed to reside in addrspace(0). The variables are not allocated into some memory pool; the driver compiler can do this, if desired. Accesses to threadlocal variables occur via pointer load/store instructions.
-
-<a id="dxil-control-flow"></a>
-
-### Control flow and functions
-
-The DXIL control-flow graph must be reducible, as checked by T1-T2 test. There is no fixed DXIL control-flow nesting limit. Switch label blocks may fall through.
-
-DXIL uses LLVM functions and call instructions. Recursion is not allowed. Function parameters can be passed by value or by reference. Driver compilers may inline functions.
-
-### Signatures
-
-Formal parameters of a shader entry function in HLSL specify how the shader interacts with the graphics pipeline. Input parameters, referred to as an input signature, specify values received by the shader. Output parameters, referred to as an output signature, specify values produced by the shader. The shader compiler maps HLSL input and output signatures into DXIL specifications that conform to hardware constraints outlined in the Direct3D Functional Specification. DXIL specifications are also called signatures.
-
-Signature mapping is a complex process, as there are many constraints. All signature parameters must fit into a finite space of N 4x32-bit registers. For efficiency reasons, parameters are packed together in a way that does not violate specification constraints. The process is called signature packing. Most signatures are tightly packed; however, the VS input signature is not packed, as the values are coming from the Input Assembler (IA) stage rather than the graphics pipeline. Alternately, the PS output signature is allocated to align the SV_Target semantic index with the output register index.
-
-### Operations
-
-DXIL uses a subset of core LLVM IR instructions that make sense for HLSL, where the meaning of the LLVM IR operation matches the meaning of the HLSL operation.
-
-Operations missing in core LLVM IR, such as abs, fma, discard, etc., are represented by external functions, whose name is prefixed with dx.op.
-
-The very first parameter of each such external function is the opcode of the operation, which is an i32 constant. For example, dx.op.unary computes a unary function T res = opcode(T input). Opcode defines which unary function to perform.
-
-Arithmetic and bitwise operations use typed LLVM IR instructions, including `add`/`fadd`, `sdiv`/`udiv`, and `and`/`or`/`xor`. `fptosi`, `fptoui`, `sitofp` and `uitofp` perform explicit numeric conversions between floating-point and integer values. For arithmetic precision and exceptional values, see [Numeric and data rules](numeric-and-data-rules.md#numeric-3-1).
-
-For [integral rounding](#float-rounding), the corresponding DXIL operations are `Round_ne`, `Round_ni`, `Round_pi` and `Round_z`.
-
-Operations involving shader resources and samplers are expressed via external function calls.
-
-Wherever applicable, the return type indicates the "precision" at which the operation is executed. For example, sample intrinsic that returns half data is allowed to be executed at half precision, assuming hardware supports this; however, if the return type is float, the sample operation must be executed in float precision. If lower-precision is not supported by hardware, it is allowed to execute a higher-precision variant of the operation.
-
-A resource access uses a typed resource handle. Sampler operations additionally use a sampler handle. Sample/load returns group the data components with a mapping status result.
-
-<a id="dxil-texture-operands"></a>
-
-### Texture operands and results
-
-DXIL texture operations pass coordinates and offsets as separate scalar operands. DXIL offset operands are `i32`. For sampling an array, `c1` is the slice coordinate for a 1D array, `c2` for a 2D array, and `c3` selects the cube for a cube array. `dx.op.sampleGrad` takes x and y derivatives for each spatial coordinate, excluding the array coordinate.
-
-`dx.op.sampleBias` supplies the shader bias. `dx.op.sampleLevel` supplies an explicit LOD. `dx.op.textureLoad` uses integer texel coordinates and a mip level or multisample index. `dx.op.textureGather` takes an explicit channel selector.
-
-<a id="dxil-vectors"></a>
-
-### DXIL vectors
-
-Native vectors are allowed in DXIL version 1.9 or greater.
-These can be stored in allocas, static globals, groupshared variables, and SSA values.
-They can be loaded from or stored to raw buffers and used as arguments to a selection
-of element-wise intrinsic functions as well as the standard math operators.
-They cannot be used in shader signatures, constant buffers, typed buffer, or texture types.
-
-Devices that support Shader Model 6.9 are required to fully support this feature.
-
-<a id="dxil-vector-storage"></a>
-
-#### Vector storage and indexing
-
-In alloca and variable representations, individual vectors are represented as a single native vector and arrays of vectors remain as arrays of native vectors, though multi-dimensional arrays are flattened to one dimension.
-
-Single-element vectors are represented as scalars, except in exported library functions, which retain vector representations to correctly match overloads when linking. Native vector use in earlier shader models is restricted to exported library functions.
-
-Native vectors can be dynamically accessed using `extractelement`, `insertelement`, `shufflevector` or `getelementptr` operations.
-
-<a id="dxil-vector-elementwise"></a>
-
-#### Vector operations
-
-Elementwise intrinsics compute each result element from the corresponding elements of their vector arguments.
-
-The scalar variants of these DXIL intrinsics can be used in conjunction with the vector variants within the same shader.
-
-The [DXIL appendix](dxil.md#native-vectors) defines the native vector buffer intrinsics, their operands and return types, supported intrinsic overloads, and vector reductions and dot products.
-
 <a id="texture-loads"></a>
 
 ## Texture coordinates and unfiltered resource loads
+
+<a id="archive-7-16"></a>
+
+### Textures and Resource Loading
+
+A Resource binding is a representation of a Resource's base pointer (and other data such as size and pixel layout) and is independent of the samplers.
+
+The resource view defines the element interpretation and accessible subresources. [Resource selection](#resource-access) can index descriptor ranges. A texture array index instead selects a slice within one resource view. Typed buffers have a format-implied element stride; structured and raw buffer accesses have their own layouts and bounds.
+
+Texture data is accessed in shaders through load and sample operations. Loads provide a simple read and optional format conversion using integer addresses. Sampling uses sampler-controlled addressing and filtering in addition to format conversion.
 
 <a id="archive-3-3-2"></a>
 
@@ -966,17 +1118,6 @@ For a texture of width `W`, the horizontal coordinate in texel space is `U * W` 
 
 ![Texel centers in a 5 by 5 texture and the effect of wrap and clamp on linear sampling at U = 0](images/texture-coordinates.svg)
 
-
-<a id="archive-7-16"></a>
-
-### Textures and Resource Loading
-
-A Resource binding is a representation of a Resource's base pointer (and other data such as size and pixel layout) and is independent of the samplers.
-
-The resource view defines the element interpretation and accessible subresources. [Resource selection](#resource-access) can index descriptor ranges. A texture array index instead selects a slice within one resource view. Typed buffers have a format-implied element stride; structured and raw buffer accesses have their own layouts and bounds.
-
-Texture data is accessed in shaders through load and sample operations. Loads provide a simple read and optional format conversion using integer addresses. Sampling uses sampler-controlled addressing and filtering in addition to format conversion.
-
 <a id="texel-offsets"></a>
 
 ### Texel space offsets for loads and samples
@@ -986,6 +1127,14 @@ Texel offsets are applied in the selected mip's texel space, never along an arra
 <a id="programmable-offsets"></a>
 
 Shader Model 6.7 and later permit variable offsets when [`D3D12_FEATURE_DATA_D3D12_OPTIONS14::AdvancedTextureOpsSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options14) is supported. For programmable offsets, only the four least significant bits are honored as a signed value.
+
+<a id="dxil-texture-operands"></a>
+
+### Texture operands and results
+
+DXIL texture operations pass coordinates and offsets as separate scalar operands. DXIL offset operands are `i32`. For sampling an array, `c1` is the slice coordinate for a 1D array, `c2` for a 2D array, and `c3` selects the cube for a cube array. `dx.op.sampleGrad` takes x and y derivatives for each spatial coordinate, excluding the array coordinate.
+
+`dx.op.sampleBias` supplies the shader bias. `dx.op.sampleLevel` supplies an explicit LOD. `dx.op.textureLoad` uses integer texel coordinates and a mip level or multisample index. `dx.op.textureGather` takes an explicit channel selector.
 
 <a id="archive-7-17"></a>
 
@@ -1014,20 +1163,45 @@ Multisample loads follow the texture load rules, with an additional zero-based s
 The result of specifying a sample index outside the resource's zero-based sample index range
 is undefined, but cannot return data outside of the GPU process context.
 
-<a id="sampler-model"></a>
-
-## Sampler and filtering model
-
-See [Static and dynamic samplers](binding.md#samplers). The normalized coordinate algorithms below apply unless a [non-normalized coordinate sampler](#non-normalized-coordinates) is selected.
-
 <a id="archive-7-18-14"></a>
 
-### Sample Return Value Type Interpretation
+<a id="sample-return-value-type-interpretation"></a>
+
+### Texture Load Return Value Type Interpretation
 
 The application is given control over the return type of texture load
 operations (i.e. reading raw integer values vs. reading normalized float values)
 by simply choosing an appropriate format to interpret the resource's contents as.
 See [format interpretation](formats.md#interpretation).
+
+<a id="archive-7-18"></a>
+
+## Texture Sampling
+
+<a id="archive-7-18-1"></a>
+
+### Overview
+
+This section describes the mechanics of sampling Texture1D/2D/3D/Cube resources using filtering. The
+simplest form of filtered texture access is point sampling. See [format support](formats.md#support). [Integer sampling](#integer-sampling) has additional shader model and capability conditions.
+
+These algorithms describe texture sampling operations, including sampling with implicit gradients, shader-supplied gradients or an explicit LOD.
+
+Unless otherwise noted, all texture sampling address operations are performed according to the arithmetic processing rules described in the [Numeric and data rules](numeric-and-data-rules.md#numeric-3-1) section.
+
+The following sections do not fully or exactly specify every required texture filtering algorithm. They explicitly define only a subset of the filtering features available in D3D12.
+
+<a id="sampler-model"></a>
+
+### Sampler and filtering model
+
+See [Static and dynamic samplers](binding.md#samplers). The normalized coordinate algorithms below apply unless a [non-normalized coordinate sampler](#non-normalized-coordinates) is selected.
+
+<a id="archive-7-18-17"></a>
+
+### Sampling Unbound Data
+
+Sampling through a null SRV descriptor returns zero in all components. An uninitialized or out-of-range descriptor is not thereby made a null descriptor. See [null descriptors](binding.md#null-descriptors).
 
 <a id="integer-sampling"></a>
 
@@ -1056,101 +1230,36 @@ For Texture2D arrays, the array slice coordinate follows the two spatial coordin
 
 For TextureCubeArray, the additional coordinate selects a cube rather than a face; a floating-point cube index is rounded to nearest even.
 
-<a id="sample-offsets"></a>
+<a id="non-normalized-coordinates"></a>
 
-### Texel space sample offsets
+### Non-normalized coordinate sampling
 
-The spatial-offset forms of `Sample`, `SampleBias`, `SampleCmp`, `SampleCmpLevelZero`, `SampleGrad` and `SampleLevel` use the same [texel offset representation and availability](#texel-offsets) as `Load`.
+Samplers with `D3D12_SAMPLER_FLAG_NON_NORMALIZED_COORDINATES` set must sample from the target texture at the coordinates specified, unscaled by the texture's dimensions.
 
-The offsets are added to the texture coordinates, in texel
-space, relative to each miplevel being accessed.
-So even though texture coordinates are provided as
-normalized float values, the offset applies a texel-space
-integer offset.
+When non-normalized coordinates are used, the following restrictions apply:
+* The SRV being sampled must be `D3D12_SRV_DIMENSION_TEXTURE1D` or `D3D12_SRV_DIMENSION_TEXTURE2D`
+* The SRV's mip-count must be 1.
+* The sampling coordinate valid range is `x:[0, width)` and `y:[0, height)`
+* The `Offset` parameter in `Sample*` functions must not be used
+* The `D3D12_FILTER` must be one of
+  * `D3D12_FILTER_MIN_MAG_MIP_POINT`
+  * `D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT`
+  * `D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT`
+  * `D3D12_FILTER_MINIMUM_MIN_MAG_LINEAR_MIP_POINT`
+  * `D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT`
+  * `D3D12_FILTER_MAXIMUM_MIN_MAG_LINEAR_MIP_POINT`
 
-Address offsets are not applied along the array axis of
-Texture1D/2D Arrays.
+  Where the `min` and `mag` filters are equal, `mip` is `POINT`, and comparison and anisotropy are disabled.
+* `MinLOD`, `MaxLOD`, and `MipLODBias` must be 0
+* `AddressU` and `AddressV` must be `D3D12_TEXTURE_ADDRESS_MODE_CLAMP` or `D3D12_TEXTURE_ADDRESS_MODE_BORDER`
 
-Address wrapping modes (wrap/mirror/clamp/border etc.)
-from the sampler state are applied AFTER any
-address offset is applied to texture coordinates.
+The result of sampling outside of the valid range is generally undefined in terms of what value may be returned.
 
-<a id="point-sample-float32"></a>
+Sampler creation and root signature creation (for static samplers) validate the capability, filter, LOD/bias and address-mode requirements. See [non-normalized coordinate samplers](binding.md#non-normalized-samplers).
 
-### Point sample float32 values
+`D3D12_FEATURE_DATA_D3D12_OPTIONS17::NonNormalizedCoordinateSamplersSupported` reports support for non-normalized coordinate sampling.
 
-When a 32-bit float value
-is returned by sampling as a 32-bit shader value,
-with point sampling (no filtering), denormal values may or may
-not be flushed (but otherwise numbers are unmodified).  In the
-unlikely event this uncertainty with point sampling denormal
-values is an issue for an application, a workaround is to use
-a texture load instead, which
-guarantees 32-bit float
-values are read unmodified.
-
-<a id="quad-gradient-evaluation"></a>
-
-### Quad-uniform derivative evaluation
-
-Intrinsics that calculate gradient values read texture coordinates
-from all four threads in a quad to calculate the gradients.
-
-In *divergent control flow*, inactive lanes may use the same temporary registers to store different values on other code paths.
-Therefore, it is not well-defined to read a value from an inactive lane
-corresponding to a temporary value in an active lane.
-
-For well-defined gradient calculations on temporary values,
-all lanes in the quad must be active.
-This is a weaker requirement than *wave-uniform control flow* called *quad-uniform control flow*.
-Quad-uniform control flow may still be *divergent* across a wave,
-but it satisfies the requirements for well-defined gradient calculations on each active quad,
-since each gradient operation will only read from other lanes in the same quad.
-`QuadAny` makes it convenient to write code that preserves quad-uniform control flow.
-
-<a id="implicit-lod-sharing"></a>
-
-### Implicit LOD sharing
-
-For implicit-gradient sampling, implementations can choose to
-share the same LOD calculation across all 4 pixels
-in a 2x2 stamp (but no larger area), or perform
-per-pixel LOD calculations.
-
-Given derivatives, the rest of the LOD determination
-is described in the [LOD Calculations](#archive-7-18-11) section.
-
-<a id="sample-gradients"></a>
-
-### Explicit gradients and exceptional values
-
-Explicit-gradient sampling uses shader-supplied derivatives of the spatial texture coordinates in the x and y directions. These derivatives are in normalized texture coordinate space.
-
-The x-direction derivatives specify du/dx, dv/dx and dw/dx for the spatial dimensions present in the texture. The y-direction derivatives specify du/dy, dv/dy and dw/dy. Explicit-gradient sampling calculates LOD independently for each pixel shader invocation, rather than sharing one calculation across a 2x2 pixel group.
-
-If the derivative inputs to explicit-gradient sampling came from derivative
-calculation instructions in the Pixel Shader and
-the values include INF/NaN, the behavior of explicit-gradient sampling
-may not match implicit-gradient sampling (which implicitly
-computes the derivative).  i.e. The INF/NaN values
-may affect the LOD calculation differently.
-
-<a id="archive-7-18"></a>
-
-## Texture Sampling
-
-<a id="archive-7-18-1"></a>
-
-### Overview
-
-This section describes the mechanics of sampling Texture1D/2D/3D/Cube resources using filtering. The
-simplest form of filtered texture access is point sampling. See [format support](formats.md#support). [Integer sampling](#integer-sampling) has additional shader model and capability conditions.
-
-These algorithms describe texture sampling operations, including sampling with implicit gradients, shader-supplied gradients or an explicit LOD.
-
-Unless otherwise noted, all texture sampling address operations are performed according to the arithmetic processing rules described in the [Numeric and data rules](numeric-and-data-rules.md#numeric-3-1) section.
-
-The following sections do not fully or exactly specify every required texture filtering algorithm. They explicitly define only a subset of the filtering features available in D3D12.
+Support for non-normalized texture sampling is implied by, and must be supported on, drivers that report their DDI version to be 0100 or greater.
 
 <a id="archive-7-18-4"></a>
 
@@ -1310,6 +1419,20 @@ For `PointSamplingAddressesNeverRoundUp` implementations, conversion to fixed po
 
 `D3D12_FEATURE_DATA_D3D12_OPTIONS19::PointSamplingAddressesNeverRoundUp` reports this behavior. This feature is required for drivers with DDI version 0102 and newer.
 
+<a id="point-sample-float32"></a>
+
+### Point sample float32 values
+
+When a 32-bit float value
+is returned by sampling as a 32-bit shader value,
+with point sampling (no filtering), denormal values may or may
+not be flushed (but otherwise numbers are unmodified).  In the
+unlikely event this uncertainty with point sampling denormal
+values is an issue for an application, a workaround is to use
+a texture load instead, which
+guarantees 32-bit float
+values are read unmodified.
+
 <a id="archive-7-18-8"></a>
 
 ### Linear Sample Addressing
@@ -1350,6 +1473,39 @@ The procedure described above applies to linear sampling of a given miplevel of 
 Performing linear sampling of a miplevel of a Texture3D Resource extends the concepts described above to fetching of 8 texels.
 
 In the case of a TextureCube, see the section regarding [TextureCube Edge and Corner Handling](#archive-7-18-12)
+
+<a id="archive-7-18-12"></a>
+
+### TextureCube Edge and Corner Handling
+
+TextureCube filtering near Cube edges, where 2x2 (bilinear) filter taps would fall off a face are required to spill over by
+one texel row/column to the appropriate adjacent map.
+
+At TextureCube corners, a linear combination of the three
+relevant samples is required. The ideal (reference) linear combination of the three samples in the corner case is as follows:
+Imagine flattening out the Cube faces at the corner, yielding 3 texels and a missing one.
+Apply bilinear weights on this virtual grid of 4 texels, and then divide the weight for the missing texel evenly amongst
+the 3 other texels. It is alternatively permissible for an implementation to, instead of dividing the weight evenly amongst the
+3 other texels, just split the weight of the missing texel across the 2 adjacent texels.
+
+<a id="sample-offsets"></a>
+
+### Texel space sample offsets
+
+The spatial-offset forms of `Sample`, `SampleBias`, `SampleCmp`, `SampleCmpLevelZero`, `SampleGrad` and `SampleLevel` use the same [texel offset representation and availability](#texel-offsets) as `Load`.
+
+The offsets are added to the texture coordinates, in texel
+space, relative to each miplevel being accessed.
+So even though texture coordinates are provided as
+normalized float values, the offset applies a texel-space
+integer offset.
+
+Address offsets are not applied along the array axis of
+Texture1D/2D Arrays.
+
+Address wrapping modes (wrap/mirror/clamp/border etc.)
+from the sampler state are applied AFTER any
+address offset is applied to texture coordinates.
 
 <a id="archive-7-18-9"></a>
 
@@ -1452,34 +1608,61 @@ specified in the sampler's border color in *either* the R or G channel.
 
 ## Mip selection, gradients, bias and anisotropy
 
-<a id="archive-7-18-10"></a>
+<a id="lod-operation-controls"></a>
 
-### Mipmap Selection
+### LOD selection by operation
 
-Suppose the task at hand is to choose a mipmap level from a Resource, given a floating point LOD value. The
-choice of mipmap level is based on the particular choice of filter mode in the [Sampler State](#sampler-model);
-in which the possible choices are POINT and LINEAR. Ordinary anisotropic texture filtering uses LINEAR mipmap selection; [point mip anisotropic filtering](#anisotropic-point-mip) is a capability-dependent alternative.
+`Sample`, `SampleBias`, `SampleCmp` and [`SampleCmpBias`](#expanded-comparison-sampling) use implicit gradients. `SampleBias` and `SampleCmpBias` add their shader bias. `SampleGrad` and [`SampleCmpGrad`](#expanded-comparison-sampling) use supplied spatial gradients. `SampleLevel` and [`SampleCmpLevel`](#sample-cmp-level) use an explicit LOD and no derivative-derived anisotropy. See [DXBC LOD control forms](dxbc.md#lod-control-forms).
 
-- If the Sampler defines a Filter for which MIP is set to POINT (otherwise known as 'nearest'), the LOD is first converted to at least 8.8
-  fixed point (if not already in fixed point form), 0.5 is added, and then the integer part of the LOD is taken as the mipmap level (clamped
-  to available miplevels or any settings for clamping miplevels). This selects the "nearest" miplevel.
-- If the Sampler defines a Filter for which MIP is set to LINEAR:
-  - The two nearest mipmaps are selected as follows.
-  - First, the LOD is converted to at least 8.8
-    fixed point (if not already in fixed point form). Call this fxpLOD.
-  - The integer part of the fxpLOD is the first miplevel. Call this mipFloor.
-  - The second miplevel, call it mipCeil, is mipFloor+1.
-  - The selected miplevels are clamped to the range of mipmaps available, plus any other settings for clamping miplevels.
-  - The weight for mipCeil, call it wMipCeil, is the fractional component of fxpLOD, converted to float.
-  - The weight for mipFloor, call it wMipFloor, is 1.0f - wMipCeil.
+`CalculateLevelOfDetail` returns the corresponding clamped LOD. `CalculateLevelOfDetailUnclamped` returns the unclamped result. `Gather` operates at the most detailed mip of the view rather than choosing a derivative-derived mip. A sample's optional minimum LOD operand supplies an additional lower clamp.
 
-    In the past multiple IHVs have cheated here (weight selection) with tactics such as snapping LOD values loosely "around" a given mipmap
-    level to that level in order to avoid performing fetches from multiple mipmap levels. Such practices were always in
-    violation of spec, and will continue to be violations in Direct3D 12.
-  - Finally, the texture filtering operation receives the pair of chosen miplevels and weights. The filter can perform some sampling operation
-    at each miplevel and combines them using the weights: sampleAt(mipCeil) \* wMipCeil + sampleAt(mipFloor) \* wMipFloor,
-    where the particular sample operation performed depends on the filtering mode (and multiple such operations involving LINEAR mipmap selection
-    could be involved in a complicated filtering process, e.g. in anisotropic filtering).
+Shader Model 6.8 and later support `CalculateLevelOfDetail` and `CalculateLevelOfDetailUnclamped` overloads accepting comparison samplers. These LOD query overloads are required by SM6.8, independently of the optional gradient/bias sampling capability, and use the same LOD computations as non-comparison sampler overloads.
+
+<a id="quad-gradient-evaluation"></a>
+
+### Quad-uniform derivative evaluation
+
+Intrinsics that calculate gradient values read texture coordinates
+from all four threads in a quad to calculate the gradients.
+
+In *divergent control flow*, inactive lanes may use the same temporary registers to store different values on other code paths.
+Therefore, it is not well-defined to read a value from an inactive lane
+corresponding to a temporary value in an active lane.
+
+For well-defined gradient calculations on temporary values,
+all lanes in the quad must be active.
+This is a weaker requirement than *wave-uniform control flow* called *quad-uniform control flow*.
+Quad-uniform control flow may still be *divergent* across a wave,
+but it satisfies the requirements for well-defined gradient calculations on each active quad,
+since each gradient operation will only read from other lanes in the same quad.
+`QuadAny` makes it convenient to write code that preserves quad-uniform control flow.
+
+<a id="implicit-lod-sharing"></a>
+
+### Implicit LOD sharing
+
+For implicit-gradient sampling, implementations can choose to
+share the same LOD calculation across all 4 pixels
+in a 2x2 stamp (but no larger area), or perform
+per-pixel LOD calculations.
+
+Given derivatives, the rest of the LOD determination
+is described in the [LOD Calculations](#archive-7-18-11) section.
+
+<a id="sample-gradients"></a>
+
+### Explicit gradients and exceptional values
+
+Explicit-gradient sampling uses shader-supplied derivatives of the spatial texture coordinates in the x and y directions. These derivatives are in normalized texture coordinate space.
+
+The x-direction derivatives specify du/dx, dv/dx and dw/dx for the spatial dimensions present in the texture. The y-direction derivatives specify du/dy, dv/dy and dw/dy. Explicit-gradient sampling calculates LOD independently for each pixel shader invocation, rather than sharing one calculation across a 2x2 pixel group.
+
+If the derivative inputs to explicit-gradient sampling came from derivative
+calculation instructions in the Pixel Shader and
+the values include INF/NaN, the behavior of explicit-gradient sampling
+may not match implicit-gradient sampling (which implicitly
+computes the derivative).  i.e. The INF/NaN values
+may affect the LOD calculation differently.
 
 <a id="archive-7-18-11"></a>
 
@@ -1701,16 +1884,6 @@ The range of the shader-supplied LOD bias is `[-16.0f, 15.99f]`, with both endpo
 
 Clamping to `MinLOD`/`MaxLOD` does not make an out-of-range shader bias input valid. DXIL validation diagnoses an out-of-range constant bias operand. An out-of-range shader-computed bias is not required to raise a runtime error.
 
-<a id="lod-operation-controls"></a>
-
-### LOD selection by operation
-
-`Sample`, `SampleBias`, `SampleCmp` and [`SampleCmpBias`](#expanded-comparison-sampling) use implicit gradients. `SampleBias` and `SampleCmpBias` add their shader bias. `SampleGrad` and [`SampleCmpGrad`](#expanded-comparison-sampling) use supplied spatial gradients. `SampleLevel` and [`SampleCmpLevel`](#sample-cmp-level) use an explicit LOD and no derivative-derived anisotropy. See [DXBC LOD control forms](dxbc.md#lod-control-forms).
-
-`CalculateLevelOfDetail` returns the corresponding clamped LOD. `CalculateLevelOfDetailUnclamped` returns the unclamped result. `Gather` operates at the most detailed mip of the view rather than choosing a derivative-derived mip. A sample's optional minimum LOD operand supplies an additional lower clamp.
-
-Shader Model 6.8 and later support `CalculateLevelOfDetail` and `CalculateLevelOfDetailUnclamped` overloads accepting comparison samplers. These LOD query overloads are required by SM6.8, independently of the optional gradient/bias sampling capability, and use the same LOD computations as non-comparison sampler overloads.
-
 <a id="lod-query-boundaries"></a>
 
 ### LOD query bounds and anisotropic filtering
@@ -1721,25 +1894,40 @@ If the sampler is using anisotropic filtering the LOD should
 correspond to the fractional mip level based on the smaller
 axis of the elliptical footprint.
 
+<a id="archive-7-18-10"></a>
+
+### Mipmap Selection
+
+Suppose the task at hand is to choose a mipmap level from a Resource, given a floating point LOD value. The
+choice of mipmap level is based on the particular choice of filter mode in the [Sampler State](#sampler-model);
+in which the possible choices are POINT and LINEAR. Ordinary anisotropic texture filtering uses LINEAR mipmap selection; [point mip anisotropic filtering](#anisotropic-point-mip) is a capability-dependent alternative.
+
+- If the Sampler defines a Filter for which MIP is set to POINT (otherwise known as 'nearest'), the LOD is first converted to at least 8.8
+  fixed point (if not already in fixed point form), 0.5 is added, and then the integer part of the LOD is taken as the mipmap level (clamped
+  to available miplevels or any settings for clamping miplevels). This selects the "nearest" miplevel.
+- If the Sampler defines a Filter for which MIP is set to LINEAR:
+  - The two nearest mipmaps are selected as follows.
+  - First, the LOD is converted to at least 8.8
+    fixed point (if not already in fixed point form). Call this fxpLOD.
+  - The integer part of the fxpLOD is the first miplevel. Call this mipFloor.
+  - The second miplevel, call it mipCeil, is mipFloor+1.
+  - The selected miplevels are clamped to the range of mipmaps available, plus any other settings for clamping miplevels.
+  - The weight for mipCeil, call it wMipCeil, is the fractional component of fxpLOD, converted to float.
+  - The weight for mipFloor, call it wMipFloor, is 1.0f - wMipCeil.
+
+    In the past multiple IHVs have cheated here (weight selection) with tactics such as snapping LOD values loosely "around" a given mipmap
+    level to that level in order to avoid performing fetches from multiple mipmap levels. Such practices were always in
+    violation of spec, and will continue to be violations in Direct3D 12.
+  - Finally, the texture filtering operation receives the pair of chosen miplevels and weights. The filter can perform some sampling operation
+    at each miplevel and combines them using the weights: sampleAt(mipCeil) \* wMipCeil + sampleAt(mipFloor) \* wMipFloor,
+    where the particular sample operation performed depends on the filtering mode (and multiple such operations involving LINEAR mipmap selection
+    could be involved in a complicated filtering process, e.g. in anisotropic filtering).
+
 <a id="anisotropic-point-mip"></a>
 
 ### Anisotropic filtering with point mip selection
 
 `D3D12_FEATURE_DATA_D3D12_OPTIONS19::AnisoFilterWithPointMipSupported` enables `D3D12_FILTER_MIN_MAG_ANISOTROPIC_MIP_POINT`, `D3D12_FILTER_COMPARISON_MIN_MAG_ANISOTROPIC_MIP_POINT`, `D3D12_FILTER_MINIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT` and `D3D12_FILTER_MAXIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT`. These retain anisotropic minification/magnification but use point mip selection instead of linear mip interpolation.
-
-<a id="archive-7-18-12"></a>
-
-### TextureCube Edge and Corner Handling
-
-TextureCube filtering near Cube edges, where 2x2 (bilinear) filter taps would fall off a face are required to spill over by
-one texel row/column to the appropriate adjacent map.
-
-At TextureCube corners, a linear combination of the three
-relevant samples is required. The ideal (reference) linear combination of the three samples in the corner case is as follows:
-Imagine flattening out the Cube faces at the corner, yielding 3 texels and a missing one.
-Apply bilinear weights on this virtual grid of 4 texels, and then divide the weight for the missing texel evenly amongst
-the 3 other texels. It is alternatively permissible for an implementation to, instead of dividing the weight evenly amongst the
-3 other texels, just split the weight of the missing texel across the 2 adjacent texels.
 
 <a id="archive-7-18-13"></a>
 
@@ -1773,7 +1961,9 @@ Gather operates only on view mip 0, returning an out-of-bounds result if that mi
 
 <a id="archive-5-8-5"></a>
 
-### Empty-Set Cases
+<a id="empty-set-cases"></a>
+
+### Empty sets and access to clamped mips
 
 Suppose a ShaderResourceView on a resource is defined which limits the miplevels visible in the resource. Now suppose a per-resource MinLOD clamp is set such that the
 intersection of the remaining active miplevels after the clamp, with the miplevels used in a ShaderResourceView, is empty. e.g using a ShaderResourceView of mipmaps
@@ -1917,15 +2107,30 @@ The status returned by a resource access describes whether the accessed footprin
 
 Mapping-status returns and per-sample minimum LOD clamps require [Tiled Resources Tier 2 or higher](resources.md#tiled-tiers).
 
-Mapping status is not returned by constant-buffer reads, resource-information queries (including LOD queries), resource writes or atomic operations.
-
 Per-sample minimum LOD clamps are not supported for explicit-LOD sampling, fixed-LOD-zero comparison sampling, unfiltered loads or gathers. Clamp and mapping status can be requested independently.
+
+<a id="archive-5-9-4-5-4"></a>
+
+### Per-sample MinLOD Clamp
+
+To help shaders avoid areas in mipmapped Tiled Resources that are known to be non-mapped, most shader operations that involve using a Sampler (filtering) have
+a mode that allows the shader to pass an additional float32 MinLOD clamp parameter to the texture sample. This value is in the View's mipmap number space, as opposed
+to the underlying resource.
+
+The hardware performs max(fShaderMinLODClamp,fComputedLOD) in the same place in the LOD calculation where the per-Resource MinLOD clamp occurs (which is also a max()).
+
+If the result of applying the Per-sample LOD clamp and any other LOD clamps defined in the sampler is an empty set, the result is the same out of bounds access result as the
+per-Resource minLOD clamp: 0 for components in the surface format and defaults for missing components.
+
+LOD queries provide clamped and unclamped LOD results. The clamped result reflects the sampler and per-resource clamps, but not a per-sample clamp. The per-sample clamp is controlled by the shader, which can apply it to the queried LOD if desired.
 
 <a id="archive-5-9-4-5-2"></a>
 
 ### Shader Feedback About Mapped Areas
 
 A resource read operation can return an opaque mapping-status value describing whether its accessed footprint was fully mapped. The shader must not directly read or modify its bits. A fully mapped check interprets this status.
+
+Mapping status is not returned by constant-buffer reads, resource-information queries (including LOD queries), resource writes or atomic operations.
 
 <a id="archive-5-9-4-5-3"></a>
 
@@ -1952,21 +2157,6 @@ One complication for logging is there is no mechanism for reporting the exact
 set of tiles that would have been accessed. The application can make conservative guesses
 based on knowing the coordinates it used for access, as well as using an LOD
 query which returns what the hardware lod calculation is.
-
-<a id="archive-5-9-4-5-4"></a>
-
-### Per-sample MinLOD Clamp
-
-To help shaders avoid areas in mipmapped Tiled Resources that are known to be non-mapped, most shader operations that involve using a Sampler (filtering) have
-a mode that allows the shader to pass an additional float32 MinLOD clamp parameter to the texture sample. This value is in the View's mipmap number space, as opposed
-to the underlying resource.
-
-The hardware performs max(fShaderMinLODClamp,fComputedLOD) in the same place in the LOD calculation where the per-Resource MinLOD clamp occurs (which is also a max()).
-
-If the result of applying the Per-sample LOD clamp and any other LOD clamps defined in the sampler is an empty set, the result is the same out of bounds access result as the
-per-Resource minLOD clamp: 0 for components in the surface format and defaults for missing components.
-
-LOD queries provide clamped and unclamped LOD results. The clamped result reflects the sampler and per-resource clamps, but not a per-sample clamp. The per-sample clamp is controlled by the shader, which can apply it to the queried LOD if desired.
 
 <a id="mapping-feedback-instructions"></a>
 
@@ -2143,42 +2333,73 @@ The 6 least significant bits of each offset value are honored as a signed value,
 
 Operand layouts are defined under [DXBC programmable gather offsets](dxbc.md#programmable-gather-offsets) and [DXIL texture operands](#dxil-texture-operands).
 
-<a id="non-normalized-coordinates"></a>
+<a id="sampling-precision"></a>
 
-## Non-normalized coordinate sampling
+## Sampling precision and invariants
 
-Samplers with `D3D12_SAMPLER_FLAG_NON_NORMALIZED_COORDINATES` set must sample from the target texture at the coordinates specified, unscaled by the texture's dimensions.
+<a id="archive-7-18-16"></a>
 
-When non-normalized coordinates are used, the following restrictions apply:
-* The SRV being sampled must be `D3D12_SRV_DIMENSION_TEXTURE1D` or `D3D12_SRV_DIMENSION_TEXTURE2D`
-* The SRV's mip-count must be 1.
-* The sampling coordinate valid range is `x:[0, width)` and `y:[0, height)`
-* The `Offset` parameter in `Sample*` functions must not be used
-* The `D3D12_FILTER` must be one of
-  * `D3D12_FILTER_MIN_MAG_MIP_POINT`
-  * `D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT`
-  * `D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT`
-  * `D3D12_FILTER_MINIMUM_MIN_MAG_LINEAR_MIP_POINT`
-  * `D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT`
-  * `D3D12_FILTER_MAXIMUM_MIN_MAG_LINEAR_MIP_POINT`
+### Texture Sampling Precision
 
-  Where the `min` and `mag` filters are equal, `mip` is `POINT`, and comparison and anisotropy are disabled.
-* `MinLOD`, `MaxLOD`, and `MipLODBias` must be 0
-* `AddressU` and `AddressV` must be `D3D12_TEXTURE_ADDRESS_MODE_CLAMP` or `D3D12_TEXTURE_ADDRESS_MODE_BORDER`
+<a id="archive-7-18-16-1"></a>
 
-The result of sampling outside of the valid range is generally undefined in terms of what value may be returned.
+#### Texture Addressing and LOD Precision
 
-Sampler creation and root signature creation (for static samplers) validate the capability, filter, LOD/bias and address-mode requirements. See [non-normalized coordinate samplers](binding.md#non-normalized-samplers).
+During [Texture Sampling](#archive-7-18), the amount of range required for selecting texels (after scaling normalized
+texture coordinates by texture size) is at least 2^16. This range is centered around 0.
 
-`D3D12_FEATURE_DATA_D3D12_OPTIONS17::NonNormalizedCoordinateSamplersSupported` reports support for non-normalized coordinate sampling.
+The amount of subtexel precision required (after scaling texture coordinates by texture size) is at least 8-bits
+of fractional precision (2^8 subdivisions).
 
-Support for non-normalized texture sampling is implied by, and must be supported on, drivers that report their DDI version to be 0100 or greater.
+In mipmap selection, after conversion from float, at least 8-bits must represent the integer component of the LOD, and at least
+8-bits must represent the fractional component of an LOD (2^8
+subdivisions).
+
+See the discussion in the [Fixed Point Integers](numeric-and-data-rules.md#numeric-3-2-4) section on how fixed point numbers should be defined
+and how it relates to texture coordinate precision.
+
+<a id="archive-7-18-16-2"></a>
+
+#### Texture Filtering Arithmetic Precision
+
+All of the texture filtering operations in D3D12, when being performed
+on floating point formats (regardless of format width), are required to
+follow the D3D12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1), with one exception: When a filter
+weight of 0.0 is encountered, NaN's or signed zeros may or may not be propagated from the source texture.
+
+Texture filtering operations performed on fixed point formats must be done with at least as much precision
+as the format.
+
+<a id="archive-7-18-16-3"></a>
+
+#### General Texture Sampling Invariants
+
+For standard color filtering (not the comparison transform), here are some general observations about things that can be expected of texture filtering operations.
+
+- Point sampling always yields a single texel, exactly.
+- On a filter that samples from multiple texels, the output must fall between the min and the max values of the texels accessed. Consequently,
+  filtering a constant-color texture always yields that color. The one exception to this is that as stated [for point sampling](#point-sample-float32),
+  point sampling of a denormalized 32-bit float value, the result may or
+  may not be flushed.
+- In a bilinear filter operation, colors must increase or decrease monotonically as a function of the U or V filter weights.
 
 <a id="sampler-feedback"></a>
 
 ## Sampler feedback usage recording
 
 Sampler feedback writes record the texture footprint that a sampling operation would use, rather than returning filtered color. Feedback resources [pair with the sampled texture](binding.md#create-sampler-feedback-uav).
+
+<a id="feedback-method-contract"></a>
+
+### Feedback method kinds and stage availability
+
+`FeedbackTexture2D<type>` methods take a paired `Texture2D`. `FeedbackTexture2DArray<type>` methods take a paired `Texture2DArray`. The feedback map `type` is `SAMPLER_FEEDBACK_MIN_MIP` or `SAMPLER_FEEDBACK_MIP_REGION_USED`. The sampled coordinates have two spatial components, with an additional array slice component for `Texture2DArray`.
+
+Sampler feedback operations require Shader Model 6.5 or later and sampler feedback device support.
+
+`WriteSamplerFeedback` uses implicit derivatives; `WriteSamplerFeedbackBias` additionally applies a shader LOD bias. These forms are supported in pixel shaders and, from Shader Model 6.6, in compute shaders under the [compute derivative and quad-layout requirements](compute.md#compute-quads). `WriteSamplerFeedbackLevel` uses an explicit LOD and `WriteSamplerFeedbackGrad` uses explicit gradients; both are supported in all shader stages supporting sampler feedback.
+
+The [DXIL reference](dxil.md#sampler-feedback-instructions) defines the compiled instruction forms.
 
 <a id="feedback-capability-tiers"></a>
 
@@ -2205,6 +2426,60 @@ The tiers are organized as version-numbers-with-fractions as follows:
       * The ArraySize field must span the full array element count of the resource.
 
 * TIER_1_0 (i.e., version 1.0) indicates sampler feedback is supported for all texture addressing modes, and feedback-writing methods are supported irrespective of the passed-in shader resource view.
+
+<a id="feedback-zero-offset"></a>
+
+### Paired texture identity and zero-offset footprint
+
+The texture parameter indicates which texture to generate feedback for. If the texture parameter does not match the resource used when creating the binding, the behavior is undefined.
+
+The writing of feedback does not support offsets. That is, all feedback should be written assuming samples at zero offsets.
+
+<a id="feedback-footprint"></a>
+
+### Feedback footprint and helper behavior
+
+`WriteSamplerFeedback`, `WriteSamplerFeedbackBias`, `WriteSamplerFeedbackLevel` and `WriteSamplerFeedbackGrad` mirror the corresponding implicit, bias, explicit LOD and explicit gradient sampling footprint calculations.
+
+Meaningful values for sampler feedback are obtained through [transcoding](resource-operations.md#feedback-transcoding). The interpretations depend on whether the map records [minimum mip](#minmip-feedback-map) or [mip region use](#mipregionused-feedback-map).
+
+If the paired texture is a tiled resource with packed mips, feedback writes involving the packed mips don't behave differently from non-packed mips.
+
+In some cases, a filtering mode may involve a computation with multiple texture reads where some of the reads are zero-weight (i.e., are multiplied by zero).
+
+These zero-weight reads may cause feedback to be written to the feedback map, or they may not, depending on the graphics hardware's implementation of the sampler.
+
+Sampler feedback can not be used with a paired resource with sample count greater-than-one. This restriction is related to the fact that there isn't a way to call Sample on those resources.
+
+If anisotropic filtering is used and the sampled texture has mip count 1, feedback writes may include "false positives"- that is, conservative behavior.
+
+>#### Remark
+> Applications seeking to avoid conservative behavior may choose to circumvent it by allocating the affected anisotropic-filtered textures with mip count greater than one.
+
+Feedback map UAVs may be created against a NULL paired texture. If shader code involves writes to a feedback map, but the feedback's shader bind name either
+* is not bound to any descriptor, or
+* is bound to a feedback UAV descriptor, but the descriptor was created using a NULL paired texture
+
+then the writes have no effect.
+
+On [pixel shader helper lanes](pixel-shaders.md#helper-lanes), sampler feedback writes are discarded, consistently with other UAV writes.
+
+>#### Remark
+> While discard of sampler feedback from helper lanes is a clean and consistent design, it's worth calling out an implication that has.
+>
+> Suppose you have a normal-map. It is giant, so you store it as a tiled resource and stream in parts of it as needed. And at a high level, you have a shader which loads a value from this normal-map and uses that normal as UVW to sample something else.
+>
+> Suppose, given this situation, you're an active lane and you have a neighboring helper lane. You sample from the normal-map, and your helper lane does the same. You write feedback for the sample, also.
+>
+> You ideally would have sampled from {mip 0, left tile} so you write that. The neighboring helper lane would have ideally have sampled {mip 0, middle tile}.
+>
+> What if sampler feedback is not kept for helper lanes? The next time we run through this shader, given, say, no change in camera or anything, we will have loaded the left tile but not the middle tile. Once again we're the only one active lane. We sample a normal from mip 0, and our helper lane samples from some low quality mip level, say mip 5. Normally it wouldn't matter if a helper lane samples from a low-quality mip level, since all its work gets discarded anyway. But, we can think of some troublesome situations.
+>
+> Suppose the thing we need to do with our sampled value is take a derivative of it. While this sounds a bit contrived, it can happen. Our derivative would compare a sampled value from a mip 0 versus a sampled value from mip 5. This wouldn't be a very reliable derivative. Why might we need a derivative? Well, maybe we want to do another sample.
+>
+> More specifically, we might need a derivative because we want to sample from a sky-box volume texture, and use the previously-sampled normal value as an input UVW. The sample of the sky-box could have unappealing artifacts if its LOD selection is based on a bad derivative.
+>
+> In the cases where this poses a problem, applications could work around it by, for example, avoiding primitives which very closely straddle tile boundaries.
 
 <a id="feedback-map-interpretation"></a>
 
@@ -2363,261 +2638,3 @@ Hardware samples and updates a MipRegionUsed feedback map as follows (in steps t
 A MipRegionUsed feedback map contains strictly more information than a MinMip feedback map:
 * A MipRegionUsed feedback map conveys what can be thought of as a "bitfield of mip levels".
 * A MinMip feedback map conveys an "index of the rightmost-set bit in that bitfield of mip levels".
-
-<a id="feedback-method-contract"></a>
-
-### Feedback method kinds and stage availability
-
-`FeedbackTexture2D<type>` methods take a paired `Texture2D`. `FeedbackTexture2DArray<type>` methods take a paired `Texture2DArray`. The feedback map `type` is `SAMPLER_FEEDBACK_MIN_MIP` or `SAMPLER_FEEDBACK_MIP_REGION_USED`. The sampled coordinates have two spatial components, with an additional array slice component for `Texture2DArray`.
-
-Sampler feedback operations require Shader Model 6.5 or later and sampler feedback device support.
-
-`WriteSamplerFeedback` uses implicit derivatives; `WriteSamplerFeedbackBias` additionally applies a shader LOD bias. These forms are supported in pixel shaders and, from Shader Model 6.6, in compute shaders under the [compute derivative and quad-layout requirements](compute.md#compute-quads). `WriteSamplerFeedbackLevel` uses an explicit LOD and `WriteSamplerFeedbackGrad` uses explicit gradients; both are supported in all shader stages supporting sampler feedback.
-
-The [DXIL reference](dxil.md#sampler-feedback-instructions) defines the compiled instruction forms.
-
-<a id="feedback-zero-offset"></a>
-
-### Paired texture identity and zero-offset footprint
-
-The texture parameter indicates which texture to generate feedback for. If the texture parameter does not match the resource used when creating the binding, the behavior is undefined.
-
-The writing of feedback does not support offsets. That is, all feedback should be written assuming samples at zero offsets.
-
-<a id="feedback-footprint"></a>
-
-### Feedback footprint and helper behavior
-
-`WriteSamplerFeedback`, `WriteSamplerFeedbackBias`, `WriteSamplerFeedbackLevel` and `WriteSamplerFeedbackGrad` mirror the corresponding implicit, bias, explicit LOD and explicit gradient sampling footprint calculations.
-
-Meaningful values for sampler feedback are obtained through [transcoding](resource-operations.md#feedback-transcoding). The interpretations depend on whether the map records [minimum mip](#minmip-feedback-map) or [mip region use](#mipregionused-feedback-map).
-
-If the paired texture is a tiled resource with packed mips, feedback writes involving the packed mips don't behave differently from non-packed mips.
-
-In some cases, a filtering mode may involve a computation with multiple texture reads where some of the reads are zero-weight (i.e., are multiplied by zero).
-
-These zero-weight reads may cause feedback to be written to the feedback map, or they may not, depending on the graphics hardware's implementation of the sampler.
-
-Sampler feedback can not be used with a paired resource with sample count greater-than-one. This restriction is related to the fact that there isn't a way to call Sample on those resources.
-
-If anisotropic filtering is used and the sampled texture has mip count 1, feedback writes may include "false positives"- that is, conservative behavior.
-
->#### Remark
-> Applications seeking to avoid conservative behavior may choose to circumvent it by allocating the affected anisotropic-filtered textures with mip count greater than one.
-
-Feedback map UAVs may be created against a NULL paired texture. If shader code involves writes to a feedback map, but the feedback's shader bind name either
-* is not bound to any descriptor, or
-* is bound to a feedback UAV descriptor, but the descriptor was created using a NULL paired texture
-
-then the writes have no effect.
-
-On [pixel shader helper lanes](pixel-shaders.md#helper-lanes), sampler feedback writes are discarded, consistently with other UAV writes.
-
->#### Remark
-> While discard of sampler feedback from helper lanes is a clean and consistent design, it's worth calling out an implication that has.
->
-> Suppose you have a normal-map. It is giant, so you store it as a tiled resource and stream in parts of it as needed. And at a high level, you have a shader which loads a value from this normal-map and uses that normal as UVW to sample something else.
->
-> Suppose, given this situation, you're an active lane and you have a neighboring helper lane. You sample from the normal-map, and your helper lane does the same. You write feedback for the sample, also.
->
-> You ideally would have sampled from {mip 0, left tile} so you write that. The neighboring helper lane would have ideally have sampled {mip 0, middle tile}.
->
-> What if sampler feedback is not kept for helper lanes? The next time we run through this shader, given, say, no change in camera or anything, we will have loaded the left tile but not the middle tile. Once again we're the only one active lane. We sample a normal from mip 0, and our helper lane samples from some low quality mip level, say mip 5. Normally it wouldn't matter if a helper lane samples from a low-quality mip level, since all its work gets discarded anyway. But, we can think of some troublesome situations.
->
-> Suppose the thing we need to do with our sampled value is take a derivative of it. While this sounds a bit contrived, it can happen. Our derivative would compare a sampled value from a mip 0 versus a sampled value from mip 5. This wouldn't be a very reliable derivative. Why might we need a derivative? Well, maybe we want to do another sample.
->
-> More specifically, we might need a derivative because we want to sample from a sky-box volume texture, and use the previously-sampled normal value as an input UVW. The sample of the sky-box could have unappealing artifacts if its LOD selection is based on a bad derivative.
->
-> In the cases where this poses a problem, applications could work around it by, for example, avoiding primitives which very closely straddle tile boundaries.
-
-<a id="sampling-precision"></a>
-
-## Sampling precision and invariants
-
-<a id="archive-7-18-16"></a>
-
-### Texture Sampling Precision
-
-<a id="archive-7-18-16-1"></a>
-
-#### Texture Addressing and LOD Precision
-
-During [Texture Sampling](#archive-7-18), the amount of range required for selecting texels (after scaling normalized
-texture coordinates by texture size) is at least 2^16. This range is centered around 0.
-
-The amount of subtexel precision required (after scaling texture coordinates by texture size) is at least 8-bits
-of fractional precision (2^8 subdivisions).
-
-In mipmap selection, after conversion from float, at least 8-bits must represent the integer component of the LOD, and at least
-8-bits must represent the fractional component of an LOD (2^8
-subdivisions).
-
-See the discussion in the [Fixed Point Integers](numeric-and-data-rules.md#numeric-3-2-4) section on how fixed point numbers should be defined
-and how it relates to texture coordinate precision.
-
-<a id="archive-7-18-16-2"></a>
-
-#### Texture Filtering Arithmetic Precision
-
-All of the texture filtering operations in D3D12, when being performed
-on floating point formats (regardless of format width), are required to
-follow the D3D12 [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1), with one exception: When a filter
-weight of 0.0 is encountered, NaN's or signed zeros may or may not be propagated from the source texture.
-
-Texture filtering operations performed on fixed point formats must be done with at least as much precision
-as the format.
-
-<a id="archive-7-18-16-3"></a>
-
-#### General Texture Sampling Invariants
-
-For standard color filtering (not the comparison transform), here are some general observations about things that can be expected of texture filtering operations.
-
-- Point sampling always yields a single texel, exactly.
-- On a filter that samples from multiple texels, the output must fall between the min and the max values of the texels accessed. Consequently,
-  filtering a constant-color texture always yields that color. The one exception to this is that as stated [for point sampling](#point-sample-float32),
-  point sampling of a denormalized 32-bit float value, the result may or
-  may not be flushed.
-- In a bilinear filter operation, colors must increase or decrease monotonically as a function of the U or V filter weights.
-
-<a id="archive-7-18-17"></a>
-
-### Sampling Unbound Data
-
-Sampling through a null SRV descriptor returns zero in all components. An uninitialized or out-of-range descriptor is not thereby made a null descriptor. See [null descriptors](binding.md#null-descriptors).
-
-<a id="minimum-precision"></a>
-
-## Minimum precision and native arithmetic
-
-Minimum-precision declarations permit an implementation to use higher precision. They do not request a particular physical register allocation. D3D12 reports minimum-precision support through [`D3D12_FEATURE_DATA_D3D12_OPTIONS::MinPrecisionSupport`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options). See [Native 16-bit shader execution](numeric-and-data-rules.md#native16).
-
-<a id="dxil-minimum-precision"></a>
-
-### DXIL minimum precision
-
-DXIL represents 16-bit minimum-precision floating-point and integer values as `half` (`f16` in overload names) and `i16` when the [`UseNativeLowPrecision` flag](dxil.md#native-low-precision) is unset. There is no separate 10-bit minimum-precision level in DXIL.
-
-Setting that flag selects native 16-bit semantics for the same IR types, subject to the [native 16-bit support requirements](numeric-and-data-rules.md#native16). With the flag unset, the [16-bit minimum-precision numeric rules](#archive-7-20-2-2) apply, and execution at higher precision remains permitted.
-
-<a id="archive-7-20-2"></a>
-
-### Precision Levels
-
-#### DXBC precision profiles
-
-Historical SM4/SM5 minimum-precision availability and representation are summarized below. “Optional” describes the historical shader profile, not a new D3D12 format support query. Native float16 representation follows the [float16 numeric definition](numeric-and-data-rules.md#numeric-3-1-5).
-
-<a id="LowPrecisionTable"></a>
-
-| | Default Precision | Min 10-bit fixed point (2.8) | Min 16-bit int / float | 32-bit int/float | 64-bit float |
-|---|---|---|---|---|---|
-| Executing at higher precision allowed? | - | Y | Y | N | N |
-| Shader Constants | - | N | N | Y | Y |
-| Required support | fp32 / int32 | opt | opt | Y | opt |
-| Float range | - | [-2,2) | See the float16 definition | Full IEEE 754 | Full IEEE 754 |
-| Float magnitude range | - | 2^-8...2 | On SM 4+, includes INF/NAN | Full IEEE 754 | Full IEEE 754 |
-| Int range | - | - | Full range signed and unsigned on SM4+ | full | - |
-
-<a id="archive-7-20-2-1"></a>
-
-#### DXBC 10-bit min precision level
-
-This is a 2.8 fixed point value, though the fixed point semantics may not be identical to the general [fixed point semantics](numeric-and-data-rules.md#numeric-3-2-4). Following those fixed point semantics is recommended for future hardware that may choose to implement the 10-bit precision level.
-
-8-bit UNORM data is invertable when passed through 10-bit min-precision storage. For example: Suppose UNORM 8-bit data that is point sampled from the texture format DXGI_FORMAT_R8G8B8A8_UNORM gets read into a shader and is stored and passed around in the 10-bit representation. If that data is subsequently written unchanged out to a UNORM 8-bit output (such as a DXGI_FORMAT_R8G8B8A8_UNORM rendertarget) the output UNORM value matches the input UNORM value. This guarantee does not (cannot) apply for other formats passing through 10-bit, such as 8-bit UNORM_SRGB or higher precision UNORM values like 16-bit UNORM.
-
-From the shader point of view the 10-bit min-precision level appears as a float value with at minimum [-2,2) range.
-
-Support for 10-bit minimum precision does not imply support for 16-bit minimum precision.
-
-<a id="archive-7-20-2-2"></a>
-
-#### 16-bit min-precision level
-
-<a id="archive-7-20-2-2-1"></a>
-
-##### float16
-
-For float values, this is [16-bit floating point](numeric-and-data-rules.md#numeric-3-1-5).
-
-Conversion from float32 (e.g. from shader constants) to float16 may or may not flush float16 denorm to 0, and round to zero is used, per the [floating point conversion rules](numeric-and-data-rules.md#numeric-3-2-2) for high to low precision float. Float16 arithmetic operations within the shader may or may not flush float16 denorm to 0, and may either round to nearest even or truncate to a representable number. Out of range values in conversion from float32 or arithmetic may produce +/-MAX_FLOAT16 or +/- INF.
-
-<a id="archive-7-20-2-3"></a>
-
-##### int16/uint16
-
-Integer arithmetic is available on 16-bit minimum-precision values; implementations may use wider integer operations without truncating results to 16 bits.
-
-### DXBC minimum-precision operand rules
-
-<a id="archive-7-20-3-3"></a>
-
-#### Usage Cases
-
-The dest and source operand tokens in SM 4.0+ can use the MIN_PRECISION enum in the following circumstances:
-
-- Any instruction that returns values to the shader
-
-  - e.g. mul
-
-- Any memory fetch (incl texture sampling) or data move
-- Type conversion instructions
-
-  - Those involving doubles, e.g. ftod or dtof only allow precision lowering on the float32 side of the operation.
-  - Other conversions, such as f32tof16, allow precision lowering on either side of the operation.
-
-- Exceptions (precision lowering not allowed)
-
-  - double precision arithmetic
-  - atomic operations
-  - load/store to non-Typed Unordered Access Views (Typed UAVs ok, since that involves format conv.)
-  - Geometry Shader stream output
-
-- Input and output attribute declarations
-
-  - At VS input, the input data types continue to be defined externally (Input Layout), but MIN_PRECISION can still be part of the shader input declaration, indicating how the shader will expect to see the data after it has been read in (post format conversion).
-
-<a id="archive-7-20-3-4"></a>
-
-#### Interpreting minimum precision
-
-- Source operands are incoming stored at the (minimum) precision indicated on the operand. If no minimum precision is specified (default) the operand precision is 32-bit.
-- The precision specified on the output operand determines the minimum storage needed for the output as well as the minimum precision for the operation.
-- Mixing precisions across operands and the instruction is valid, but should be rare. Drivers may need to expand format changes into separate individual type conversions to the instruction’s precision unless the conversion is supported natively.
-- Precisions on the index value in dynamic indexing scenarios or other addressing (such as texture coordinates for a texture fetch) just follow the precision indicated on the value, unaffected by the instruction precision. The same applies for condition parameters in conditional instructions (like movc).
-
-<a id="archive-7-20-3-5"></a>
-
-#### Shader Constants
-
-For Shader Models 4+, Shader Constants feeding 16-bit in the shader are specified as float32 or UINT32/INT32 as appropriate (i.e. unchanged from the way constants feed into float32 arithmetic).
-
-Shader constants are defined at full 32-bit per component. New hardware implementing low precision is encouraged to design efficient downconversion support upon constant access, otherwise some driver work or extra conversion instructions will need to be added by the driver into shaders that read 32-bit per component constants into lower precision shader operations.
-
-<a id="archive-7-20-3-6"></a>
-
-#### Referencing Shader Constants within Shaders
-
-When referencing a shader constant from a low precision instruction, if the constant value is out of the range of the instruction’s precision level, the value read is undefined. For constant values within range of a low precision instruction reference, the precision of the value may still get quantized down from full 32 bits.
-
-Shader constants referenced in shader source operands will be marked at the precision they are to be referenced at, even though they come down the API/DDI at 32-bit per component.
-
-- The constant buffer precision indicated on reference may be different than the precision of a given instruction, since multiple instructions in the shader at different precisions may read the same constant.
-- The HLSL compiler guarantees that all accesses of a given constant are marked with the same precision, indicating how much storage is needed for them regardless of what precision operations that reference them are using.
-- Implementations that may need to downconvert constants ahead of shader invocation (likely not ideal) can easily determine the required precision/storage for constants within a shader just by observing how they are tagged on first reference in the shader.
-- In cases of dynamic indexing of constants, there is no way to know which parts of a constant buffer will be referenced at what precision ahead of time. The minimum-precision declaration model does not provide per-index constant precision declarations.
-
-<a id="archive-7-20-3-7"></a>
-
-#### Component Swizzling
-
-Low precision data is referenced by component in masks and swizzles – xyzw - just like default precision data. It is as though the registers do have a smaller number of bits (for hardware that supports lower precision). This is unlike the way double precision is mapped, where xy contains one double and zw contains another. Low precision doesn’t yield sub-fields within .x for example.
-
-The HLSL compiler will not generate code that mixes precisions in different components of any xyzw register (mostly for simplicity, even though this may not matter for hardware).
-
-<a id="archive-7-20-3-8"></a>
-
-#### Low Precision Shader Limits
-
-The use of min / low precision specifiers never increases the maximum amount of resources available to a shader (such as limits on inputs, outputs or temp storage), since the shader must always be able to function on hardware that does not operate at low precision.

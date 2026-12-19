@@ -39,8 +39,8 @@ D3D12 resource it depends on has been destroyed or is otherwise
 inaccessible (such as being declared as nonresident).
 
 One way to use descriptors is to place them in *descriptor heap(s)*,
-which are backing memory for descriptors. In this case descriptor
-*tables* must be defined -- these identify a range in a descriptor heap
+which are backing memory for descriptors. Shaders can access descriptors through [direct heap indexing](#direct-indexing) or descriptor
+*tables*. A descriptor table identifies a range in a descriptor heap
 to the pipeline so it knows where to look to find which descriptors to
 use at Draw/Dispatch time. Descriptor tables and heaps are defined below.
 
@@ -278,1575 +278,6 @@ memory if necessary to maximize throughput from CPU to GPU.
 
 Methods for manipulating descriptors from the CPU can be called by the
 application in an immediate, free threaded manner.
-
-<a id="null-descriptors"></a>
-
-### Null descriptors
-
-#### Creation and access compatibility
-
-To create a null SRV or UAV descriptor, applications pass NULL for the resource pointer and provide a valid view description. The description must specify the view type, such as Texture2D or Texture1D. Numerical parameters, such as the number of mipmaps, must have values that could have been valid for a resource. [Acceleration structure SRVs](#acceleration-structure-srv) use a GPU address in the description rather than a resource pointer and have their own [null-address rule](#acceleration-structure-srvs).
-
-A null description passed to `CreateConstantBufferView` creates a null CBV. This differs from passing a null description with a non-null resource to an [SRV or UAV creation method](#descriptor-creation), which requests a default view of that resource.
-
-#### Shader access results
-
-The shader access must be compatible with the null descriptor's type. The [array/non-array texture compatibility rules](#texture-view-dimension-compatibility) also apply to null SRVs and UAVs. For example, accessing a null Texture1D SRV as a Texture2D is undefined and could result in device reset. An uninitialized descriptor or an [out-of-bounds descriptor-table index](#table-indexing) is not a null descriptor.
-
-The following table defines compatible accesses through null descriptors. TODO entries identify gaps in this manuscript, not undefined API behavior.
-
-| Access | Result |
-|---|---|
-| Constant-buffer load through a null CBV | Zero |
-| Load through a null SRV or UAV | Zero in all returned components, including components absent from the view format. [Missing component defaults](formats.md#missing-components) are not substituted |
-| Non-comparison texture sampling or gathering through a null SRV | Zero in all returned components, including components absent from the view format. [Missing component defaults](formats.md#missing-components) are not substituted |
-| Comparison texture sampling or gathering through a null SRV | Zero, rather than the result of comparing the reference value against a zero texel |
-| Store through a null UAV | The write is discarded |
-| Atomic operation through a null UAV | Writes are discarded, **TODO: return value contract not yet established** |
-| UAV counter operation | A null UAV cannot have an associated counter resource, so operations requiring a counter cannot use a null UAV. See the [UAV creation contract](#id3d12device-createunorderedaccessview). |
-| Texture dimension and mip-count queries through a null SRV or UAV | Zero for width, height, depth or array size, and mip count. Result conversions still apply: DXBC `resinfo_rcpFloat` produces infinity for dimensions whose reciprocal is requested. |
-| Buffer dimension or structure-stride query through a null SRV or UAV | Zero for all returned fields |
-| Multisample count or sample-position query through a null SRV | Zero |
-| LOD query through a null SRV | Zero |
-
-#### Root descriptor addresses
-
-Except for acceleration structure SRVs (see below), [descriptors placed directly in the root arguments](#root-descriptors) behave differently. If the pointer value for one of these descriptors is
-0 and the GPU dereferences it, behavior is undefined (including device
-reset).
-
-<a id="acceleration-structure-srvs"></a>
-
-For acceleration structure SRVs, a root SRV address of `0` or a descriptor heap SRV whose `Location` is `0` represents a NULL acceleration structure and forces a miss. The resource parameter is always NULL when creating these SRVs and does not determine whether the acceleration structure is NULL. An unset root argument is uninitialized state, not a GPUVA of `0`.
-
-A NULL acceleration structure binding (i.e. a NULL TLAS pointer) is distinct from an instance whose `AccelerationStructure` pointer is NULL (a null BLAS pointer), which is an inactive instance discarded at build time. See [Inactive primitives and instances](acceleration-structures.md#inactive-primitives-and-instances).
-
-#### Vertex, index and stream output views
-
-Vertex Buffer Views, Index Buffer Views and Stream Output Views are supplied directly to command-list methods rather than stored in descriptor heaps. A null view pointer clears the corresponding binding or binding range. For example, passing NULL for the view array to `IASetVertexBuffers` clears the specified vertex buffer slots.
-
-| Access with no buffer view bound | Result |
-|---|---|
-| Input assembler vertex or index fetch | Zero for all expected components, without [missing component defaults](formats.md#missing-components). |
-| Stream output to a slot selected by the stream output declaration | The slot is treated as a full buffer. Writes stop for the entire stream, including its other buffer slots, while shader execution and the stream's storage-needed count continue. Other streams are unaffected. |
-
-Setting the view size to zero in an individual VBV, IBV, SOV or descriptor-heap CBV has the same access behavior as its null form. The buffer address is ignored and can be NULL. Stream output capacity and statistics follow the [overflow rules](geometry-shaders-and-stream-output.md#overflow-and-statistics).
-
-<a id="all-resources-bound"></a>
-
-### All resources bound
-
-
-The application makes the all-resources-bound promise when compiling a shader. DXC's `/all_resources_bound` option sets [DXIL shader flag bit 8](dxil.md#shader-flags). DXBC encodes the same promise as [`D3D12_SB_GLOBAL_FLAG_ALL_RESOURCES_BOUND`](dxbc.md#encoding-global-flags-declaration).
-
-The promise applies to bindings accessed during shader execution. It permits the driver to hoist resource accesses out of control flow.
-
-For example, if the `if (a)` and `else if (b)` branches perform the same resource read, the driver may move that read before the conditional, even when the final `else` branch performs a different operation.
-
-
-<a id="root-signatures"></a>
-
-## Root arguments and signatures
-
-The *root arguments* are an application defined data structure used by
-shaders to locate the resources they need access. These arguments
-exist as a binding space on a command list for the collection of
-resources the application needs to make available to shaders.
-
-The root arguments can include descriptor tables (pointer into
-descriptor heap), where the layout of the descriptor table has been
-pre-defined.
-
-The root arguments can also include user defined constants (root
-constants) directly to shaders without having to go through descriptors
-/ descriptor tables.
-
-Thirdly, the root arguments can include a very small amount of
-descriptors directly inside it (such as a CBV that is changing per
-draw), also saving the application from having to put those descriptors
-in a descriptor heap.
-
-The layout of the root arguments is quite flexible, with some
-constraints imposed on less capable hardware. Regardless of the level of
-hardware, applications should try to make the root arguments as small as
-needed for maximum efficiency -- how small exactly works best might
-depend on the hardware (more specifics detailed later). Applications can
-trade off placing more descriptor tables in the root arguments but less
-room for root constants, or vice versa.
-
-The contents of the root arguments (the descriptor tables, root
-constants and root descriptors) that the application has bound
-automatically get versioned by the hardware whenever any part of the
-contents change between draw/dispatch calls. So each draw/dispatch gets
-a unique full set of root argument state when any argument has changed.
-
-One implication of this is that if the root arguments are large and an
-application is only changing a small amount of it, each change can cost
-the size of the full root signature in memory overhead (depending on the
-implementation). Some hardware has a small amount of dedicated buffering
-for root argument versioning though, so any versioning within that size
-is the same cost. In general, applications should likely use the root
-arguments as sparingly as possible, relying on application controlled
-memory such as heaps and descriptor heaps pointing into them to
-represent bulk data.
-
-Furthermore, applications should generally sort the layout of the root
-arguments in decreasing order of change frequency. This way if some
-implementations need to switch to a different memory storage scheme to
-version parts of a heavily populated root arguments, the data that is
-changing at the highest frequency (near the start of the root arguments)
-is most likely to run as efficiently as possible. For very large sets of
-root arguments different performance tradeoffs across hardware
-architectures can be revealed that can suggest per-architecture tuning
-between the size of the root arguments versus the amount of memory the
-application is manually versioning in descriptor heaps or other memory
-referenced by the root arguments.
-
-Exact size limits for the root arguments are detailed later.
-
-The *root signature* is the definition of an arbitrarily arranged
-collection of descriptor tables (including their layout), root constants
-and root descriptors. Each entry has a cost towards a maximum limit, so
-the application can trade off the balance between how many of each type
-of entry the root signature will contain.
-
-The root signature is an object that can be created by manual
-specification at the API. All shaders in a pipeline state must be compatible with its selected root signature. The [pipeline-compatibility contract](#pipeline-compatibility) defines how a root signature is selected and validated against multiple possibilities, including explicit API parameters and embedded root signatures.
-
-One property of the root signature is that shaders don't have to know
-about it when authored, although root signatures can also be authored
-directly in shaders if desired. Shader assets authored for D3D10 or D3D11 do not require
-any changes to be compatible with root signatures.
-
-<a id="recording-state"></a>
-
-### Recording and bundle state
-
-See [initial binding state](command-list-state.md#initial-bindings), [binding-change invalidation](command-list-state.md#binding-changes), and [bundle binding rules](command-list-state.md#bundle-bindings). Note that setting a pipeline state on a command list does not automatically apply that root signature. Root arguments are independently maintained for graphics and compute.
-
-<a id="table-indexing"></a>
-
-### Table indexing and descriptor lifetime
-
-Descriptor tables, each identifying a range in a descriptor heap, are
-bound at slots defined by the current root signature on a command list /
-bundle.
-
-If the root signature that gets paired with the shader defines that a
-given resource (SRV, UAV, CBV or Sampler) comes from a location in a
-descriptor table, then when the shader needs to access such a resource
-it will be compiled to find the descriptor by looking in the descriptor
-heap range that the matching descriptor table setting on the commandList
-has defined.
-
-As a reminder, other resource bindings -- Index Buffers, Vertex Buffer,
-Stream Output Buffers, Render Targets and Depth Stencil are done
-directly on a command list rather than via descriptor tables (which
-point into a descriptor heap). This different handling is simply a
-better match for the breadth of hardware. Additionally there are the
-non-descriptor table based ways of binding certain resources, such as
-using root descriptors. For samplers the alternative binding option is
-statically defining them in the root signature declaration (described
-later).
-
-Shaders cannot dynamically index across descriptor table boundaries from
-a given call-site in the shader. However the selection of a descriptor
-*within* a descriptor table is allowed to be dynamically indexed in
-shader code within ranges of the same descriptor type (such as indexing
-across a contiguous region of SRVs).
-
-Once command lists / bundles that set descriptor tables have been
-submitted to a queue for execution, the application must not edit from
-the CPU the portions of descriptor heaps that the GPU might reference
-until the application knows the GPU has finished executing the
-references.
-
-Completion is established by the [submission and fence contracts](execution.md#submission).
-
-If an application knows that only a subset of the region a descriptor
-table points to will be accessed (say due to flow control in the
-shader), the other unreferenced descriptors are still free to be
-changed.
-
-If an application needs to switch between different descriptor
-references between rendering calls, there are a few approaches the
-application can choose from.
-
-(1) Descriptor Table Versioning: Create (or reuse) a separate descriptor
-    table for every unique collection of descriptors that is to be
-    referenced by a command list / bundle. When editing and reusing
-    previously populated areas on descriptor heaps, applications must
-    first ensure that the GPU has finished referencing any portion of
-    memory that will be recycled.
-
-(2) Dynamic Indexing: Applications can arrange objects that vary across
-    draw/dispatch (or even vary within a draw) in a range of a
-    descriptor heap, define a descriptor table spanning all of them, and
-    from the shader use dynamic indexing of the table during shader
-    execution to select which object to use.
-
-(3) Putting descriptors in the root signature directly. Only a very
-    small number of descriptors can be managed this way because root
-    signature space is limited.
-
-The implication of using descriptor table versioning to manage state
-changes is that descriptor memory out of a descriptor heap must be
-burned through for every unique set of state referenced by the graphics
-pipeline for every command list / bundle that could be either executing,
-queued for execution or being recorded at any given time.
-
-Previous graphics APIs hid the state versioning from the application
-(drivers were doing this behind the scenes). D3D12 leaves the burden of
-managing state versioning to the application for the object types
-managed via descriptor heaps and descriptor tables. One benefit of this
-is that applications can choose to reuse descriptor table contents as
-much as possible rather than always defining a new descriptor table
-version for every state switch. By contrast the root arguments are
-something that the driver automatically versions.
-
-The ability to set multiple descriptor tables to the pipeline at a time
-allows applications to group and switch sets of descriptor references at
-different frequencies if desired. For example an application could use a
-small number (perhaps just 1) large static descriptor tables that rarely
-change or in which regions in the underlying descriptor heap memory are
-being populated as needed, with the use of dynamic indexing from the
-shader to select textures. At the same time the application could
-maintain another class of resources where the set referenced by each
-draw call is switched from the CPU using the descriptor table versioning
-technique.
-
-The ability to set some state other than descriptor tables in the root
-arguments, such as user constants, can also relieve some pressure from
-having to burn too many (or any) new descriptors for every rendering call
-that needs different data.
-
-The preceding update freedom is subject to the stricter [static-descriptor and static-data promises](#static-promises) of root-signature versions 1.1 and 1.2. An unreferenced descriptor still has to adhere to any static promises that were made about it.
-
-Out of bounds indexing of any descriptor table from the shader results
-in a largely undefined memory access, including the possibility of
-reading arbitrary in-process memory as if it is a hardware state
-descriptor and living with the consequence of what the hardware does
-with that. This could produce a device reset, but no worse (e.g. no blue
-screen).
-
-<a id="root-constants"></a>
-
-### Root constants
-
-Applications can define root constants in the root arguments, each as a
-set of 32-bit values. They appear in HLSL as a constant buffer. Note
-that constant buffers for historical reasons are viewed as sets of
-4x32-bit values.
-
-Each set of user constants is treated as a scalar array of 32 bit
-values, statically indexable and read-only from the shader. Out of
-bounds indexing a given set of root constants produces undefined
-results. In HLSL, data structure definitions can be provided for the
-user constants to give them types.
-
-For example if the root signature defines a set of 4 root constants,
-HLSL can overlay the following struct on them.
-
-```hlsl
-struct DrawConstants
-{
-    uint foo;
-    float2 bar;
-    int moo;
-};
-ConstantBuffer<DrawConstants> myDrawConstants : register(b1, space0);
-```
-
-Arrays in cbuffers, such as having entry "float myArray[2];" that
-get mapped onto root constants can only be accessed using static/literal
-indices into the array so the driver compiler can directly map each access
-to a root constant, given the underlying root constant storage
-may not be contiguous and linearly indexable.
-
-A cbuffer that is mapped to root constants cannot itself be an array. So
-it is invalid to map "cbuffer myCBArray[2]" into root constants.
-
-<a id="root-descriptors"></a>
-
-### Root descriptors
-
-Applications can put descriptors directly in the root arguments to avoid
-having to go through a descriptor heap. These descriptors take a lot of
-space in the root arguments (see the root argument limits section), so
-applications have to use them sparingly.
-
-An example use would be to place a CBV that is changing per draw in the
-root arguments so that descriptor heap space doesn't have to be burned
-by the application per draw (plus pointing a descriptor table at the new
-location in the descriptor heap). Of course by including something in
-the root arguments, the application is merely handing the versioning
-burden to the driver, but this is infrastructure that they already have.
-
-For rendering that uses extremely few resources, descriptor table / heap
-use may not be needed at all if all the needed descriptors can be placed
-directly in the root arguments.
-
-The buffer descriptors supported in the root arguments are CBVs
-and SRV/UAVs of Buffer resources, where the SRV/UAV is either a raw or
-structured buffer. [Acceleration-structure SRVs](#acceleration-structure-srv) are also supported. They use the acceleration structure's GPUVA directly, with no additional root-descriptor type indication. UAVs in the root signature cannot have counters associated with
-them.
-
-Unlike full descriptors in descriptor heaps, root descriptors are each
-defined via single 64-bit value - a GPU virtual address of the data.
-Applications can obtain the base GPU virtual address for a buffer
-resource via ID3D12Resource::GetGPUVirtualAddress() and manually offset
-the address to use it as a root descriptor, subject to buffer address
-alignment constraints. Notably, there is no size parameter in root
-descriptors defining where out of bounds behavior would kick in, the way
-full descriptors behave. For root descriptors it is up to the
-application to stay within the bounds of the underlying allocation they
-are referencing. Additionally, for root constant buffer views, the
-shader cannot read past 4096 4*32-bit elements from the specified view
-base address otherwise behavior is undefined -- some hardware cannot
-support larger CBVs and will produce out of bounds behavior like a full
-CBV would, while other hardware will not clamp at all. For SRV or UAV
-root descriptors, accessing out of bounds of the underlying resource
-allocation produces undefined results as well -- the difference with
-root CBVs is that for root SRV/UAVs there is no fixed size span that the
-shader can access -- the limit is only determined by the size of the
-underlying allocation.
-
-Descriptors in root arguments do not support shader instructions that
-return status information (mapped/unmapped pages). The instruction will
-work fine overall except the mapped status return is undefined.
-
-Descriptors in the root arguments appear each as individual separate
-descriptors -- they cannot be dynamically indexed.
-
-```hlsl
-struct SceneData
-{
-    uint foo;
-    float bar[2];
-    int moo;
-};
-
-ConstantBuffer<SceneData> mySceneData : register(b6);
-```
-
-In the above example, mySceneData cannot be declared as an array, as in
-"cbuffer mySceneData[2]" if it is going to be mapped onto a descriptor
-in the root signature, since indexing across descriptors is not
-supported in the root arguments. The application can define separate
-individual constant buffers each as a separate parameter in the root
-signature if desired.
-
-Note that within mySceneData above there is an array bar[2]. Dynamic
-indexing within the constant buffer is valid -- a descriptor in the root
-arguments behaves just like the same descriptor would behave if accessed
-through a descriptor heap. This is in contrast with inlining constants
-directly in the root arguments, which also appears like a constant
-buffer except with the constraint that dynamic indexing within the
-inlined constants is not permitted, so indexing bar requires a static/literal index there.
-
-Root CBV addresses must satisfy `D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT` (256 bytes). Root buffer SRV/UAV addresses must be at least 4-byte aligned and also satisfy the requirements of the accesses performed. Acceleration structure SRVs retain their [acceleration structure address requirements](../Raytracing.md#additional-srv-type).
-
-<a id="root-limits"></a>
-
-### Root argument limits
-
-The maximum size of the root arguments for a global root signature is 64 DWORDs. This maximum is
-chosen to prevent abuse of the root arguments as a way of storing bulk
-data. Each parameter in the root signature has a cost towards this 64
-DWORD limit. These costs may not exactly match what any given hardware
-has to do, but no matter what the tight limit minimizes the hardware
-expense for supporting the root arguments. Descriptor tables cost 1
-DWORD each.
-
-Root constants cost 1 DWORD * NumConstants, by definition since they
-are collections of 32-bit values.
-
-Raw/Structured Buffer SRVs/UAVs and CBVs cost 2 DWORDs.
-
-During debugging or other system instrumentation scenarios, the OS has
-the option to add root arguments (of any type) past the API limit
-imposed on the application, up to 128 DWORDs total (app + debug). These
-extra arguments are used, for instance, in combination with patching
-shaders for debug shader validation that can support applications that
-happen to use all of their available root signature capacity.
-
-Drivers don't see the distinction between which arguments came from the
-app vs which were injected by the system, by design. All a driver has to
-know is that it can see root signatures larger than 64 DWORDs (up to 128
-DWORDs). And it is fair to treat any root arguments past 64 DWORDS
-lowest priority in terms of needing to be as performant as the API
-visible root parameters.
-
-For low tier hardware with CBV bind limits, no more than one CBV per
-shader stage will be appended - Direct3D has always reserved one CBV on such
-hardware. Since root UAVs/SRVs are more constrained than full UAVs/SRVs,
-hardware Tier based limits on resource bindings are not affected by the
-system adding these descriptors to a root signature.
-
-If there are to be extra root arguments showing up in root signatures
-there needs to be a way to guarantee that they can be consumed by
-instrumented shader code without conflicting with whatever bindings the
-original application / shader happened to choose. To enable this, an
-additional reservation is in the RegisterSpace field in root parameter
-definition and HLSL binding definition, such as register(t0,space#).
-Some of the register space values (which appear as the # in the example
-here) are reserved, from the high end of the number range, 0xfffffff0 to
-0xffffffff. See [register spaces](#register-spaces) --
-some of the range is for driver use and some for the OS.
-
-This register space reservation leaves room for drivers and/or the OS to
-do instrumentation on shaders (such as during debugging) easily by
-adding bindings in the reserved register space range without any risk of
-conflict with whatever binding locations the application's shader chose
-to use for joining root arguments to shaders. The HLSL resources
-declared in these reserved register spaces can be fed by the system
-added root signature entries described above.
-
-<a id="local-signatures"></a>
-
-### Local and global root signatures
-
-For [raytracing shaders](raytracing-pipelines.md) and [work graphs](work-graphs.md),
-bindings can be defined by one or both of the following root signatures:
-
-- A *local* root signature, whose arguments come from [shader tables](raytracing-pipelines.md#shader-tables) for raytracing shaders or the [node-local root arguments table](state-objects.md#d3d12_set_work_graph_desc) for work graphs, enabling each shader or node to have unique arguments.
-
-- A *global* root signature whose arguments are shared across all
-  raytracing shaders, work graphs and compute PSOs on CommandLists, set via
-  `SetComputeRootSignature()`.
-
-Raytracing shaders used together, or nodes within a work graph, can use different local root
-signatures but must use the same global root signature. The "global"
-root signature is identical to the root signature used for compute state on
-command lists.
-
-Different sets of shaders collected together in a [State object](state-objects.md#object-model),
-may have different global root signatures, as long as during a [DispatchRays()](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays)
-call any shaders that get
-invoked use the same global root signature that is set on the CommandList
-as described above. The same requirement applies to nodes invoked by a
-[DispatchGraph()](work-graphs.md#dispatchgraph) call.
-
-Local root signatures are not subject to the global root signature's 64-DWORD limit.
-
-For raytracing, the maximum local root argument footprint is 4064 bytes:
-the maximum shader record stride of 4096 bytes minus the 32-byte shader
-identifier. For work graphs, the maximum local root argument footprint is
-4096 bytes. Both use the [local root argument layout](#local-root-argument-layout)
-defined below. Table stride and base alignment requirements are defined
-with [raytracing shader tables](raytracing-pipelines.md#shader-tables) and
-[work graph node-local argument tables](state-objects.md#d3d12_set_work_graph_desc).
-
-The shader "register" bindings (e.g. t0, u0 etc.) specified by a local
-root signature can't overlap with those in a global root signature for a
-given shader.
-
-Note about static samplers: Local root signatures can define static
-samplers (just like global root signatures can), except that each local
-root signature used in a raytracing pipeline or work graph [state object](state-objects.md#object-model)
-must define any static samplers it uses identically as other local root
-signatures that define the same ones. So if any local root signature makes
-a definition for, say, sampler s0, all local root signatures that define
-s0 must use the same definition. Further, the total number of unique
-static samplers across local root signature and global root signature
-must fit in the static sampler limit for D3D12's resource binding model.
-
-[State object associations](state-objects.md#subobject-association-behavior) determine which root signature subobjects apply to each export. [Node-local table selection](state-objects.md#d3d12_set_work_graph_desc) defines the work graph selection interface.
-
-<a id="local-root-argument-layout"></a>
-
-#### Local root argument layout
-
-Raytracing shader records and work graph node-local argument tables use the same local root argument layout. Arguments are packed in the order declared in the local root signature, with padding as needed to align each argument:
-
-| Argument | Size | Alignment |
-|---|---|---|
-| Root constants | 4 bytes per DWORD | 4 bytes |
-| Root descriptor | 8 bytes | 8 bytes |
-| Descriptor table GPU handle | 8 bytes | 8 bytes |
-
-The footprint includes this padding.
-
-> In the global root signature cost function, a descriptor table is
-> considered to be one DWORD (4 bytes), despite the API handle type being
-> an 8 byte value. For hardware that is constrained in their root argument
-> space, they are able to compress this value by diffing it against the
-> currently-bound root descriptor table to produce a 32-bit offset. Note
-> that for a local root signature, the full 64-bit value should be placed
-> in the shader table, which makes the local root signature size calculation
-> different than the global root signature cost function.
-
-<a id="raytracing-shader-visibility"></a>
-<a id="raytracing-and-work-graph-shader-visibility"></a>
-
-### Raytracing and work graph shader visibility
-
-Root signatures used with raytracing and work graphs share command list state with
-compute, as described in [Local and global root signatures](#local-signatures). As such,
-the only root parameter shader visibility that applies is
-`D3D12_SHADER_VISIBILITY_ALL`, meaning the root arguments set as part
-of compute command list state are also visible to raytracing shaders and work graph node shaders.
-
-Local root signatures can also only use `D3D12_SHADER_VISIBILITY_ALL`.
-
-In other words, for both root signatures and local root signatures,
-there's nothing interesting to narrow down with shader visibility flags
--- local root arguments are visible to the associated raytracing shader or
-work graph node, without filtering by shader visibility flags.
-
-<a id="signature-descriptions"></a>
-
-## Root signature descriptions
-
-`D3D12_VERSIONED_ROOT_SIGNATURE_DESC.Version` selects `Desc_1_0`, `Desc_1_1`, or `Desc_1_2`. Version 1.1 adds descriptor/data promise flags. Version 1.2 retains them and uses `D3D12_STATIC_SAMPLER_DESC1` for sampler flags. Array counts select the corresponding parameter, descriptor range, and static sampler arrays.
-
-<a id="d3d-root-signature-version"></a>
-
-```cpp
-typedef enum D3D_ROOT_SIGNATURE_VERSION
-{
-    D3D_ROOT_SIGNATURE_VERSION_1 = 0x1,
-    D3D_ROOT_SIGNATURE_VERSION_1_0 = 0x1,
-    D3D_ROOT_SIGNATURE_VERSION_1_1 = 0x2,
-    D3D_ROOT_SIGNATURE_VERSION_1_2 = 0x3,
-} D3D_ROOT_SIGNATURE_VERSION;
-```
-
-<a id="d3d12-feature-data-root-signature"></a>
-
-### D3D12_FEATURE_DATA_ROOT_SIGNATURE
-
-Query: `D3D12_FEATURE_ROOT_SIGNATURE` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_ROOT_SIGNATURE
-{
-    D3D_ROOT_SIGNATURE_VERSION HighestVersion;
-} D3D12_FEATURE_DATA_ROOT_SIGNATURE;
-```
-
-#### Members
-
-`HighestVersion`
-
-[in, out] The input is the highest root signature version understood by the caller. On success, the output is the highest supported version not exceeding that input.
-
-### Root signature parameter types
-
-```cpp
-typedef enum D3D12_DESCRIPTOR_RANGE_TYPE
-{
-    D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-    D3D12_DESCRIPTOR_RANGE_TYPE_UAV,
-    D3D12_DESCRIPTOR_RANGE_TYPE_CBV,
-    D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER
-} D3D12_DESCRIPTOR_RANGE_TYPE;
-```
-
-```cpp
-typedef struct D3D12_DESCRIPTOR_RANGE
-{
-    D3D12_DESCRIPTOR_RANGE_TYPE RangeType;
-    UINT NumDescriptors;
-    UINT BaseShaderRegister;
-    UINT RegisterSpace;
-    UINT OffsetInDescriptorsFromTableStart;
-} D3D12_DESCRIPTOR_RANGE;
-```
-
-```cpp
-typedef struct D3D12_ROOT_DESCRIPTOR_TABLE
-{
-    UINT NumDescriptorRanges;
-    const D3D12_DESCRIPTOR_RANGE* pDescriptorRanges;
-} D3D12_ROOT_DESCRIPTOR_TABLE;
-```
-
-```cpp
-typedef struct D3D12_ROOT_CONSTANTS
-{
-    UINT ShaderRegister;
-    UINT RegisterSpace;
-    UINT Num32BitValues;
-} D3D12_ROOT_CONSTANTS;
-```
-
-```cpp
-typedef struct D3D12_ROOT_DESCRIPTOR
-{
-    UINT ShaderRegister;
-    UINT RegisterSpace;
-} D3D12_ROOT_DESCRIPTOR;
-```
-
-```cpp
-typedef enum D3D12_ROOT_PARAMETER_TYPE
-{
-    D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
-    D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
-    D3D12_ROOT_PARAMETER_TYPE_CBV,
-    D3D12_ROOT_PARAMETER_TYPE_SRV,
-    D3D12_ROOT_PARAMETER_TYPE_UAV
-} D3D12_ROOT_PARAMETER_TYPE;
-```
-
-```cpp
-typedef enum D3D12_SHADER_VISIBILITY
-{
-    D3D12_SHADER_VISIBILITY_ALL = 0,
-    D3D12_SHADER_VISIBILITY_VERTEX = 1,
-    D3D12_SHADER_VISIBILITY_HULL = 2,
-    D3D12_SHADER_VISIBILITY_DOMAIN = 3,
-    D3D12_SHADER_VISIBILITY_GEOMETRY = 4,
-    D3D12_SHADER_VISIBILITY_PIXEL = 5,
-    D3D12_SHADER_VISIBILITY_AMPLIFICATION = 6,
-    D3D12_SHADER_VISIBILITY_MESH = 7,
-} D3D12_SHADER_VISIBILITY;
-```
-
-```cpp
-typedef struct D3D12_ROOT_PARAMETER
-{
-    D3D12_ROOT_PARAMETER_TYPE ParameterType;
-    union
-    {
-        D3D12_ROOT_DESCRIPTOR_TABLE    DescriptorTable;
-        D3D12_ROOT_CONSTANTS           Constants;
-        D3D12_ROOT_DESCRIPTOR          Descriptor;
-    };
-    D3D12_SHADER_VISIBILITY ShaderVisibility;
-} D3D12_ROOT_PARAMETER;
-```
-
-```cpp
-typedef enum D3D12_ROOT_SIGNATURE_FLAGS
-{
-    D3D12_ROOT_SIGNATURE_FLAG_NONE                                  = 0x0,
-    D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT    = 0x1,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS        = 0x2,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS          = 0x4,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS        = 0x8,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS      = 0x10,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS         = 0x20,
-    D3D12_ROOT_SIGNATURE_FLAG_ALLOW_STREAM_OUTPUT                   = 0x40,
-    D3D12_ROOT_SIGNATURE_FLAG_LOCAL_ROOT_SIGNATURE                  = 0x80,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_AMPLIFICATION_SHADER_ROOT_ACCESS = 0x100,
-    D3D12_ROOT_SIGNATURE_FLAG_DENY_MESH_SHADER_ROOT_ACCESS          = 0x200,
-    D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED     = 0x400,
-    D3D12_ROOT_SIGNATURE_FLAG_SAMPLER_HEAP_DIRECTLY_INDEXED         = 0x800,
-} D3D12_ROOT_SIGNATURE_FLAGS;
-```
-
-```cpp
-typedef struct D3D12_DESCRIPTOR_RANGE1
-{
-    D3D12_DESCRIPTOR_RANGE_TYPE RangeType;
-    UINT NumDescriptors;
-    UINT BaseShaderRegister;
-    UINT RegisterSpace;
-    D3D12_DESCRIPTOR_RANGE_FLAGS Flags;
-    UINT OffsetInDescriptorsFromTableStart;
-} D3D12_DESCRIPTOR_RANGE1;
-```
-
-```cpp
-typedef struct D3D12_ROOT_DESCRIPTOR_TABLE1
-{
-    UINT NumDescriptorRanges;
-    const D3D12_DESCRIPTOR_RANGE1* pDescriptorRanges;
-} D3D12_ROOT_DESCRIPTOR_TABLE1;
-```
-
-```cpp
-typedef struct D3D12_ROOT_DESCRIPTOR1
-{
-    UINT ShaderRegister;
-    UINT RegisterSpace;
-    D3D12_ROOT_DESCRIPTOR_FLAGS Flags;
-} D3D12_ROOT_DESCRIPTOR1;
-```
-
-```cpp
-typedef struct D3D12_ROOT_PARAMETER1
-{
-    D3D12_ROOT_PARAMETER_TYPE ParameterType;
-    union
-    {
-        D3D12_ROOT_DESCRIPTOR_TABLE1   DescriptorTable;
-        D3D12_ROOT_CONSTANTS           Constants;
-        D3D12_ROOT_DESCRIPTOR1         Descriptor;
-    };
-    D3D12_SHADER_VISIBILITY ShaderVisibility;
-} D3D12_ROOT_PARAMETER1;
-```
-
-<a id="d3d12-root-signature-desc"></a>
-
-```cpp
-typedef struct D3D12_ROOT_SIGNATURE_DESC
-{
-    UINT NumParameters;
-    const D3D12_ROOT_PARAMETER* pParameters;
-    UINT NumStaticSamplers;
-    const D3D12_STATIC_SAMPLER_DESC* pStaticSamplers;
-    D3D12_ROOT_SIGNATURE_FLAGS Flags;
-} D3D12_ROOT_SIGNATURE_DESC;
-```
-
-```cpp
-typedef struct D3D12_ROOT_SIGNATURE_DESC1
-{
-    UINT NumParameters;
-    const D3D12_ROOT_PARAMETER1* pParameters;
-    UINT NumStaticSamplers;
-    const D3D12_STATIC_SAMPLER_DESC* pStaticSamplers;
-    D3D12_ROOT_SIGNATURE_FLAGS Flags;
-} D3D12_ROOT_SIGNATURE_DESC1;
-```
-
-```cpp
-typedef struct D3D12_ROOT_SIGNATURE_DESC2
-{
-    UINT NumParameters;
-    const D3D12_ROOT_PARAMETER1* pParameters;
-    UINT NumStaticSamplers;
-    const D3D12_STATIC_SAMPLER_DESC1* pStaticSamplers;
-    D3D12_ROOT_SIGNATURE_FLAGS Flags;
-} D3D12_ROOT_SIGNATURE_DESC2;
-```
-
-<a id="d3d12-versioned-root-signature-desc"></a>
-
-```cpp
-typedef struct D3D12_VERSIONED_ROOT_SIGNATURE_DESC
-{
-    D3D_ROOT_SIGNATURE_VERSION Version;
-    union
-    {
-        D3D12_ROOT_SIGNATURE_DESC   Desc_1_0;
-        D3D12_ROOT_SIGNATURE_DESC1  Desc_1_1;
-        D3D12_ROOT_SIGNATURE_DESC2  Desc_1_2;
-    };
-} D3D12_VERSIONED_ROOT_SIGNATURE_DESC;
-```
-
-<a id="descriptor-ranges"></a>
-
-### Descriptor ranges
-
-`D3D12_DESCRIPTOR_RANGE` defines a range of descriptors of a given type (e.g. SRVs) within a
-descriptor table.
-
-```c++
-#define D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND -1
-```
-
-`D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND` can typically be used for the
-`OffsetInDescriptorsFromTableStart` below. This means append the
-descriptor range being defined after the previous one in the descriptor
-table. If the application wants to alias descriptors or for some reason
-skip slots it can set `OffsetInDescriptorsFromTableStart` to whatever
-offset is desired. Defining overlapping ranges of different `RangeType` is
-invalid.
-
-The set of shader registers specified by the combination of `RangeType`,
-NumDescriptors, BaseShaderRegister, and RegisterSpace cannot
-conflict/overlap across any declarations in a root signature that have
-common `D3D12_SHADER_VISIBILITY` (visibility defined a bit later).
-
-`NumDescriptors == UINT_MAX` declares an unbounded range. Such a range must be last in the table or followed by a range with an explicit `OffsetInDescriptorsFromTableStart` rather than `D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND`.
-
-`D3D12_ROOT_DESCRIPTOR_TABLE` declares the layout of a descriptor table as a collection of descriptor
-ranges, each located at an offset relative to the table’s base descriptor.
-
-Samplers are not allowed in the same descriptor table as CBV/UAV/SRVs.
-
-`D3D12_ROOT_DESCRIPTOR_TABLE` is a member of `D3D12_ROOT_PARAMETER`, and is used when its
-ParameterType is set to `D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE`.
-
-<a id="register-spaces"></a>
-
-### Register spaces
-
-Root parameter definitions and HLSL bindings specify both shader
-register, e.g. register(t0), and optionally a register space,e.g.
-register(t0,space3). The default register space is 0, so the first
-example is the same as register(t0,space0).
-
-The purpose of the register space field is to expand the namespace for
-register bindings, so there is no hardware meaning to it. Register space
-only affects linkage work done by both driver and driver shader
-compiler. This has multiple purposes:
-
-One use is in the case where a descriptor table has been declared with a
-descriptor range of unbounded size, for instance an unbounded array of
-SRVs appearing in a shader starting at register(t4). This means that
-bindings t4.. t"INFINITY" are now occupied by the unbounded size
-descriptor table. There are no more binding spots available without
-appearing to overlap the unbounded array. That would be limiting -- what
-if the application wants more bindings? Register space, for example,
-register(t5,space1), gets past the issue by taking advantage of a second
-dimension in the namespace. The register space field is nothing more
-than that -- a way to help uniquely identify a bindpoint without
-appearing to overlap with others.
-
-Another use of register space is that the system reserves register space
-values 0xfffffff0... 0xffffffff for internal use, such as for
-instrumenting shaders during debug scenarios. This way the system can
-add bindings to a shader in these reserved spaces without conflicting
-with whatever register bindings the original shader used. The
-reservation is split between driver and OS: register Space
-0xfffffff0..0xfffffff7 are reserved for driver use and
-0xfffffff8..0xffffffff are reserved for OS use.
-
-<a id="shader-visibility"></a>
-
-### Shader visibility and access flags
-
-`D3D12_SHADER_VISIBILITY` identifies which shaders see the contents of a given root signature slot. Compute
-always uses _ALL (since there is only one active stage). Graphics can
-choose, but if it uses _ALL, all shader stages see whatever is bound at
-the root signature slot.
-
-One use of shader visibility is to help with shaders that are authored
-expecting different bindings per shader stage using an overlapping
-namespace.
-
-E.g. a VS may declare
-
-```hlsl
-Texture2D foo : register(t0);
-```
-
-and the PS may also declare:
-
-```hlsl
-Texture2D bar : register(t0);
-```
-
-If the application makes a root signature binding to t0 `VISIBILITY_ALL`,
-both shaders see the same texture. If the application actually wants
-each shader to see different textures, it can define 2 root signature
-slots with `VISIBILITY_VERTEX` and _PIXEL. No matter what the visibility
-is on a root signature slot, it always has the same cost (cost only
-depending on what the parameter type is) towards one fixed maximum root
-signature size.
-
-On lower resource binding tiers, `SHADER_VISIBILITY` is also taken into account
-when validating the sizes of descriptor tables in a root signature,
-since some hardware can only support a maximum amount of bindings
-per-stage. These restrictions are only imposed when running on low tier
-hardware and do not limit more modern hardware at all.
-
-If a root signature has multiple descriptor tables defined that overlap
-each other in namespace (the register bindings to the shader) and any
-one of them specifies _ALL for visibility, the layout is invalid
-(creation will fail).
-
-| Flag | Meaning |
-|---|---|
-| `DENY_*_SHADER_ROOT_ACCESS` | Prevents the named stage from accessing root arguments. Must not conflict with a parameter explicitly visible to that stage. |
-| `ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT` | Required for root signatures used in graphics pipelines that include an input layout. |
-| `ALLOW_STREAM_OUTPUT` | Required for root signatures used in graphics pipelines that include stream output. |
-| `LOCAL_ROOT_SIGNATURE` | Identifies a local signature. Cannot be combined with other root signature flags. |
-| `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED`, `SAMPLER_HEAP_DIRECTLY_INDEXED` | Defined under [Direct heap indexing](#direct-indexing). |
-
-<a id="static-promises"></a>
-
-## Descriptor and data promises
-
-The purpose of Root Signature version 1.1 is to enable applications to
-indicate to drivers when descriptors in a descriptor heap won't change
-or the data descriptors point to won't change. This allows the option
-for drivers to make optimizations that might be possible knowing that
-something (like a descriptor or the memory it points to) is static for
-some period of time. The specific optimizations drivers might do are
-hardware vendor specific, and importantly they do not change behavior
-other than possibly improving performance.
-
-```cpp
-typedef enum D3D12_DESCRIPTOR_RANGE_FLAGS
-{
-    D3D12_DESCRIPTOR_RANGE_FLAG_NONE = 0x0,
-    D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE = 0x1,
-    D3D12_DESCRIPTOR_RANGE_FLAG_DATA_VOLATILE = 0x2,
-    D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE = 0x4,
-    D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC = 0x8,
-    D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS = 0x10000,
-} D3D12_DESCRIPTOR_RANGE_FLAGS;
-```
-
-```cpp
-typedef enum D3D12_ROOT_DESCRIPTOR_FLAGS
-{
-    D3D12_ROOT_DESCRIPTOR_FLAG_NONE = 0x0,
-    D3D12_ROOT_DESCRIPTOR_FLAG_DATA_VOLATILE = 0x2,
-    D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE = 0x4,
-    D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC = 0x8,
-} D3D12_ROOT_DESCRIPTOR_FLAGS;
-```
-
-<a id="table-initialization"></a>
-<a id="descriptor-table-initialization"></a>
-
-### Descriptor initialization and population
-
-The descriptor mode and resource binding tier together determine which entries must be initialized and when:
-
-| Descriptor mode | Binding tier and descriptor types | Entries that must be initialized | Deadline |
-|---|---|---|---|
-| Static | All tiers and descriptor types | Every descriptor in the static range, even if shaders will not reference it | Before the descriptor table is set during command list or bundle recording |
-| Volatile | Tier 1: CBV, SRV, UAV and sampler. Tier 2: CBV and UAV | Every descriptor of these types declared in the table, even if shaders will not reference it | Before the command list executes |
-| Volatile | Tier 2: SRV and sampler. Tier 3: all descriptor types | Descriptors that shaders will actually reference | Before the shader accesses them |
-
-The higher-tier allowance to leave unused entries uninitialized does not apply to static descriptor ranges. A required entry can contain a compatible [null descriptor](#null-descriptors).
-
-The descriptor mode also determines when entries may be modified, as specified below. The `DATA_*` flags instead constrain the resource data pointed to by descriptors.
-
-### Descriptor range flags
-
-On each range of descriptors comprising a descriptor table declaration,
-the following flags can be specified:
-
-**DESCRIPTORS_VOLATILE**:
-
-The descriptors in a descriptor heap pointed to by a root descriptor
-table can be changed by the application any time except while the
-command list / bundles that bind the descriptor table have been
-submitted and have not finished executing. For instance, recording a
-command list and subsequently changing descriptors in a descriptor heap
-it refers to before submitting the command list for execution is valid.
-This is the only behavior that Root Signature version 1.0 supported (it
-didn't have a way to choose).
-
-Volatile descriptors follow the tier-dependent [initialization and population requirements](#table-initialization). Volatility does not permit shaders to access uninitialized descriptors.
-
-**Absence of DESCRIPTORS_VOLATILE:**
-
-Descriptors are **static.** There is no flag for this mode.
-The [initialization and population requirements](#table-initialization) require the static ranges to be initialized when the table is set during recording, regardless of binding tier.
-The descriptors cannot be changed until the command list / bundle has
-finished executing for the last time. For Root Signature version 1.1,
-static descriptors are the default assumption, given the application has
-to go out of its way to specify the `DESCRIPTORS_VOLATILE` flag when
-needed.
-
-See [static descriptor bundle requirements](command-list-state.md#static-descriptors).
-
-When descriptors are static there is another change in behavior vs
-`DESCRIPTORS_VOLATILE`: Out of bounds accesses to any Buffer views (as
-opposed to Texture1D/2D/3D/Cube views) are invalid and produce undefined
-results, including possible device reset, rather than returning default
-values for reads or dropping writes. The purpose for removing the
-ability for applications to depend on hardware out of bounds access
-checking is to allow drivers to choose to promote static descriptor
-accesses to root descriptor accesses if they deem that more efficient.
-Root descriptors don't support any out of bounds checking. If
-applications depend on safe out of bounds memory access behavior when
-accessing descriptors, they need to use `DESCRIPTORS_VOLATILE` or `DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS`.
-
-`DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS`
-
-This flag indicates that descriptors should
-have all of the above static properties **except** that out-of-bounds Buffer view reads return zero and out-of-bounds writes are discarded.
-This still enables several optimizations, but does require the driver to
-maintain the size information of the buffer views.
-
-**DATA_VOLATILE**:
-
-(This applies to both descriptor range flags and root descriptor flags.)
-
-The data pointed to by descriptors can be changed by the CPU any time
-except while the command list / bundles that bind the descriptor table
-have been submitted and have not finished executing. This is the only
-behavior that Root Signature version 1.0 supported (it didn't have a way
-to choose).
-
-`DATA_STATIC_WHILE_SET_AT_EXECUTE`
-
-(This applies to both descriptor range flags and root descriptor flags.)
-
-The data pointed to by descriptors cannot change starting from when the
-underlying root descriptor or descriptor table is set on a command list
-/ bundle during execution (GPU timeline), and ending when subsequent
-draws/dispatches will no longer reference the data.
-
-Before a root descriptor or descriptor table has been set on the GPU,
-this data can be changed even by the same command list / bundle. The
-data can also be changed while a root descriptor or descriptor table
-pointing to it is still set on the command list / bundle (as mentioned
-above, draw/dispatches referencing it must have completed), however
-doing so requires the descriptor table be rebound to the command list
-again before the next time the root descriptor or descriptor table is
-dereferenced. This allows the driver to know that data pointed to by a
-root descriptor or descriptor table has changed.
-
-The essential difference between `DATA_STATIC_WHILE_SET_AT_EXECUTE`
-and `DATA_VOLATILE` is with `DATA_VOLATILE` a driver can't tell whether
-data copies in a command list have changed the data pointed to by a
-descriptor, without doing extra state tracking which D3D12 tries to
-eliminate the need for. So if, for instance, a driver can insert any
-sort of data prefetching commands into their command list (to make
-shader access to known data more efficient somehow),
-`DATA_STATIC_WHILE_SET_AT_EXECUTE` lets the driver know it only needs
-to bother to data prefetching at the moment it is set via
-Set*DescriptorTable() or Set*RootCBV/SRV/UAV().
-
-For bundles, the promise that data is static while set at execute
-applies uniquely to each execution of the bundle.
-
-<a id="data-static"></a>
-
-`DATA_STATIC`
-
-(This applies to both descriptor range flags and root descriptor flags.)
-
-The data pointed to by descriptors has been initialized by the time a
-root descriptor or descriptor table referencing the memory has been set
-on a command list / bundle (during recording), and the data cannot be
-changed until the command list / bundle has finished executing for the
-last time.
-
-The [static data bundle requirements](command-list-state.md#static-data) apply.
-
-#### Remarks
-
-At most one of the `DATA_*` flags can be specified at a time. The
-exception is Sampler descriptor ranges which don't support `DATA_*`
-flags at all since samplers do not point to data.
-
-For static SRV and CBV descriptor ranges, the absence of any `DATA_*` flags
-means a default of `DATA_STATIC_WHILE_SET_AT_EXECUTE` behavior is
-assumed. The reason this default is chosen rather than `DATA_STATIC` is
-that `DATA_STATIC_WHILE_SET_AT_EXECUTE` is much more likely to be a
-safe default for the vast majority of cases (where a developer may not
-have put thought into setting the root signature flags), while still
-yielding some optimization opportunity better than defaulting to
-`DATA_VOLATILE`.
-
-With `DESCRIPTORS_VOLATILE` and no explicit `DATA_*` flag, CBV, SRV, and UAV ranges default to `DATA_VOLATILE`.
-
-The absence of DATA* flags for UAV descriptor ranges means a default of
-`DATA_VOLATILE` behavior is assumed, given typically UAVs are written to.
-
-`DESCRIPTORS_VOLATILE` cannot be combined with `DATA_STATIC` since they
-would be at odds: saying that during command list /bundle record the
-descriptors are not known yet what they point to is already known makes
-no sense. On the other hand, `DESCRIPTORS_VOLATILE` can be combined with
-the other `DATA_*` flags. The reason `DESCRIPTORS_VOLATILE` can be
-combined with `DATA_STATIC_WHILE_SET_AT_EXECUTE` is that volatile
-descriptors still require the descriptors be ready during command list /
-bundle execution, and `DATA_STATIC_WHILE_SET_AT_EXECUTE` is only
-making promises about the static-ness within a subset of command list /
-bundle execution.
-
-<a id="descriptor-range-defaults"></a>
-
-**Valid Descriptor Range Flags Settings**    | **Remarks**
----|---
-| none                              | Descriptors static (default).<br><br>Default assumptions for data:<br><br>**For SRV/CBV**: `DATA_STATIC_WHILE_SET_AT_EXECUTE`<br><br>**For UAV**: `DATA_VOLATILE`<br><br>The goal is these defaults for SRV/CBV will safely fit the usage patterns for the majority of root signatures where applications have not thought about the flag settings at all, giving drivers ample optimization opportunity for free that wasn't captured by root signature version 1.0.
-`DATA_STATIC`                      | Descriptors static (default) + data static
-`DATA_VOLATILE`                    | Descriptors static (default) + data volatile
-`DATA_STATIC_WHILE_SET_AT_EXECUTE` | Descriptors static (default) + data static while set at execute
-`DESCRIPTORS_VOLATILE`             | Descriptors volatile + Default assumptions for data:<br><br>**For SRV/CBV/UAV**: `DATA_VOLATILE`
-`DESCRIPTORS_VOLATILE \| DATA_VOLATILE` | Both descriptors and data volatile, equivalent to Root Signature 1.0
-`DESCRIPTORS_VOLATILE \| DATA_STATIC_WHILE_SET_AT_EXECUTE`         | Descriptors volatile, but note that still does not allow them to change during command list execution unless rebound. So it is valid to combine the additional declaration that data is static while set via root descriptor table during execution -- the underlying descriptors are effectively static for longer than the data is being promised to be static. |
-
-`DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS` cannot be combined with `DESCRIPTORS_VOLATILE` and is not valid for sampler ranges. Each descriptor range must contain at least one descriptor, and range offsets/register arithmetic must not overflow.
-
-`DATA_STATIC_WHILE_SET_AT_EXECUTE` requires data to be finalized before the relevant root binding executes, not merely before a later draw/dispatch. The [root binding synchronization requirement](synchronization.md#barrier-sync) defines the required barrier placement and synchronization scopes for both descriptor tables and root descriptors.
-
-### Root descriptor flags
-
-These flags have the same semantics as descriptor range flags described
-earlier, except that for root descriptors only `DATA_*` flags apply. By
-definition, root descriptors are static, as they are directly set into
-command lists / bundles, so there is no root descriptor equivalent to
-the flag `D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE`.
-
-<a id="root-descriptor-defaults"></a>
-
-**Valid Root Descriptor Flags Settings**     | **Remarks**
----|---
-| none                              | Default assumptions for data:<br><br>**For SRV/CBV**: `DATA_STATIC_WHILE_SET_AT_EXECUTE`<br><br>**For UAV**: `DATA_VOLATILE`<br><br>The goal is these defaults for SRV/CBV will safely fit the usage patterns for the majority of root signatures where applications have not thought about the flag settings at all, giving drivers ample optimization opportunity for free that wasn't captured by root signature version 1.0.
-`DATA_STATIC`  | \-
-`DATA_VOLATILE`  | Equivalent to Root Signature 1.0
-`DATA_STATIC_WHILE_SET_AT_EXECUTE` | \-
-
-The `DESCRIPTORS_*` and `DATA_*` flags described above (as well as the
-defaults implied by the absence of particular flags) define a promise by
-the application to the driver about how it is going to behave. If an
-application violates the promise, this is invalid behavior: results are
-undefined and might be different across different drivers and hardware.
-
-For example, with no flags set for a CBV descriptor range in a
-descriptor table, the defaults described above are that the descriptors
-are static and the data they point to is static while set at execute. So
-it would be invalid to record a command list that sets this descriptor
-table and then changes a descriptor in the heap after that (assuming the
-command list has not finished executing for the last time). Similarly it
-would be invalid to issue a copy command on the command list that writes
-to data pointed to by the descriptors while a descriptor table points to
-the descriptors, unless the copy happens after draw/dispatches using the
-descriptor table are complete (enforced by issuing appropriate resource
-barrier/transition API calls before copying). After this copying
-scenario, once the resource is transitioned back into an appropriate
-state for access by draw/dispatch the descriptor table pointing to the
-data must be rebound again -- even though this may appear to be a
-redundant state setting, it informs the driver that something promised
-to be static has changed -- drivers do not track data flow.
-
-The debug layer has options for validating that applications honor
-their promises, including the default promises that come with using Root
-Signature version 1.1 without setting any flags.
-
-<a id="direct-indexing"></a>
-
-## Direct heap indexing
-
-Global root signature flags indicate when heap addresses must be made available to shaders for direct heap indexing.
-
-The two global root signature flags are only allowed on a device supporting this feature.
-Support requires Resource Binding Tier 3 and Shader Model 6.6 or higher.
-These new flags are not allowed on local root signatures
-(`D3D12_ROOT_SIGNATURE_FLAG_LOCAL_ROOT_SIGNATURE`).
-
-The `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED` flag must be set
-to allow shaders using `ResourceDescriptorHeap`
-to assign CBV, SRV, or UAV objects.
-
-The `SAMPLER_HEAP_DIRECTLY_INDEXED` flag must be set
-to allow shaders using `SamplerDescriptorHeap`
-to assign Sampler objects.
-
-Shader to Root Signature validation
-will fail if the shader creates resources from one of these heaps and
-the corresponding flag is not set in the root signature.
-This validation is run at shader compilation time
-if a root signature is attached to the entry point.
-It is also run in D3D12 during pipeline state creation
-when a root signature is attached to the pipeline
-for every shader that wasn't already validated
-with a matching root signature.
-
-The [direct heap binding order](command-list-state.md#direct-heaps) applies to `SetDescriptorHeaps` and the corresponding graphics/compute root signature setter. Direct indexing uses the selected shader-visible resource or sampler heap. It does not select a separate heap.
-
-In Shader Model 6.6,
-the descriptor and data for a resource or sampler
-created from `ResourceDescriptorHeap` or `SamplerDescriptorHeap`
-must both be considered **volatile** -
-equivalent to `DESCRIPTORS_VOLATILE | DATA_VOLATILE`
-in the root signature descriptor range flags.
-
-`DESCRIPTORS_VOLATILE`
-does not mean that the descriptor can be changed
-during execution (draw/dispatch).
-In addition, the volatility of read-only SRVs and CBVs with `DATA_VOLATILE` is also limited,
-since modification and subsequent use require the applicable [synchronization](synchronization.md#foundations).
-
-<a id="samplers"></a>
-
-## Static and dynamic samplers
-
-See [common sampler/filtering model](common-shader-internals.md#sampler-model).
-
-Many applications only need a fixed set of samplers, and these are often
-common across many pipeline states.  Another view of this is that it
-would be convenient in many cases for HLSL authors to be able to
-define samplers directly in shader code, near the use of them.
-
-One issue is that some hardware is not set up to take advantage of
-knowing the set of samplers to be used in shaders and instead needs to
-manage the sampler externally in a descriptor heap.  Other hardware, by
-contrast, does benefit from knowing what samplers will be used in a
-shader at compile time.
-
-To enable all these types of hardware to operate efficiently while
-providing applications additional convenience for shader authors, a set
-of static samplers can be defined in the root signature.  These are
-independent of the root parameters in the root signature.  Root
-parameters define a binding space where arguments can be provided at
-runtime, whereas static samplers are by definition unchanging.
-
-Since root signatures can be authored directly in HLSL, samplers can be
-authored in HLSL too - as static samplers in a root signature.
-
-The presence of the root signature in pipeline state creation means that
-hardware that prefers to compile static sampler state directly into the
-shader can do so.
-
-The presence of static samplers in the root signature also works for
-hardware that needs to manage samplers outside the shader.  Recall that
-root signatures are objects that applications must create at the D3D12 API
-for use in command lists, and any pipeline states that are used must
-match the currently set root signature.  Drivers can take advantage of
-this to place static samplers in a reserved area in all sampler heaps
-the application has created (as well as a hidden one in case the
-application does not use a sampler heap on a given command list at
-all).
-
-To maintain the currently live set of static samplers, drivers that need
-to can use a critical section on root signature creation / destruction
-and on sampler descriptor heap creation destruction.  These operations
-should be quite rare during execution, so the impact of any shadowing of
-static samplers on high performance rendering should not be noticeable.
-
-To help limit the maximum amount of memory involved to shadow static
-samplers (also to fit within some hardware constraints) the total number
-of unique static samplers that can be declared across all root
-signatures live on a D3D12 device at a time is limited to 2032. This is
-slightly less than a power of 2 (2048) to leave some room for drivers
-that need to allocate some samplers internally.  This is separate from
-the samplers that an application can manage manually in a sampler
-descriptor heap, whose capacity is [capability-dependent](#binding-capabilities).
-
-Arrays of static samplers are not permitted.
-This way drivers can manage the maximum limit of 2032 static
-samplers as a heap of individually allocated samplers, such as in a
-hidden portion of any application created sampler descriptor heap,
-without any consequence from heap fragmentation as samplers may come and
-go.   If an application has samplers A and B in one root signature, and
-samplers A and C in a second root signature, the total cost against the
-2032 limit is 3, not 4, since A appears twice.  If the second root
-signature is freed, only A and B are left allocated, leaving 2030 free.
-
-The static samplers defined in a root signature are independent of
-samplers an application chooses to put in a descriptor heap -- both
-mechanisms can be used at the same time.  A root signature simply must
-not declare that a sampler in a shader comes from both a static sampler
-and from a sampler descriptor table.  That will fail compilation since
-it doesn't make sense.
-
-Even with the convenience of static samplers, there are reasons for an
-app to manage samplers in a sampler descriptor heap (via descriptor
-tables) instead of or in addition to static samplers: the selection of
-samplers is truly dynamic and unknown at shader compile, the application
-wants to use dynamic indexing of samplers, or the type of sampler needed
-is not supported in a static sampler. See [static sampler border color restrictions](#static-sampler-border-colors).
-
-```cpp
-typedef enum D3D12_FILTER
-{
-    D3D12_FILTER_MIN_MAG_MIP_POINT                              = 0x00000000,
-    D3D12_FILTER_MIN_MAG_POINT_MIP_LINEAR                       = 0x00000001,
-    D3D12_FILTER_MIN_POINT_MAG_LINEAR_MIP_POINT                 = 0x00000004,
-    D3D12_FILTER_MIN_POINT_MAG_MIP_LINEAR                       = 0x00000005,
-    D3D12_FILTER_MIN_LINEAR_MAG_MIP_POINT                       = 0x00000010,
-    D3D12_FILTER_MIN_LINEAR_MAG_POINT_MIP_LINEAR                = 0x00000011,
-    D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT                       = 0x00000014,
-    D3D12_FILTER_MIN_MAG_MIP_LINEAR                             = 0x00000015,
-    D3D12_FILTER_MIN_MAG_ANISOTROPIC_MIP_POINT                  = 0x00000054,
-    D3D12_FILTER_ANISOTROPIC                                    = 0x00000055,
-    D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT                   = 0x00000080,
-    D3D12_FILTER_COMPARISON_MIN_MAG_POINT_MIP_LINEAR            = 0x00000081,
-    D3D12_FILTER_COMPARISON_MIN_POINT_MAG_LINEAR_MIP_POINT      = 0x00000084,
-    D3D12_FILTER_COMPARISON_MIN_POINT_MAG_MIP_LINEAR            = 0x00000085,
-    D3D12_FILTER_COMPARISON_MIN_LINEAR_MAG_MIP_POINT            = 0x00000090,
-    D3D12_FILTER_COMPARISON_MIN_LINEAR_MAG_POINT_MIP_LINEAR     = 0x00000091,
-    D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT            = 0x00000094,
-    D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR                  = 0x00000095,
-    D3D12_FILTER_COMPARISON_MIN_MAG_ANISOTROPIC_MIP_POINT       = 0x000000d4,
-    D3D12_FILTER_COMPARISON_ANISOTROPIC                         = 0x000000d5,
-    D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT                      = 0x00000100,
-    D3D12_FILTER_MINIMUM_MIN_MAG_POINT_MIP_LINEAR               = 0x00000101,
-    D3D12_FILTER_MINIMUM_MIN_POINT_MAG_LINEAR_MIP_POINT         = 0x00000104,
-    D3D12_FILTER_MINIMUM_MIN_POINT_MAG_MIP_LINEAR               = 0x00000105,
-    D3D12_FILTER_MINIMUM_MIN_LINEAR_MAG_MIP_POINT               = 0x00000110,
-    D3D12_FILTER_MINIMUM_MIN_LINEAR_MAG_POINT_MIP_LINEAR        = 0x00000111,
-    D3D12_FILTER_MINIMUM_MIN_MAG_LINEAR_MIP_POINT               = 0x00000114,
-    D3D12_FILTER_MINIMUM_MIN_MAG_MIP_LINEAR                     = 0x00000115,
-    D3D12_FILTER_MINIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT          = 0x00000154,
-    D3D12_FILTER_MINIMUM_ANISOTROPIC                            = 0x00000155,
-    D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT                      = 0x00000180,
-    D3D12_FILTER_MAXIMUM_MIN_MAG_POINT_MIP_LINEAR               = 0x00000181,
-    D3D12_FILTER_MAXIMUM_MIN_POINT_MAG_LINEAR_MIP_POINT         = 0x00000184,
-    D3D12_FILTER_MAXIMUM_MIN_POINT_MAG_MIP_LINEAR               = 0x00000185,
-    D3D12_FILTER_MAXIMUM_MIN_LINEAR_MAG_MIP_POINT               = 0x00000190,
-    D3D12_FILTER_MAXIMUM_MIN_LINEAR_MAG_POINT_MIP_LINEAR        = 0x00000191,
-    D3D12_FILTER_MAXIMUM_MIN_MAG_LINEAR_MIP_POINT               = 0x00000194,
-    D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_LINEAR                     = 0x00000195,
-    D3D12_FILTER_MAXIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT          = 0x000001d4,
-    D3D12_FILTER_MAXIMUM_ANISOTROPIC                            = 0x000001d5
-} D3D12_FILTER;
-```
-
-```cpp
-typedef enum D3D12_TEXTURE_ADDRESS_MODE
-{
-    D3D12_TEXTURE_ADDRESS_MODE_WRAP = 1,
-    D3D12_TEXTURE_ADDRESS_MODE_MIRROR = 2,
-    D3D12_TEXTURE_ADDRESS_MODE_CLAMP = 3,
-    D3D12_TEXTURE_ADDRESS_MODE_BORDER = 4,
-    D3D12_TEXTURE_ADDRESS_MODE_MIRROR_ONCE = 5
-} D3D12_TEXTURE_ADDRESS_MODE;
-```
-
-```cpp
-typedef enum D3D12_COMPARISON_FUNC
-{
-    D3D12_COMPARISON_FUNC_NONE = 0,
-    D3D12_COMPARISON_FUNC_NEVER = 1,
-    D3D12_COMPARISON_FUNC_LESS = 2,
-    D3D12_COMPARISON_FUNC_EQUAL = 3,
-    D3D12_COMPARISON_FUNC_LESS_EQUAL = 4,
-    D3D12_COMPARISON_FUNC_GREATER = 5,
-    D3D12_COMPARISON_FUNC_NOT_EQUAL = 6,
-    D3D12_COMPARISON_FUNC_GREATER_EQUAL = 7,
-    D3D12_COMPARISON_FUNC_ALWAYS = 8
-} D3D12_COMPARISON_FUNC;
-```
-
-```cpp
-typedef enum D3D12_STATIC_BORDER_COLOR
-{
-    D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK,
-    D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
-    D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE,
-    D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK_UINT,
-    D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE_UINT,
-} D3D12_STATIC_BORDER_COLOR;
-```
-
-```cpp
-typedef enum D3D12_SAMPLER_FLAGS
-{
-    D3D12_SAMPLER_FLAG_NONE = 0x0,
-    D3D12_SAMPLER_FLAG_UINT_BORDER_COLOR = 0x01,
-    D3D12_SAMPLER_FLAG_NON_NORMALIZED_COORDINATES = 0x02,
-} D3D12_SAMPLER_FLAGS;
-```
-
-<a id="d3d12-sampler-desc"></a>
-
-```cpp
-typedef struct D3D12_SAMPLER_DESC
-{
-    D3D12_FILTER Filter;
-    D3D12_TEXTURE_ADDRESS_MODE AddressU;
-    D3D12_TEXTURE_ADDRESS_MODE AddressV;
-    D3D12_TEXTURE_ADDRESS_MODE AddressW;
-    FLOAT MipLODBias;
-    UINT MaxAnisotropy;
-    D3D12_COMPARISON_FUNC ComparisonFunc;
-    FLOAT BorderColor[4];
-    FLOAT MinLOD;
-    FLOAT MaxLOD;
-} D3D12_SAMPLER_DESC;
-```
-
-```cpp
-typedef struct D3D12_SAMPLER_DESC2
-{
-    D3D12_FILTER Filter;
-    D3D12_TEXTURE_ADDRESS_MODE AddressU;
-    D3D12_TEXTURE_ADDRESS_MODE AddressV;
-    D3D12_TEXTURE_ADDRESS_MODE AddressW;
-    FLOAT MipLODBias;
-    UINT MaxAnisotropy;
-    D3D12_COMPARISON_FUNC ComparisonFunc;
-    union
-    {
-        FLOAT FloatBorderColor[4];
-        UINT  UintBorderColor[4];
-    };
-    FLOAT MinLOD;
-    FLOAT MaxLOD;
-    D3D12_SAMPLER_FLAGS Flags;
-} D3D12_SAMPLER_DESC2;
-```
-
-```cpp
-typedef struct D3D12_STATIC_SAMPLER_DESC
-{
-    D3D12_FILTER Filter;
-    D3D12_TEXTURE_ADDRESS_MODE AddressU;
-    D3D12_TEXTURE_ADDRESS_MODE AddressV;
-    D3D12_TEXTURE_ADDRESS_MODE AddressW;
-    FLOAT MipLODBias;
-    UINT MaxAnisotropy;
-    D3D12_COMPARISON_FUNC ComparisonFunc;
-    D3D12_STATIC_BORDER_COLOR BorderColor;
-    FLOAT MinLOD;
-    FLOAT MaxLOD;
-    UINT ShaderRegister;
-    UINT RegisterSpace;
-    D3D12_SHADER_VISIBILITY ShaderVisibility;
-} D3D12_STATIC_SAMPLER_DESC;
-```
-
-```cpp
-typedef struct D3D12_STATIC_SAMPLER_DESC1
-{
-    D3D12_FILTER Filter;
-    D3D12_TEXTURE_ADDRESS_MODE AddressU;
-    D3D12_TEXTURE_ADDRESS_MODE AddressV;
-    D3D12_TEXTURE_ADDRESS_MODE AddressW;
-    FLOAT MipLODBias;
-    UINT MaxAnisotropy;
-    D3D12_COMPARISON_FUNC ComparisonFunc;
-    D3D12_STATIC_BORDER_COLOR BorderColor;
-    FLOAT MinLOD;
-    FLOAT MaxLOD;
-    UINT ShaderRegister;
-    UINT RegisterSpace;
-    D3D12_SHADER_VISIBILITY ShaderVisibility;
-    D3D12_SAMPLER_FLAGS Flags;
-} D3D12_STATIC_SAMPLER_DESC1;
-```
-
-<a id="sampler-fields"></a>
-
-### Sampler fields
-
-
-`Filter`
-
-A [`D3D12_FILTER`](common-shader-internals.md#sampler-model)-typed value that specifies the filtering method to use when sampling a texture.
-
-<a id="filter-encoding"></a>
-
-`D3D12_FILTER` values use the following bit fields:
-
-| Bits | Field | Encoding |
-|---|---|---|
-| `[1:0]` | Mip filtering | `0` = point, `1` = linear. `2` and `3` are unused |
-| `[3:2]` | Magnification filtering | `0` = point, `1` = linear. `2` and `3` are unused |
-| `[5:4]` | Minification filtering | `0` = point, `1` = linear. `2` and `3` are unused |
-| `[6]` | Anisotropic filtering bit | `1` = anisotropic, `0` = isotropic. Must use linear min/mag filtering. |
-| `[8:7]` | Reduction type | `0` = standard filtering, `1` = comparison, `2` = minimum, `3` = maximum |
-| `[31]` | Legacy monochrome filtering bit | Not supported in D3D12 |
-
-The header's `D3D12_ENCODE_BASIC_FILTER(min, mag, mip, reduction)` constructs a basic filter as:
-
-```cpp
-((min & 0x3) << 4) |
-((mag & 0x3) << 2) |
-((mip & 0x3) << 0) |
-((reduction & 0x3) << 7)
-```
-
-The `min`, `mag` and `mip` arguments use `D3D12_FILTER_TYPE_POINT` (`0`) or `D3D12_FILTER_TYPE_LINEAR` (`1`). The `reduction` argument uses `D3D12_FILTER_REDUCTION_TYPE`, with the values shown above. `D3D12_ENCODE_ANISOTROPIC_FILTER(reduction)` and `D3D12_ENCODE_MIN_MAG_ANISOTROPIC_MIP_POINT_FILTER(reduction)` combine `0x40` with linear minification and magnification, and specified mip filtering, giving `0x55` or `0x54` respectively before the reduction bits are included.
-
-<a id="anisotropic-point-mip"></a>
-<a id="anisotropic-filtering-with-point-mip-selection"></a>
-
-`D3D12_FEATURE_DATA_D3D12_OPTIONS19.AnisoFilterWithPointMipSupported` enables `D3D12_FILTER_MIN_MAG_ANISOTROPIC_MIP_POINT`, `D3D12_FILTER_COMPARISON_MIN_MAG_ANISOTROPIC_MIP_POINT`, `D3D12_FILTER_MINIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT`, and `D3D12_FILTER_MAXIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT`. These use [point mip selection with anisotropic minification/magnification filtering](common-shader-internals.md#anisotropic-point-mip).
-
-`AddressU`
-
-A [`D3D12_TEXTURE_ADDRESS_MODE`](common-shader-internals.md#archive-7-18-9)-typed value that specifies the method to use for resolving a u texture coordinate that is outside the 0 to 1 range.
-
-`AddressV`
-
-A [`D3D12_TEXTURE_ADDRESS_MODE`](common-shader-internals.md#archive-7-18-9)-typed value that specifies the method to use for resolving a v texture coordinate that is outside the 0 to 1 range.
-
-`AddressW`
-
-A [`D3D12_TEXTURE_ADDRESS_MODE`](common-shader-internals.md#archive-7-18-9)-typed value that specifies the method to use for resolving a w texture coordinate that is outside the 0 to 1 range.
-
-[`MipLODBias`](common-shader-internals.md#sampler-lod-bias-and-clamping)
-
-Offset from the calculated mipmap level. For example, if the runtime calculates that a texture should be sampled at mipmap level 3 and **MipLODBias** is 2, the texture will be sampled at mipmap level 5.
-
-[`MaxAnisotropy`](common-shader-internals.md#anisotropic-lod-calculation)
-
-Clamping value used for anisotropic filtering. Valid values are between 1 and 16.
-
-`ComparisonFunc`
-
-A [`D3D12_COMPARISON_FUNC`](common-shader-internals.md#comparison-sampling)-typed value that specifies a function that compares sampled data against existing sampled data.
-
-[`BorderColor[4]`](common-shader-internals.md#archive-7-18-9-1)
-
-RGBA border color to use if [`D3D12_TEXTURE_ADDRESS_MODE_BORDER`](common-shader-internals.md#archive-7-18-9) is specified for **AddressU**, **AddressV**, or **AddressW**. Range must be between 0.0 and 1.0 inclusive.
-
-[`MinLOD`](common-shader-internals.md#sampler-lod-bias-and-clamping)
-
-Lower end of the mipmap range to clamp access to, where 0 is the largest and most detailed mipmap level and any level higher than that is less detailed.
-
-[`MaxLOD`](common-shader-internals.md#sampler-lod-bias-and-clamping)
-
-Upper end of the mipmap range to clamp access to, where 0 is the largest and most detailed mipmap level and any level higher than that is less detailed. This value must be greater than or equal to **MinLOD**. To have no upper limit on LOD, set this member to a large value.
-
----
-
-Values from unsigned integer formats can
- be used by texture retrieval intrinsics
- with certain restrictions on filtering.
-Integer samples may not use any `LINEAR` or `ANISOTROPIC` filtering modes.
-These `D3D12_FILTER` options are allowed:
-
-- `D3D12_FILTER_MIN_MAG_MIP_POINT`
-- `D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT`
-- `D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT`
-
-Setting the `D3D12_SAMPLER_FLAG_UINT_BORDER_COLOR` bit
- in the `Flags` field indicates that the sampler should be
- treated as having integer border color values
- and the `UintBorderColor` field should
- contain valid integer values representing those border colors.
-Otherwise, the sampler has float border color values
-and the `FloatBorderColor` field should be used.
-
-For signed texture formats, the border color values are treated
-as 32-bit signed integers instead. For texture formats where the
-components are smaller than 32 bits, it is undefined whether the
-hardware will truncate or clamp.
-
-**Note**: Direct3D does not currently define an ordering between retrieving
-border color values and applying SRV swizzles, and different hardware
-may apply these in opposite orders. Additionally, for stencil data,
-Direct3D defines that the shader should retrieve the value in the G channel,
-which some hardware may achieve by using SRV swizzles. Therefore, it
-is possible that when sampling stencil and passing out-of-bounds coordinates
-to return a border color, the border value returned to the shader in the G
-channel (unless otherwise redirected via an SRV swizzle) may be the value
-specified in the sampler's border color in *either* the R or G channel.
-
-<a id="static-sampler-border-colors"></a>
-
-Static sampler border colors select transparent black, opaque black, or opaque white in floating-point form, or opaque black/white in unsigned-integer form. Integer border colors require the applicable SM6.7 support. They are selected by `D3D12_STATIC_BORDER_COLOR`. They do not require a sampler flags member in root signature versions 1.0/1.1.
-
-For opaque borders, static samplers used with unsigned integer formats must use
- either `D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK_UINT` for black borders
- or `D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE_UINT` for white borders.
-
-`D3D12_STATIC_SAMPLER_DESC1` has a `Flags`
-member of type `D3D12_SAMPLER_FLAGS`. In
-the context of static samplers, `D3D12_SAMPLER_FLAG_UINT_BORDER_COLOR`
-is shadowed by the static border color, and not applicable. However, root
-signature creation fails if this flag is used with `D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK` or `D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE`. `D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK` is also allowed: all four zero components have the same representation. With a uint border color the flag is redundant, but not an error.
-
-<a id="non-normalized-samplers"></a>
-
-### Non-normalized coordinate samplers and version 1.2
-
-Samplers with `D3D12_SAMPLER_FLAG_NON_NORMALIZED_COORDINATES` set must sample from the target texture at the coordinates specified, unscaled by the texture's dimensions.
-
-When non-normalized coordinates are used, the following restrictions apply:
-* The SRV being sampled must be `D3D12_SRV_DIMENSION_TEXTURE1D` or `D3D12_SRV_DIMENSION_TEXTURE2D`
-* The SRV's mip count must be 1.
-* The sampling coordinate valid range is `x:[0, width)` and `y:[0, height)`
-* The `Offset` parameter in `Sample*` functions must not be used
-* The `D3D12_FILTER` must be one of
-  * `D3D12_FILTER_MIN_MAG_MIP_POINT`
-  * `D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT`
-  * `D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT`
-  * `D3D12_FILTER_MINIMUM_MIN_MAG_LINEAR_MIP_POINT`
-  * `D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT`
-  * `D3D12_FILTER_MAXIMUM_MIN_MAG_LINEAR_MIP_POINT`
-
-  Where the `min` and `mag` filters are equal, `mip` is `POINT`, and comparison and anisotropy are disabled.
-* `MinLOD`, `MaxLOD`, and `MipLODBias` must be 0
-* `AddressU` and `AddressV` must be `D3D12_TEXTURE_ADDRESS_MODE_CLAMP` or `D3D12_TEXTURE_ADDRESS_MODE_BORDER`
-
-The result of sampling outside of the valid range is generally undefined in terms of what value may be returned.
-
-[`CreateSampler2`](#id3d12device11-createsampler2) validates support for non-normalized coordinate sampling and the `Filter`, `MinLOD`, `MaxLOD`, `MipLODBias`, `AddressU` and `AddressV` restrictions above. Violating any of these requirements causes device removal. The same requirements are checked for static samplers, with failure reported by root signature creation.
-
-Support for non-normalized texture sampling is implied by, and must be supported on, drivers that report their DDI version to be 0100 or greater.
-
-`D3D12_FEATURE_DATA_D3D12_OPTIONS17.NonNormalizedCoordinateSamplersSupported` reports non-normalized coordinate sampler support.
 
 <a id="binding-capabilities"></a>
 
@@ -2294,10 +725,6 @@ None
 
 ## Descriptor creation APIs
 
-All methods for creating descriptors are free threaded.
-
-`DestDescriptor` identifies the destination descriptor slot, not necessarily the first slot of a heap. SRV/UAV/CBV creation requires a CBV/SRV/UAV heap, sampler creation a sampler heap, RTV creation an RTV heap, and DSV creation a DSV heap. Destination storage must already exist and remain free of conflicting CPU/GPU accesses. Creating a descriptor does not retain the referenced resource or make it resident.
-
 In order to indirectly bind a Resource to certain stages of the graphics
 pipeline, Resource Views must be used. In addition, since some Resources
 may be created with typeless formats, the View provides the final
@@ -2319,15 +746,23 @@ indicates the first array element in the view, even if the first array element i
 the view is not the first array element in the underlying resource.  Out of range
 behaviors are also always with respect to the view properties where views are used.
 
+All methods for creating descriptors are free threaded.
+
+`DestDescriptor` identifies the destination descriptor slot, not necessarily the first slot of a heap. SRV/UAV/CBV creation requires a CBV/SRV/UAV heap, sampler creation a sampler heap, RTV creation an RTV heap, and DSV creation a DSV heap. Destination storage must already exist and remain free of conflicting CPU/GPU accesses. Creating a descriptor does not retain the referenced resource or make it resident.
+
 These methods create descriptors immediately on the CPU at `DestDescriptor`. Creating a view does not allocate backing storage for its resource or synchronize its accesses. Null resource descriptors and null description defaults are both possible in most cases but have different semantics. [Null binding](#null-descriptors) and the parameter rules below provide more details.
 
 <a id="descriptor-creation-validation"></a>
+
+### Descriptor creation validation
 
 The ordinary `void` descriptor and sampler creation methods use device removal to report failed parameter validation. Devices exposing `ID3D12Device15` also provide the corresponding `TryCreate*` methods below. Their parameters, destination storage requirements and descriptor semantics are the same, but validation failure returns `E_INVALIDARG` without writing the destination descriptor or invoking the ordinary method's validation-removal path. Successful creation returns `S_OK`.
 
 The `TryCreate*` methods do not add a driver return value. Driver failures retain the [descriptor-generation error protocol](#driver-cbv-samplers), independently of the API's validation result.
 
 <a id="view-descriptions"></a>
+
+### View descriptions and defaults
 
 `ViewDimension` selects the matching description union member. Texture dimensions must match the resource's kind and sample configuration. Cube views use appropriate groups of faces in 2D arrays. SRVs can select a mip range, while RTVs, DSVs and UAVs select a single mip, while multisampled views do not select a mip level.
 
@@ -2338,6 +773,128 @@ For SRV/UAV/RTV/DSV creation, a null `pDesc` requests a default view inferred fr
 When a default description can be inferred from a texture resource, SRV defaults expose its mip chain and applicable array, with identity mapping and zero minimum LOD clamp. Array resources do not implicitly become cube SRVs. RTV/UAV/DSV defaults select mip zero and the applicable array, or all W slices of that mip for 3D RTV/UAVs. Applicable 2D defaults select plane zero, and default DSV flags are NONE. These defaults do not make otherwise unsupported formats or resource kinds valid.
 
 SRV creation requires that the resource not include `D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE`. RTV, DSV and UAV creation require `D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET`, `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` and `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS`, respectively. The [resource flag constraints](resources.md#resource-flags) indicate when these flags can be set.
+
+<a id="null-descriptors"></a>
+
+### Null descriptors
+
+#### Creation and access compatibility
+
+To create a null SRV or UAV descriptor, applications pass NULL for the resource pointer and provide a valid view description. The description must specify the view type, such as Texture2D or Texture1D. Numerical parameters, such as the number of mipmaps, must have values that could have been valid for a resource. [Acceleration structure SRVs](#acceleration-structure-srv) use a GPU address in the description rather than a resource pointer and have their own [null-address rule](#acceleration-structure-srvs).
+
+A null description passed to `CreateConstantBufferView` creates a null CBV. This differs from passing a null description with a non-null resource to an [SRV or UAV creation method](#descriptor-creation), which requests a default view of that resource.
+
+#### Shader access results
+
+The shader access must be compatible with the null descriptor's type. The [array/non-array texture compatibility rules](#texture-view-dimension-compatibility) also apply to null SRVs and UAVs. For example, accessing a null Texture1D SRV as a Texture2D is undefined and could result in device reset. An uninitialized descriptor or an [out-of-bounds descriptor-table index](#table-indexing) is not a null descriptor.
+
+The following table defines compatible accesses through null descriptors. TODO entries identify gaps in this manuscript, not undefined API behavior.
+
+| Access | Result |
+|---|---|
+| Constant-buffer load through a null CBV | Zero |
+| Load through a null SRV or UAV | Zero in all returned components, including components absent from the view format. [Missing component defaults](formats.md#missing-components) are not substituted |
+| Non-comparison texture sampling or gathering through a null SRV | Zero in all returned components, including components absent from the view format. [Missing component defaults](formats.md#missing-components) are not substituted |
+| Comparison texture sampling or gathering through a null SRV | Zero, rather than the result of comparing the reference value against a zero texel |
+| Store through a null UAV | The write is discarded |
+| Atomic operation through a null UAV | Writes are discarded, **TODO: return value contract not yet established** |
+| UAV counter operation | A null UAV cannot have an associated counter resource, so operations requiring a counter cannot use a null UAV. See the [UAV creation contract](#id3d12device-createunorderedaccessview). |
+| Texture dimension and mip-count queries through a null SRV or UAV | Zero for width, height, depth or array size, and mip count. Result conversions still apply: DXBC `resinfo_rcpFloat` produces infinity for dimensions whose reciprocal is requested. |
+| Buffer dimension or structure-stride query through a null SRV or UAV | Zero for all returned fields |
+| Multisample count or sample-position query through a null SRV | Zero |
+| LOD query through a null SRV | Zero |
+
+#### Root descriptor addresses
+
+Except for acceleration structure SRVs (see below), [descriptors placed directly in the root arguments](#root-descriptors) behave differently. If the pointer value for one of these descriptors is
+0 and the GPU dereferences it, behavior is undefined (including device
+reset).
+
+<a id="acceleration-structure-srvs"></a>
+
+For acceleration structure SRVs, a root SRV address of `0` or a descriptor heap SRV whose `Location` is `0` represents a NULL acceleration structure and forces a miss. The resource parameter is always NULL when creating these SRVs and does not determine whether the acceleration structure is NULL. An unset root argument is uninitialized state, not a GPUVA of `0`.
+
+A NULL acceleration structure binding (i.e. a NULL TLAS pointer) is distinct from an instance whose `AccelerationStructure` pointer is NULL (a null BLAS pointer), which is an inactive instance discarded at build time. See [Inactive primitives and instances](acceleration-structures.md#inactive-primitives-and-instances).
+
+#### Vertex, index and stream output views
+
+Vertex Buffer Views, Index Buffer Views and Stream Output Views are supplied directly to command-list methods rather than stored in descriptor heaps. A null view pointer clears the corresponding binding or binding range. For example, passing NULL for the view array to `IASetVertexBuffers` clears the specified vertex buffer slots.
+
+| Access with no buffer view bound | Result |
+|---|---|
+| Input assembler vertex or index fetch | Zero for all expected components, without [missing component defaults](formats.md#missing-components). |
+| Stream output to a slot selected by the stream output declaration | The slot is treated as a full buffer. Writes stop for the entire stream, including its other buffer slots, while shader execution and the stream's storage-needed count continue. Other streams are unaffected. |
+
+Setting the view size to zero in an individual VBV, IBV, SOV or descriptor-heap CBV has the same access behavior as its null form. The buffer address is ignored and can be NULL. Stream output capacity and statistics follow the [overflow rules](geometry-shaders-and-stream-output.md#overflow-and-statistics).
+
+<a id="buffer-view-kinds"></a>
+
+### Buffer view kinds
+
+Buffer SRV and UAV descriptors select one of the following interpretations. These interpretations are view properties rather than buffer creation bind flags. Read-only HLSL forms use SRVs. Read/write and append/consume forms use UAVs. In the flags column, `NONE` and `RAW` refer to the corresponding [`D3D12_BUFFER_SRV_FLAGS`](#d3d12-buffer-srv-flags) or [`D3D12_BUFFER_UAV_FLAGS`](#d3d12-buffer-uav-flags) values.
+
+| Kind | View format | `StructureByteStride` | Flags | Common HLSL declarations | Semantics |
+|---|---|---|---|---|---|
+| Typed buffer | Supported [typed buffer format](formats.md#support) | 0 | `NONE` | `Buffer<T>`, `RWBuffer<T>` | `FirstElement` and `NumElements` count elements of the view format. The format determines each element's byte size and component interpretation. Shader coordinates select elements relative to the view. Typed loads and stores apply the format's conversions between stored components and shader values. |
+| Structured buffer | `DXGI_FORMAT_UNKNOWN` | Nonzero structure stride | `NONE` | `StructuredBuffer<T>`, `RWStructuredBuffer<T>`, `AppendStructuredBuffer<T>`, `ConsumeStructuredBuffer<T>` | `FirstElement` and `NumElements` count structures, each occupying `StructureByteStride` bytes. Shader accesses select a structure and address members within that fixed stride. The shader structure layout must agree with the view's stride. The view does not specify a typed format for the members. Append/consume forms use a [separately associated UAV counter](#id3d12device-createunorderedaccessview). |
+| Raw / byte-address buffer | `DXGI_FORMAT_R32_TYPELESS` | 0 | `RAW` | `ByteAddressBuffer`, `RWByteAddressBuffer` | `FirstElement` and `NumElements` count 32-bit elements, selecting a byte range starting at `4 * FirstElement` with length `4 * NumElements`. Shader raw loads and stores use byte offsets relative to that view, rather than format-element or structure indices. The view does not impose a typed numeric interpretation or perform typed-format conversion. Access widths and alignment depend on the shader operation. |
+
+Rasterizer-ordered buffer declarations use the same view kinds, with the additional [rasterizer ordered view contract](pixel-shaders.md#rovs).
+
+Buffer SRV and UAV ranges must be nonempty after resolving defaults and fit within the buffer without arithmetic overflow. Raw view starting addresses must satisfy `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes).
+
+<a id="byte-offset-buffer-views"></a>
+
+### Byte-offset buffer views
+
+`D3D12_SRV_DIMENSION_BUFFER_BYTE_OFFSET` and `D3D12_UAV_DIMENSION_BUFFER_BYTE_OFFSET` select the `BufferByteOffset` member of the corresponding view description. These forms use byte offsets and sizes instead of `FirstElement` and `NumElements`. They retain the [typed, structured and raw interpretations](#buffer-view-kinds). `StructureByteStride` and `Flags` have the same meaning as in the element-indexed descriptions.
+
+<a id="byte-offset-view-support"></a>
+
+`CheckFeatureSupport` with `D3D12_FEATURE_D3D12_OPTIONS22` reports `CreateByteOffsetViewsSupported` in [`D3D12_FEATURE_DATA_D3D12_OPTIONS22`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22). The byte-offset dimensions require this member to be `TRUE`. The ordinary `CreateShaderResourceView`/`CreateUnorderedAccessView` methods and their `TryCreate*` counterparts accept these descriptions. Availability of the `TryCreate*` methods is independent of byte-offset view support.
+
+`Offset`
+
+The offset, in bytes, from the parent resource's memory where the created view begins.
+
+`Size`
+
+The size, in bytes, of the buffer view. This defines how much of the resource is accessible through this view, starting from the specified `Offset`. When 0 is specified, the range from `Offset` to the end of the buffer is used.
+
+For a supplied buffer of byte length `W`, `Offset` must be less than `W`, and the resolved size must be nonzero and no greater than `W - Offset`. The last byte may be the last byte of the buffer. Range arithmetic must not overflow.
+
+For typed and structured views, the resolved size must contain a whole number of elements: it is divisible by the typed format's element size or the structure stride, respectively. Shader coordinates and raw byte addressing remain relative to the view, not to the start of the underlying resource.
+
+`Offset` alignment
+
+Alignment applies to the final address, including the buffer resource's placement within its heap and the view's `Offset`. For a power-of-two typed format size, the required alignment is that size. For a three-component typed format, it is the component size, so a 12-byte `R32G32B32_FLOAT` element permits a four-byte-aligned starting address that is not a multiple of 12.
+
+For a structured view, the alignment is the smaller of 16 bytes and the largest power of two that divides `StructureByteStride`. Thus strides of 12, 24 and 14 bytes require alignments of 4, 8 and 2 bytes respectively.
+
+For raw views, `Offset` must be aligned to `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes), as must the resource's starting address.
+
+The format, stride, RAW flag, [SRV component mapping](#component-mapping) and [UAV counter association](#id3d12device-createunorderedaccessview) requirements apply to both range encodings.
+
+In a byte-offset UAV, `CounterOffsetInBytes` is still relative to the separate counter resource, not to the data view's `Offset`.
+
+<a id="texture-view-dimension-compatibility"></a>
+
+### Shader and texture view dimension compatibility
+
+The following array and non-array texture dimensions are compatible in either direction between a shader declaration and its view:
+
+| Non-array dimension | Array dimension | View types |
+|---|---|---|
+| Texture1D | Texture1DArray | SRV, UAV |
+| Texture2D | Texture2DArray | SRV, UAV |
+| Texture2DMS | Texture2DMSArray | SRV, UAV |
+| TextureCube | TextureCubeArray | SRV |
+
+For example, `RWTexture2D` and `RWTexture2DArray` shader objects can access either a Texture2D or Texture2DArray UAV.
+
+A non-array shader declaration accesses the first array element exposed by an array view. For example, a `Texture1D` shader object used with a Texture1DArray SRV accesses array index zero within the view, corresponding to the view's `FirstArraySlice` in the resource. Conversely, an array shader declaration used with a non-array view sees an array of one element at index zero. For cube textures, an array element is one cube.
+
+These rules concern the shader declaration and the descriptor, not which views can be created for a resource. The [view-description and format requirements](#view-descriptions), including the texture's multisample configuration and applicable UAV capabilities, remain applicable.
 
 <a id="d3d12-constant-buffer-view-desc"></a>
 
@@ -2610,56 +1167,6 @@ typedef struct D3D12_SHADER_RESOURCE_VIEW_DESC
 
 The view's [format interpretation](formats.md#interpretation), subject to [casting compatibility](formats.md#casting).
 
-<a id="buffer-view-kinds"></a>
-
-### Buffer view kinds
-
-Buffer SRV and UAV descriptors select one of the following interpretations. These interpretations are view properties rather than buffer creation bind flags. Read-only HLSL forms use SRVs. Read/write and append/consume forms use UAVs. In the flags column, `NONE` and `RAW` refer to the corresponding [`D3D12_BUFFER_SRV_FLAGS`](#d3d12-buffer-srv-flags) or [`D3D12_BUFFER_UAV_FLAGS`](#d3d12-buffer-uav-flags) values.
-
-| Kind | View format | `StructureByteStride` | Flags | Common HLSL declarations | Semantics |
-|---|---|---|---|---|---|
-| Typed buffer | Supported [typed buffer format](formats.md#support) | 0 | `NONE` | `Buffer<T>`, `RWBuffer<T>` | `FirstElement` and `NumElements` count elements of the view format. The format determines each element's byte size and component interpretation. Shader coordinates select elements relative to the view. Typed loads and stores apply the format's conversions between stored components and shader values. |
-| Structured buffer | `DXGI_FORMAT_UNKNOWN` | Nonzero structure stride | `NONE` | `StructuredBuffer<T>`, `RWStructuredBuffer<T>`, `AppendStructuredBuffer<T>`, `ConsumeStructuredBuffer<T>` | `FirstElement` and `NumElements` count structures, each occupying `StructureByteStride` bytes. Shader accesses select a structure and address members within that fixed stride. The shader structure layout must agree with the view's stride. The view does not specify a typed format for the members. Append/consume forms use a [separately associated UAV counter](#id3d12device-createunorderedaccessview). |
-| Raw / byte-address buffer | `DXGI_FORMAT_R32_TYPELESS` | 0 | `RAW` | `ByteAddressBuffer`, `RWByteAddressBuffer` | `FirstElement` and `NumElements` count 32-bit elements, selecting a byte range starting at `4 * FirstElement` with length `4 * NumElements`. Shader raw loads and stores use byte offsets relative to that view, rather than format-element or structure indices. The view does not impose a typed numeric interpretation or perform typed-format conversion. Access widths and alignment depend on the shader operation. |
-
-Rasterizer-ordered buffer declarations use the same view kinds, with the additional [rasterizer ordered view contract](pixel-shaders.md#rovs).
-
-Buffer SRV and UAV ranges must be nonempty after resolving defaults and fit within the buffer without arithmetic overflow. Raw view starting addresses must satisfy `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes).
-
-<a id="byte-offset-buffer-views"></a>
-
-### Byte-offset buffer views
-
-`D3D12_SRV_DIMENSION_BUFFER_BYTE_OFFSET` and `D3D12_UAV_DIMENSION_BUFFER_BYTE_OFFSET` select the `BufferByteOffset` member of the corresponding view description. These forms use byte offsets and sizes instead of `FirstElement` and `NumElements`. They retain the [typed, structured and raw interpretations](#buffer-view-kinds). `StructureByteStride` and `Flags` have the same meaning as in the element-indexed descriptions.
-
-<a id="byte-offset-view-support"></a>
-
-`CheckFeatureSupport` with `D3D12_FEATURE_D3D12_OPTIONS22` reports `CreateByteOffsetViewsSupported` in [`D3D12_FEATURE_DATA_D3D12_OPTIONS22`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22). The byte-offset dimensions require this member to be `TRUE`. The ordinary `CreateShaderResourceView`/`CreateUnorderedAccessView` methods and their `TryCreate*` counterparts accept these descriptions. Availability of the `TryCreate*` methods is independent of byte-offset view support.
-
-`Offset`
-
-The offset, in bytes, from the parent resource's memory where the created view begins.
-
-`Size`
-
-The size, in bytes, of the buffer view. This defines how much of the resource is accessible through this view, starting from the specified `Offset`. When 0 is specified, the range from `Offset` to the end of the buffer is used.
-
-For a supplied buffer of byte length `W`, `Offset` must be less than `W`, and the resolved size must be nonzero and no greater than `W - Offset`. The last byte may be the last byte of the buffer. Range arithmetic must not overflow.
-
-For typed and structured views, the resolved size must contain a whole number of elements: it is divisible by the typed format's element size or the structure stride, respectively. Shader coordinates and raw byte addressing remain relative to the view, not to the start of the underlying resource.
-
-`Offset` alignment
-
-Alignment applies to the final address, including the buffer resource's placement within its heap and the view's `Offset`. For a power-of-two typed format size, the required alignment is that size. For a three-component typed format, it is the component size, so a 12-byte `R32G32B32_FLOAT` element permits a four-byte-aligned starting address that is not a multiple of 12.
-
-For a structured view, the alignment is the smaller of 16 bytes and the largest power of two that divides `StructureByteStride`. Thus strides of 12, 24 and 14 bytes require alignments of 4, 8 and 2 bytes respectively.
-
-For raw views, `Offset` must be aligned to `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes), as must the resource's starting address.
-
-The format, stride, RAW flag, [SRV component mapping](#component-mapping) and [UAV counter association](#id3d12device-createunorderedaccessview) requirements apply to both range encodings.
-
-In a byte-offset UAV, `CounterOffsetInBytes` is still relative to the separate counter resource, not to the data view's `Offset`.
-
 <a id="buffer-srv"></a>
 
 ### Buffer SRV fields
@@ -2688,9 +1195,9 @@ A [`D3D12_BUFFER_SRV_FLAGS`](#d3d12-buffer-srv-flags)-typed value that identifie
 
 Index of the most detailed mipmap level to use; this number is between 0 and **MipLevels** -1 (where **MipLevels** is from the original Texture2D for which [ID3D12Device::CreateShaderResourceView](#id3d12device-createshaderresourceview) creates a view).
 
-`MipLevels`
+[`MipLevels`](#d3d12-tex1d-srv)
 
-The maximum number of mipmap levels for the view of the texture. See the remarks in [`D3D12_TEX1D_SRV`](#d3d12-tex1d-srv).
+The maximum number of mipmap levels for the view of the texture.
 
 Set to `UINT_MAX` (-1) to indicate all the mipmap levels from `MostDetailedMip` down to the resource's least detailed mip.
 
@@ -3072,25 +1579,6 @@ This index must be less than the depth of the mip selected by `MipSlice`, as def
 The number of depth slices.
 
 The count must be nonzero and fit the depth remaining from `FirstWSlice` in the selected mip. `UINT_MAX` (-1) selects all remaining depth slices from `FirstWSlice`.
-
-<a id="texture-view-dimension-compatibility"></a>
-
-### Shader and texture view dimension compatibility
-
-The following array and non-array texture dimensions are compatible in either direction between a shader declaration and its view:
-
-| Non-array dimension | Array dimension | View types |
-|---|---|---|
-| Texture1D | Texture1DArray | SRV, UAV |
-| Texture2D | Texture2DArray | SRV, UAV |
-| Texture2DMS | Texture2DMSArray | SRV, UAV |
-| TextureCube | TextureCubeArray | SRV |
-
-For example, `RWTexture2D` and `RWTexture2DArray` shader objects can access either a Texture2D or Texture2DArray UAV.
-
-A non-array shader declaration accesses the first array element exposed by an array view. For example, a `Texture1D` shader object used with a Texture1DArray SRV accesses array index zero within the view, corresponding to the view's `FirstArraySlice` in the resource. Conversely, an array shader declaration used with a non-array view sees an array of one element at index zero. For cube textures, an array element is one cube.
-
-These rules concern the shader declaration and the descriptor, not which views can be created for a resource. The [view-description and format requirements](#view-descriptions), including the texture's multisample configuration and applicable UAV capabilities, remain applicable.
 
 <a id="id3d12device-createunorderedaccessview"></a>
 
@@ -3637,6 +2125,410 @@ HRESULT TryCreateDepthStencilView(
 
 Uses the [`CreateDepthStencilView`](#id3d12device-createdepthstencilview) parameters and descriptor contract, with [HRESULT validation reporting](#descriptor-creation-validation).
 
+<a id="samplers"></a>
+
+## Static and dynamic samplers
+
+See [common sampler/filtering model](common-shader-internals.md#sampler-model).
+
+Many applications only need a fixed set of samplers, and these are often
+common across many pipeline states.  Another view of this is that it
+would be convenient in many cases for HLSL authors to be able to
+define samplers directly in shader code, near the use of them.
+
+One issue is that some hardware is not set up to take advantage of
+knowing the set of samplers to be used in shaders and instead needs to
+manage the sampler externally in a descriptor heap.  Other hardware, by
+contrast, does benefit from knowing what samplers will be used in a
+shader at compile time.
+
+To enable all these types of hardware to operate efficiently while
+providing applications additional convenience for shader authors, a set
+of static samplers can be defined in the root signature.  These are
+independent of the root parameters in the root signature.  Root
+parameters define a binding space where arguments can be provided at
+runtime, whereas static samplers are by definition unchanging.
+
+Since root signatures can be authored directly in HLSL, samplers can be
+authored in HLSL too - as static samplers in a root signature.
+
+The presence of the root signature in pipeline state creation means that
+hardware that prefers to compile static sampler state directly into the
+shader can do so.
+
+The presence of static samplers in the root signature also works for
+hardware that needs to manage samplers outside the shader.  Root signatures are objects that applications must create at the D3D12 API
+for use in command lists, and any pipeline states that are used [must
+match the currently set root signature](#pipeline-compatibility).  Drivers can take advantage of
+this to place static samplers in a reserved area in all sampler heaps
+the application has created (as well as a hidden one in case the
+application does not use a sampler heap on a given command list at
+all).
+
+To maintain the currently live set of static samplers, drivers that need
+to can use a critical section on root signature creation / destruction
+and on sampler descriptor heap creation destruction.  These operations
+should be quite rare during execution, so the impact of any shadowing of
+static samplers on high performance rendering should not be noticeable.
+
+To help limit the maximum amount of memory involved to shadow static
+samplers (also to fit within some hardware constraints) the total number
+of unique static samplers that can be declared across all root
+signatures live on a D3D12 device at a time is limited to 2032. This is
+slightly less than a power of 2 (2048) to leave some room for drivers
+that need to allocate some samplers internally.  This is separate from
+the samplers that an application can manage manually in a sampler
+descriptor heap, whose capacity is [capability-dependent](#binding-capabilities).
+
+Arrays of static samplers are not permitted.
+This way drivers can manage the maximum limit of 2032 static
+samplers as a heap of individually allocated samplers, such as in a
+hidden portion of any application created sampler descriptor heap,
+without any consequence from heap fragmentation as samplers may come and
+go.   If an application has samplers A and B in one root signature, and
+samplers A and C in a second root signature, the total cost against the
+2032 limit is 3, not 4, since A appears twice.  If the second root
+signature is freed, only A and B are left allocated, leaving 2030 free.
+
+The static samplers defined in a root signature are independent of
+samplers an application chooses to put in a descriptor heap -- both
+mechanisms can be used at the same time.  A root signature simply must
+not declare that a sampler in a shader comes from both a static sampler
+and from a sampler descriptor table.  That will fail compilation since
+it doesn't make sense.
+
+Even with the convenience of static samplers, there are reasons for an
+app to manage samplers in a sampler descriptor heap (via descriptor
+tables) instead of or in addition to static samplers: the selection of
+samplers is truly dynamic and unknown at shader compile, the application
+wants to use dynamic indexing of samplers, or the type of sampler needed
+is not supported in a static sampler. See [static sampler border color restrictions](#static-sampler-border-colors).
+
+```cpp
+typedef enum D3D12_FILTER
+{
+    D3D12_FILTER_MIN_MAG_MIP_POINT                              = 0x00000000,
+    D3D12_FILTER_MIN_MAG_POINT_MIP_LINEAR                       = 0x00000001,
+    D3D12_FILTER_MIN_POINT_MAG_LINEAR_MIP_POINT                 = 0x00000004,
+    D3D12_FILTER_MIN_POINT_MAG_MIP_LINEAR                       = 0x00000005,
+    D3D12_FILTER_MIN_LINEAR_MAG_MIP_POINT                       = 0x00000010,
+    D3D12_FILTER_MIN_LINEAR_MAG_POINT_MIP_LINEAR                = 0x00000011,
+    D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT                       = 0x00000014,
+    D3D12_FILTER_MIN_MAG_MIP_LINEAR                             = 0x00000015,
+    D3D12_FILTER_MIN_MAG_ANISOTROPIC_MIP_POINT                  = 0x00000054,
+    D3D12_FILTER_ANISOTROPIC                                    = 0x00000055,
+    D3D12_FILTER_COMPARISON_MIN_MAG_MIP_POINT                   = 0x00000080,
+    D3D12_FILTER_COMPARISON_MIN_MAG_POINT_MIP_LINEAR            = 0x00000081,
+    D3D12_FILTER_COMPARISON_MIN_POINT_MAG_LINEAR_MIP_POINT      = 0x00000084,
+    D3D12_FILTER_COMPARISON_MIN_POINT_MAG_MIP_LINEAR            = 0x00000085,
+    D3D12_FILTER_COMPARISON_MIN_LINEAR_MAG_MIP_POINT            = 0x00000090,
+    D3D12_FILTER_COMPARISON_MIN_LINEAR_MAG_POINT_MIP_LINEAR     = 0x00000091,
+    D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT            = 0x00000094,
+    D3D12_FILTER_COMPARISON_MIN_MAG_MIP_LINEAR                  = 0x00000095,
+    D3D12_FILTER_COMPARISON_MIN_MAG_ANISOTROPIC_MIP_POINT       = 0x000000d4,
+    D3D12_FILTER_COMPARISON_ANISOTROPIC                         = 0x000000d5,
+    D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT                      = 0x00000100,
+    D3D12_FILTER_MINIMUM_MIN_MAG_POINT_MIP_LINEAR               = 0x00000101,
+    D3D12_FILTER_MINIMUM_MIN_POINT_MAG_LINEAR_MIP_POINT         = 0x00000104,
+    D3D12_FILTER_MINIMUM_MIN_POINT_MAG_MIP_LINEAR               = 0x00000105,
+    D3D12_FILTER_MINIMUM_MIN_LINEAR_MAG_MIP_POINT               = 0x00000110,
+    D3D12_FILTER_MINIMUM_MIN_LINEAR_MAG_POINT_MIP_LINEAR        = 0x00000111,
+    D3D12_FILTER_MINIMUM_MIN_MAG_LINEAR_MIP_POINT               = 0x00000114,
+    D3D12_FILTER_MINIMUM_MIN_MAG_MIP_LINEAR                     = 0x00000115,
+    D3D12_FILTER_MINIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT          = 0x00000154,
+    D3D12_FILTER_MINIMUM_ANISOTROPIC                            = 0x00000155,
+    D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT                      = 0x00000180,
+    D3D12_FILTER_MAXIMUM_MIN_MAG_POINT_MIP_LINEAR               = 0x00000181,
+    D3D12_FILTER_MAXIMUM_MIN_POINT_MAG_LINEAR_MIP_POINT         = 0x00000184,
+    D3D12_FILTER_MAXIMUM_MIN_POINT_MAG_MIP_LINEAR               = 0x00000185,
+    D3D12_FILTER_MAXIMUM_MIN_LINEAR_MAG_MIP_POINT               = 0x00000190,
+    D3D12_FILTER_MAXIMUM_MIN_LINEAR_MAG_POINT_MIP_LINEAR        = 0x00000191,
+    D3D12_FILTER_MAXIMUM_MIN_MAG_LINEAR_MIP_POINT               = 0x00000194,
+    D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_LINEAR                     = 0x00000195,
+    D3D12_FILTER_MAXIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT          = 0x000001d4,
+    D3D12_FILTER_MAXIMUM_ANISOTROPIC                            = 0x000001d5
+} D3D12_FILTER;
+```
+
+```cpp
+typedef enum D3D12_TEXTURE_ADDRESS_MODE
+{
+    D3D12_TEXTURE_ADDRESS_MODE_WRAP = 1,
+    D3D12_TEXTURE_ADDRESS_MODE_MIRROR = 2,
+    D3D12_TEXTURE_ADDRESS_MODE_CLAMP = 3,
+    D3D12_TEXTURE_ADDRESS_MODE_BORDER = 4,
+    D3D12_TEXTURE_ADDRESS_MODE_MIRROR_ONCE = 5
+} D3D12_TEXTURE_ADDRESS_MODE;
+```
+
+```cpp
+typedef enum D3D12_COMPARISON_FUNC
+{
+    D3D12_COMPARISON_FUNC_NONE = 0,
+    D3D12_COMPARISON_FUNC_NEVER = 1,
+    D3D12_COMPARISON_FUNC_LESS = 2,
+    D3D12_COMPARISON_FUNC_EQUAL = 3,
+    D3D12_COMPARISON_FUNC_LESS_EQUAL = 4,
+    D3D12_COMPARISON_FUNC_GREATER = 5,
+    D3D12_COMPARISON_FUNC_NOT_EQUAL = 6,
+    D3D12_COMPARISON_FUNC_GREATER_EQUAL = 7,
+    D3D12_COMPARISON_FUNC_ALWAYS = 8
+} D3D12_COMPARISON_FUNC;
+```
+
+```cpp
+typedef enum D3D12_STATIC_BORDER_COLOR
+{
+    D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK,
+    D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK,
+    D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE,
+    D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK_UINT,
+    D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE_UINT,
+} D3D12_STATIC_BORDER_COLOR;
+```
+
+```cpp
+typedef enum D3D12_SAMPLER_FLAGS
+{
+    D3D12_SAMPLER_FLAG_NONE = 0x0,
+    D3D12_SAMPLER_FLAG_UINT_BORDER_COLOR = 0x01,
+    D3D12_SAMPLER_FLAG_NON_NORMALIZED_COORDINATES = 0x02,
+} D3D12_SAMPLER_FLAGS;
+```
+
+<a id="d3d12-sampler-desc"></a>
+
+```cpp
+typedef struct D3D12_SAMPLER_DESC
+{
+    D3D12_FILTER Filter;
+    D3D12_TEXTURE_ADDRESS_MODE AddressU;
+    D3D12_TEXTURE_ADDRESS_MODE AddressV;
+    D3D12_TEXTURE_ADDRESS_MODE AddressW;
+    FLOAT MipLODBias;
+    UINT MaxAnisotropy;
+    D3D12_COMPARISON_FUNC ComparisonFunc;
+    FLOAT BorderColor[4];
+    FLOAT MinLOD;
+    FLOAT MaxLOD;
+} D3D12_SAMPLER_DESC;
+```
+
+```cpp
+typedef struct D3D12_SAMPLER_DESC2
+{
+    D3D12_FILTER Filter;
+    D3D12_TEXTURE_ADDRESS_MODE AddressU;
+    D3D12_TEXTURE_ADDRESS_MODE AddressV;
+    D3D12_TEXTURE_ADDRESS_MODE AddressW;
+    FLOAT MipLODBias;
+    UINT MaxAnisotropy;
+    D3D12_COMPARISON_FUNC ComparisonFunc;
+    union
+    {
+        FLOAT FloatBorderColor[4];
+        UINT  UintBorderColor[4];
+    };
+    FLOAT MinLOD;
+    FLOAT MaxLOD;
+    D3D12_SAMPLER_FLAGS Flags;
+} D3D12_SAMPLER_DESC2;
+```
+
+```cpp
+typedef struct D3D12_STATIC_SAMPLER_DESC
+{
+    D3D12_FILTER Filter;
+    D3D12_TEXTURE_ADDRESS_MODE AddressU;
+    D3D12_TEXTURE_ADDRESS_MODE AddressV;
+    D3D12_TEXTURE_ADDRESS_MODE AddressW;
+    FLOAT MipLODBias;
+    UINT MaxAnisotropy;
+    D3D12_COMPARISON_FUNC ComparisonFunc;
+    D3D12_STATIC_BORDER_COLOR BorderColor;
+    FLOAT MinLOD;
+    FLOAT MaxLOD;
+    UINT ShaderRegister;
+    UINT RegisterSpace;
+    D3D12_SHADER_VISIBILITY ShaderVisibility;
+} D3D12_STATIC_SAMPLER_DESC;
+```
+
+```cpp
+typedef struct D3D12_STATIC_SAMPLER_DESC1
+{
+    D3D12_FILTER Filter;
+    D3D12_TEXTURE_ADDRESS_MODE AddressU;
+    D3D12_TEXTURE_ADDRESS_MODE AddressV;
+    D3D12_TEXTURE_ADDRESS_MODE AddressW;
+    FLOAT MipLODBias;
+    UINT MaxAnisotropy;
+    D3D12_COMPARISON_FUNC ComparisonFunc;
+    D3D12_STATIC_BORDER_COLOR BorderColor;
+    FLOAT MinLOD;
+    FLOAT MaxLOD;
+    UINT ShaderRegister;
+    UINT RegisterSpace;
+    D3D12_SHADER_VISIBILITY ShaderVisibility;
+    D3D12_SAMPLER_FLAGS Flags;
+} D3D12_STATIC_SAMPLER_DESC1;
+```
+
+<a id="sampler-fields"></a>
+
+### Sampler fields
+
+
+`Filter`
+
+A [`D3D12_FILTER`](common-shader-internals.md#sampler-model)-typed value that specifies the filtering method to use when sampling a texture.
+
+<a id="filter-encoding"></a>
+
+`D3D12_FILTER` values use the following bit fields:
+
+| Bits | Field | Encoding |
+|---|---|---|
+| `[1:0]` | Mip filtering | `0` = point, `1` = linear. `2` and `3` are unused |
+| `[3:2]` | Magnification filtering | `0` = point, `1` = linear. `2` and `3` are unused |
+| `[5:4]` | Minification filtering | `0` = point, `1` = linear. `2` and `3` are unused |
+| `[6]` | Anisotropic filtering bit | `1` = anisotropic, `0` = isotropic. Must use linear min/mag filtering. |
+| `[8:7]` | Reduction type | `0` = standard filtering, `1` = comparison, `2` = minimum, `3` = maximum |
+| `[31]` | Legacy monochrome filtering bit | Not supported in D3D12 |
+
+The header's `D3D12_ENCODE_BASIC_FILTER(min, mag, mip, reduction)` constructs a basic filter as:
+
+```cpp
+((min & 0x3) << 4) |
+((mag & 0x3) << 2) |
+((mip & 0x3) << 0) |
+((reduction & 0x3) << 7)
+```
+
+The `min`, `mag` and `mip` arguments use `D3D12_FILTER_TYPE_POINT` (`0`) or `D3D12_FILTER_TYPE_LINEAR` (`1`). The `reduction` argument uses `D3D12_FILTER_REDUCTION_TYPE`, with the values shown above. `D3D12_ENCODE_ANISOTROPIC_FILTER(reduction)` and `D3D12_ENCODE_MIN_MAG_ANISOTROPIC_MIP_POINT_FILTER(reduction)` combine `0x40` with linear minification and magnification, and specified mip filtering, giving `0x55` or `0x54` respectively before the reduction bits are included.
+
+<a id="anisotropic-point-mip"></a>
+<a id="anisotropic-filtering-with-point-mip-selection"></a>
+
+`D3D12_FEATURE_DATA_D3D12_OPTIONS19.AnisoFilterWithPointMipSupported` enables `D3D12_FILTER_MIN_MAG_ANISOTROPIC_MIP_POINT`, `D3D12_FILTER_COMPARISON_MIN_MAG_ANISOTROPIC_MIP_POINT`, `D3D12_FILTER_MINIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT`, and `D3D12_FILTER_MAXIMUM_MIN_MAG_ANISOTROPIC_MIP_POINT`. These use [point mip selection with anisotropic minification/magnification filtering](common-shader-internals.md#anisotropic-point-mip).
+
+`AddressU`
+
+A [`D3D12_TEXTURE_ADDRESS_MODE`](common-shader-internals.md#archive-7-18-9)-typed value that specifies the method to use for resolving a u texture coordinate that is outside the 0 to 1 range.
+
+`AddressV`
+
+A [`D3D12_TEXTURE_ADDRESS_MODE`](common-shader-internals.md#archive-7-18-9)-typed value that specifies the method to use for resolving a v texture coordinate that is outside the 0 to 1 range.
+
+`AddressW`
+
+A [`D3D12_TEXTURE_ADDRESS_MODE`](common-shader-internals.md#archive-7-18-9)-typed value that specifies the method to use for resolving a w texture coordinate that is outside the 0 to 1 range.
+
+[`MipLODBias`](common-shader-internals.md#sampler-lod-bias-and-clamping)
+
+Offset from the calculated mipmap level. For example, if the runtime calculates that a texture should be sampled at mipmap level 3 and **MipLODBias** is 2, the texture will be sampled at mipmap level 5.
+
+[`MaxAnisotropy`](common-shader-internals.md#anisotropic-lod-calculation)
+
+Clamping value used for anisotropic filtering. Valid values are between 1 and 16.
+
+`ComparisonFunc`
+
+A [`D3D12_COMPARISON_FUNC`](common-shader-internals.md#comparison-sampling)-typed value that specifies a function that compares sampled data against existing sampled data.
+
+[`BorderColor[4]`](common-shader-internals.md#archive-7-18-9-1)
+
+RGBA border color to use if [`D3D12_TEXTURE_ADDRESS_MODE_BORDER`](common-shader-internals.md#archive-7-18-9) is specified for **AddressU**, **AddressV**, or **AddressW**. Range must be between 0.0 and 1.0 inclusive.
+
+[`MinLOD`](common-shader-internals.md#sampler-lod-bias-and-clamping)
+
+Lower end of the mipmap range to clamp access to, where 0 is the largest and most detailed mipmap level and any level higher than that is less detailed.
+
+[`MaxLOD`](common-shader-internals.md#sampler-lod-bias-and-clamping)
+
+Upper end of the mipmap range to clamp access to, where 0 is the largest and most detailed mipmap level and any level higher than that is less detailed. This value must be greater than or equal to **MinLOD**. To have no upper limit on LOD, set this member to a large value.
+
+---
+
+Values from unsigned integer formats can
+ be used by texture retrieval intrinsics
+ with certain restrictions on filtering.
+Integer samples may not use any `LINEAR` or `ANISOTROPIC` filtering modes.
+These `D3D12_FILTER` options are allowed:
+
+- `D3D12_FILTER_MIN_MAG_MIP_POINT`
+- `D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT`
+- `D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT`
+
+Setting the `D3D12_SAMPLER_FLAG_UINT_BORDER_COLOR` bit
+ in the `Flags` field indicates that the sampler should be
+ treated as having integer border color values
+ and the `UintBorderColor` field should
+ contain valid integer values representing those border colors.
+Otherwise, the sampler has float border color values
+and the `FloatBorderColor` field should be used.
+
+For signed texture formats, the border color values are treated
+as 32-bit signed integers instead. For texture formats where the
+components are smaller than 32 bits, it is undefined whether the
+hardware will truncate or clamp.
+
+**Note**: Direct3D does not currently define an ordering between retrieving
+border color values and applying SRV swizzles, and different hardware
+may apply these in opposite orders. Additionally, for stencil data,
+Direct3D defines that the shader should retrieve the value in the G channel,
+which some hardware may achieve by using SRV swizzles. Therefore, it
+is possible that when sampling stencil and passing out-of-bounds coordinates
+to return a border color, the border value returned to the shader in the G
+channel (unless otherwise redirected via an SRV swizzle) may be the value
+specified in the sampler's border color in *either* the R or G channel.
+
+<a id="static-sampler-border-colors"></a>
+
+Static sampler border colors select transparent black, opaque black, or opaque white in floating-point form, or opaque black/white in unsigned-integer form. Integer border colors require the applicable SM6.7 support. They are selected by `D3D12_STATIC_BORDER_COLOR`. They do not require a sampler flags member in root signature versions 1.0/1.1.
+
+For opaque borders, static samplers used with unsigned integer formats must use
+ either `D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK_UINT` for black borders
+ or `D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE_UINT` for white borders.
+
+`D3D12_STATIC_SAMPLER_DESC1` has a `Flags`
+member of type `D3D12_SAMPLER_FLAGS`. In
+the context of static samplers, `D3D12_SAMPLER_FLAG_UINT_BORDER_COLOR`
+is shadowed by the static border color, and not applicable. However, root
+signature creation fails if this flag is used with `D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK` or `D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE`. `D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK` is also allowed: all four zero components have the same representation. With a uint border color the flag is redundant, but not an error.
+
+<a id="non-normalized-samplers"></a>
+<a id="non-normalized-coordinate-samplers-and-version-12"></a>
+
+### Non-normalized coordinate samplers
+
+Samplers with `D3D12_SAMPLER_FLAG_NON_NORMALIZED_COORDINATES` set must sample from the target texture at the coordinates specified, unscaled by the texture's dimensions.
+
+When non-normalized coordinates are used, the following restrictions apply:
+* The SRV being sampled must be `D3D12_SRV_DIMENSION_TEXTURE1D` or `D3D12_SRV_DIMENSION_TEXTURE2D`
+* The SRV's mip count must be 1.
+* The sampling coordinate valid range is `x:[0, width)` and `y:[0, height)`
+* The `Offset` parameter in `Sample*` functions must not be used
+* The `D3D12_FILTER` must be one of
+  * `D3D12_FILTER_MIN_MAG_MIP_POINT`
+  * `D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT`
+  * `D3D12_FILTER_MINIMUM_MIN_MAG_MIP_POINT`
+  * `D3D12_FILTER_MINIMUM_MIN_MAG_LINEAR_MIP_POINT`
+  * `D3D12_FILTER_MAXIMUM_MIN_MAG_MIP_POINT`
+  * `D3D12_FILTER_MAXIMUM_MIN_MAG_LINEAR_MIP_POINT`
+
+  Where the `min` and `mag` filters are equal, `mip` is `POINT`, and comparison and anisotropy are disabled.
+* `MinLOD`, `MaxLOD`, and `MipLODBias` must be 0
+* `AddressU` and `AddressV` must be `D3D12_TEXTURE_ADDRESS_MODE_CLAMP` or `D3D12_TEXTURE_ADDRESS_MODE_BORDER`
+
+The result of sampling outside of the valid range is generally undefined in terms of what value may be returned.
+
+[`CreateSampler2`](#id3d12device11-createsampler2) validates support for non-normalized coordinate sampling and the `Filter`, `MinLOD`, `MaxLOD`, `MipLODBias`, `AddressU` and `AddressV` restrictions above. Violating any of these requirements causes device removal. The same requirements are checked for static samplers, with failure reported by root signature creation.
+
+Support for non-normalized texture sampling is implied by, and must be supported on, drivers that report their DDI version to be 0100 or greater.
+
+`D3D12_FEATURE_DATA_D3D12_OPTIONS17.NonNormalizedCoordinateSamplersSupported` reports non-normalized coordinate sampler support.
+
 <a id="id3d12device-createsampler"></a>
 
 ### ID3D12Device::CreateSampler
@@ -3709,6 +2601,1119 @@ HRESULT TryCreateSampler2(
 
 Uses the [`CreateSampler2`](#id3d12device11-createsampler2) parameters and descriptor contract, with [HRESULT validation reporting](#descriptor-creation-validation).
 
+<a id="root-signatures"></a>
+
+## Root arguments and signatures
+
+The *root arguments* are an application defined data structure used by
+shaders to locate the resources they need access. These arguments
+exist as a binding space on a command list for the collection of
+resources the application needs to make available to shaders.
+
+The root arguments can include descriptor tables (pointer into
+descriptor heap), where the layout of the descriptor table has been
+pre-defined.
+
+The root arguments can also include user defined constants (root
+constants) directly to shaders without having to go through descriptors
+/ descriptor tables.
+
+Thirdly, the root arguments can include a very small amount of
+descriptors directly inside it (such as a CBV that is changing per
+draw), also saving the application from having to put those descriptors
+in a descriptor heap.
+
+The layout of the root arguments is quite flexible, with some
+constraints imposed on less capable hardware. Regardless of the level of
+hardware, applications should try to make the root arguments as small as
+needed for maximum efficiency -- how small exactly works best might
+depend on the hardware (more specifics detailed later). Applications can
+trade off placing more descriptor tables in the root arguments but less
+room for root constants, or vice versa.
+
+The contents of the root arguments (the descriptor tables, root
+constants and root descriptors) that the application has bound
+automatically get versioned by the hardware whenever any part of the
+contents change between draw/dispatch calls. So each draw/dispatch gets
+a unique full set of root argument state when any argument has changed.
+
+One implication of this is that if the root arguments are large and an
+application is only changing a small amount of it, each change can cost
+the size of the full root signature in memory overhead (depending on the
+implementation). Some hardware has a small amount of dedicated buffering
+for root argument versioning though, so any versioning within that size
+is the same cost. In general, applications should likely use the root
+arguments as sparingly as possible, relying on application controlled
+memory such as heaps and descriptor heaps pointing into them to
+represent bulk data.
+
+Furthermore, applications should generally sort the layout of the root
+arguments in decreasing order of change frequency. This way if some
+implementations need to switch to a different memory storage scheme to
+version parts of a heavily populated root arguments, the data that is
+changing at the highest frequency (near the start of the root arguments)
+is most likely to run as efficiently as possible. For very large sets of
+root arguments different performance tradeoffs across hardware
+architectures can be revealed that can suggest per-architecture tuning
+between the size of the root arguments versus the amount of memory the
+application is manually versioning in descriptor heaps or other memory
+referenced by the root arguments.
+
+Exact size limits for the root arguments are detailed later.
+
+The *root signature* is the definition of an arbitrarily arranged
+collection of descriptor tables (including their layout), root constants
+and root descriptors. Each entry has a cost towards a maximum limit, so
+the application can trade off the balance between how many of each type
+of entry the root signature will contain.
+
+The root signature is an object that can be created by manual
+specification at the API. All shaders in a pipeline state must be compatible with its selected root signature. The [pipeline-compatibility contract](#pipeline-compatibility) defines how a root signature is selected and validated against multiple possibilities, including explicit API parameters and embedded root signatures.
+
+One property of the root signature is that shaders don't have to know
+about it when authored, although root signatures can also be authored
+directly in shaders if desired. Shader assets authored for D3D10 or D3D11 do not require
+any changes to be compatible with root signatures.
+
+<a id="root-constants"></a>
+
+### Root constants
+
+Applications can define root constants in the root arguments, each as a
+set of 32-bit values. They appear in HLSL as a constant buffer. Note
+that constant buffers for historical reasons are viewed as sets of
+4x32-bit values.
+
+Each set of user constants is treated as a scalar array of 32 bit
+values, statically indexable and read-only from the shader. Out of
+bounds indexing a given set of root constants produces undefined
+results. In HLSL, data structure definitions can be provided for the
+user constants to give them types.
+
+For example if the root signature defines a set of 4 root constants,
+HLSL can overlay the following struct on them.
+
+```hlsl
+struct DrawConstants
+{
+    uint foo;
+    float2 bar;
+    int moo;
+};
+ConstantBuffer<DrawConstants> myDrawConstants : register(b1, space0);
+```
+
+Arrays in cbuffers, such as having entry "float myArray[2];" that
+get mapped onto root constants can only be accessed using static/literal
+indices into the array so the driver compiler can directly map each access
+to a root constant, given the underlying root constant storage
+may not be contiguous and linearly indexable.
+
+A cbuffer that is mapped to root constants cannot itself be an array. So
+it is invalid to map "cbuffer myCBArray[2]" into root constants.
+
+<a id="root-descriptors"></a>
+
+### Root descriptors
+
+Applications can put descriptors directly in the root arguments to avoid
+having to go through a descriptor heap. These descriptors take a lot of
+space in the root arguments (see the root argument limits section), so
+applications have to use them sparingly.
+
+An example use would be to place a CBV that is changing per draw in the
+root arguments so that descriptor heap space doesn't have to be burned
+by the application per draw (plus pointing a descriptor table at the new
+location in the descriptor heap). Of course by including something in
+the root arguments, the application is merely handing the versioning
+burden to the driver, but this is infrastructure that they already have.
+
+For rendering that uses extremely few resources, descriptor table / heap
+use may not be needed at all if all the needed descriptors can be placed
+directly in the root arguments.
+
+The buffer descriptors supported in the root arguments are CBVs
+and SRV/UAVs of Buffer resources, where the SRV/UAV is either a raw or
+structured buffer. [Acceleration-structure SRVs](#acceleration-structure-srv) are also supported. They use the acceleration structure's GPUVA directly, with no additional root-descriptor type indication. UAVs in the root signature cannot have counters associated with
+them.
+
+Unlike full descriptors in descriptor heaps, root descriptors are each
+defined via single 64-bit value - a GPU virtual address of the data.
+Applications can obtain the base GPU virtual address for a buffer
+resource via ID3D12Resource::GetGPUVirtualAddress() and manually offset
+the address to use it as a root descriptor, subject to buffer address
+alignment constraints. Notably, there is no size parameter in root
+descriptors defining where out of bounds behavior would kick in, the way
+full descriptors behave. For root descriptors it is up to the
+application to stay within the bounds of the underlying allocation they
+are referencing. Additionally, for root constant buffer views, the
+shader cannot read past 4096 4*32-bit elements from the specified view
+base address otherwise behavior is undefined -- some hardware cannot
+support larger CBVs and will produce out of bounds behavior like a full
+CBV would, while other hardware will not clamp at all. For SRV or UAV
+root descriptors, accessing out of bounds of the underlying resource
+allocation produces undefined results as well -- the difference with
+root CBVs is that for root SRV/UAVs there is no fixed size span that the
+shader can access -- the limit is only determined by the size of the
+underlying allocation.
+
+Descriptors in root arguments do not support shader instructions that
+return status information (mapped/unmapped pages). The instruction will
+work fine overall except the mapped status return is undefined.
+
+Descriptors in the root arguments appear each as individual separate
+descriptors -- they cannot be dynamically indexed.
+
+```hlsl
+struct SceneData
+{
+    uint foo;
+    float bar[2];
+    int moo;
+};
+
+ConstantBuffer<SceneData> mySceneData : register(b6);
+```
+
+In the above example, mySceneData cannot be declared as an array, as in
+"cbuffer mySceneData[2]" if it is going to be mapped onto a descriptor
+in the root signature, since indexing across descriptors is not
+supported in the root arguments. The application can define separate
+individual constant buffers each as a separate parameter in the root
+signature if desired.
+
+Note that within mySceneData above there is an array bar[2]. Dynamic
+indexing within the constant buffer is valid -- a descriptor in the root
+arguments behaves just like the same descriptor would behave if accessed
+through a descriptor heap. This is in contrast with inlining constants
+directly in the root arguments, which also appears like a constant
+buffer except with the constraint that dynamic indexing within the
+inlined constants is not permitted, so indexing bar requires a static/literal index there.
+
+Root CBV addresses must satisfy `D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT` (256 bytes). Root buffer SRV/UAV addresses must be at least 4-byte aligned and also satisfy the requirements of the accesses performed. Acceleration structure SRVs retain their [acceleration structure address requirements](../Raytracing.md#additional-srv-type).
+
+<a id="root-limits"></a>
+
+### Root argument limits
+
+The maximum size of the root arguments for a global root signature is 64 DWORDs. This maximum is
+chosen to prevent abuse of the root arguments as a way of storing bulk
+data. Each parameter in the root signature has a cost towards this 64
+DWORD limit. These costs may not exactly match what any given hardware
+has to do, but no matter what the tight limit minimizes the hardware
+expense for supporting the root arguments. Descriptor tables cost 1
+DWORD each.
+
+Root constants cost 1 DWORD * NumConstants, by definition since they
+are collections of 32-bit values.
+
+Raw/Structured Buffer SRVs/UAVs and CBVs cost 2 DWORDs.
+
+During debugging or other system instrumentation scenarios, the OS has
+the option to add root arguments (of any type) past the API limit
+imposed on the application, up to 128 DWORDs total (app + debug). These
+extra arguments are used, for instance, in combination with patching
+shaders for debug shader validation that can support applications that
+happen to use all of their available root signature capacity.
+
+Drivers don't see the distinction between which arguments came from the
+app vs which were injected by the system, by design. All a driver has to
+know is that it can see root signatures larger than 64 DWORDs (up to 128
+DWORDs). And it is fair to treat any root arguments past 64 DWORDS
+lowest priority in terms of needing to be as performant as the API
+visible root parameters.
+
+For low tier hardware with CBV bind limits, no more than one CBV per
+shader stage will be appended - Direct3D has always reserved one CBV on such
+hardware. Since root UAVs/SRVs are more constrained than full UAVs/SRVs,
+hardware Tier based limits on resource bindings are not affected by the
+system adding these descriptors to a root signature.
+
+If there are to be extra root arguments showing up in root signatures
+there needs to be a way to guarantee that they can be consumed by
+instrumented shader code without conflicting with whatever bindings the
+original application / shader happened to choose. To enable this, an
+additional reservation is in the RegisterSpace field in root parameter
+definition and HLSL binding definition, such as register(t0,space#).
+Some of the register space values (which appear as the # in the example
+here) are reserved, from the high end of the number range, 0xfffffff0 to
+0xffffffff. See [register spaces](#register-spaces) --
+some of the range is for driver use and some for the OS.
+
+This register space reservation leaves room for drivers and/or the OS to
+do instrumentation on shaders (such as during debugging) easily by
+adding bindings in the reserved register space range without any risk of
+conflict with whatever binding locations the application's shader chose
+to use for joining root arguments to shaders. The HLSL resources
+declared in these reserved register spaces can be fed by the system
+added root signature entries described above.
+
+<a id="signature-descriptions"></a>
+
+## Root signature descriptions
+
+`D3D12_VERSIONED_ROOT_SIGNATURE_DESC.Version` selects `Desc_1_0`, `Desc_1_1`, or `Desc_1_2`. Version 1.1 adds descriptor/data promise flags. Version 1.2 retains them and uses [`D3D12_STATIC_SAMPLER_DESC1`](#samplers) for sampler flags. Array counts select the corresponding parameter, descriptor range, and static sampler arrays.
+
+<a id="d3d-root-signature-version"></a>
+
+```cpp
+typedef enum D3D_ROOT_SIGNATURE_VERSION
+{
+    D3D_ROOT_SIGNATURE_VERSION_1 = 0x1,
+    D3D_ROOT_SIGNATURE_VERSION_1_0 = 0x1,
+    D3D_ROOT_SIGNATURE_VERSION_1_1 = 0x2,
+    D3D_ROOT_SIGNATURE_VERSION_1_2 = 0x3,
+} D3D_ROOT_SIGNATURE_VERSION;
+```
+
+<a id="d3d12-feature-data-root-signature"></a>
+
+### D3D12_FEATURE_DATA_ROOT_SIGNATURE
+
+Query: `D3D12_FEATURE_ROOT_SIGNATURE` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_ROOT_SIGNATURE
+{
+    D3D_ROOT_SIGNATURE_VERSION HighestVersion;
+} D3D12_FEATURE_DATA_ROOT_SIGNATURE;
+```
+
+#### Members
+
+`HighestVersion`
+
+[in, out] The input is the highest root signature version understood by the caller. On success, the output is the highest supported version not exceeding that input.
+
+### Root signature parameter types
+
+```cpp
+typedef enum D3D12_DESCRIPTOR_RANGE_TYPE
+{
+    D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
+    D3D12_DESCRIPTOR_RANGE_TYPE_UAV,
+    D3D12_DESCRIPTOR_RANGE_TYPE_CBV,
+    D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER
+} D3D12_DESCRIPTOR_RANGE_TYPE;
+```
+
+```cpp
+typedef struct D3D12_DESCRIPTOR_RANGE
+{
+    D3D12_DESCRIPTOR_RANGE_TYPE RangeType;
+    UINT NumDescriptors;
+    UINT BaseShaderRegister;
+    UINT RegisterSpace;
+    UINT OffsetInDescriptorsFromTableStart;
+} D3D12_DESCRIPTOR_RANGE;
+```
+
+```cpp
+typedef struct D3D12_ROOT_DESCRIPTOR_TABLE
+{
+    UINT NumDescriptorRanges;
+    const D3D12_DESCRIPTOR_RANGE* pDescriptorRanges;
+} D3D12_ROOT_DESCRIPTOR_TABLE;
+```
+
+```cpp
+typedef struct D3D12_ROOT_CONSTANTS
+{
+    UINT ShaderRegister;
+    UINT RegisterSpace;
+    UINT Num32BitValues;
+} D3D12_ROOT_CONSTANTS;
+```
+
+```cpp
+typedef struct D3D12_ROOT_DESCRIPTOR
+{
+    UINT ShaderRegister;
+    UINT RegisterSpace;
+} D3D12_ROOT_DESCRIPTOR;
+```
+
+```cpp
+typedef enum D3D12_ROOT_PARAMETER_TYPE
+{
+    D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
+    D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
+    D3D12_ROOT_PARAMETER_TYPE_CBV,
+    D3D12_ROOT_PARAMETER_TYPE_SRV,
+    D3D12_ROOT_PARAMETER_TYPE_UAV
+} D3D12_ROOT_PARAMETER_TYPE;
+```
+
+```cpp
+typedef enum D3D12_SHADER_VISIBILITY
+{
+    D3D12_SHADER_VISIBILITY_ALL = 0,
+    D3D12_SHADER_VISIBILITY_VERTEX = 1,
+    D3D12_SHADER_VISIBILITY_HULL = 2,
+    D3D12_SHADER_VISIBILITY_DOMAIN = 3,
+    D3D12_SHADER_VISIBILITY_GEOMETRY = 4,
+    D3D12_SHADER_VISIBILITY_PIXEL = 5,
+    D3D12_SHADER_VISIBILITY_AMPLIFICATION = 6,
+    D3D12_SHADER_VISIBILITY_MESH = 7,
+} D3D12_SHADER_VISIBILITY;
+```
+
+```cpp
+typedef struct D3D12_ROOT_PARAMETER
+{
+    D3D12_ROOT_PARAMETER_TYPE ParameterType;
+    union
+    {
+        D3D12_ROOT_DESCRIPTOR_TABLE    DescriptorTable;
+        D3D12_ROOT_CONSTANTS           Constants;
+        D3D12_ROOT_DESCRIPTOR          Descriptor;
+    };
+    D3D12_SHADER_VISIBILITY ShaderVisibility;
+} D3D12_ROOT_PARAMETER;
+```
+
+```cpp
+typedef enum D3D12_ROOT_SIGNATURE_FLAGS
+{
+    D3D12_ROOT_SIGNATURE_FLAG_NONE                                  = 0x0,
+    D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT    = 0x1,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_VERTEX_SHADER_ROOT_ACCESS        = 0x2,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS          = 0x4,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS        = 0x8,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS      = 0x10,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_PIXEL_SHADER_ROOT_ACCESS         = 0x20,
+    D3D12_ROOT_SIGNATURE_FLAG_ALLOW_STREAM_OUTPUT                   = 0x40,
+    D3D12_ROOT_SIGNATURE_FLAG_LOCAL_ROOT_SIGNATURE                  = 0x80,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_AMPLIFICATION_SHADER_ROOT_ACCESS = 0x100,
+    D3D12_ROOT_SIGNATURE_FLAG_DENY_MESH_SHADER_ROOT_ACCESS          = 0x200,
+    D3D12_ROOT_SIGNATURE_FLAG_CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED     = 0x400,
+    D3D12_ROOT_SIGNATURE_FLAG_SAMPLER_HEAP_DIRECTLY_INDEXED         = 0x800,
+} D3D12_ROOT_SIGNATURE_FLAGS;
+```
+
+```cpp
+typedef struct D3D12_DESCRIPTOR_RANGE1
+{
+    D3D12_DESCRIPTOR_RANGE_TYPE RangeType;
+    UINT NumDescriptors;
+    UINT BaseShaderRegister;
+    UINT RegisterSpace;
+    D3D12_DESCRIPTOR_RANGE_FLAGS Flags;
+    UINT OffsetInDescriptorsFromTableStart;
+} D3D12_DESCRIPTOR_RANGE1;
+```
+
+```cpp
+typedef struct D3D12_ROOT_DESCRIPTOR_TABLE1
+{
+    UINT NumDescriptorRanges;
+    const D3D12_DESCRIPTOR_RANGE1* pDescriptorRanges;
+} D3D12_ROOT_DESCRIPTOR_TABLE1;
+```
+
+```cpp
+typedef struct D3D12_ROOT_DESCRIPTOR1
+{
+    UINT ShaderRegister;
+    UINT RegisterSpace;
+    D3D12_ROOT_DESCRIPTOR_FLAGS Flags;
+} D3D12_ROOT_DESCRIPTOR1;
+```
+
+```cpp
+typedef struct D3D12_ROOT_PARAMETER1
+{
+    D3D12_ROOT_PARAMETER_TYPE ParameterType;
+    union
+    {
+        D3D12_ROOT_DESCRIPTOR_TABLE1   DescriptorTable;
+        D3D12_ROOT_CONSTANTS           Constants;
+        D3D12_ROOT_DESCRIPTOR1         Descriptor;
+    };
+    D3D12_SHADER_VISIBILITY ShaderVisibility;
+} D3D12_ROOT_PARAMETER1;
+```
+
+### Root signature description structures
+
+<a id="d3d12-root-signature-desc"></a>
+
+```cpp
+typedef struct D3D12_ROOT_SIGNATURE_DESC
+{
+    UINT NumParameters;
+    const D3D12_ROOT_PARAMETER* pParameters;
+    UINT NumStaticSamplers;
+    const D3D12_STATIC_SAMPLER_DESC* pStaticSamplers;
+    D3D12_ROOT_SIGNATURE_FLAGS Flags;
+} D3D12_ROOT_SIGNATURE_DESC;
+```
+
+```cpp
+typedef struct D3D12_ROOT_SIGNATURE_DESC1
+{
+    UINT NumParameters;
+    const D3D12_ROOT_PARAMETER1* pParameters;
+    UINT NumStaticSamplers;
+    const D3D12_STATIC_SAMPLER_DESC* pStaticSamplers;
+    D3D12_ROOT_SIGNATURE_FLAGS Flags;
+} D3D12_ROOT_SIGNATURE_DESC1;
+```
+
+```cpp
+typedef struct D3D12_ROOT_SIGNATURE_DESC2
+{
+    UINT NumParameters;
+    const D3D12_ROOT_PARAMETER1* pParameters;
+    UINT NumStaticSamplers;
+    const D3D12_STATIC_SAMPLER_DESC1* pStaticSamplers;
+    D3D12_ROOT_SIGNATURE_FLAGS Flags;
+} D3D12_ROOT_SIGNATURE_DESC2;
+```
+
+<a id="d3d12-versioned-root-signature-desc"></a>
+
+```cpp
+typedef struct D3D12_VERSIONED_ROOT_SIGNATURE_DESC
+{
+    D3D_ROOT_SIGNATURE_VERSION Version;
+    union
+    {
+        D3D12_ROOT_SIGNATURE_DESC   Desc_1_0;
+        D3D12_ROOT_SIGNATURE_DESC1  Desc_1_1;
+        D3D12_ROOT_SIGNATURE_DESC2  Desc_1_2;
+    };
+} D3D12_VERSIONED_ROOT_SIGNATURE_DESC;
+```
+
+<a id="descriptor-ranges"></a>
+
+### Descriptor ranges
+
+`D3D12_DESCRIPTOR_RANGE` defines a range of descriptors of a given type (e.g. SRVs) within a
+descriptor table.
+
+```c++
+#define D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND -1
+```
+
+`D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND` can typically be used for the
+`OffsetInDescriptorsFromTableStart` below. This means append the
+descriptor range being defined after the previous one in the descriptor
+table. If the application wants to alias descriptors or for some reason
+skip slots it can set `OffsetInDescriptorsFromTableStart` to whatever
+offset is desired. Defining overlapping ranges of different `RangeType` is
+invalid.
+
+The set of shader registers specified by the combination of `RangeType`,
+NumDescriptors, BaseShaderRegister, and RegisterSpace cannot
+conflict/overlap across any declarations in a root signature that have
+common `D3D12_SHADER_VISIBILITY` (visibility defined a bit later).
+
+`NumDescriptors == UINT_MAX` declares an unbounded range. Such a range must be last in the table or followed by a range with an explicit `OffsetInDescriptorsFromTableStart` rather than `D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND`.
+
+`D3D12_ROOT_DESCRIPTOR_TABLE` declares the layout of a descriptor table as a collection of descriptor
+ranges, each located at an offset relative to the table’s base descriptor.
+
+Samplers are not allowed in the same descriptor table as CBV/UAV/SRVs.
+
+`D3D12_ROOT_DESCRIPTOR_TABLE` is a member of `D3D12_ROOT_PARAMETER`, and is used when its
+ParameterType is set to `D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE`.
+
+<a id="register-spaces"></a>
+
+### Register spaces
+
+Root parameter definitions and HLSL bindings specify both shader
+register, e.g. register(t0), and optionally a register space,e.g.
+register(t0,space3). The default register space is 0, so the first
+example is the same as register(t0,space0).
+
+The purpose of the register space field is to expand the namespace for
+register bindings, so there is no hardware meaning to it. Register space
+only affects linkage work done by both driver and driver shader
+compiler. This has multiple purposes:
+
+One use is in the case where a descriptor table has been declared with a
+descriptor range of unbounded size, for instance an unbounded array of
+SRVs appearing in a shader starting at register(t4). This means that
+bindings t4.. t"INFINITY" are now occupied by the unbounded size
+descriptor table. There are no more binding spots available without
+appearing to overlap the unbounded array. That would be limiting -- what
+if the application wants more bindings? Register space, for example,
+register(t5,space1), gets past the issue by taking advantage of a second
+dimension in the namespace. The register space field is nothing more
+than that -- a way to help uniquely identify a bindpoint without
+appearing to overlap with others.
+
+Another use of register space is that the system reserves register space
+values 0xfffffff0... 0xffffffff for internal use, such as for
+instrumenting shaders during debug scenarios. This way the system can
+add bindings to a shader in these reserved spaces without conflicting
+with whatever register bindings the original shader used. The
+reservation is split between driver and OS: register Space
+0xfffffff0..0xfffffff7 are reserved for driver use and
+0xfffffff8..0xffffffff are reserved for OS use.
+
+<a id="shader-visibility"></a>
+
+### Shader visibility and access flags
+
+`D3D12_SHADER_VISIBILITY` identifies which shaders see the contents of a given root signature slot. Compute
+always uses _ALL (since there is only one active stage). Graphics can
+choose, but if it uses _ALL, all shader stages see whatever is bound at
+the root signature slot.
+
+One use of shader visibility is to help with shaders that are authored
+expecting different bindings per shader stage using an overlapping
+namespace.
+
+E.g. a VS may declare
+
+```hlsl
+Texture2D foo : register(t0);
+```
+
+and the PS may also declare:
+
+```hlsl
+Texture2D bar : register(t0);
+```
+
+If the application makes a root signature binding to t0 `VISIBILITY_ALL`,
+both shaders see the same texture. If the application actually wants
+each shader to see different textures, it can define 2 root signature
+slots with `VISIBILITY_VERTEX` and _PIXEL. No matter what the visibility
+is on a root signature slot, it always has the same cost (cost only
+depending on what the parameter type is) towards one fixed maximum root
+signature size.
+
+On lower resource binding tiers, `SHADER_VISIBILITY` is also taken into account
+when validating the sizes of descriptor tables in a root signature,
+since some hardware can only support a maximum amount of bindings
+per-stage. These restrictions are only imposed when running on low tier
+hardware and do not limit more modern hardware at all.
+
+If a root signature has multiple descriptor tables defined that overlap
+each other in namespace (the register bindings to the shader) and any
+one of them specifies _ALL for visibility, the layout is invalid
+(creation will fail).
+
+| Flag | Meaning |
+|---|---|
+| `DENY_*_SHADER_ROOT_ACCESS` | Prevents the named stage from accessing root arguments. Must not conflict with a parameter explicitly visible to that stage. |
+| `ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT` | Required for root signatures used in graphics pipelines that include an input layout. |
+| `ALLOW_STREAM_OUTPUT` | Required for root signatures used in graphics pipelines that include stream output. |
+| `LOCAL_ROOT_SIGNATURE` | Identifies a local signature. Cannot be combined with other root signature flags. |
+| `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED`, `SAMPLER_HEAP_DIRECTLY_INDEXED` | Defined under [Direct heap indexing](#direct-indexing). |
+
+<a id="local-signatures"></a>
+
+### Local and global root signatures
+
+For [raytracing shaders](raytracing-pipelines.md) and [work graphs](work-graphs.md),
+bindings can be defined by one or both of the following root signatures:
+
+- A *local* root signature, whose arguments come from [shader tables](raytracing-pipelines.md#shader-tables) for raytracing shaders or the [node-local root arguments table](state-objects.md#d3d12_set_work_graph_desc) for work graphs, enabling each shader or node to have unique arguments.
+
+- A *global* root signature whose arguments are shared across all
+  raytracing shaders, work graphs and compute PSOs on CommandLists, set via
+  `SetComputeRootSignature()`.
+
+Raytracing shaders used together, or nodes within a work graph, can use different local root
+signatures but must use the same global root signature. The "global"
+root signature is identical to the root signature used for compute state on
+command lists.
+
+Different sets of shaders collected together in a [State object](state-objects.md#object-model),
+may have different global root signatures, as long as during a [DispatchRays()](raytracing-pipelines.md#id3d12graphicscommandlist4dispatchrays)
+call any shaders that get
+invoked use the same global root signature that is set on the CommandList
+as described above. The same requirement applies to nodes invoked by a
+[DispatchGraph()](work-graphs.md#dispatchgraph) call.
+
+Local root signatures are not subject to the global root signature's 64-DWORD limit.
+
+For raytracing, the maximum local root argument footprint is 4064 bytes:
+the maximum shader record stride of 4096 bytes minus the 32-byte shader
+identifier. For work graphs, the maximum local root argument footprint is
+4096 bytes. Both use the [local root argument layout](#local-root-argument-layout)
+defined below. Table stride and base alignment requirements are defined
+with [raytracing shader tables](raytracing-pipelines.md#shader-tables) and
+[work graph node-local argument tables](state-objects.md#d3d12_set_work_graph_desc).
+
+The shader "register" bindings (e.g. t0, u0 etc.) specified by a local
+root signature can't overlap with those in a global root signature for a
+given shader.
+
+Note about static samplers: Local root signatures can define static
+samplers (just like global root signatures can), except that each local
+root signature used in a raytracing pipeline or work graph [state object](state-objects.md#object-model)
+must define any static samplers it uses identically as other local root
+signatures that define the same ones. So if any local root signature makes
+a definition for, say, sampler s0, all local root signatures that define
+s0 must use the same definition. Further, the total number of unique
+static samplers across local root signature and global root signature
+must fit in the static sampler limit for D3D12's resource binding model.
+
+[State object associations](state-objects.md#subobject-association-behavior) determine which root signature subobjects apply to each export. [Node-local table selection](state-objects.md#d3d12_set_work_graph_desc) defines the work graph selection interface.
+
+<a id="local-root-argument-layout"></a>
+
+#### Local root argument layout
+
+Raytracing shader records and work graph node-local argument tables use the same local root argument layout. Arguments are packed in the order declared in the local root signature, with padding as needed to align each argument:
+
+| Argument | Size | Alignment |
+|---|---|---|
+| Root constants | 4 bytes per DWORD | 4 bytes |
+| Root descriptor | 8 bytes | 8 bytes |
+| Descriptor table GPU handle | 8 bytes | 8 bytes |
+
+The footprint includes this padding.
+
+> In the global root signature cost function, a descriptor table is
+> considered to be one DWORD (4 bytes), despite the API handle type being
+> an 8 byte value. For hardware that is constrained in their root argument
+> space, they are able to compress this value by diffing it against the
+> currently-bound root descriptor table to produce a 32-bit offset. Note
+> that for a local root signature, the full 64-bit value should be placed
+> in the shader table, which makes the local root signature size calculation
+> different than the global root signature cost function.
+
+<a id="raytracing-shader-visibility"></a>
+<a id="raytracing-and-work-graph-shader-visibility"></a>
+
+### Raytracing and work graph shader visibility
+
+Root signatures used with raytracing and work graphs share command list state with
+compute, as described in [Local and global root signatures](#local-signatures). As such,
+the only root parameter shader visibility that applies is
+`D3D12_SHADER_VISIBILITY_ALL`, meaning the root arguments set as part
+of compute command list state are also visible to raytracing shaders and work graph node shaders.
+
+Local root signatures can also only use `D3D12_SHADER_VISIBILITY_ALL`.
+
+In other words, for both root signatures and local root signatures,
+there's nothing interesting to narrow down with shader visibility flags
+-- local root arguments are visible to the associated raytracing shader or
+work graph node, without filtering by shader visibility flags.
+
+<a id="table-indexing"></a>
+
+## Table indexing and descriptor lifetime
+
+Descriptor tables, each identifying a range in a descriptor heap, are
+bound at slots defined by the current root signature on a command list /
+bundle.
+
+If the root signature that gets paired with the shader defines that a
+given resource (SRV, UAV, CBV or Sampler) comes from a location in a
+descriptor table, then when the shader needs to access such a resource
+it will be compiled to find the descriptor by looking in the descriptor
+heap range that the matching descriptor table setting on the commandList
+has defined.
+
+As a reminder, other resource bindings -- Index Buffers, Vertex Buffer,
+Stream Output Buffers, Render Targets and Depth Stencil are done
+directly on a command list rather than via descriptor tables (which
+point into a descriptor heap). This different handling is simply a
+better match for the breadth of hardware. Additionally there are the
+non-descriptor table based ways of binding certain resources, such as
+using root descriptors. For samplers one alternative is
+[statically defining them in the root signature declaration](#samplers).
+
+Shaders cannot dynamically index across descriptor table boundaries from
+a given call-site in the shader. However the selection of a descriptor
+*within* a descriptor table is allowed to be dynamically indexed in
+shader code within ranges of the same descriptor type (such as indexing
+across a contiguous region of SRVs).
+
+Out of bounds indexing of any descriptor table from the shader results
+in a largely undefined memory access, including the possibility of
+reading arbitrary in-process memory as if it is a hardware state
+descriptor and living with the consequence of what the hardware does
+with that. This could produce a device reset, but no worse (e.g. no blue
+screen).
+
+Once command lists / bundles that set descriptor tables have been
+submitted to a queue for execution, the application must not edit from
+the CPU the portions of descriptor heaps that the GPU might reference
+until the application knows the GPU has finished executing the
+references.
+
+Completion is established by the [submission and fence contracts](execution.md#submission).
+
+If an application knows that only a subset of the region a descriptor
+table points to will be accessed (say due to flow control in the
+shader), the other unreferenced descriptors are still free to be
+changed.
+
+The preceding update freedom is subject to the stricter [static-descriptor and static-data promises](#static-promises) of root-signature versions 1.1 and 1.2. An unreferenced descriptor still has to adhere to any static promises that were made about it.
+
+If an application needs to switch between different descriptor
+references between rendering calls, there are a few approaches the
+application can choose from.
+
+(1) Descriptor Table Versioning: Create (or reuse) a separate descriptor
+    table for every unique collection of descriptors that is to be
+    referenced by a command list / bundle. When editing and reusing
+    previously populated areas on descriptor heaps, applications must
+    first ensure that the GPU has finished referencing any portion of
+    memory that will be recycled.
+
+(2) Dynamic Indexing: Applications can arrange objects that vary across
+    draw/dispatch (or even vary within a draw) in a range of a
+    descriptor heap, define a descriptor table spanning all of them, and
+    from the shader use dynamic indexing of the table during shader
+    execution to select which object to use.
+
+(3) Putting descriptors in the root signature directly. Only a very
+    small number of descriptors can be managed this way because root
+    signature space is limited.
+
+The implication of using descriptor table versioning to manage state
+changes is that descriptor memory out of a descriptor heap must be
+burned through for every unique set of state referenced by the graphics
+pipeline for every command list / bundle that could be either executing,
+queued for execution or being recorded at any given time.
+
+Previous graphics APIs hid the state versioning from the application
+(drivers were doing this behind the scenes). D3D12 leaves the burden of
+managing state versioning to the application for the object types
+managed via descriptor heaps and descriptor tables. One benefit of this
+is that applications can choose to reuse descriptor table contents as
+much as possible rather than always defining a new descriptor table
+version for every state switch. By contrast the root arguments are
+something that the driver automatically versions.
+
+The ability to set multiple descriptor tables to the pipeline at a time
+allows applications to group and switch sets of descriptor references at
+different frequencies if desired. For example an application could use a
+small number (perhaps just 1) large static descriptor tables that rarely
+change or in which regions in the underlying descriptor heap memory are
+being populated as needed, with the use of dynamic indexing from the
+shader to select textures. At the same time the application could
+maintain another class of resources where the set referenced by each
+draw call is switched from the CPU using the descriptor table versioning
+technique.
+
+The ability to set some state other than descriptor tables in the root
+arguments, such as user constants, can also relieve some pressure from
+having to burn too many (or any) new descriptors for every rendering call
+that needs different data.
+
+<a id="static-promises"></a>
+
+## Descriptor and data promises
+
+The purpose of Root Signature version 1.1 is to enable applications to
+indicate to drivers when descriptors in a descriptor heap won't change
+or the data descriptors point to won't change. This allows the option
+for drivers to make optimizations that might be possible knowing that
+something (like a descriptor or the memory it points to) is static for
+some period of time. The specific optimizations drivers might do are
+hardware vendor specific, and importantly they do not change behavior
+other than possibly improving performance.
+
+```cpp
+typedef enum D3D12_DESCRIPTOR_RANGE_FLAGS
+{
+    D3D12_DESCRIPTOR_RANGE_FLAG_NONE = 0x0,
+    D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE = 0x1,
+    D3D12_DESCRIPTOR_RANGE_FLAG_DATA_VOLATILE = 0x2,
+    D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE = 0x4,
+    D3D12_DESCRIPTOR_RANGE_FLAG_DATA_STATIC = 0x8,
+    D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS = 0x10000,
+} D3D12_DESCRIPTOR_RANGE_FLAGS;
+```
+
+```cpp
+typedef enum D3D12_ROOT_DESCRIPTOR_FLAGS
+{
+    D3D12_ROOT_DESCRIPTOR_FLAG_NONE = 0x0,
+    D3D12_ROOT_DESCRIPTOR_FLAG_DATA_VOLATILE = 0x2,
+    D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE = 0x4,
+    D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC = 0x8,
+} D3D12_ROOT_DESCRIPTOR_FLAGS;
+```
+
+<a id="table-initialization"></a>
+<a id="descriptor-table-initialization"></a>
+
+### Descriptor initialization and population
+
+The descriptor mode and resource binding tier together determine which entries must be initialized and when:
+
+| Descriptor mode | Binding tier and descriptor types | Entries that must be initialized | Deadline |
+|---|---|---|---|
+| Static | All tiers and descriptor types | Every descriptor in the static range, even if shaders will not reference it | Before the descriptor table is set during command list or bundle recording |
+| Volatile | Tier 1: CBV, SRV, UAV and sampler. Tier 2: CBV and UAV | Every descriptor of these types declared in the table, even if shaders will not reference it | Before the command list executes |
+| Volatile | Tier 2: SRV and sampler. Tier 3: all descriptor types | Descriptors that shaders will actually reference | Before the shader accesses them |
+
+The higher-tier allowance to leave unused entries uninitialized does not apply to static descriptor ranges. A required entry can contain a compatible [null descriptor](#null-descriptors).
+
+The descriptor mode also determines when entries may be modified, as specified below. The `DATA_*` flags instead constrain the resource data pointed to by descriptors.
+
+### Descriptor range flags
+
+On each range of descriptors comprising a descriptor table declaration,
+the following flags can be specified:
+
+**DESCRIPTORS_VOLATILE**:
+
+The descriptors in a descriptor heap pointed to by a root descriptor
+table can be changed by the application any time except while the
+command list / bundles that bind the descriptor table have been
+submitted and have not finished executing. For instance, recording a
+command list and subsequently changing descriptors in a descriptor heap
+it refers to before submitting the command list for execution is valid.
+This is the only behavior that Root Signature version 1.0 supported (it
+didn't have a way to choose).
+
+Volatile descriptors follow the tier-dependent [initialization and population requirements](#table-initialization). Volatility does not permit shaders to access uninitialized descriptors.
+
+**Absence of DESCRIPTORS_VOLATILE:**
+
+Descriptors are **static.** There is no flag for this mode.
+The [initialization and population requirements](#table-initialization) require the static ranges to be initialized when the table is set during recording, regardless of binding tier.
+The descriptors cannot be changed until the command list / bundle has
+finished executing for the last time. For Root Signature version 1.1,
+static descriptors are the default assumption, given the application has
+to go out of its way to specify the `DESCRIPTORS_VOLATILE` flag when
+needed.
+
+See [static descriptor bundle requirements](command-list-state.md#static-descriptors).
+
+When descriptors are static there is another change in behavior vs
+`DESCRIPTORS_VOLATILE`: Out of bounds accesses to any Buffer views (as
+opposed to Texture1D/2D/3D/Cube views) are invalid and produce undefined
+results, including possible device reset, rather than returning default
+values for reads or dropping writes. The purpose for removing the
+ability for applications to depend on hardware out of bounds access
+checking is to allow drivers to choose to promote static descriptor
+accesses to root descriptor accesses if they deem that more efficient.
+Root descriptors don't support any out of bounds checking. If
+applications depend on safe out of bounds memory access behavior when
+accessing descriptors, they need to use `DESCRIPTORS_VOLATILE` or `DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS`.
+
+`DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS`
+
+This flag indicates that descriptors should
+have all of the above static properties **except** that out-of-bounds Buffer view reads return zero and out-of-bounds writes are discarded.
+This still enables several optimizations, but does require the driver to
+maintain the size information of the buffer views.
+
+### Data flags for descriptor ranges and root descriptors
+
+**DATA_VOLATILE**:
+
+(This applies to both descriptor range flags and root descriptor flags.)
+
+The data pointed to by descriptors can be changed by the CPU any time
+except while the command list / bundles that bind the descriptor table
+have been submitted and have not finished executing. This is the only
+behavior that Root Signature version 1.0 supported (it didn't have a way
+to choose).
+
+`DATA_STATIC_WHILE_SET_AT_EXECUTE`
+
+(This applies to both descriptor range flags and root descriptor flags.)
+
+The data pointed to by descriptors cannot change starting from when the
+underlying root descriptor or descriptor table is set on a command list
+/ bundle during execution (GPU timeline), and ending when subsequent
+draws/dispatches will no longer reference the data.
+
+Before a root descriptor or descriptor table has been set on the GPU,
+this data can be changed even by the same command list / bundle. The
+data can also be changed while a root descriptor or descriptor table
+pointing to it is still set on the command list / bundle (as mentioned
+above, draw/dispatches referencing it must have completed), however
+doing so requires the descriptor table be rebound to the command list
+again before the next time the root descriptor or descriptor table is
+dereferenced. This allows the driver to know that data pointed to by a
+root descriptor or descriptor table has changed.
+
+The essential difference between `DATA_STATIC_WHILE_SET_AT_EXECUTE`
+and `DATA_VOLATILE` is with `DATA_VOLATILE` a driver can't tell whether
+data copies in a command list have changed the data pointed to by a
+descriptor, without doing extra state tracking which D3D12 tries to
+eliminate the need for. So if, for instance, a driver can insert any
+sort of data prefetching commands into their command list (to make
+shader access to known data more efficient somehow),
+`DATA_STATIC_WHILE_SET_AT_EXECUTE` lets the driver know it only needs
+to bother to data prefetching at the moment it is set via
+Set*DescriptorTable() or Set*RootCBV/SRV/UAV().
+
+For bundles, the promise that data is static while set at execute
+applies uniquely to each execution of the bundle.
+
+`DATA_STATIC_WHILE_SET_AT_EXECUTE` requires data to be finalized before the relevant root binding executes, not merely before a later draw/dispatch. The [root binding synchronization requirement](synchronization.md#barrier-sync) defines the required barrier placement and synchronization scopes for both descriptor tables and root descriptors.
+
+<a id="data-static"></a>
+
+`DATA_STATIC`
+
+(This applies to both descriptor range flags and root descriptor flags.)
+
+The data pointed to by descriptors has been initialized by the time a
+root descriptor or descriptor table referencing the memory has been set
+on a command list / bundle (during recording), and the data cannot be
+changed until the command list / bundle has finished executing for the
+last time.
+
+The [static data bundle requirements](command-list-state.md#static-data) apply.
+
+#### Remarks
+
+At most one of the `DATA_*` flags can be specified at a time. The
+exception is Sampler descriptor ranges which don't support `DATA_*`
+flags at all since samplers do not point to data.
+
+### Descriptor range defaults and flag combinations
+
+For static SRV and CBV descriptor ranges, the absence of any `DATA_*` flags
+means a default of `DATA_STATIC_WHILE_SET_AT_EXECUTE` behavior is
+assumed. The reason this default is chosen rather than `DATA_STATIC` is
+that `DATA_STATIC_WHILE_SET_AT_EXECUTE` is much more likely to be a
+safe default for the vast majority of cases (where a developer may not
+have put thought into setting the root signature flags), while still
+yielding some optimization opportunity better than defaulting to
+`DATA_VOLATILE`.
+
+With `DESCRIPTORS_VOLATILE` and no explicit `DATA_*` flag, CBV, SRV, and UAV ranges default to `DATA_VOLATILE`.
+
+The absence of DATA* flags for UAV descriptor ranges means a default of
+`DATA_VOLATILE` behavior is assumed, given typically UAVs are written to.
+
+`DESCRIPTORS_VOLATILE` cannot be combined with `DATA_STATIC` since they
+would be at odds: saying that during command list /bundle record the
+descriptors are not known yet what they point to is already known makes
+no sense. On the other hand, `DESCRIPTORS_VOLATILE` can be combined with
+the other `DATA_*` flags. The reason `DESCRIPTORS_VOLATILE` can be
+combined with `DATA_STATIC_WHILE_SET_AT_EXECUTE` is that volatile
+descriptors still require the descriptors be ready during command list /
+bundle execution, and `DATA_STATIC_WHILE_SET_AT_EXECUTE` is only
+making promises about the static-ness within a subset of command list /
+bundle execution.
+
+<a id="descriptor-range-defaults"></a>
+
+**Valid Descriptor Range Flags Settings**    | **Remarks**
+---|---
+| none                              | Descriptors static (default).<br><br>Default assumptions for data:<br><br>**For SRV/CBV**: `DATA_STATIC_WHILE_SET_AT_EXECUTE`<br><br>**For UAV**: `DATA_VOLATILE`<br><br>The goal is these defaults for SRV/CBV will safely fit the usage patterns for the majority of root signatures where applications have not thought about the flag settings at all, giving drivers ample optimization opportunity for free that wasn't captured by root signature version 1.0.
+`DATA_STATIC`                      | Descriptors static (default) + data static
+`DATA_VOLATILE`                    | Descriptors static (default) + data volatile
+`DATA_STATIC_WHILE_SET_AT_EXECUTE` | Descriptors static (default) + data static while set at execute
+`DESCRIPTORS_VOLATILE`             | Descriptors volatile + Default assumptions for data:<br><br>**For SRV/CBV/UAV**: `DATA_VOLATILE`
+`DESCRIPTORS_VOLATILE \| DATA_VOLATILE` | Both descriptors and data volatile, equivalent to Root Signature 1.0
+`DESCRIPTORS_VOLATILE \| DATA_STATIC_WHILE_SET_AT_EXECUTE`         | Descriptors volatile, but note that still does not allow them to change during command list execution unless rebound. So it is valid to combine the additional declaration that data is static while set via root descriptor table during execution -- the underlying descriptors are effectively static for longer than the data is being promised to be static. |
+
+`DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS` cannot be combined with `DESCRIPTORS_VOLATILE` and is not valid for sampler ranges. Each descriptor range must contain at least one descriptor, and range offsets/register arithmetic must not overflow.
+
+### Root descriptor flags
+
+These flags have the same semantics as descriptor range flags described
+earlier, except that for root descriptors only `DATA_*` flags apply. By
+definition, root descriptors are static, as they are directly set into
+command lists / bundles, so there is no root descriptor equivalent to
+the flag `D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE`.
+
+<a id="root-descriptor-defaults"></a>
+
+**Valid Root Descriptor Flags Settings**     | **Remarks**
+---|---
+| none                              | Default assumptions for data:<br><br>**For SRV/CBV**: `DATA_STATIC_WHILE_SET_AT_EXECUTE`<br><br>**For UAV**: `DATA_VOLATILE`<br><br>The goal is these defaults for SRV/CBV will safely fit the usage patterns for the majority of root signatures where applications have not thought about the flag settings at all, giving drivers ample optimization opportunity for free that wasn't captured by root signature version 1.0.
+`DATA_STATIC`  | \-
+`DATA_VOLATILE`  | Equivalent to Root Signature 1.0
+`DATA_STATIC_WHILE_SET_AT_EXECUTE` | \-
+
+### Violations of descriptor and data promises
+
+The `DESCRIPTORS_*` and `DATA_*` flags described above (as well as the
+defaults implied by the absence of particular flags) define a promise by
+the application to the driver about how it is going to behave. If an
+application violates the promise, this is invalid behavior: results are
+undefined and might be different across different drivers and hardware.
+
+For example, with no flags set for a CBV descriptor range in a
+descriptor table, the defaults described above are that the descriptors
+are static and the data they point to is static while set at execute. So
+it would be invalid to record a command list that sets this descriptor
+table and then changes a descriptor in the heap after that (assuming the
+command list has not finished executing for the last time). Similarly it
+would be invalid to issue a copy command on the command list that writes
+to data pointed to by the descriptors while a descriptor table points to
+the descriptors, unless the copy happens after draw/dispatches using the
+descriptor table are complete (enforced by issuing appropriate resource
+barrier/transition API calls before copying). After this copying
+scenario, once the resource is transitioned back into an appropriate
+state for access by draw/dispatch the descriptor table pointing to the
+data must be rebound again -- even though this may appear to be a
+redundant state setting, it informs the driver that something promised
+to be static has changed -- drivers do not track data flow.
+
+The debug layer has options for validating that applications honor
+their promises, including the default promises that come with using Root
+Signature version 1.1 without setting any flags.
+
+<a id="direct-indexing"></a>
+
+## Direct heap indexing
+
+Global root signature flags indicate when heap addresses must be made available to shaders for direct heap indexing.
+
+The two global root signature flags are only allowed on a device supporting this feature.
+Support requires Resource Binding Tier 3 and Shader Model 6.6 or higher.
+These new flags are not allowed on local root signatures
+(`D3D12_ROOT_SIGNATURE_FLAG_LOCAL_ROOT_SIGNATURE`).
+
+The `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED` flag must be set
+to allow shaders using `ResourceDescriptorHeap`
+to assign CBV, SRV, or UAV objects.
+
+The `SAMPLER_HEAP_DIRECTLY_INDEXED` flag must be set
+to allow shaders using `SamplerDescriptorHeap`
+to assign Sampler objects.
+
+Shader to Root Signature validation
+will fail if the shader creates resources from one of these heaps and
+the corresponding flag is not set in the root signature.
+This validation is run at shader compilation time
+if a root signature is attached to the entry point.
+It is also run in D3D12 during pipeline state creation
+when a root signature is attached to the pipeline
+for every shader that wasn't already validated
+with a matching root signature.
+
+The [direct heap binding order](command-list-state.md#direct-heaps) applies to `SetDescriptorHeaps` and the corresponding graphics/compute root signature setter. Direct indexing uses the selected shader-visible resource or sampler heap. It does not select a separate heap.
+
+In Shader Model 6.6,
+the descriptor and data for a resource or sampler
+created from `ResourceDescriptorHeap` or `SamplerDescriptorHeap`
+must both be considered **volatile** -
+equivalent to `DESCRIPTORS_VOLATILE | DATA_VOLATILE`
+in the root signature descriptor range flags.
+
+`DESCRIPTORS_VOLATILE`
+does not mean that the descriptor can be changed
+during execution (draw/dispatch).
+In addition, the volatility of read-only SRVs and CBVs with `DATA_VOLATILE` is also limited,
+since modification and subsequent use require the applicable [synchronization](synchronization.md#foundations).
+
+<a id="all-resources-bound"></a>
+
+## All resources bound
+
+
+The application makes the all-resources-bound promise when compiling a shader. DXC's `/all_resources_bound` option sets [DXIL shader flag bit 8](dxil.md#shader-flags). DXBC encodes the same promise as [`D3D12_SB_GLOBAL_FLAG_ALL_RESOURCES_BOUND`](dxbc.md#encoding-global-flags-declaration).
+
+The promise applies to bindings accessed during shader execution. It permits the driver to hoist resource accesses out of control flow.
+
+For example, if the `if (a)` and `else if (b)` branches perform the same resource read, the driver may move that read before the conditional, even when the final `else` branch performs a different operation.
+
+
 <a id="root-apis"></a>
 
 ## Root signature creation and serialization APIs
@@ -3725,6 +3730,87 @@ signature definition is to retrieve it from a shader that has been
 compiled with a root signature. The [root signature language](../ResourceBinding.md#hlsl-root-signature-language) also supports pre-authoring root signatures.
 
 `D3D12SerializeRootSignature` accepts version 1.0 descriptions and requires `Version` to select 1.0. The versioned serializer uses the description's `Version` discriminant. Serialization validates and encodes a description. It does not create a device root signature object or establish device support.
+
+<a id="d3d12serializerootsignature"></a>
+
+### D3D12SerializeRootSignature
+
+#### Declaration
+
+```cpp
+HRESULT WINAPI D3D12SerializeRootSignature(
+    const D3D12_ROOT_SIGNATURE_DESC* pRootSignature,
+    D3D_ROOT_SIGNATURE_VERSION Version,
+    ID3DBlob** ppBlob,
+    ID3DBlob** ppErrorBlob);
+```
+
+#### Behavior
+
+Serializes a root signature version 1.0 that can be passed to [ID3D12Device::CreateRootSignature](#id3d12device-createrootsignature).
+
+#### Parameters
+
+`pRootSignature`
+
+[in] The description of the root signature, as a pointer to a [`D3D12_ROOT_SIGNATURE_DESC`](#d3d12-root-signature-desc) structure.
+
+`Version`
+
+[in] A [`D3D_ROOT_SIGNATURE_VERSION`](#d3d-root-signature-version)-typed value that specifies the version of root signature.
+
+`ppBlob`
+
+[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access the serialized root signature.
+
+`ppErrorBlob`
+
+[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
+
+#### Return values
+
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
+
+<a id="d3d12serializeversionedrootsignature"></a>
+
+### D3D12SerializeVersionedRootSignature
+
+#### Declaration
+
+```cpp
+HRESULT WINAPI D3D12SerializeVersionedRootSignature(
+    const D3D12_VERSIONED_ROOT_SIGNATURE_DESC* pRootSignature,
+    ID3DBlob** ppBlob,
+    ID3DBlob** ppErrorBlob);
+```
+
+#### Behavior
+
+Serializes a root signature of any version that can be passed to [ID3D12Device::CreateRootSignature](#id3d12device-createrootsignature).
+
+For serialization using a device or factory configuration's selected runtime, see [`ID3D12DeviceConfiguration::SerializeVersionedRootSignature`](devices-and-capabilities.md#id3d12deviceconfiguration-serializeversionedrootsignature).
+
+The separate compiler host export [D3D12CompilerSerializeVersionedRootSignature](offline-compilation.md#d3d12compilerserializeversionedrootsignature) defines offline serialization and its compiler host validation context. It is not an alias of this runtime export.
+
+[Offline compilation inputs](offline-compilation.md#input-ownership) define how serialized root signatures and shader-embedded root signatures are consumed without live device root signature objects.
+
+#### Parameters
+
+`pRootSignature`
+
+[in] Specifies a [`D3D12_VERSIONED_ROOT_SIGNATURE_DESC`](#d3d12-versioned-root-signature-desc) that contains a description of any version of a root signature.
+
+`ppBlob`
+
+[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access the serialized root signature.
+
+`ppErrorBlob`
+
+[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
+
+#### Return values
+
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="id3d12device-createrootsignature"></a>
 
@@ -3874,87 +3960,6 @@ Its capacity in bytes, obtained from GetSerializedSize.
 #### Return values
 
 Null data returns `E_INVALIDARG`; capacity smaller than the required container returns `DXGI_ERROR_MORE_DATA`. Success returns `S_OK`; container-building/allocation failures remain HRESULT failures.
-
-<a id="d3d12serializerootsignature"></a>
-
-### D3D12SerializeRootSignature
-
-#### Declaration
-
-```cpp
-HRESULT WINAPI D3D12SerializeRootSignature(
-    const D3D12_ROOT_SIGNATURE_DESC* pRootSignature,
-    D3D_ROOT_SIGNATURE_VERSION Version,
-    ID3DBlob** ppBlob,
-    ID3DBlob** ppErrorBlob);
-```
-
-#### Behavior
-
-Serializes a root signature version 1.0 that can be passed to [ID3D12Device::CreateRootSignature](#id3d12device-createrootsignature).
-
-#### Parameters
-
-`pRootSignature`
-
-[in] The description of the root signature, as a pointer to a [`D3D12_ROOT_SIGNATURE_DESC`](#d3d12-root-signature-desc) structure.
-
-`Version`
-
-[in] A [`D3D_ROOT_SIGNATURE_VERSION`](#d3d-root-signature-version)-typed value that specifies the version of root signature.
-
-`ppBlob`
-
-[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access the serialized root signature.
-
-`ppErrorBlob`
-
-[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
-
-#### Return values
-
-Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
-
-<a id="d3d12serializeversionedrootsignature"></a>
-
-### D3D12SerializeVersionedRootSignature
-
-#### Declaration
-
-```cpp
-HRESULT WINAPI D3D12SerializeVersionedRootSignature(
-    const D3D12_VERSIONED_ROOT_SIGNATURE_DESC* pRootSignature,
-    ID3DBlob** ppBlob,
-    ID3DBlob** ppErrorBlob);
-```
-
-#### Behavior
-
-Serializes a root signature of any version that can be passed to [ID3D12Device::CreateRootSignature](#id3d12device-createrootsignature).
-
-For serialization using a device or factory configuration's selected runtime, see [`ID3D12DeviceConfiguration::SerializeVersionedRootSignature`](devices-and-capabilities.md#id3d12deviceconfiguration-serializeversionedrootsignature).
-
-The separate compiler host export [D3D12CompilerSerializeVersionedRootSignature](offline-compilation.md#d3d12compilerserializeversionedrootsignature) defines offline serialization and its compiler host validation context. It is not an alias of this runtime export.
-
-[Offline compilation inputs](compiler-invocation-and-cache-output.md#input-ownership) define how serialized root signatures and shader-embedded root signatures are consumed without live device root signature objects.
-
-#### Parameters
-
-`pRootSignature`
-
-[in] Specifies a [`D3D12_VERSIONED_ROOT_SIGNATURE_DESC`](#d3d12-versioned-root-signature-desc) that contains a description of any version of a root signature.
-
-`ppBlob`
-
-[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access the serialized root signature.
-
-`ppErrorBlob`
-
-[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](devices-and-capabilities.md#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
-
-#### Return values
-
-Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](devices-and-capabilities.md#api-result-codes).
 
 <a id="d3d12createrootsignaturedeserializer"></a>
 
@@ -4194,6 +4199,8 @@ Gets the layout of the root signature, without converting between root signature
 
 This method returns a deserialized root signature in a [`D3D12_VERSIONED_ROOT_SIGNATURE_DESC`](#d3d12-versioned-root-signature-desc) structure that describes the layout of the root signature.
 
+### Deserialized description lifetime and conversion
+
 Returned description memory is owned by the deserializer. Conversions retain both the original description and converted versions until that object is destroyed. Version 1.0 to 1.1 conversion adds flags matching 1.0 volatility semantics; 1.1 to 1.0 drops descriptor range and root descriptor flags. This does not authorize an application to violate either version's requirements. Version 1.2 sampler flags cannot be assumed representable by earlier sampler descriptions.
 
 <a id="pipeline-compatibility"></a>
@@ -4222,6 +4229,12 @@ Indirect root argument changes use [command signature parameter validation](indi
 <a id="binding-apis"></a>
 
 ## Command list binding APIs
+
+<a id="recording-state"></a>
+
+### Recording and bundle state
+
+See [initial binding state](command-list-state.md#initial-bindings), [binding-change invalidation](command-list-state.md#binding-changes), and [bundle binding rules](command-list-state.md#bundle-bindings). Note that setting a pipeline state on a command list does not automatically apply that root signature. Root arguments are independently maintained for graphics and compute.
 
 <a id="root-setter-parameters"></a>
 
@@ -4926,24 +4939,106 @@ Driver descriptor heap handle.
 
 
 
-<a id="driver-descriptors"></a>
+<a id="driver-copies"></a>
 
-### Heap binding and descriptor creation
+### Descriptor copies
 
-`PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003` replaces all previously set descriptor heaps (even
-if it doesn't set any or all of them). So for example if
-NumDescriptorHeaps is 0, that would be unbinding all descriptor heaps.
-The runtime validates that at most one of any given shader visible
-descriptor heap type can be set.
-
-```C++
-typedef VOID ( APIENTRY* PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003 )(
-    D3D12DDI_HCOMMANDLIST hCommandList,
-    UINT NumDescriptorHeaps,
-    _In_reads_(NumDescriptorHeaps) D3D12DDI_HDESCRIPTORHEAP* pDescriptorHeaps );
+```cpp
+typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_0003)(
+    D3D12DDI_HDEVICE hDevice,
+    UINT NumDestDescriptorRanges,
+    const D3D12DDI_CPU_DESCRIPTOR_HANDLE *pDestDescriptorRangeStarts,
+    const UINT *pDestDescriptorRangeSizes,
+    UINT NumSrcDescriptorRanges,
+    const D3D12DDI_CPU_DESCRIPTOR_HANDLE *pSrcDescriptorRangeStarts,
+    const UINT *pSrcDescriptorRangeSizes,
+    D3D12DDI_DESCRIPTOR_HEAP_TYPE DescriptorHeapsType
+);
 ```
 
-`SetDescriptorHeaps` receives driver descriptor heap handles after the runtime resolves the API objects.
+```cpp
+typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003)(
+    D3D12DDI_HDEVICE hDevice,
+    UINT NumDescriptors,
+    D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptorRangeStart,
+    D3D12DDI_CPU_DESCRIPTOR_HANDLE SrcDescriptorRangeStart,
+    D3D12DDI_DESCRIPTOR_HEAP_TYPE DescriptorHeapsType
+);
+```
+
+The descriptor copy DDIs implement [CopyDescriptors](#id3d12device-copydescriptors) and [CopyDescriptorsSimple](#id3d12device-copydescriptorssimple).
+
+The runtime may translate handles and route shadowed descriptors before invoking the driver.
+
+#### PFND3D12DDI_COPY_DESCRIPTORS_0003
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`NumDestDescriptorRanges`
+
+Number of destination descriptor ranges.
+
+`pDestDescriptorRangeStarts`
+
+First CPU descriptor handle for each destination range.
+
+`pDestDescriptorRangeSizes`
+
+Descriptor count for each destination range.
+
+`NumSrcDescriptorRanges`
+
+Number of source descriptor ranges.
+
+`pSrcDescriptorRangeStarts`
+
+First CPU descriptor handle for each source range.
+
+`pSrcDescriptorRangeSizes`
+
+Descriptor count for each source range.
+
+`DescriptorHeapsType`
+
+Type of the descriptor heaps participating in the copy.
+
+
+
+#### PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`NumDescriptors`
+
+Number of descriptors to copy.
+
+`DestDescriptorRangeStart`
+
+CPU descriptor handle of the first destination descriptor.
+
+`SrcDescriptorRangeStart`
+
+CPU descriptor handle of the first source descriptor.
+
+`DescriptorHeapsType`
+
+Type of the descriptor heaps participating in the copy.
+
+
+
+<a id="driver-descriptors"></a>
+
+<a id="heap-binding-and-descriptor-creation"></a>
+
+### Descriptor generation
 
 All methods for generating descriptors are free threaded.
 
@@ -4951,21 +5046,72 @@ Note that there is no "destroy" for a descriptor -- any external
 allocations a descriptor may refer to in the driver/hardware (such as a
 texture) already have a separate object owning its lifetime.
 
-#### PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003
+<a id="driver-cbv-samplers"></a>
+
+Descriptor generation failures use [`PFND3D12DDI_SETERROR_CB`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb), not the command list recording error channel.
+
+### CBV and sampler creation
+
+```cpp
+typedef struct D3D12DDI_CONSTANT_BUFFER_VIEW_DESC
+{
+    D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation;
+    UINT SizeInBytes;
+    UINT Padding;
+} D3D12DDI_CONSTANT_BUFFER_VIEW_DESC;
+
+typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_CONSTANT_BUFFER_VIEW_DESC* pDesc, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor );
+
+typedef struct D3D12DDIARG_CREATE_SAMPLER_0096
+{
+    CONST D3D12DDI_SAMPLER_DESC_0096* pSamplerDesc;
+} D3D12DDIARG_CREATE_SAMPLER_0096;
+
+typedef VOID(APIENTRY* PFND3D12DDI_CREATE_SAMPLER_0096)(D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_SAMPLER_0096* pArgs, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor);
+```
+
+| Driver entry | API contract |
+|---|---|
+| `PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW` | [CreateConstantBufferView](#id3d12device-createconstantbufferview) |
+| `PFND3D12DDI_CREATE_SAMPLER_0096` | [CreateSampler](#id3d12device-createsampler) and [CreateSampler2](#id3d12device11-createsampler2) |
+
+For a null CBV API description, the runtime supplies zero `BufferLocation` and `SizeInBytes` values to the driver. `Padding` has no semantic input.
+
+CreateSampler uses the extended driver representation with no additional flags. CreateSampler2 also supplies typed border color and flags.
+
+#### PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW
 
 ##### Parameters
 
-`hCommandList`
+`hDevice`
 
-Driver command list for the operation.
+Driver device receiving the call.
 
-`NumDescriptorHeaps`
+`pDesc`
 
-Number of handles in `pDescriptorHeaps`.
+[in] Constant buffer view description.
 
-`pDescriptorHeaps`
+`DestDescriptor`
 
-[in] Array of `NumDescriptorHeaps` driver descriptor heap handles.
+[in] CPU descriptor handle of the destination descriptor.
+
+
+
+#### PFND3D12DDI_CREATE_SAMPLER_0096
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Sampler creation description.
+
+`DestDescriptor`
+
+[in] CPU descriptor handle of the destination descriptor.
 
 
 
@@ -5206,175 +5352,11 @@ CPU descriptor handle of the destination descriptor.
 
 
 
-<a id="driver-cbv-samplers"></a>
-
-### CBV and sampler creation
-
-```cpp
-typedef struct D3D12DDI_CONSTANT_BUFFER_VIEW_DESC
-{
-    D3D12DDI_GPU_VIRTUAL_ADDRESS BufferLocation;
-    UINT SizeInBytes;
-    UINT Padding;
-} D3D12DDI_CONSTANT_BUFFER_VIEW_DESC;
-
-typedef VOID ( APIENTRY* PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDI_CONSTANT_BUFFER_VIEW_DESC* pDesc, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor );
-
-typedef struct D3D12DDIARG_CREATE_SAMPLER_0096
-{
-    CONST D3D12DDI_SAMPLER_DESC_0096* pSamplerDesc;
-} D3D12DDIARG_CREATE_SAMPLER_0096;
-
-typedef VOID(APIENTRY* PFND3D12DDI_CREATE_SAMPLER_0096)(D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_SAMPLER_0096* pArgs, _In_ D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptor);
-```
-
-| Driver entry | API contract |
-|---|---|
-| `PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW` | [CreateConstantBufferView](#id3d12device-createconstantbufferview) |
-| `PFND3D12DDI_CREATE_SAMPLER_0096` | [CreateSampler](#id3d12device-createsampler) and [CreateSampler2](#id3d12device11-createsampler2) |
-
-For a null CBV API description, the runtime supplies zero `BufferLocation` and `SizeInBytes` values to the driver. `Padding` has no semantic input.
-
-CreateSampler uses the extended driver representation with no additional flags. CreateSampler2 also supplies typed border color and flags.
-
-Descriptor generation failures use [`PFND3D12DDI_SETERROR_CB`](devices-and-capabilities.md#pfnd3d12ddi_seterror_cb), not the command list recording error channel.
-
-#### PFND3D12DDI_CREATE_CONSTANT_BUFFER_VIEW
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`pDesc`
-
-[in] Constant buffer view description.
-
-`DestDescriptor`
-
-[in] CPU descriptor handle of the destination descriptor.
-
-
-
-#### PFND3D12DDI_CREATE_SAMPLER_0096
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-[in] Sampler creation description.
-
-`DestDescriptor`
-
-[in] CPU descriptor handle of the destination descriptor.
-
-
-
-<a id="driver-copies"></a>
-
-### Descriptor copies
-
-```cpp
-typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_0003)(
-    D3D12DDI_HDEVICE hDevice,
-    UINT NumDestDescriptorRanges,
-    const D3D12DDI_CPU_DESCRIPTOR_HANDLE *pDestDescriptorRangeStarts,
-    const UINT *pDestDescriptorRangeSizes,
-    UINT NumSrcDescriptorRanges,
-    const D3D12DDI_CPU_DESCRIPTOR_HANDLE *pSrcDescriptorRangeStarts,
-    const UINT *pSrcDescriptorRangeSizes,
-    D3D12DDI_DESCRIPTOR_HEAP_TYPE DescriptorHeapsType
-);
-```
-
-```cpp
-typedef VOID (APIENTRY* PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003)(
-    D3D12DDI_HDEVICE hDevice,
-    UINT NumDescriptors,
-    D3D12DDI_CPU_DESCRIPTOR_HANDLE DestDescriptorRangeStart,
-    D3D12DDI_CPU_DESCRIPTOR_HANDLE SrcDescriptorRangeStart,
-    D3D12DDI_DESCRIPTOR_HEAP_TYPE DescriptorHeapsType
-);
-```
-
-The descriptor copy DDIs implement [CopyDescriptors](#id3d12device-copydescriptors) and [CopyDescriptorsSimple](#id3d12device-copydescriptorssimple).
-
-The runtime may translate handles and route shadowed descriptors before invoking the driver.
-
-#### PFND3D12DDI_COPY_DESCRIPTORS_0003
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`NumDestDescriptorRanges`
-
-Number of destination descriptor ranges.
-
-`pDestDescriptorRangeStarts`
-
-First CPU descriptor handle for each destination range.
-
-`pDestDescriptorRangeSizes`
-
-Descriptor count for each destination range.
-
-`NumSrcDescriptorRanges`
-
-Number of source descriptor ranges.
-
-`pSrcDescriptorRangeStarts`
-
-First CPU descriptor handle for each source range.
-
-`pSrcDescriptorRangeSizes`
-
-Descriptor count for each source range.
-
-`DescriptorHeapsType`
-
-Type of the descriptor heaps participating in the copy.
-
-
-
-#### PFND3D12DDI_COPY_DESCRIPTORS_SIMPLE_0003
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`NumDescriptors`
-
-Number of descriptors to copy.
-
-`DestDescriptorRangeStart`
-
-CPU descriptor handle of the first destination descriptor.
-
-`SrcDescriptorRangeStart`
-
-CPU descriptor handle of the first source descriptor.
-
-`DescriptorHeapsType`
-
-Type of the descriptor heaps participating in the copy.
-
-
-
 <a id="driver-signatures"></a>
 
 ### Root signature versions and promises
 
-The runtime will fill in defaults for these flags if the application
+The runtime will fill in defaults for descriptor range flags if the application
 specified none. The defaults are documented with the [API version of
 these flags](#descriptor-range-defaults).
 
@@ -5392,7 +5374,7 @@ D3D12DDI_DESCRIPTOR_RANGE_FLAG_0052_DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHE
 DEFINE_ENUM_FLAG_OPERATORS( D3D12DDI_DESCRIPTOR_RANGE_FLAGS );
 ```
 
-The runtime will fill in defaults for these flags if the application
+The runtime will fill in defaults for root descriptor flags if the application
 specified none. The defaults are documented with the [API version of
 these flags](#root-descriptor-defaults).
 
@@ -5646,6 +5628,41 @@ Driver device receiving the call.
 `hRootSignature`
 
 Driver root signature handle.
+
+
+
+### Heap binding
+
+`PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003` replaces all previously set descriptor heaps (even
+if it doesn't set any or all of them). So for example if
+NumDescriptorHeaps is 0, that would be unbinding all descriptor heaps.
+The runtime validates that at most one of any given shader visible
+descriptor heap type can be set.
+
+```C++
+typedef VOID ( APIENTRY* PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003 )(
+    D3D12DDI_HCOMMANDLIST hCommandList,
+    UINT NumDescriptorHeaps,
+    _In_reads_(NumDescriptorHeaps) D3D12DDI_HDESCRIPTORHEAP* pDescriptorHeaps );
+```
+
+`SetDescriptorHeaps` receives driver descriptor heap handles after the runtime resolves the API objects.
+
+#### PFND3D12DDI_SET_DESCRIPTOR_HEAPS_0003
+
+##### Parameters
+
+`hCommandList`
+
+Driver command list for the operation.
+
+`NumDescriptorHeaps`
+
+Number of handles in `pDescriptorHeaps`.
+
+`pDescriptorHeaps`
+
+[in] Array of `NumDescriptorHeaps` driver descriptor heap handles.
 
 
 

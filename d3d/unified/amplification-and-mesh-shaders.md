@@ -23,11 +23,34 @@ and passes data to those groups.
 
 The Mesh shader runs in threadgroups launched by [DispatchMesh](#dispatchmesh), or by the [amplification shader](#dispatchmesh-intrinsic).
 
+Programmable amplification support is done using an Amplification shader. This
+shader stage can be used to replace the hardware tessellator. The idea
+is to be able to launch a variable number of children Mesh shaders to
+enable amplification factors larger than a single Mesh shader can
+support. An Amplification shader is bound with a Mesh shader in a Pipeline State
+Object, and therefore an Amplification shader can only launch one type of a child
+Mesh shader, many instances of it, if needed.
+
 Mesh shader threadgroups have access to groupshared memory like compute shaders.
 Shader writers are free to declare groupshared arrays up to the maximum
 allowed size. The default groupshared limit for mesh shaders is 28 KiB, slightly smaller
 than the default 32-KiB limit for compute shaders. SM6.10 and later can use
 an [explicit groupshared limit](dxil.md#groupshared-limit).
+
+**Inputs** to the Mesh shader don't have IA enabled.
+
+Since IA is disabled, each thread of the Mesh shader receives inputs
+similar to those in a compute shader, meaning just thread IDs,
+plus a group-uniform mesh [`payload`](#mesh-payload) from an Amplification shader, if any.
+It's up to the shader author to read indices, read vertices, and output primitives.
+Geometry culling and amplification are possible,
+similar to what a Geometry Shader can do now.
+
+The number of threads in a threadgroup must be declared with the
+[`[numthreads(X, Y, Z)]`](#numthreads) attribute,
+and the implementation must provide a 3-dimensional grid with exactly `X*Y*Z`
+**user accessible threads** in the threadgroup.
+The threadgroup dimensions are limited by `X*Y*Z <= 128`.
 
 Mesh shader **outputs** comprise vertices and primitives. Different
 from, say, a vertex shader, there is no implicit association of a
@@ -83,21 +106,6 @@ If a `nointerpolation` attribute in the [`vertices`](#vertex-attributes) is read
 its value comes from the first vertex specified in the vertex [`indices`](#vertex-indices) for this primitive.
 Primitive attributes do not require any interpolation modifiers to be specified, nor do they have any effect.
 
-**Inputs** to the Mesh shader don't have IA enabled.
-
-Since IA is disabled, each thread of the Mesh shader receives inputs
-similar to those in a compute shader, meaning just thread IDs,
-plus a group-uniform mesh [`payload`](#mesh-payload) from an Amplification shader, if any.
-It's up to the shader author to read indices, read vertices, and output primitives.
-Geometry culling and amplification are possible,
-similar to what a Geometry Shader can do now.
-
-The number of threads in a threadgroup must be declared with the
-[`[numthreads(X, Y, Z)]`](#numthreads) attribute,
-and the implementation must provide a 3-dimensional grid with exactly `X*Y*Z`
-**user accessible threads** in the threadgroup.
-The threadgroup dimensions are limited by `X*Y*Z <= 128`.
-
 To support the ViewID feature of D3D12, there is a system value input [`SV_ViewID`](#sv_viewid)
 which specifies the current view being computed by the Mesh shader group.
 The model exposed to the user is the same as with the shader stages of the existing vertex pipeline.
@@ -111,14 +119,6 @@ The primitive attribute [`SV_CullPrimitive`](#sv_cullprimitive) allows you to cu
 on a per-view basis, which translates to a view mask on multi-view implementations.
 The attribute and groupshared limits apply after expansion for the view count on Tier 3 View Instancing.
 More details in the [`SV_ViewID`](#sv_viewid) section.
-
-Programmable amplification support is done using an Amplification shader. This
-shader stage can be used to replace the hardware tessellator. The idea
-is to be able to launch a variable number of children Mesh shaders to
-enable amplification factors larger than a single Mesh shader can
-support. An Amplification shader is bound with a Mesh shader in a Pipeline State
-Object, and therefore an Amplification shader can only launch one type of a child
-Mesh shader, many instances of it, if needed.
 
 <a id="availability"></a>
 
@@ -256,7 +256,7 @@ typedef struct D3D12_DISPATCH_MESH_ARGUMENTS
 
 ## Thread groups and shader interfaces
 
-The static `groupshared` allocation must fit `MaxGroupSharedMemoryPerGroupAS` for an amplification shader and `MaxGroupSharedMemoryPerGroupMS` for a mesh shader. [Pipeline creation](pipeline-state.md#groupshared-capacity) checks these [device limits](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits) independently.
+The static `groupshared` allocation must fit the [device limit for its stage](devices-and-capabilities.md#d3d12_feature_data_variable_groupshared_limits): `MaxGroupSharedMemoryPerGroupAS` for an amplification shader and `MaxGroupSharedMemoryPerGroupMS` for a mesh shader.
 
 <a id="mesh-interface"></a>
 
@@ -376,6 +376,89 @@ Provides the uint3 index of the current threadgroup inside a DispatchMesh.
 This is computed as explained above in [System Value Semantics](#system-value-semantics).
 
 For the identifier formula and range, see [Generated identifiers](compute.md#generated-identifiers).
+
+<a id="payload-and-amplification"></a>
+
+## Payload and amplification
+
+<a id="programmable-primitive-amplification"></a>
+
+### Programmable Primitive Amplification
+
+A limited form of primitive amplification as in GS-amplification is
+supported with Mesh shaders. It's possible to amplify input point
+geometry with up to 1:V and/or 1:P ratio where V is the number of output
+vertices declared by the mesh shader and P is the number of output
+primitives declared by the mesh shader.
+
+However, programmable amplification as in Amplification shaders can't be done in a
+single threadgroup because expansion factors are decided by the program
+and can be huge.
+
+The Amplification shader is intended to be the shader stage that enables programmable
+Amplification in Mesh shaders.
+
+<a id="dispatchmesh-intrinsic"></a>
+
+### DispatchMesh intrinsic
+
+```hlsl
+template <typename payload_t>
+DispatchMesh(uint ThreadGroupCountX,
+             uint ThreadGroupCountY,
+             uint ThreadGroupCountZ,
+             groupshared payload_t MeshPayload);
+```
+
+This function, called from the amplification shader,
+launches the threadgroups for the mesh shader.
+This function must be called exactly once per amplification shader,
+must not be called from non-uniform flow control.
+The DispatchMesh call implies a GroupMemoryBarrierWithGroupSync(),
+and ends the amplification shader group's execution.
+
+The arguments are treated as uniform for the group,
+meaning that they are read from the first thread if not group-uniform (or groupshared).
+The intended use is to have the whole group of threads cooperate on constructing the MeshPayload.
+It also means that you cannot amplify the number of unique MeshPayload contents
+beyond the number of Amplification shader groups launched by the API.
+
+The child group counts follow the [common mesh grid limits](compute.md#shared-grid-limits), including the expanded one-dimensional X capability and independent 22-bit total. Violating those constraints produces undefined behavior.
+
+A payload of data passed to all instances of Mesh shaders invoked by this
+call is passed through the MeshPayload parameter.
+
+The payload type, specified by `payload_t` here, must be a user-defined struct
+type. The size of this type must match the size of the type used in the Mesh
+shader for the [mesh payload input](#mesh-payload). The maximum size
+allowed for this structure is 16k bytes.
+
+For the amplification shader, the payload structure counts against its default 32-KiB groupshared allowance. With that limit, a 16-KiB payload leaves 16 KiB for other AS groupshared storage. The incoming MS payload is accounted separately from the MS groupshared allowance (28 KiB by default). It is not subtracted from that allowance.
+
+The structure is not flattened into a packed signature layout, but instead
+passed with the data layout specified by the native structure.  Data layout
+should be the same as for structured buffers.
+
+<a id="mesh-payload"></a>
+
+### Mesh Payload
+
+```hlsl
+void main(...,
+    in payload MeshPayloadStruct MeshPayload,
+    ...)
+```
+
+This optional input supplies the payload passed to the Amplification shader's DispatchMesh call.
+This parameter provides the same input values for the entire Mesh shader thread group.
+
+The structure type for this parameter should match the user-defined structure
+used at the DispatchMesh call in the Amplification shader.
+Runtime will validate that the structure size reported by the compiler matches
+between the Amplification shader and the Mesh shader.
+
+The data layout of this structure is the same as for structured buffers.
+The maximum size for this structure is 16k bytes.
 
 <a id="mesh-outputs"></a>
 
@@ -758,89 +841,6 @@ with per-view attributes expanded by the number of views.
 #### View-expanded output costing
 
 For PSO view-expansion costing, one 32-bit attribute is always reserved for `SV_ViewportArrayIndex`, whether or not it was declared. This reservation is per-vertex. Any declared `SV_ViewportArrayIndex` element is ignored for cost purposes from either vertex or primitive data. `SV_CullPrimitive` contributes no packed attribute storage. These rules only apply for view instancing costs, single-view limits are compared against the normal declared output signature.
-
-<a id="payload-and-amplification"></a>
-
-## Payload and amplification
-
-<a id="mesh-payload"></a>
-
-### Mesh Payload
-
-```hlsl
-void main(...,
-    in payload MeshPayloadStruct MeshPayload,
-    ...)
-```
-
-This optional input supplies the payload passed to the Amplification shader's DispatchMesh call.
-This parameter provides the same input values for the entire Mesh shader thread group.
-
-The structure type for this parameter should match the user-defined structure
-used at the DispatchMesh call in the Amplification shader.
-Runtime will validate that the structure size reported by the compiler matches
-between the Amplification shader and the Mesh shader.
-
-The data layout of this structure is the same as for structured buffers.
-The maximum size for this structure is 16k bytes.
-
-<a id="dispatchmesh-intrinsic"></a>
-
-### DispatchMesh intrinsic
-
-```hlsl
-template <typename payload_t>
-DispatchMesh(uint ThreadGroupCountX,
-             uint ThreadGroupCountY,
-             uint ThreadGroupCountZ,
-             groupshared payload_t MeshPayload);
-```
-
-This function, called from the amplification shader,
-launches the threadgroups for the mesh shader.
-This function must be called exactly once per amplification shader,
-must not be called from non-uniform flow control.
-The DispatchMesh call implies a GroupMemoryBarrierWithGroupSync(),
-and ends the amplification shader group's execution.
-
-The arguments are treated as uniform for the group,
-meaning that they are read from the first thread if not group-uniform (or groupshared).
-The intended use is to have the whole group of threads cooperate on constructing the MeshPayload.
-It also means that you cannot amplify the number of unique MeshPayload contents
-beyond the number of Amplification shader groups launched by the API.
-
-The child group counts follow the [common mesh grid limits](compute.md#shared-grid-limits), including the expanded one-dimensional X capability and independent 22-bit total. Violating those constraints produces undefined behavior.
-
-A payload of data passed to all instances of Mesh shaders invoked by this
-call is passed through the MeshPayload parameter.
-
-The payload type, specified by `payload_t` here, must be a user-defined struct
-type. The size of this type must match the size of the type used in the Mesh
-shader for the [mesh payload input](#mesh-payload). The maximum size
-allowed for this structure is 16k bytes.
-
-For the amplification shader, the payload structure counts against its default 32-KiB groupshared allowance. With that limit, a 16-KiB payload leaves 16 KiB for other AS groupshared storage. The incoming MS payload is accounted separately from the MS groupshared allowance (28 KiB by default). It is not subtracted from that allowance.
-
-The structure is not flattened into a packed signature layout, but instead
-passed with the data layout specified by the native structure.  Data layout
-should be the same as for structured buffers.
-
-<a id="programmable-primitive-amplification"></a>
-
-### Programmable Primitive Amplification
-
-A limited form of primitive amplification as in GS-amplification is
-supported with Mesh shaders. It's possible to amplify input point
-geometry with up to 1:V and/or 1:P ratio where V is the number of output
-vertices declared by the mesh shader and P is the number of output
-primitives declared by the mesh shader.
-
-However, programmable amplification as in Amplification shaders can't be done in a
-single threadgroup because expansion factors are decided by the program
-and can be huge.
-
-The Amplification shader is intended to be the shader stage that enables programmable
-Amplification in Mesh shaders.
 
 <a id="view-instancing"></a>
 

@@ -14,9 +14,13 @@ application can save and supply to later pipeline creation.<!-- d3d12-review-inl
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:framing:0:authored:opus-offline-route -->[Offline driver/pipeline compilation](offline-compilation.md#compiler-runtime-design)
 produces vendor-dependent pipeline state and state object output from DXBC or
-DXIL bytecode. Its [compiler cache sessions](compiler-invocation-and-cache-output.md#output-storage)
+DXIL bytecode. Its [compiler cache sessions](offline-compilation.md#output-storage)
 store typed compilation results and group mappings rather than
 application-selected opaque values.<!-- d3d12-review-inline:end:shader-cache:framing:0:authored:opus-offline-route --></ins>
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:architecture:0:authored:precompiled-lookup -->For [Advanced Shader Delivery](advanced-shader-delivery.md#advanced-shader-delivery),
+an application can [select a cache session](#psdb-subobject) for precompiled
+shader lookup during pipeline state or state object creation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:architecture:0:authored:precompiled-lookup --></ins>
 
 <a id="cache-support"></a>
 
@@ -73,6 +77,31 @@ Flag names in the following table omit the `D3D12_SHADER_CACHE_SUPPORT_` prefix.
 | `SESSION_INFO` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:14:modified:edit -->Supports [`GetSessionInfo`](#id3d12shadercachesession1getsessioninfo).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:14:modified:edit --></ins> |
 | `TRIM_TO` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:15:modified:edit -->Supports [`TrimTo`](#id3d12shadercachesession1trimto).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:15:modified:edit --></ins> |
 | `SESSION_DESC1` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:16:authored:edit -->Supports an application-specified disk cache directory.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:16:authored:edit --></ins> |
+
+<a id="explicit-psdbs"></a>
+
+### D3D12_FEATURE_DATA_EXPLICIT_PSDBS
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:5:authored:edit-18 -->Query: `D3D12_FEATURE_EXPLICIT_PSDBS` with
+[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+Pass `sizeof(D3D12_FEATURE_DATA_EXPLICIT_PSDBS)` as `FeatureSupportDataSize`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:5:authored:edit-18 --></ins>
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_EXPLICIT_PSDBS {
+    BOOL ExplicitPsdbsSupported;
+} D3D12_FEATURE_DATA_EXPLICIT_PSDBS;
+```
+
+#### Members
+
+`ExplicitPsdbsSupported`
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:6:authored:edit-18 -->[out] `TRUE` if the device supports explicitly selecting a precompiled shader
+database (PSDB). To open a `FILE` or `REGISTERED` session or select any
+non-null session for precompiled lookup, the application must also configure an
+[application identity](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity)
+before creating the device. Automatic registration discovery and executable
+name fallback do not supply this input.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:6:authored:edit-18 --></ins>
 
 <a id="cache-sessions"></a>
 
@@ -184,50 +213,6 @@ resolves the session's configuration. A zero field does not promise a particular
 fixed byte quota or unlimited storage. [GetDesc](#id3d12shadercachesession-getdesc)
 reports the resolved descriptor.<!-- d3d12-review-inline:end:shader-cache:semantics-D3D12_SHADER_CACHE_SESSION_DESC:1 --></ins>
 
-<a id="d3d12-shader-cache-kind-flags"></a>
-
-### D3D12_SHADER_CACHE_KIND_FLAGS
-
-```cpp
-typedef enum D3D12_SHADER_CACHE_KIND_FLAGS
-{
-    D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CACHE_FOR_DRIVER = 0x1,
-    D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CONVERSIONS = 0x2,
-    D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_DRIVER_MANAGED = 0x4,
-    D3D12_SHADER_CACHE_KIND_FLAG_APPLICATION_MANAGED = 0x8,
-    D3D12_SHADER_CACHE_KIND_FLAG_PSDB = 0x10,
-} D3D12_SHADER_CACHE_KIND_FLAGS;
-```
-
-| Value | Meaning |
-| --- | --- |
-| `D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CACHE_FOR_DRIVER` | Refers to the cache which is managed by D3D12 to store driver compilations of application shaders. |
-| `D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CONVERSIONS` | Refers to the cache which is used to store D3D12's conversions of one shader type to another (e.g. DXBC shaders to DXIL shaders). |
-| `D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_DRIVER_MANAGED` | Refers to the cache which is managed by the driver. Operations for this cache are hints. |
-| `D3D12_SHADER_CACHE_KIND_FLAG_APPLICATION_MANAGED` | Refers to all shader cache sessions created by the `CreateShaderCacheSession` API. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:37:modified:edit -->It also covers `FILE`, `DISK` and `MEMORY` sessions created by `CreateShaderCacheSession1`, including when selected for precompiled lookup. See [clearing scope](#cache-control-scope).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:37:modified:edit --></ins> |
-| `D3D12_SHADER_CACHE_KIND_FLAG_PSDB` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:38:modified:edit -->Controls the automatically opened precompiled shader database (PSDB) and `REGISTERED` sessions.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:38:modified:edit --></ins> |
-
-Any one of these caches may or may not exist.
-
-<a id="d3d12-shader-cache-control-flags"></a>
-
-### D3D12_SHADER_CACHE_CONTROL_FLAGS
-
-```cpp
-typedef enum D3D12_SHADER_CACHE_CONTROL_FLAGS
-{
-    D3D12_SHADER_CACHE_CONTROL_FLAG_DISABLE = 0x1,
-    D3D12_SHADER_CACHE_CONTROL_FLAG_ENABLE = 0x2,
-    D3D12_SHADER_CACHE_CONTROL_FLAG_CLEAR = 0x4,
-} D3D12_SHADER_CACHE_CONTROL_FLAGS;
-```
-
-| Value | Meaning |
-| --- | --- |
-| `D3D12_SHADER_CACHE_CONTROL_FLAG_DISABLE` | The cache should not be used to look up data, and should not have new data stored in it. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:39:modified:edit -->Creating a session, looking up an entry or storing an entry while the cache kind is disabled returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:39:modified:edit --></ins> |
-| `D3D12_SHADER_CACHE_CONTROL_FLAG_ENABLE` | Resumes use of the cache. |
-| `D3D12_SHADER_CACHE_CONTROL_FLAG_CLEAR` | Any existing contents of the cache should be deleted. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:40:authored:edit -->See the [read-only exception](#cache-control-scope).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:40:authored:edit --></ins> |
-
 <a id="session-identity"></a>
 
 ### Session identity, limits and concurrency
@@ -254,31 +239,6 @@ cache on a version mismatch. Read-only opens cannot reset it.<!-- d3d12-review-i
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:44:modified:edit -->In `MEMORY` mode, eviction follows the in-memory cache's byte size policy.
 A store that cannot fit within the applicable byte size policy can return
 `DXGI_ERROR_CACHE_FULL`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:44:modified:edit --></ins>
-
-<a id="explicit-psdbs"></a>
-
-### D3D12_FEATURE_DATA_EXPLICIT_PSDBS
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:5:authored:edit-18 -->Query: `D3D12_FEATURE_EXPLICIT_PSDBS` with
-[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-Pass `sizeof(D3D12_FEATURE_DATA_EXPLICIT_PSDBS)` as `FeatureSupportDataSize`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:5:authored:edit-18 --></ins>
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_EXPLICIT_PSDBS {
-    BOOL ExplicitPsdbsSupported;
-} D3D12_FEATURE_DATA_EXPLICIT_PSDBS;
-```
-
-#### Members
-
-`ExplicitPsdbsSupported`
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:6:authored:edit-18 -->[out] `TRUE` if the device supports explicitly selecting a precompiled shader
-database (PSDB). To open a `FILE` or `REGISTERED` session or select any
-non-null session for precompiled lookup, the application must also configure an
-[application identity](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity)
-before creating the device. Automatic registration discovery and executable
-name fallback do not supply this input.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:6:authored:edit-18 --></ins>
 
 <a id="session-desc1"></a>
 
@@ -555,86 +515,34 @@ PSDB use return `E_INVALIDARG`. A disabled cache kind returns
 required file can return `DXGI_ERROR_NOT_FOUND`. Cache open and interface
 errors propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:26:authored:edit-21 --></ins>
 
-<a id="id3d12device16-deleteshadercache"></a>
+<a id="id3d12shadercachesession-getdesc"></a>
 
-### ID3D12Device16::DeleteShaderCache
+### ID3D12ShaderCacheSession::GetDesc
 
 #### Declaration
 
 ```cpp
-HRESULT DeleteShaderCache(const D3D12_SHADER_CACHE_SESSION_DESC1* pDesc);
+D3D12_SHADER_CACHE_SESSION_DESC GetDesc();
 ```
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:0:authored:delete -->The method deletes a cache file without opening a session. The runtime locates the file
-as it would for [`CreateShaderCacheSession1`](#create-session1).
-To request deletion when the last session is destroyed, use
-[`SetDeleteOnDestroy`](#id3d12shadercachesession-setdeleteondestroy).<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:0:authored:delete --></ins>
-
-#### Parameters
-
-[`pDesc`](#session-desc1)
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:52:modified:edit -->[in] A non-null description of a `DISK` or `FILE` cache. The application
-must not set `D3D12_SHADER_CACHE_FLAG_READ_ONLY` in `Disk.Flags` or
-`D3D12_SHADER_CACHE_SESSION_FILE_FLAG_READ_ONLY` in `File.Flags`.
-For `FILE`, the application must set `NumDescs` to 1 and supply a non-null
-`pDescs` pointing to a description with a non-null `pPath`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:52:modified:edit --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:72:modified:edit -->Retrieves the resolved [session description](#d3d12-shader-cache-session-desc).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:72:modified:edit --></ins>
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:2:authored:validation -->The method returns `E_INVALIDARG` if `pDesc` is null or `Mode` is neither
-`D3D12_SHADER_CACHE_MODE_DISK` nor `D3D12_SHADER_CACHE_MODE_FILE`.
-It then checks for [`DELETE_BY_DESC` support](#cache-support) and returns
-`DXGI_ERROR_UNSUPPORTED` if it is absent. On a supporting device, the
-method returns `E_INVALIDARG` for a read-only description or, in `FILE`
-mode, if `NumDescs` is not 1 or `pDescs` or `pPath` is null.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:2:authored:validation --></ins>
+<a id="descriptor-reflection"></a>
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:3:authored:results -->The method returns `S_OK` on deletion or `DXGI_ERROR_NOT_FOUND` if the
-file or its path is missing. It returns `DXGI_ERROR_ACCESS_DENIED` if
-a matching session is open in this process or if file access or sharing
-restrictions prevent deletion. Other errors locating or deleting the file
-propagate as `HRESULT` values.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:3:authored:results --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:73:modified:edit -->The byte size fields report the limits resolved at creation, which can differ
+from the requested values. When a resolved byte size exceeds the range of the
+legacy `UINT` field, `GetDesc` returns `UINT_MAX` for that field. This
+saturation does not limit the effective policy to that value.
+`MaximumInMemoryCacheEntries` echoes the supplied value for ABI compatibility.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:73:modified:edit --></ins>
 
-<a id="psdb-subobject"></a>
-
-### D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:27:authored:edit-22 -->The [pipeline state stream](pipeline-state.md#stream-tags) and
-[state object](state-objects.md#createstateobject) `PSDB` subobjects
-select one session for the entire creation operation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:27:authored:edit-22 --></ins>
-
-```cpp
-typedef enum D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS
-{
-    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_NONE = 0x0,
-    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_CREATE_ONLY = 0x1,
-} D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS;
-
-typedef struct D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
-{
-    ID3D12ShaderCacheSession1* pSession;
-    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS Flags;
-} D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC;
-```
-
-#### Members
-
-`pSession`
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:28:authored:edit-22 -->An `ID3D12ShaderCacheSession1` for precompiled lookup. Any of the four
-session modes can supply it. A non-null pointer requires
-[explicit PSDB support and application identity](#explicit-psdbs).
-Omitting the subobject or specifying null with `NONE` follows
-[device selection](runtime-cache-discovery.md#psdb-selection).<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:28:authored:edit-22 --></ins>
-
-`Flags`
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:29:authored:edit-22 -->Use `NONE` for a null session. For a non-null session, `NONE` retains
-the session for later object lookups. `CREATE_ONLY` limits its use to
-creation. Other bits are invalid. Invalid session and flag combinations
-cause creation to fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:29:authored:edit-22 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:2:authored:edit-14 -->For `FILE` and `REGISTERED`, `GetDesc` reports the original mode, `GUID_NULL`
+as the identifier, `DRIVER_VERSIONED` as the flags and zero for the version
+and entry count limit. The legacy description contains neither the file path
+nor the component name.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:2:authored:edit-14 --></ins>
 
 <a id="id3d12shadercachesession-findvalue"></a>
 
@@ -742,53 +650,6 @@ If the function succeeds, it returns `S_OK`. Otherwise, it returns an [`HRESULT`
 | `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:69:modified:edit -->Caching is disabled.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:69:modified:edit --></ins> |
 | `E_OUTOFMEMORY` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:70:modified:edit -->Allocation can fail with this code.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:70:modified:edit --></ins> |
 
-<a id="id3d12shadercachesession-setdeleteondestroy"></a>
-
-### ID3D12ShaderCacheSession::SetDeleteOnDestroy
-
-#### Declaration
-
-```cpp
-void SetDeleteOnDestroy();
-```
-
-<a id="shared-lifetime"></a>
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:71:modified:edit -->The method has no effect on a read-only session. For a writable session, the runtime clears the underlying cache when all corresponding session objects have been destroyed.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:71:modified:edit --></ins>
-
-<ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 -->See [`D3D12_SHADER_CACHE_MODE`](#d3d12-shader-cache-mode).<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 --></ins>
-
-<a id="id3d12shadercachesession-getdesc"></a>
-
-### ID3D12ShaderCacheSession::GetDesc
-
-#### Declaration
-
-```cpp
-D3D12_SHADER_CACHE_SESSION_DESC GetDesc();
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:72:modified:edit -->Retrieves the resolved [session description](#d3d12-shader-cache-session-desc).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:72:modified:edit --></ins>
-
-#### Return values
-
-<a id="descriptor-reflection"></a>
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:73:modified:edit -->The byte size fields report the limits resolved at creation, which can differ
-from the requested values. When a resolved byte size exceeds the range of the
-legacy `UINT` field, `GetDesc` returns `UINT_MAX` for that field. This
-saturation does not limit the effective policy to that value.
-`MaximumInMemoryCacheEntries` echoes the supplied value for ABI compatibility.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:73:modified:edit --></ins>
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:2:authored:edit-14 -->For `FILE` and `REGISTERED`, `GetDesc` reports the original mode, `GUID_NULL`
-as the identifier, `DRIVER_VERSIONED` as the flags and zero for the version
-and entry count limit. The legacy description contains neither the file path
-nor the component name.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:2:authored:edit-14 --></ins>
-
 ### ID3D12ShaderCacheSession1
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:30:authored:edit-23 -->`ID3D12ShaderCacheSession1` extends `ID3D12ShaderCacheSession` with typed
@@ -797,7 +658,9 @@ returned by [CreateShaderCacheSession1](#create-session1) as a
 [PSDB subobject](#psdb-subobject) or the
 [device default](runtime-cache-discovery.md#set-default-psdb).<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:30:authored:edit-23 --></ins>
 
-#### Typed cache entries
+<a id="typed-cache-entries"></a>
+
+#### Typed cache entries, trimming and session statistics
 
 ```cpp
 typedef enum D3D12_CACHE_VALUE_TYPE
@@ -989,6 +852,9 @@ HRESULT GetSessionInfo(D3D12_SHADER_CACHE_SESSION_INFO* pInfo);
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:45:authored:edit-26 -->Reports cache storage usage and eviction statistics.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:45:authored:edit-26 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:architecture:1:authored:creation-counters -->For cache hits, see
+[pipeline state and state object creation statistics](runtime-cache-discovery.md#device-state-object-statistics).<!-- d3d12-review-inline:end:shader-delivery-and-caching:architecture:1:authored:creation-counters --></ins>
+
 #### Parameters
 
 `pInfo`
@@ -1027,6 +893,151 @@ HRESULT TrimTo(UINT64 SizeBytes, D3D12_SHADER_CACHE_TRIM_FLAGS Flags);
 `TRIM_TO` support, `E_INVALIDARG` for unknown flags or a read-only session,
 or `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` for a disabled cache kind.
 Cache errors can propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:51:authored:edit-27 --></ins>
+
+<a id="id3d12shadercachesession-setdeleteondestroy"></a>
+
+### ID3D12ShaderCacheSession::SetDeleteOnDestroy
+
+#### Declaration
+
+```cpp
+void SetDeleteOnDestroy();
+```
+
+<a id="shared-lifetime"></a>
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:71:modified:edit -->The method has no effect on a read-only session. For a writable session, the runtime clears the underlying cache when all corresponding session objects have been destroyed.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:71:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 -->See [`D3D12_SHADER_CACHE_MODE`](#d3d12-shader-cache-mode) for other ways to clear `DISK` caches.<!-- d3d12-review-inline:end:shader-cache:ID3D12ShaderCacheSession-SetDeleteOnDestroy-description:2 --></ins>
+
+<a id="id3d12device16-deleteshadercache"></a>
+
+### ID3D12Device16::DeleteShaderCache
+
+#### Declaration
+
+```cpp
+HRESULT DeleteShaderCache(const D3D12_SHADER_CACHE_SESSION_DESC1* pDesc);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:0:authored:delete -->The method deletes a cache file without opening a session. The runtime locates the file
+as it would for [`CreateShaderCacheSession1`](#create-session1).
+To request deletion when the last session is destroyed, use
+[`SetDeleteOnDestroy`](#id3d12shadercachesession-setdeleteondestroy).<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:0:authored:delete --></ins>
+
+#### Parameters
+
+[`pDesc`](#session-desc1)
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:52:modified:edit -->[in] A non-null description of a `DISK` or `FILE` cache. The application
+must not set `D3D12_SHADER_CACHE_FLAG_READ_ONLY` in `Disk.Flags` or
+`D3D12_SHADER_CACHE_SESSION_FILE_FLAG_READ_ONLY` in `File.Flags`.
+For `FILE`, the application must set `NumDescs` to 1 and supply a non-null
+`pDescs` pointing to a description with a non-null `pPath`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:52:modified:edit --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:2:authored:validation -->The method returns `E_INVALIDARG` if `pDesc` is null or `Mode` is neither
+`D3D12_SHADER_CACHE_MODE_DISK` nor `D3D12_SHADER_CACHE_MODE_FILE`.
+It then checks for [`DELETE_BY_DESC` support](#cache-support) and returns
+`DXGI_ERROR_UNSUPPORTED` if it is absent. On a supporting device, the
+method returns `E_INVALIDARG` for a read-only description or, in `FILE`
+mode, if `NumDescs` is not 1 or `pDescs` or `pPath` is null.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:2:authored:validation --></ins>
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:standalone-621:3:authored:results -->The method returns `S_OK` on deletion or `DXGI_ERROR_NOT_FOUND` if the
+file or its path is missing. It returns `DXGI_ERROR_ACCESS_DENIED` if
+a matching session is open in this process or if file access or sharing
+restrictions prevent deletion. Other errors locating or deleting the file
+propagate as `HRESULT` values.<!-- d3d12-review-inline:end:shader-delivery-and-caching:standalone-621:3:authored:results --></ins>
+
+<a id="psdb-subobject"></a>
+
+### D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:27:authored:edit-22 -->The [pipeline state stream](pipeline-state.md#stream-tags) and
+[state object](state-objects.md#createstateobject) `PSDB` subobjects
+select one session for the entire creation operation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:27:authored:edit-22 --></ins>
+
+```cpp
+typedef enum D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS
+{
+    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_NONE = 0x0,
+    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAG_CREATE_ONLY = 0x1,
+} D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS;
+
+typedef struct D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
+{
+    ID3D12ShaderCacheSession1* pSession;
+    D3D12_SHADER_CACHE_SESSION_SUBOBJECT_FLAGS Flags;
+} D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC;
+```
+
+#### Members
+
+`pSession`
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:28:authored:edit-22 -->An `ID3D12ShaderCacheSession1` for precompiled lookup. Any of the four
+session modes can supply it. A non-null pointer requires
+[explicit PSDB support and application identity](#explicit-psdbs).
+Omitting the subobject or specifying null with `NONE` follows
+[device selection](runtime-cache-discovery.md#psdb-selection).<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:28:authored:edit-22 --></ins>
+
+`Flags`
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:29:authored:edit-22 -->Use `NONE` for a null session. For a non-null session, `NONE` retains
+the session for later object lookups. `CREATE_ONLY` limits its use to
+creation. Other bits are invalid. Invalid session and flag combinations
+cause creation to fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:29:authored:edit-22 --></ins>
+
+## Cache control
+
+<a id="d3d12-shader-cache-kind-flags"></a>
+
+### D3D12_SHADER_CACHE_KIND_FLAGS
+
+```cpp
+typedef enum D3D12_SHADER_CACHE_KIND_FLAGS
+{
+    D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CACHE_FOR_DRIVER = 0x1,
+    D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CONVERSIONS = 0x2,
+    D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_DRIVER_MANAGED = 0x4,
+    D3D12_SHADER_CACHE_KIND_FLAG_APPLICATION_MANAGED = 0x8,
+    D3D12_SHADER_CACHE_KIND_FLAG_PSDB = 0x10,
+} D3D12_SHADER_CACHE_KIND_FLAGS;
+```
+
+| Value | Meaning |
+| --- | --- |
+| `D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CACHE_FOR_DRIVER` | Refers to the cache which is managed by D3D12 to store driver compilations of application shaders. |
+| `D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_D3D_CONVERSIONS` | Refers to the cache which is used to store D3D12's conversions of one shader type to another (e.g. DXBC shaders to DXIL shaders). |
+| `D3D12_SHADER_CACHE_KIND_FLAG_IMPLICIT_DRIVER_MANAGED` | Refers to the cache which is managed by the driver. Operations for this cache are hints. |
+| `D3D12_SHADER_CACHE_KIND_FLAG_APPLICATION_MANAGED` | Refers to all shader cache sessions created by the `CreateShaderCacheSession` API. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:37:modified:edit -->It also covers `FILE`, `DISK` and `MEMORY` sessions created by `CreateShaderCacheSession1`, including when selected for precompiled lookup. See [clearing scope](#cache-control-scope).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:37:modified:edit --></ins> |
+| `D3D12_SHADER_CACHE_KIND_FLAG_PSDB` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:38:modified:edit -->Controls the automatically opened precompiled shader database (PSDB) and `REGISTERED` sessions.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:38:modified:edit --></ins> |
+
+Any one of these caches may or may not exist.
+
+<a id="d3d12-shader-cache-control-flags"></a>
+
+### D3D12_SHADER_CACHE_CONTROL_FLAGS
+
+```cpp
+typedef enum D3D12_SHADER_CACHE_CONTROL_FLAGS
+{
+    D3D12_SHADER_CACHE_CONTROL_FLAG_DISABLE = 0x1,
+    D3D12_SHADER_CACHE_CONTROL_FLAG_ENABLE = 0x2,
+    D3D12_SHADER_CACHE_CONTROL_FLAG_CLEAR = 0x4,
+} D3D12_SHADER_CACHE_CONTROL_FLAGS;
+```
+
+| Value | Meaning |
+| --- | --- |
+| `D3D12_SHADER_CACHE_CONTROL_FLAG_DISABLE` | The cache should not be used to look up data, and should not have new data stored in it. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:39:modified:edit -->Creating a session, looking up an entry or storing an entry while the cache kind is disabled returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:39:modified:edit --></ins> |
+| `D3D12_SHADER_CACHE_CONTROL_FLAG_ENABLE` | Resumes use of the cache. |
+| `D3D12_SHADER_CACHE_CONTROL_FLAG_CLEAR` | Any existing contents of the cache should be deleted. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:40:authored:edit -->See the [read-only exception](#cache-control-scope).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:40:authored:edit --></ins> |
 
 <a id="id3d12device9-shadercachecontrol"></a>
 
@@ -1104,8 +1115,7 @@ including its pipeline kind. On success, `ppPipelineState` receives the
 requested `riid` interface, which can refer to a PSO the library already
 retains. The caller must release the returned reference.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:82:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:83:modified:edit -->When a load creates a PSO, [creation validation](pipeline-state.md#creation-validation)
-includes the [linear algebra shader requirements](pipeline-state.md#matrix-validation).
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:83:modified:edit -->When a load creates a PSO, the runtime performs [creation validation](pipeline-state.md#creation-validation).
 Reusing a retained PSO does not repeat creation validation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:83:modified:edit --></ins>
 
 <a id="library-thread-safety"></a>
@@ -1460,7 +1470,12 @@ This method returns one of the [D3D12 Return Codes](devices-and-capabilities.md#
 
 <a id="published-cache-control-and-pipeline-library-callback-declarations"></a>
 
-### Published cache control and pipeline library DDI declarations
+<a id="published-cache-control-and-pipeline-library-ddi-declarations"></a>
+
+<a id="parameters-23"></a>
+<a id="driver-implicit-cache-control"></a>
+
+### PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080
 
 ```cpp
 typedef enum D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080
@@ -1473,6 +1488,26 @@ typedef enum D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080
 typedef void ( APIENTRY* PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080 )(
     D3D12DDI_HDEVICE hDevice, D3D12DDI_IMPLICIT_SHADER_CACHE_CONTROL_FLAGS_0080 Flags );
 ```
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:102:modified:edit -->When processing `IMPLICIT_DRIVER_MANAGED` requests from [`ShaderCacheControl`](#id3d12device9-shadercachecontrol), the runtime calls `pfnImplicitShaderCacheControl` if the driver reports `DriverManagedShaderCachePresent`. These requests are hints that the driver may act on.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:102:modified:edit --></ins>
+
+If the driver reports true for `DriverManagedShaderCachePresent`, then the driver should also provide a non-null <ins><!-- d3d12-review-inline:begin:shader-cache:RC-control-presence:0:modified:migration-0247d3169bd8473c-0 -->function for `D3D12DDI_DEVICE_FUNCS_CORE_0119::pfnImplicitShaderCacheControl`.<!-- d3d12-review-inline:end:shader-cache:RC-control-presence:0:modified:migration-0247d3169bd8473c-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 -->Device initialization can convey an already configured disabled cache state.<!-- d3d12-review-inline:end:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 --></ins>
+
+<a id="pipeline-library-driver-slots"></a>
+<a id="exact-current-slot-associations"></a>
+
+### Pipeline library device function slots
+
+| `D3D12DDI_DEVICE_FUNCS_CORE_0119` slot | Published signature |
+|---|---|
+| `pfnCalcPrivatePipelineLibrarySize` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:108:authored:edit -->[`PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010`](#ddi-pfnd3d12ddi-calc-private-pipeline-library-size-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:108:authored:edit --></ins> |
+| `pfnCreatePipelineLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:109:authored:edit -->[`PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010`](#ddi-pfnd3d12ddi-create-pipeline-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:109:authored:edit --></ins> |
+| `pfnDestroyPipelineLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:110:authored:edit -->[`PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010`](#ddi-pfnd3d12ddi-destroy-pipeline-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:110:authored:edit --></ins> |
+| `pfnAddPipelineStateToLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:111:authored:edit -->[`PFND3D12DDI_ADD_PIPELINE_STATE_TO_LIBRARY_0010`](#ddi-pfnd3d12ddi-add-pipeline-state-to-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:111:authored:edit --></ins> |
+| `pfnCalcSerializedLibrarySize` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:112:authored:edit -->[`PFND3D12DDI_CALC_SERIALIZED_LIBRARY_SIZE_0010`](#ddi-pfnd3d12ddi-calc-serialized-library-size-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:112:authored:edit --></ins> |
+| `pfnSerializeLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:113:authored:edit -->[`PFND3D12DDI_SERIALIZE_LIBRARY_0010`](#ddi-pfnd3d12ddi-serialize-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:113:authored:edit --></ins> |
 
 ```cpp
 typedef struct D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010
@@ -1498,17 +1533,6 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_SERIALIZE_LIBRARY_0010 )(
     D3D12DDI_HPIPELINELIBRARY hLibrary,
     _Out_ VOID *pBlob );
 ```
-
-<a id="parameters-23"></a>
-<a id="driver-implicit-cache-control"></a>
-
-### PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080
-
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:102:modified:edit -->When processing `IMPLICIT_DRIVER_MANAGED` requests from [`ShaderCacheControl`](#id3d12device9-shadercachecontrol), the runtime calls `pfnImplicitShaderCacheControl` if the driver reports `DriverManagedShaderCachePresent`. These requests are hints that the driver may act on.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:102:modified:edit --></ins>
-
-If the driver reports true for `DriverManagedShaderCachePresent`, then the driver should also provide a non-null <ins><!-- d3d12-review-inline:begin:shader-cache:RC-control-presence:0:modified:migration-0247d3169bd8473c-0 -->function for `D3D12DDI_DEVICE_FUNCS_CORE_0119::pfnImplicitShaderCacheControl`.<!-- d3d12-review-inline:end:shader-cache:RC-control-presence:0:modified:migration-0247d3169bd8473c-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 -->Device initialization can convey an already configured disabled cache state.<!-- d3d12-review-inline:end:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 --></ins>
 
 <a id="parameters-17"></a>
 <a id="pfnd3d12ddi_calc_private_pipeline_library_size_0010"></a>
@@ -1571,17 +1595,3 @@ If the driver reports true for `DriverManagedShaderCachePresent`, then the drive
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:106:modified:edit -->The `CreatePipelineLibrary` DDI may return `E_OUTOFMEMORY`. For loading initial data, driver `E_INVALIDARG` maps to API `D3D12_ERROR_DRIVER_VERSION_MISMATCH`. `E_INVALIDARG` is not a valid recoverable result for fresh driver-library creation.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:106:modified:edit --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:107:modified:edit -->`AddPipelineStateToLibrary` and `SerializeLibrary` permit recoverable `E_OUTOFMEMORY`, not `E_INVALIDARG`. Undersized API serialization buffers are rejected before the driver call. Other failures follow [device error normalization](pipeline-state.md#driver-creation-errors).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:107:modified:edit --></ins>
-
-<a id="pipeline-library-driver-slots"></a>
-<a id="exact-current-slot-associations"></a>
-
-### Pipeline library device function slots
-
-| `D3D12DDI_DEVICE_FUNCS_CORE_0119` slot | Published signature |
-|---|---|
-| `pfnCalcPrivatePipelineLibrarySize` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:108:authored:edit -->[`PFND3D12DDI_CALC_PRIVATE_PIPELINE_LIBRARY_SIZE_0010`](#ddi-pfnd3d12ddi-calc-private-pipeline-library-size-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:108:authored:edit --></ins> |
-| `pfnCreatePipelineLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:109:authored:edit -->[`PFND3D12DDI_CREATE_PIPELINE_LIBRARY_0010`](#ddi-pfnd3d12ddi-create-pipeline-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:109:authored:edit --></ins> |
-| `pfnDestroyPipelineLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:110:authored:edit -->[`PFND3D12DDI_DESTROY_PIPELINE_LIBRARY_0010`](#ddi-pfnd3d12ddi-destroy-pipeline-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:110:authored:edit --></ins> |
-| `pfnAddPipelineStateToLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:111:authored:edit -->[`PFND3D12DDI_ADD_PIPELINE_STATE_TO_LIBRARY_0010`](#ddi-pfnd3d12ddi-add-pipeline-state-to-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:111:authored:edit --></ins> |
-| `pfnCalcSerializedLibrarySize` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:112:authored:edit -->[`PFND3D12DDI_CALC_SERIALIZED_LIBRARY_SIZE_0010`](#ddi-pfnd3d12ddi-calc-serialized-library-size-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:112:authored:edit --></ins> |
-| `pfnSerializeLibrary` | <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:113:authored:edit -->[`PFND3D12DDI_SERIALIZE_LIBRARY_0010`](#ddi-pfnd3d12ddi-serialize-library-0010)<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:113:authored:edit --></ins> |

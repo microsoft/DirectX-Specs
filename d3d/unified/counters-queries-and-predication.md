@@ -506,6 +506,25 @@ For all other **Status** values, **BitRate** is set to zero.
 
 Use this query type to determine if a video was successfully decoded. If decoding fails due to insufficient BitRate or FrameRate parameters set during creation of the decode heap, then the status field of the query is set to [D3D12_VIDEO_DECODE_STATUS_RATE_EXCEEDED](#d3d12-video-decode-status) and the query also contains new BitRate and FrameRate values that would succeed. This query type can only be performed on video decode command lists [(D3D12_COMMAND_LIST_TYPE_VIDEO_DECODE)](execution.md#command-list-types). This query type does not use [ID3D12VideoDecodeCommandList::BeginQuery](#videodecode-beginquery), only [ID3D12VideoDecodeCommandList::EndQuery](#videodecode-endquery). Statistics are recorded only for the most recent [ID3D12VideoDecodeCommandList::DecodeFrame](video-decode.md#decode-frame) call in the same command list. Decode status structures are defined by the codec specification.
 
+<a id="timestamp-query-timing"></a>
+
+## Timestamp queries, units and clock domains
+
+A timestamp is sampled by the GPU at the moment that the GPU is finished with all of the preceding workload. That means that timestamp queries are a bottom-of-pipe (BOP) operation in D3D12.
+
+Note that GPU and CPU timestamp counters are not necessarily directly related to the clock speed of these processors, but instead work from timestamp ticks.
+
+Timestamp frequencies do not change, even if other clock frequencies
+on the GPU change.
+
+A timestamp is a 64-bit tick value with unspecified origin. Differences quantify elapsed GPU clock ticks within the supported comparison domain: divide by the corresponding [queue frequency](#gettimestampfrequency) for seconds using floating-point arithmetic. [CPU calibration values](#getclockcalibration) are QueryPerformanceCounter ticks and use that counter's frequency, not the GPU queue frequency. A timestamp is not a fence signal and does not by itself establish CPU visibility or resource synchronization.
+
+Pre-emption can interleave unrelated GPU work between two timestamp samples, even when both queries are recorded in the same command list. The timestamp interval can therefore include time spent on that work, not just execution of the commands between the queries. Comparisons must account for GPU idle intervals and clock domain/calibration behavior. Do not compare raw ticks from different queue clock domains as if they necessarily had a common origin and frequency.
+
+### Idle clock qualification
+
+GPU timestamp clocks can stop ticking on some hardware when the GPU is idle, so the correlation can drift. To prevent this, call [**ID3D12Device::SetStablePowerState**](#setstablepowerstate) during development (requires Developer Mode enabled).
+
 <a id="query-apis"></a>
 
 ## Query creation and GPU operations
@@ -1211,25 +1230,6 @@ When a query heap is created with the `D3D12_QUERY_HEAP_FLAG_CPU_RESOLVE` flag o
 
 ## Queue timestamps and clock calibration
 
-<a id="timestamp-query-timing"></a>
-
-### Timestamp queries, units and clock domains
-
-A timestamp is sampled by the GPU at the moment that the GPU is finished with all of the preceding workload. That means that timestamp queries are a bottom-of-pipe (BOP) operation in D3D12.
-
-Note that GPU and CPU timestamp counters are not necessarily directly related to the clock speed of these processors, but instead work from timestamp ticks.
-
-#### Idle clock qualification.
-
-GPU timestamp clocks can stop ticking on some hardware when the GPU is idle, so the correlation can drift. To prevent this, call [**ID3D12Device::SetStablePowerState**](#setstablepowerstate) during development (requires Developer Mode enabled).
-
-Timestamp frequencies do not change, even if other clock frequencies
-on the GPU change.
-
-A timestamp is a 64-bit tick value with unspecified origin. Differences quantify elapsed GPU clock ticks within the supported comparison domain: divide by the corresponding queue frequency for seconds using floating-point arithmetic. CPU calibration values are QueryPerformanceCounter ticks and use that counter's frequency, not the GPU queue frequency. A timestamp is not a fence signal and does not by itself establish CPU visibility or resource synchronization.
-
-Pre-emption can interleave unrelated GPU work between two timestamp samples, even when both queries are recorded in the same command list. The timestamp interval can therefore include time spent on that work, not just execution of the commands between the queries. Comparisons must account for GPU idle intervals and clock domain/calibration behavior. Do not compare raw ticks from different queue clock domains as if they necessarily had a common origin and frequency.
-
 <a id="gettimestampfrequency"></a>
 
 ### ID3D12CommandQueue::GetTimestampFrequency
@@ -1244,7 +1244,7 @@ HRESULT GetTimestampFrequency(
 
 #### Behavior
 
-This method is used to determine the rate at which the GPU timestamp counter increments.
+This method is used to determine the rate at which the [GPU timestamp counter](#timestamp-query-timing) increments.
 
 #### Parameters
 
@@ -1363,150 +1363,6 @@ DIRECT, COMPUTE and video command lists support `SetPredication`. COPY and BUNDL
 
 When `pBuffer` is null, `AlignedBufferOffset` must be zero and `Operation` must be `D3D12_PREDICATION_OP_EQUAL_ZERO`. A non-null predicate source is an unprotected buffer with an eight-byte-aligned, in-bounds eight-byte range. All 64 bits participate. Writing the predicate value and sampling it require [resource access synchronization](synchronization.md#barrier-access). The application must keep the predicate buffer alive and resident through execution. Commands subject to predication must be valid and receive the same recording validation as other commands. Predication is not supported with operations on [protected resources](../ProtectedResources.md#predication-not-supported).
 
-<a id="graphics-setpredication"></a>
-
-### ID3D12GraphicsCommandList::SetPredication
-
-#### Declaration
-
-```cpp
-void SetPredication(
-    ID3D12Resource* pBuffer,
-    UINT64 AlignedBufferOffset,
-    D3D12_PREDICATION_OP Operation
-    );
-```
-
-#### Behavior
-
-Sets a rendering predicate.
-
-#### Parameters
-
-[`pBuffer`](resources.md#resource-storage)
-
-[in, optional] The buffer, as an [ID3D12Resource](resources.md#resource-storage), which must be in the [**D3D12\_RESOURCE\_STATE\_PREDICATION**](synchronization.md#d3d12-resource-states) or [**D3D12\_RESOURCE\_STATE\_INDIRECT\_ARGUMENT**](synchronization.md#d3d12-resource-states) state (both values are identical, and provided as aliases for clarity), or **NULL** to disable predication.
-
-`AlignedBufferOffset`
-
-[in] The aligned buffer offset, as a UINT64.
-
-[`Operation`](#d3d12-predication-op)
-
-[in] Specifies a [D3D12_PREDICATION_OP](#d3d12-predication-op), such as D3D12\_PREDICATION\_OP\_EQUAL\_ZERO or D3D12\_PREDICATION\_OP\_NOT\_EQUAL\_ZERO.
-
-#### Return values
-
-None
-
-<a id="videodecode-setpredication"></a>
-
-### ID3D12VideoDecodeCommandList::SetPredication
-
-#### Declaration
-
-```cpp
-void SetPredication(
-    ID3D12Resource* pBuffer,
-    UINT64 AlignedBufferOffset,
-    D3D12_PREDICATION_OP Operation
-    );
-```
-
-#### Behavior
-
-Specifies that subsequent commands should not be performed if the predicate value passes the specified operation.
-
-#### Parameters
-
-`pBuffer`
-
-A pointer to an [ID3D12Resource](resources.md#resource-storage) representing the buffer from which to read the 64-bit predication value.
-
-`AlignedBufferOffset`
-
-The UINT64-aligned buffer offset.
-
-`Operation`
-
-A member of the [D3D12_PREDICATION_OP](#d3d12-predication-op) enumeration specifying the predicate operation.
-
-#### Return values
-
-None
-
-<a id="videoprocess-setpredication"></a>
-
-### ID3D12VideoProcessCommandList::SetPredication
-
-#### Declaration
-
-```cpp
-void SetPredication(
-    ID3D12Resource* pBuffer,
-    UINT64 AlignedBufferOffset,
-    D3D12_PREDICATION_OP Operation
-    );
-```
-
-#### Behavior
-
-Specifies that subsequent commands should not be performed if the predicate value passes the specified operation.
-
-#### Parameters
-
-`pBuffer`
-
-A pointer to an [ID3D12Resource](resources.md#resource-storage) representing the buffer from which to read the 64-bit predication value.
-
-`AlignedBufferOffset`
-
-The UINT64-aligned buffer offset.
-
-`Operation`
-
-A member of the [D3D12_PREDICATION_OP](#d3d12-predication-op) enumeration specifying the predicate operation.
-
-#### Return values
-
-None
-
-<a id="videoencode-setpredication"></a>
-
-### ID3D12VideoEncodeCommandList::SetPredication
-
-#### Declaration
-
-```cpp
-void SetPredication(
-    ID3D12Resource* pBuffer,
-    UINT64 AlignedBufferOffset,
-    D3D12_PREDICATION_OP Operation
-    );
-```
-
-#### Behavior
-
-Specifies that subsequent commands should not be performed if the predicate value passes the specified operation.
-
-#### Parameters
-
-`pBuffer`
-
-A pointer to an [ID3D12Resource](resources.md#resource-storage) representing the buffer from which to read the 64-bit predication value.
-
-`AlignedBufferOffset`
-
-The UINT64-aligned buffer offset.
-
-`Operation`
-
-A member of the [D3D12_PREDICATION_OP](#d3d12-predication-op) enumeration specifying the predicate operation.
-
-#### Return values
-
-None
-
 <a id="predication-operation-matrix"></a>
 
 ### Operation matrix
@@ -1562,6 +1418,150 @@ The selected algorithm defines how [`ExecuteMetaCommand`](meta-commands.md#execu
 
 The video extension defines how `InitializeExtensionCommand` and `ExecuteExtensionCommand` respond to predication. See the [video command list methods](execution.md#video-list-types).
 
+<a id="graphics-setpredication"></a>
+
+### ID3D12GraphicsCommandList::SetPredication
+
+#### Declaration
+
+```cpp
+void SetPredication(
+    ID3D12Resource* pBuffer,
+    UINT64 AlignedBufferOffset,
+    D3D12_PREDICATION_OP Operation
+    );
+```
+
+#### Behavior
+
+Sets a rendering predicate.
+
+#### Parameters
+
+[`pBuffer`](resources.md#resource-storage)
+
+[in, optional] The buffer, as an [ID3D12Resource](resources.md#resource-storage), which must be in the [**D3D12\_RESOURCE\_STATE\_PREDICATION**](synchronization.md#d3d12-resource-states) or [**D3D12\_RESOURCE\_STATE\_INDIRECT\_ARGUMENT**](synchronization.md#d3d12-resource-states) state (both values are identical, and provided as aliases for clarity), or **NULL** to disable predication.
+
+`AlignedBufferOffset`
+
+[in] The aligned buffer offset, as a UINT64.
+
+[`Operation`](#d3d12-predication-op)
+
+[in] Specifies a [D3D12_PREDICATION_OP](#d3d12-predication-op), such as D3D12\_PREDICATION\_OP\_EQUAL\_ZERO or D3D12\_PREDICATION\_OP\_NOT\_EQUAL\_ZERO.
+
+#### Return values
+
+None
+
+<a id="videodecode-setpredication"></a>
+
+### ID3D12VideoDecodeCommandList::SetPredication
+
+#### Declaration
+
+```cpp
+void SetPredication(
+    ID3D12Resource* pBuffer,
+    UINT64 AlignedBufferOffset,
+    D3D12_PREDICATION_OP Operation
+    );
+```
+
+#### Behavior
+
+Specifies that subsequent [eligible commands](#predication-operation-matrix) should not be performed if the predicate value passes the specified operation.
+
+#### Parameters
+
+`pBuffer`
+
+A pointer to an [ID3D12Resource](resources.md#resource-storage) representing the buffer from which to read the 64-bit predication value.
+
+`AlignedBufferOffset`
+
+The UINT64-aligned buffer offset.
+
+`Operation`
+
+A member of the [D3D12_PREDICATION_OP](#d3d12-predication-op) enumeration specifying the predicate operation.
+
+#### Return values
+
+None
+
+<a id="videoprocess-setpredication"></a>
+
+### ID3D12VideoProcessCommandList::SetPredication
+
+#### Declaration
+
+```cpp
+void SetPredication(
+    ID3D12Resource* pBuffer,
+    UINT64 AlignedBufferOffset,
+    D3D12_PREDICATION_OP Operation
+    );
+```
+
+#### Behavior
+
+Specifies that subsequent [eligible commands](#predication-operation-matrix) should not be performed if the predicate value passes the specified operation.
+
+#### Parameters
+
+`pBuffer`
+
+A pointer to an [ID3D12Resource](resources.md#resource-storage) representing the buffer from which to read the 64-bit predication value.
+
+`AlignedBufferOffset`
+
+The UINT64-aligned buffer offset.
+
+`Operation`
+
+A member of the [D3D12_PREDICATION_OP](#d3d12-predication-op) enumeration specifying the predicate operation.
+
+#### Return values
+
+None
+
+<a id="videoencode-setpredication"></a>
+
+### ID3D12VideoEncodeCommandList::SetPredication
+
+#### Declaration
+
+```cpp
+void SetPredication(
+    ID3D12Resource* pBuffer,
+    UINT64 AlignedBufferOffset,
+    D3D12_PREDICATION_OP Operation
+    );
+```
+
+#### Behavior
+
+Specifies that subsequent [eligible commands](#predication-operation-matrix) should not be performed if the predicate value passes the specified operation.
+
+#### Parameters
+
+`pBuffer`
+
+A pointer to an [ID3D12Resource](resources.md#resource-storage) representing the buffer from which to read the 64-bit predication value.
+
+`AlignedBufferOffset`
+
+The UINT64-aligned buffer offset.
+
+`Operation`
+
+A member of the [D3D12_PREDICATION_OP](#d3d12-predication-op) enumeration specifying the predicate operation.
+
+#### Return values
+
+None
+
 <a id="query-driver"></a>
 
 ## Driver and hardware responsibilities
@@ -1569,8 +1569,6 @@ The video extension defines how `InitializeExtensionCommand` and `ExecuteExtensi
 <a id="ddi-query-lifetime"></a>
 
 ### Query heap types and lifetime
-
-<a id="d3d12ddi-predication-op"></a>
 
 ```cpp
 typedef enum D3D12DDI_QUERY_HEAP_TYPE
@@ -1599,24 +1597,12 @@ typedef enum D3D12DDI_QUERY_TYPE
 
 } D3D12DDI_QUERY_TYPE;
 
-typedef enum D3D12DDI_PREDICATION_OP
-{
-    D3D12DDI_PREDICATION_OP_EQUAL_ZERO     = 0,
-    D3D12DDI_PREDICATION_OP_NOT_EQUAL_ZERO = 1,
-} D3D12DDI_PREDICATION_OP;
-
 typedef struct D3D12DDIARG_CREATE_QUERY_HEAP_0001
 {
     D3D12DDI_QUERY_HEAP_TYPE    Type;
     UINT                        Count;
     UINT                        NodeMask;
 } D3D12DDIARG_CREATE_QUERY_HEAP_0001;
-```
-
-```cpp
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_QUERY_HEAP_SIZE_0001 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_QUERY_HEAP_0001* pArgs );
-
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_QUERY_HEAP ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HQUERYHEAP hQueryHeap );
 ```
 
 The runtime allocates the private bytes reported by the sizing DDI and passes that storage through `D3D12DDI_HQUERYHEAP` to Create. The driver owns any additional allocations it makes, but must not free the runtime-supplied private region.
@@ -1635,9 +1621,13 @@ The driver receives a resolved `NodeMask` at query heap creation.
 
 <ins><!-- d3d12-review-inline:begin:queries:OI6-storage:1:preserved-repair:command-list-relocation -->A handle to the driver's data for the command list. The driver uses this region of memory to store internal data structures that are related to its command list.<!-- d3d12-review-inline:end:queries:OI6-storage:1:preserved-repair:command-list-relocation --></ins>
 
-#### PFND3D12DDI_CALC_PRIVATE_QUERY_HEAP_SIZE_0001
+### PFND3D12DDI_CALC_PRIVATE_QUERY_HEAP_SIZE_0001
 
-##### Parameters
+```cpp
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALC_PRIVATE_QUERY_HEAP_SIZE_0001 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATE_QUERY_HEAP_0001* pArgs );
+```
+
+#### Parameters
 
 `hDevice`
 
@@ -1646,22 +1636,6 @@ Driver device receiving the call.
 `pArgs`
 
 [in] Query heap creation description.
-
-
-
-#### PFND3D12DDI_DESTROY_QUERY_HEAP
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`hQueryHeap`
-
-Driver query heap handle.
-
-
 
 <a id="ddi-create-query-heap"></a>
 
@@ -1684,6 +1658,22 @@ Pointer to a D3D12DDIARG\_CREATE\_QUERY\_HEAP\_0001 structure.
 `hQueryHeap`
 
 A query heap handle.
+
+### PFND3D12DDI_DESTROY_QUERY_HEAP
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROY_QUERY_HEAP ) ( D3D12DDI_HDEVICE hDevice, D3D12DDI_HQUERYHEAP hQueryHeap );
+```
+
+#### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hQueryHeap`
+
+Driver query heap handle.
 
 <a id="ddi-recording-contracts"></a>
 
@@ -1781,6 +1771,16 @@ Destination byte offset for the resolved query records.
 <a id="ddi-set-predication"></a>
 
 ### PFND3D12DDI_SET_PREDICATION
+
+<a id="d3d12ddi-predication-op"></a>
+
+```cpp
+typedef enum D3D12DDI_PREDICATION_OP
+{
+    D3D12DDI_PREDICATION_OP_EQUAL_ZERO     = 0,
+    D3D12DDI_PREDICATION_OP_NOT_EQUAL_ZERO = 1,
+} D3D12DDI_PREDICATION_OP;
+```
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_SET_PREDICATION )( D3D12DDI_HCOMMANDLIST hCommandList, D3D12DDI_HRESOURCE hBuffer, UINT64 AlignedBufferOffset, D3D12DDI_PREDICATION_OP Operation );

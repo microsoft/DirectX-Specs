@@ -2,31 +2,21 @@
 
 # Advanced Shader Delivery
 
-Advanced Shader Delivery (ASD) connects stored pipeline state object (PSO) and state object (SO)
-inputs with offline driver compilation and delivery of precompiled output.
-A state object database (SODB) contains creation inputs and shader bytecode.
-Offline compilation produces target-specific output in a precompiled shader
-database (PSDB). Delivery registers installed database paths for runtime
-discovery and use.
+Advanced Shader Delivery lets an application use code compiled for its GPU before the application runs. The application still creates pipeline state objects (PSOs) and state objects using their creation descriptions. When the runtime finds compatible compiled code for an object, it can avoid compiling that code at creation time.
 
 <a id="reference-material"></a>
 
-## Reference material
+## From creation inputs to compiled code
 
-* **Inputs:** [SODB storage, keys, versions, dependencies and reconstruction](state-object-databases-and-identity.md),
-  with the complete [published SODB format](state-object-database-format.md) as its schema reference.
-* **Offline compilation:** the compiler API reference starts with
-  [factory discovery, targets and version/profile queries](offline-compilation.md)
-  and continues with [invocation and cache output](compiler-invocation-and-cache-output.md).
-  [Compiler plugin DDI](compiler-plugin-foundation.md) supplies the implementer-facing
-  opening, negotiation and capability reference. The invocation reference also contains
-  the compiler/cache DDI contracts.
-* **Delivery:** the [registration reference](shader-cache-registration.md#installation-and-updates)
-  follows the installation workflow through catalog identity and target discovery to the
-  [registration ABI](shader-cache-registration.md#registration-abi) and method reference.
-* **Consumption:** [runtime cache consumption](runtime-cache-discovery.md)
-  covers discovery, compatibility and [compiled value lookup](runtime-cache-discovery.md#compiled-value-lookup)
-  during ordinary creation.
+A [state object database (SODB)](state-object-databases-and-identity.md#database-inputs) stores creation descriptions, shader bytecode and the dependencies needed to reconstruct the objects. The [published database format](state-object-database-format.md) describes how these inputs are stored.
+
+For each target adapter family and ABI version, the [offline compiler](offline-compilation.md) uses a GPU vendor's [compiler plugin](offline-compilation.md#compiler-plugin-foundation) to compile the objects. The compiler cache session stores the results in a precompiled shader database (PSDB). [Group keys and versions](offline-compilation.md#output-storage) associate revisions of the application's objects with compiled values.
+
+## Installation and runtime use
+
+During [installation](shader-cache-registration.md#installation-and-updates), the installer supplies the application's full executable path and application description to the [registration API](shader-cache-registration.md#registration-abi). Each [shader component](shader-cache-registration.md#catalog-identity) associates an installed SODB with the paths of any PSDBs available for its adapter families.
+
+At device initialization, the runtime uses the executable path and adapter family to [look for the default component's PSDB path](runtime-cache-discovery.md#default-discovery). At object creation, the runtime can [look up compiled values](runtime-cache-discovery.md#compiled-value-lookup) in the [selected cache session](runtime-cache-discovery.md#psdb-selection). A compatible database can lack the values for a particular object.
 
 [Application caches, cache controls, cached PSO blobs and pipeline libraries](shader-delivery-and-caching.md)
 are separate.

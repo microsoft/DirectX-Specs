@@ -29,6 +29,55 @@ aligned with the texel coordinate system.
 
 ![CoordSystem](../archive/images/d3d11/D3D11_3_CoordSystem.png)
 
+<a id="viewport-selection"></a>
+
+## Viewport and render target selection
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-view-selection:0:authored:migration-af5d268c1d94c187-0 -->There are at most 16 viewport and scissor pairs. `SV_ViewportArrayIndex` selects a viewport and its paired scissor for a primitive. If the semantic is absent, the shader contribution is zero. [View instance locations](#view-locations) supply the base indices for view instancing. Values outside the supported 16-slot range select slot zero for rasterization. A pixel shader receiving the semantic sees its original, unclamped value. Slots not supplied by the corresponding [viewport](#rssetviewports) or [scissor](#rssetscissorrects) binding call are disabled.<!-- d3d12-review-inline:end:rasterization:N-view-selection:0:authored:migration-af5d268c1d94c187-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-view-selection:1:authored:migration-748b6ad1d4836fcd-0 -->Geometry shaders can supply `SV_ViewportArrayIndex` and `SV_RenderTargetArrayIndex`. Drivers must also support these outputs from a vertex shader feeding the rasterizer. `OPTIONS.VPAndRTArrayIndexFromAnyShaderFeedingRasterizerSupportedWithoutGSEmulation` reports whether the hardware supports these values natively. When FALSE, an implicit geometry shader inserted into the PSO provides emulation. Mesh shaders instead supply these values as [per-primitive attributes](amplification-and-mesh-shaders.md#primitive-attributes). For other shaders, the values come from the [leading vertex](vertex-processing.md#leading-vertex).<!-- d3d12-review-inline:end:rasterization:N-view-selection:1:authored:migration-748b6ad1d4836fcd-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-view-selection:2:authored:migration-d1dc978e2c9a7fb5-0 -->Every supported view instancing tier permits these shader outputs, whether the implementation is native or emulated. See [View instancing](pipeline-state.md#view-instancing).<!-- d3d12-review-inline:end:rasterization:N-view-selection:2:authored:migration-d1dc978e2c9a7fb5-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:architecture:1:modified:per-primitive-rate -->Per-primitive VRS combined with multiple viewports or `SV_ViewportArrayIndex` also requires `OPTIONS6.PerPrimitiveShadingRateSupportedWithViewportIndexing`. See [VRS tiering](pixel-shaders.md#vrs-tiering).<!-- d3d12-review-inline:end:rasterization:architecture:1:modified:per-primitive-rate --></ins>
+
+<a id="render-target-selection"></a>
+
+### Render target array selection
+
+<ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:0 -->The rasterizer uses the 32-bit unsigned integer `SV_RenderTargetArrayIndex` from the [shader feeding the rasterizer](#viewport-selection) to select a slice for each primitive. This selection applies to Texture1D and Texture2D array views and Texture3D views, including cube faces exposed through a Texture2D array view.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:1 -->If the shader does not supply `SV_RenderTargetArrayIndex`, its contribution to the array index is zero.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:1 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:4:modified:slices -->For slice selection, a 3D render target is treated as a 2D array with an array size given by `D3D12_TEX3D_RTV::WSize`.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:4:modified:slices --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:2 -->The range supported for renderTargetArrayIndex must be enough to accommodate the [maximum resource array size](../archive/D3D11_3_FunctionalSpec.htm#SystemLimits). When all bound outputs have matching array sizes, an out-of-range index selects slice zero of each bound view.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:2 --></ins> <ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:5:modified:index -->When the [bound render target and depth/stencil views have different array sizes](output-merger.md#mismatching-output-dimensions), an index outside the range of any view produces undefined results.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:5:modified:index --></ins> <ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:2:modified:unclamped -->If the pixel shader receives the index, it receives the original value without clamping.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:2:modified:unclamped --></ins>
+
+For further information about "renderTargetArrayIndex", see its [listing](../archive/D3D11_3_FunctionalSpec.htm#interpretedvalue_RENDER_TARGET_ARRAY_INDEX) in the System Interpreted Values reference.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-layer-scope:0:authored:migration-2eff3cb606e771bb-0 -->Layer selection is relative to the bound render target and depth stencil views. A mesh shader additionally follows its [render target array index range](amplification-and-mesh-shaders.md#render-target-array-index). The view instance location arithmetic below produces the indices used by these rasterizer lookups.<!-- d3d12-review-inline:end:rasterization:N-layer-scope:0:authored:migration-2eff3cb606e771bb-0 --></ins>
+
+<a id="view-locations"></a>
+
+### View instance locations
+
+A part of the view instancing declaration is an array of view instance
+locations of size equal to the view instance count. Each view instance
+location specifies a viewport array index (which selects both a viewport
+and paired scissor) and rendertarget array index to be used for the
+view.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:V-view-locations:1 -->The shader feeding the rasterizer can output RenderTargetArrayIndex
+and/or ViewportArrayIndex if desired (may or may not be dependent on
+SV_ViewID). These get added to the view instance locations in the PSO's
+view instancing declaration via 32 bit UINT arithmetic (which can wrap)
+to determine the final location to send primitives. The resulting indices select viewports and render target array slices as described in [Viewport and render target selection](#viewport-selection).<!-- d3d12-review-inline:end:rasterization:V-view-locations:1 --></ins>
+
+If the shader will be dynamically selecting render target or viewport
+array index, a scenario that can make sense for an application is to set
+all the view instance locations in the PSO to the same values (such as
+0), acting as uniform base value for all views.
+
 <a id="clipping"></a>
 
 ## Clipping
@@ -173,7 +222,7 @@ Y_rt = (1 - Y) * Viewport.Height * 0.5 + Viewport.TopLeftY
 Z_rt = Viewport.MinDepth + Z * (Viewport.MaxDepth - Viewport.MinDepth)
 ```
 
-<ins><!-- d3d12-review-inline:begin:rasterization:A-viewport:6 -->An additional effect of the Viewport is that in the Output Merger, just before the final rounding of z to depth-buffer format before depth compare,
+<ins><!-- d3d12-review-inline:begin:rasterization:A-viewport:6 -->An additional effect of the Viewport is that in the [Output Merger](output-merger.md#depth-clamp), just before the final rounding of z to depth-buffer format before depth compare,
 the z value is always clamped: `z = min(max(Viewport.MinDepth,Viewport.MaxDepth), max(min(Viewport.MinDepth,Viewport.MaxDepth),z))`, in compliance
 with the [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1) for min and max. This clamping occurs regardless of where z came from:
 out of interpolation, or from z output by the Pixel Shader (replacing the interpolated value). Z input to the Pixel Shader is not clamped (since
@@ -224,77 +273,6 @@ This will crop out the non-deterministic zone and allow fractional viewports tha
 
 <ins><!-- d3d12-review-inline:begin:rasterization:V-inverted:2 -->Additionally, setting `MinDepth = 1`, `MaxDepth = 0` is valid. The interpretation remains the same, and `MinDepth` must still be in the range `[0, 1]`, but `MinDepth <= MaxDepth` is not required.<!-- d3d12-review-inline:end:rasterization:V-inverted:2 --></ins>
 
-<a id="scissor"></a>
-
-## Scissor test
-
-Scissor cuts out a rectangle in RenderTarget space where pixels are permitted to appear. Any pixel outside these extents is discarded. Multiple Scissor rectangles can be active simultaneously,
-from which individual primitives can choose one (see [Selecting Viewport/Scissor](#viewport-selection) below). Only one scissor rectangle can
-ever apply to an individual primitive being rasterized, though this does not count the implied scissoring that is always applied to the [Viewport](#viewport-transform)'s
-x/y extents.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:A-scissor:1 -->Scissor extents are signed `LONG` coordinates in `D3D12_RECT`, with right/bottom excluded. Scissor testing cannot be disabled. See [Base graphics state](command-list-state.md#base-graphics).<!-- d3d12-review-inline:end:rasterization:A-scissor:1 --></ins>
-
-The implicit scissor to the viewport (mentioned in the [Viewport](#viewport-transform) section) rounds the viewport X and Y extents to negative infinity.
-This way the scissor extents are always integers. The rounding to derive scissor extents applies to the locations where the fractional
-left/right/top/bottom edges would be after the float viewport transform. E.g. the viewport width and height cannot be rounded;
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:4:modified:239 -->they must be added to unrounded TopLeftX and TopLeftY before rounding the resulting endpoints. For nonnegative height these are the right and bottom extents.<!-- d3d12-review-inline:end:rasterization:destination:4:modified:239 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-inverted-intervals:0:authored:migration-865a1d1f528ba2fb-0 -->For a negative viewport height, the implicit vertical scissor is formed from the ordered Y endpoints: `floor(min(TopLeftY,TopLeftY+Height))` through `floor(max(TopLeftY,TopLeftY+Height))`, with the upper bound excluded.<!-- d3d12-review-inline:end:rasterization:N-inverted-intervals:0:authored:migration-865a1d1f528ba2fb-0 --></ins>
-
-<a id="output-dimensions"></a>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:2:modified:extent -->When all bound render target and depth/stencil views have the same width and height, the scissor region is implicitly intersected with the rectangle `{0, 0, width, height}`. A 1D render target is treated as a 2D render target with a height of 1.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:2:modified:extent --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:3:modified:scissor -->When the [output views differ in width or height](output-merger.md#mismatching-output-dimensions), this implicit intersection does not occur. The application must ensure that the region defined by the viewport and scissor fits within every output view. Otherwise, behavior is undefined. Possible results include clipping to the smallest or largest output, GPU hangs or faults.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:3:modified:scissor --></ins>
-
-<a id="viewport-selection"></a>
-
-## Viewport and render target selection
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-view-selection:0:authored:migration-af5d268c1d94c187-0 -->There are at most 16 viewport and scissor pairs. `SV_ViewportArrayIndex` selects a viewport and its paired scissor for a primitive. If the semantic is absent, the shader contribution is zero. [View instance locations](#view-locations) supply the base indices for view instancing. Values outside the supported 16-slot range select slot zero for rasterization. A pixel shader receiving the semantic sees its original, unclamped value. Slots not supplied by the corresponding [viewport](#rssetviewports) or [scissor](#rssetscissorrects) binding call are disabled.<!-- d3d12-review-inline:end:rasterization:N-view-selection:0:authored:migration-af5d268c1d94c187-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-view-selection:1:authored:migration-748b6ad1d4836fcd-0 -->Geometry shaders can supply `SV_ViewportArrayIndex` and `SV_RenderTargetArrayIndex`. Drivers must also support these outputs from a vertex shader feeding the rasterizer. `OPTIONS.VPAndRTArrayIndexFromAnyShaderFeedingRasterizerSupportedWithoutGSEmulation` reports whether the hardware supports these values natively. When FALSE, an implicit geometry shader inserted into the PSO provides emulation. Mesh shaders instead supply these values as [per-primitive attributes](amplification-and-mesh-shaders.md#primitive-attributes). For other shaders, the values come from the [leading vertex](vertex-processing.md#leading-vertex).<!-- d3d12-review-inline:end:rasterization:N-view-selection:1:authored:migration-748b6ad1d4836fcd-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-view-selection:2:authored:migration-d1dc978e2c9a7fb5-0 -->Per-primitive VRS combined with multiple viewports or `SV_ViewportArrayIndex` also requires `OPTIONS6.PerPrimitiveShadingRateSupportedWithViewportIndexing`. See [VRS tiering](pixel-shaders.md#vrs-tiering). Every supported view instancing tier permits these shader outputs, whether the implementation is native or emulated. See [View instancing](pipeline-state.md#view-instancing).<!-- d3d12-review-inline:end:rasterization:N-view-selection:2:authored:migration-d1dc978e2c9a7fb5-0 --></ins>
-
-<a id="render-target-selection"></a>
-
-### Render target array selection
-
-<ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:0 -->The rasterizer uses the 32-bit unsigned integer `SV_RenderTargetArrayIndex` from the [shader feeding the rasterizer](#viewport-selection) to select a slice for each primitive. This selection applies to Texture1D and Texture2D array views and Texture3D views, including cube faces exposed through a Texture2D array view.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:1 -->If the shader does not supply `SV_RenderTargetArrayIndex`, its contribution to the array index is zero.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:1 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:4:modified:slices -->For slice selection, a 3D render target is treated as a 2D array with an array size given by `D3D12_TEX3D_RTV::WSize`.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:4:modified:slices --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:2 -->The range supported for renderTargetArrayIndex must be enough to accommodate the [maximum resource array size](../archive/D3D11_3_FunctionalSpec.htm#SystemLimits). When all bound outputs have matching array sizes, an out-of-range index selects slice zero of each bound view.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:2 --></ins> <ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:5:modified:index -->When the [bound render target and depth/stencil views have different array sizes](output-merger.md#mismatching-output-dimensions), an index outside the range of any view produces undefined results.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:5:modified:index --></ins> <ins><!-- d3d12-review-inline:begin:rasterization:A-rt-selection:2:modified:unclamped -->If the pixel shader receives the index, it receives the original value without clamping.<!-- d3d12-review-inline:end:rasterization:A-rt-selection:2:modified:unclamped --></ins>
-
-For further information about "renderTargetArrayIndex", see its [listing](../archive/D3D11_3_FunctionalSpec.htm#interpretedvalue_RENDER_TARGET_ARRAY_INDEX) in the System Interpreted Values reference.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-layer-scope:0:authored:migration-2eff3cb606e771bb-0 -->Layer selection is relative to the bound render target and depth stencil views. A mesh shader additionally follows its [render target array index range](amplification-and-mesh-shaders.md#render-target-array-index). The view instance location arithmetic below produces the indices used by these rasterizer lookups.<!-- d3d12-review-inline:end:rasterization:N-layer-scope:0:authored:migration-2eff3cb606e771bb-0 --></ins>
-
-<a id="view-locations"></a>
-
-### View instance locations
-
-A part of the view instancing declaration is an array of view instance
-locations of size equal to the view instance count. Each view instance
-location specifies a viewport array index (which selects both a viewport
-and paired scissor) and rendertarget array index to be used for the
-view.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:V-view-locations:1 -->The shader feeding the rasterizer can output RenderTargetArrayIndex
-and/or ViewportArrayIndex if desired (may or may not be dependent on
-SV_ViewID). These get added to the view instance locations in the PSO's
-view instancing declaration via 32 bit UINT arithmetic (which can wrap)
-to determine the final location to send primitives. The resulting indices select viewports and render target array slices as described in [Viewport and render target selection](#viewport-selection).<!-- d3d12-review-inline:end:rasterization:V-view-locations:1 --></ins>
-
-If the shader will be dynamically selecting render target or viewport
-array index, a scenario that can make sense for an application is to set
-all the view instance locations in the PSO to the same values (such as
-0), acting as uniform base value for all views.
-
 <a id="coordinate-snapping"></a>
 
 ## Coordinate snapping and precision
@@ -340,17 +318,29 @@ Note that this guarantee means that if an implementation uses a Guard Band for x
 must be significantly narrower than the range described above, to ensure that Viewport Scale does not
 produce INF.
 
-<a id="interpolator-precision"></a>
+<a id="scissor"></a>
 
-### Interpolator setup
+## Scissor test
 
-Attribute Interpolators follow the [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1), including propagation of
-NaN and handling of +/-INF. Interpolator setup is done based on vertex positions that have already been
-converted (snapped) to whatever [fixed-point](#rasterizer-precision) representation is supported by the Rasterizer
-(this is also stated in the [Coordinate Snapping](#coordinate-snapping) section).
-This does mean that attributes are slightly moved, but avoids extrapolating attributes off the intended "gamut" of the primitive that
-would happen if interpolators were set up before snapping positions for rasterization. Other than that, the input Z must exactly
-match the fixed function interpolated Z (they are one and the same).
+<ins><!-- d3d12-review-inline:begin:rasterization:architecture:0:modified:scissor-reference -->Scissor cuts out a rectangle in RenderTarget space where pixels are permitted to appear. Any pixel outside these extents is discarded. Multiple Scissor rectangles can be active simultaneously,
+from which individual primitives can choose one (see [Selecting Viewport/Scissor](#viewport-selection)). Only one scissor rectangle can
+ever apply to an individual primitive being rasterized, though this does not count the implied scissoring that is always applied to the [Viewport](#viewport-transform)'s
+x/y extents.<!-- d3d12-review-inline:end:rasterization:architecture:0:modified:scissor-reference --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:A-scissor:1 -->Scissor extents are signed `LONG` coordinates in `D3D12_RECT`, with right/bottom excluded. Scissor testing cannot be disabled. See [Base graphics state](command-list-state.md#base-graphics).<!-- d3d12-review-inline:end:rasterization:A-scissor:1 --></ins>
+
+The implicit scissor to the viewport (mentioned in the [Viewport](#viewport-transform) section) rounds the viewport X and Y extents to negative infinity.
+This way the scissor extents are always integers. The rounding to derive scissor extents applies to the locations where the fractional
+left/right/top/bottom edges would be after the float viewport transform. E.g. the viewport width and height cannot be rounded;
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:4:modified:239 -->they must be added to unrounded TopLeftX and TopLeftY before rounding the resulting endpoints. For nonnegative height these are the right and bottom extents.<!-- d3d12-review-inline:end:rasterization:destination:4:modified:239 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-inverted-intervals:0:authored:migration-865a1d1f528ba2fb-0 -->For a negative viewport height, the implicit vertical scissor is formed from the ordered Y endpoints: `floor(min(TopLeftY,TopLeftY+Height))` through `floor(max(TopLeftY,TopLeftY+Height))`, with the upper bound excluded.<!-- d3d12-review-inline:end:rasterization:N-inverted-intervals:0:authored:migration-865a1d1f528ba2fb-0 --></ins>
+
+<a id="output-dimensions"></a>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:2:modified:extent -->When all bound render target and depth/stencil views have the same width and height, the scissor region is implicitly intersected with the rectangle `{0, 0, width, height}`. A 1D render target is treated as a 2D render target with a height of 1.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:2:modified:extent --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:V-output-dimensions:3:modified:scissor -->When the [output views differ in width or height](output-merger.md#mismatching-output-dimensions), this implicit intersection does not occur. The application must ensure that the region defined by the viewport and scissor fits within every output view. Otherwise, behavior is undefined. Possible results include clipping to the smallest or largest output, GPU hangs or faults.<!-- d3d12-review-inline:end:rasterization:V-output-dimensions:3:modified:scissor --></ins>
 
 <a id="culling"></a>
 
@@ -502,6 +492,77 @@ which provides API settable upper bound (positive or negative) on the magnitude 
 
 <ins><!-- d3d12-review-inline:begin:rasterization:N-bias-state:0:authored:migration-c4479fa372a7dbf1-0 -->API rasterizer descriptions with a `FLOAT` `DepthBias` and [RSSetDepthBias](#rssetdepthbias) use the same equation without requiring an integral value. See [Versioned rasterizer descriptions](pipeline-state.md#versioned-rasterizer) for handling of non-integral values when the driver does not support them.<!-- d3d12-review-inline:end:rasterization:N-bias-state:0:authored:migration-c4479fa372a7dbf1-0 --></ins>
 
+<a id="interpolator-precision"></a>
+
+## Interpolator setup
+
+Attribute Interpolators follow the [Floating Point Rules](numeric-and-data-rules.md#numeric-3-1), including propagation of
+NaN and handling of +/-INF. Interpolator setup is done based on vertex positions that have already been
+converted (snapped) to whatever [fixed-point](#rasterizer-precision) representation is supported by the Rasterizer
+(this is also stated in the [Coordinate Snapping](#coordinate-snapping) section).
+This does mean that attributes are slightly moved, but avoids extrapolating attributes off the intended "gamut" of the primitive that
+would happen if interpolators were set up before snapping positions for rasterization. Other than that, the input Z must exactly
+match the fixed function interpolated Z (they are one and the same).
+
+<a id="multisampling"></a>
+
+## Multisampling
+
+<a id="multisample-overview"></a>
+
+### Coverage and shading frequency
+
+Multisample Antialiasing seeks to fight geometry aliasing, without necessarily dealing with surface aliasing (leaving that
+as a shading problem, e.g. texture filtering). This is accomplished by performing pixel coverage tests and depth/stencil tests at multiple sample
+locations per pixel, backed by storage for each sample, while only performing pixel shading calculations
+once for covered pixels (broadcasting Pixel Shader output across covered samples). It is also possible to request Pixel Shader invocations to
+occur at sample-frequency rather than at pixel-frequency.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-msaa-scope:0:authored:migration-23ed8a214e44bfa0-0 -->The fine pixel coverage and pixel/sample-frequency explanations below describe 1x1 shading. Variable rate shading changes shader execution frequency, not fine pixel/sample storage. See [Variable rate shading](pixel-shaders.md#vrs), [sample-based execution](pixel-shaders.md#vrs-sample), [centroid behavior](pixel-shaders.md#vrs-centroid), and [coverage packing](pixel-shaders.md#vrs-sv_coverage).<!-- d3d12-review-inline:end:rasterization:N-msaa-scope:0:authored:migration-23ed8a214e44bfa0-0 --></ins>
+
+<a id="multisample-coverage"></a>
+
+### Covered samples
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:10:modified:706 -->With ordinary multisampled render targets, the rasterizer tests coverage at each sample location in a pixel. At pixel frequency, a covered pixel is a candidate for one pixel shader invocation. At sample frequency, each covered sample enabled by the [sample mask](output-merger.md#sample-mask) is a candidate for one invocation. See [execution control](pixel-shaders.md#execution-control).<!-- d3d12-review-inline:end:rasterization:destination:10:modified:706 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:11:modified:color -->Pixel-frequency shading broadcasts one set of outputs to the covered samples. Sample-frequency shading supplies separate outputs for the corresponding samples. Blending operates per sample. A render target sample receives color only if it passes the depth/stencil tests, survives [discard](pixel-shaders.md#helper-lanes) and remains covered after all applicable [coverage masks](output-merger.md#sample-mask).<!-- d3d12-review-inline:end:rasterization:destination:11:modified:color --></ins>
+
+![MSAARast](../archive/images/d3d11/D3D11_3_MSAARast.png)
+
+<a id="sample-frequency"></a>
+
+### Sample-frequency rasterization
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:12:modified:719 -->At sample frequency, each invocation can identify its sample by index. For [points](#point-state) and [quadrilateral lines](#line-sampling), coverage follows the triangle rules, but attribute interpolation depends on the primitive.<!-- d3d12-review-inline:end:rasterization:destination:12:modified:719 --></ins>
+
+[Alpha-Antialiased Lines](#alpha-lines) and [Aliased Lines](#aliased-lines) are algorithms that inherently do not
+deal with discrete sample locations within a pixel's area, and thus it is illegal/undefined to request Sample-Frequency
+execution for these primitives, unless the sample count is 1, which is identical to Pixel-Frequency execution.
+
+<a id="sample-patterns"></a>
+
+### Standard and center sample patterns
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-sample-pattern-selector:0:authored:migration-85f43a1a21598e1c-0 -->For supported sample counts with standard patterns, `DXGI_SAMPLE_DESC::Quality` selects `D3D12_STANDARD_MULTISAMPLE_PATTERN` (`0xffffffff`) or `D3D12_CENTER_MULTISAMPLE_PATTERN` (`0xfffffffe`). Supported ordinary quality levels do not replace these special selectors. Standard patterns are defined for 1, 2, 4, 8 and 16 samples.<!-- d3d12-review-inline:end:rasterization:N-sample-pattern-selector:0:authored:migration-85f43a1a21598e1c-0 --></ins>
+
+![MSAAGrid](../archive/images/d3d11/D3D11_3_MSAAGrid.png)
+
+![MSAAPatterns_2_4](../archive/images/d3d11/D3D11_3_MSAAPatterns_2_4.png)
+
+![MSAAPatterns_8_16](../archive/images/d3d11/D3D11_3_MSAAPatterns_8_16.png)
+
+<a id="center-patterns"></a>
+
+#### Overlapping center samples
+
+<ins><!-- d3d12-review-inline:begin:rasterization:A-center-restrictions:0 -->The standard center sample patterns (D3D12_CENTER_MULTISAMPLE_PATTERN) that have more than one sample overlapping
+at the center of the pixel have a couple of usage restrictions:<!-- d3d12-review-inline:end:rasterization:A-center-restrictions:0 --></ins>
+
+- (1) Sample-frequency Pixel Shader execution is undefined.
+
+- (2) MSAA lines (lines drawn as quadrilaterals / 2 triangles) are undefined.
+
 <a id="primitive-coverage"></a>
 
 ## Primitive coverage
@@ -528,6 +589,31 @@ Top-Left Rule: If a sample location falls exactly on the edge of a triangle, the
 then the sample is inside the triangle.
 
 ![TriRast](../archive/images/d3d11/D3D11_3_TriRast.png)
+
+<a id="triangle-state"></a>
+
+#### Triangle sampling state
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-triangle-state:0:authored:migration-df13015672ee1b37-0 -->The legacy `MultisampleEnable` state does not alter triangle coverage. Triangle samples follow the render target/sample pattern and the [multisample rules](#multisampling).<!-- d3d12-review-inline:end:rasterization:N-triangle-state:0:authored:migration-df13015672ee1b37-0 --></ins>
+
+<a id="line-mode-selection"></a>
+
+### Line mode selection
+
+<!-- d3d12-review-alert:begin:rasterization:N-lines:0:authored:migration-6ffb96fa54fd03eb-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Legacy MultisampleEnable | Legacy AntialiasedLineEnable | Explicit line mode |
+> |---|---|---|
+> | FALSE | FALSE | `D3D12_LINE_RASTERIZATION_MODE_ALIASED` |
+> | FALSE | TRUE | `D3D12_LINE_RASTERIZATION_MODE_ALPHA_ANTIALIASED` |
+> | TRUE | Either | `D3D12_LINE_RASTERIZATION_MODE_QUADRILATERAL_WIDE` |
+
+<!-- d3d12-review-alert:end:rasterization:N-lines:0:authored:migration-6ffb96fa54fd03eb-0 -->
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-lines:1:authored:migration-4d92353307610d56-0 -->[`D3D12_RASTERIZER_DESC2`](pipeline-state.md#versioned-rasterizer) additionally selects `QUADRILATERAL_NARROW` when supported.<!-- d3d12-review-inline:end:rasterization:N-lines:1:authored:migration-4d92353307610d56-0 --></ins>
 
 <a id="aliased-lines"></a>
 
@@ -610,28 +696,9 @@ where there is more than one sample overlapping the center of the pixel, in whic
 
 <ins><!-- d3d12-review-inline:begin:rasterization:V-narrow-lines:0:modified:migration-79021d9d00385863-0 -->Narrow quadrilateral mode draws quadrilateral lines with a width of 1.0.<!-- d3d12-review-inline:end:rasterization:V-narrow-lines:0:modified:migration-79021d9d00385863-0 --></ins>
 
-<a id="line-mode-selection"></a>
-
-### Line mode selection
-
-<!-- d3d12-review-alert:begin:rasterization:N-lines:0:authored:migration-6ffb96fa54fd03eb-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
->
-> | Legacy MultisampleEnable | Legacy AntialiasedLineEnable | Explicit line mode |
-> |---|---|---|
-> | FALSE | FALSE | `D3D12_LINE_RASTERIZATION_MODE_ALIASED` |
-> | FALSE | TRUE | `D3D12_LINE_RASTERIZATION_MODE_ALPHA_ANTIALIASED` |
-> | TRUE | Either | `D3D12_LINE_RASTERIZATION_MODE_QUADRILATERAL_WIDE` |
-
-<!-- d3d12-review-alert:end:rasterization:N-lines:0:authored:migration-6ffb96fa54fd03eb-0 -->
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-lines:1:authored:migration-4d92353307610d56-0 -->[`D3D12_RASTERIZER_DESC2`](pipeline-state.md#versioned-rasterizer) additionally selects `QUADRILATERAL_NARROW` when supported.<!-- d3d12-review-inline:end:rasterization:N-lines:1:authored:migration-4d92353307610d56-0 --></ins>
-
 <a id="line-sampling"></a>
 
-#### Sampling and line interpolation
+### Sampling and line interpolation
 
 Regardless of what the MSAA sample count is, when the MultisampleEnable state is **false**, the Pixel Shader executes based on non-MSAA rasterization rules for aliased or alpha-based AA lines.
 This means that when the line covers a pixel, given these sample-pattern-agnostic line algorithms, all of the MSAA samples in the pixel are hit. Furthermore, for alpha-based AA lines
@@ -663,71 +730,6 @@ duplicated at the 4 vertices. Cull modes do not apply to points.
 and attributes are all constant over the area. Furthermore, these rasterization and attribute evaluation behaviors continue to apply
 during sample-frequency evaluation, except that each shader invocation is uniquely aware of its sample position (and sample index) if
 the shader requests it.<!-- d3d12-review-inline:end:rasterization:A-point-state:1 --></ins>
-
-<a id="triangle-state"></a>
-
-### Triangle sampling state
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-triangle-state:0:authored:migration-df13015672ee1b37-0 -->The legacy `MultisampleEnable` state does not alter triangle coverage. Triangle samples follow the render target/sample pattern and the multisample rules below.<!-- d3d12-review-inline:end:rasterization:N-triangle-state:0:authored:migration-df13015672ee1b37-0 --></ins>
-
-<a id="multisampling"></a>
-
-## Multisampling
-
-<a id="multisample-overview"></a>
-
-### Coverage and shading frequency
-
-Multisample Antialiasing seeks to fight geometry aliasing, without necessarily dealing with surface aliasing (leaving that
-as a shading problem, e.g. texture filtering). This is accomplished by performing pixel coverage tests and depth/stencil tests at multiple sample
-locations per pixel, backed by storage for each sample, while only performing pixel shading calculations
-once for covered pixels (broadcasting Pixel Shader output across covered samples). It is also possible to request Pixel Shader invocations to
-occur at sample-frequency rather than at pixel-frequency.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-msaa-scope:0:authored:migration-23ed8a214e44bfa0-0 -->The fine pixel coverage and pixel/sample-frequency explanations below describe 1x1 shading. Variable rate shading changes shader execution frequency, not fine pixel/sample storage. See [Variable rate shading](pixel-shaders.md#vrs-support), [sample-based execution](pixel-shaders.md#sample-based-execution), [centroid behavior](pixel-shaders.md#vrs-centroid), and [coverage packing](pixel-shaders.md#vrs-sv_coverage).<!-- d3d12-review-inline:end:rasterization:N-msaa-scope:0:authored:migration-23ed8a214e44bfa0-0 --></ins>
-
-<a id="multisample-coverage"></a>
-
-### Covered samples
-
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:10:modified:706 -->With ordinary multisampled render targets, the rasterizer tests coverage at each sample location in a pixel. At pixel frequency, a covered pixel is a candidate for one pixel shader invocation. At sample frequency, each covered sample enabled by the [sample mask](output-merger.md#sample-mask) is a candidate for one invocation. See [execution control](pixel-shaders.md#execution-control).<!-- d3d12-review-inline:end:rasterization:destination:10:modified:706 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:11:modified:color -->Pixel-frequency shading broadcasts one set of outputs to the covered samples. Sample-frequency shading supplies separate outputs for the corresponding samples. Blending operates per sample. A render target sample receives color only if it passes the depth/stencil tests, survives [discard](pixel-shaders.md#execution-control) and remains covered after all applicable [coverage masks](output-merger.md#sample-mask).<!-- d3d12-review-inline:end:rasterization:destination:11:modified:color --></ins>
-
-![MSAARast](../archive/images/d3d11/D3D11_3_MSAARast.png)
-
-<a id="sample-frequency"></a>
-
-### Sample-frequency rasterization
-
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:12:modified:719 -->At sample frequency, each invocation can identify its sample by index. For [points](#point-state) and [quadrilateral lines](#line-sampling), coverage follows the triangle rules, but attribute interpolation depends on the primitive.<!-- d3d12-review-inline:end:rasterization:destination:12:modified:719 --></ins>
-
-[Alpha-Antialiased Lines](#alpha-lines) and [Aliased Lines](#aliased-lines) are algorithms that inherently do not
-deal with discrete sample locations within a pixel's area, and thus it is illegal/undefined to request Sample-Frequency
-execution for these primitives, unless the sample count is 1, which is identical to Pixel-Frequency execution.
-
-<a id="sample-patterns"></a>
-
-### Standard and center sample patterns
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-sample-pattern-selector:0:authored:migration-85f43a1a21598e1c-0 -->For supported sample counts with standard patterns, `DXGI_SAMPLE_DESC::Quality` selects `D3D12_STANDARD_MULTISAMPLE_PATTERN` (`0xffffffff`) or `D3D12_CENTER_MULTISAMPLE_PATTERN` (`0xfffffffe`). Supported ordinary quality levels do not replace these special selectors. Standard patterns are defined for 1, 2, 4, 8 and 16 samples.<!-- d3d12-review-inline:end:rasterization:N-sample-pattern-selector:0:authored:migration-85f43a1a21598e1c-0 --></ins>
-
-![MSAAGrid](../archive/images/d3d11/D3D11_3_MSAAGrid.png)
-
-![MSAAPatterns_2_4](../archive/images/d3d11/D3D11_3_MSAAPatterns_2_4.png)
-
-![MSAAPatterns_8_16](../archive/images/d3d11/D3D11_3_MSAAPatterns_8_16.png)
-
-<a id="center-patterns"></a>
-
-#### Overlapping center samples
-
-<ins><!-- d3d12-review-inline:begin:rasterization:A-center-restrictions:0 -->The standard center sample patterns (D3D12_CENTER_MULTISAMPLE_PATTERN) that have more than one sample overlapping
-at the center of the pixel have a couple of usage restrictions:<!-- d3d12-review-inline:end:rasterization:A-center-restrictions:0 --></ins>
-
-- (1) Sample-frequency Pixel Shader execution is undefined.
-
-- (2) MSAA lines (lines drawn as quadrilaterals / 2 triangles) are undefined.
 
 <a id="target-independent"></a>
 
@@ -811,7 +813,7 @@ the rasterizer description is invalid at pipeline creation.<!-- d3d12-review-inl
 
 <a id="no-output-samples"></a>
 
-### Sample-frequency execution with no output views
+## Sample-frequency execution with no output views
 
 <ins><!-- d3d12-review-inline:begin:rasterization:V-no-output-samples:0:modified:source-f7be39c5867e94fa-0-0 -->D3D12 allows<!-- d3d12-review-inline:end:rasterization:V-no-output-samples:0:modified:source-f7be39c5867e94fa-0-0 --></ins> `DXGI_SAMPLE_DESC::Count` to be > 1 when no render targets or depth stencil are bound <ins><!-- d3d12-review-inline:begin:rasterization:N-no-output-scope:0:authored:migration-ab22a8670b5ee9f6-0 -->(`NumRenderTargets == 0` and `DSVFormat == DXGI_FORMAT_UNKNOWN`)<!-- d3d12-review-inline:end:rasterization:N-no-output-scope:0:authored:migration-ab22a8670b5ee9f6-0 --></ins>. <ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:862:modified:reader -->With that sample count and `ForcedSampleCount == 0`, multisample rasterization is similar to rasterization with `ForcedSampleCount > 1`, except that sample-frequency pixel shader execution is allowed and well-defined.<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:862:modified:reader --></ins> `DXGI_SAMPLE_DESC::Quality` must be 0 or `D3D12_STANDARD_MULTISAMPLE_PATTERN`. When programmable sample positions are set on the command list, those sample positions are used by this type of rendering as well.
 
@@ -819,9 +821,177 @@ the rasterizer description is invalid at pipeline creation.<!-- d3d12-review-inl
 * If `DXGI_SAMPLE_DESC::Count` > 1, `ForcedSampleCount` must be 0 or 1. <ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:865:modified:forced-one -->A value of 1 selects single-sample rasterization and prohibits sample-frequency execution.<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:865:modified:forced-one --></ins>
 * If `DXGI_SAMPLE_DESC::Count` == 1, `ForcedSampleCount` may be larger, <ins><!-- d3d12-review-inline:begin:rasterization:V-no-output-samples:1:modified:present-state-2 -->and the [target-independent rasterization](#target-independent) rules apply<!-- d3d12-review-inline:end:rasterization:V-no-output-samples:1:modified:present-state-2 --></ins>.
 
-<ins><!-- d3d12-review-inline:begin:rasterization:V-no-output-samples:2 -->`OPTIONS19.SupportedSampleCountsWithNoOutputs` supplies the supported counts, using the [pipeline no-output sample count encoding](pipeline-state.md#no-output-samples).<!-- d3d12-review-inline:end:rasterization:V-no-output-samples:2 --></ins>
+<ins><!-- d3d12-review-inline:begin:rasterization:V-no-output-samples:2 -->`OPTIONS19.SupportedSampleCountsWithNoOutputs` supplies the [supported counts](#no-output-reporting), using the [pipeline no-output sample count encoding](pipeline-state.md#no-output-samples).<!-- d3d12-review-inline:end:rasterization:V-no-output-samples:2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:rasterization:N-no-output-floor:0:authored:migration-651a3ebcd5c8284c-0 -->For Feature Level 11_1 hardware using DDI version 0102 or later, `SupportedSampleCountsWithNoOutputs` must report at least mask `0b11101`, corresponding to 1, 4, 8 and 16 samples. This is a no-output rasterization reporting requirement, not a requirement that every render target/depth format support those resource sample counts.<!-- d3d12-review-inline:end:rasterization:N-no-output-floor:0:authored:migration-651a3ebcd5c8284c-0 --></ins>
+<a id="programmable-samples"></a>
+
+## Programmable sample positions
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:27:authored:program-pattern -->[SetSamplePositions](#setsamplepositions) replaces the default sample locations within a pixel with positions supplied by the application.<!-- d3d12-review-inline:end:rasterization:destination:27:authored:program-pattern --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-programmable-tiers:0:authored:migration-d29f629c1add8b42-0 -->[`OPTIONS2.ProgrammableSamplePositionsTier`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options2) determines which patterns the application can set. Tier 0 has no programmable positions. Tier 1 accepts one repeated pixel pattern and 2x/4x/8x sample counts. Tier 2 accepts one or four pixel patterns and additionally allows 1x/16x, subject to the total of at most 16 programmed positions.<!-- d3d12-review-inline:end:rasterization:N-programmable-tiers:0:authored:migration-d29f629c1add8b42-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-programmable-tiers:1:authored:migration-dca1e11e6dd11c84-0 -->For a four-pixel pattern, the application must supply all samples of the upper-left pixel first, followed by those of the upper-right, lower-left and lower-right pixels, in that order. The pattern repeats over render target or viewport coordinates aligned to even pixel coordinates. Within each pixel, the order determines [centroid sampling priority](pixel-shaders.md#centroid).<!-- d3d12-review-inline:end:rasterization:N-programmable-tiers:1:authored:migration-dca1e11e6dd11c84-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:1580:authored:fine -->With coarse shading, programmed positions are positions of fine pixels, as defined by [VRS](pixel-shaders.md#vrs-sv_coverage).<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:1580:authored:fine --></ins>
+
+<a id="sample-position-coordinates"></a>
+
+### Position coordinates
+
+Sample positions have the origin (0,0) at the pixel center.
+
+X spans [-8..7], left to right.
+
+Y spans [-8..7], top to bottom.
+
+So the right and bottom edges of a pixel are not reachable by samples
+(the neighboring pixels get them). Positions outside this range are
+invalid.
+
+Integer position values represent 1/16ths of a pixel. So for example
+integer position (-8,4) means (-0.5,0.25) in floating point.
+
+<a id="sample-shader-samplepos"></a>
+
+### Shader sample position queries
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:30:modified:1494 -->[Sample position queries](dxil.md#texture2dmsgetsampleposition) on a surface rendered with programmable positions return undefined results. Applications must pass coordinates into their shader manually if needed. Similarly, [evaluating attributes by sample index](pixel-shaders.md#pull-bounds) is undefined with programmable sample positions.<!-- d3d12-review-inline:end:rasterization:destination:30:modified:1494 --></ins>
+
+<a id="sample-clear-rendertarget"></a>
+
+### Clear RenderTarget
+
+Sample positions are ignored when clearing an RT.
+
+<a id="sample-draw-using-rendertarget"></a>
+
+### Draw using RenderTarget
+
+Sample positions can be changed between rendering to an RT via separate
+draws, whether for separate areas of the RT or even rendering to the
+same pixels. At any given draw, the current sample locations dictate the
+semantics, and whatever colors happen to be in the RT get used as the
+colors for the current sample locations (even if the colors got there
+from being rendered with different sample locations).
+
+<a id="sample-clear-depthstencil"></a>
+
+### Clear DepthStencil
+
+Sample positions set at time of clearing of the *depth* portion of a
+depth/stencil surface must be configured consistently with future
+rendering to the cleared portion of the surface, and the contents of any
+uncleared region become undefined if they contain content that was
+produced with a different sample pattern.
+
+Sample positions set at time of clearing of the *stencil* portion of a
+depth/stencil are ignored.
+
+<a id="sample-draw-using-depthstencil"></a>
+
+### Draw using DepthStencil
+
+<ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:1452:modified:reader -->When a draw reads or writes a depth/stencil surface, the application must ensure that the current sample positions match those used at the previous clear of the region being rendered.<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:1452:modified:reader --></ins>
+
+<ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:1456:modified:reader -->To use different sample positions, the application must first clear the region to be rendered. For the effect on uncleared depth data, see [Clear DepthStencil](#sample-clear-depthstencil).<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:1456:modified:reader --></ins>
+
+*Implementations may store plane equations for depth as an optimization,
+evaluating the plane equations to produce specific depth values when the
+application issues a read. Only the rasterizer and Output Merger's
+depth/stencil portion are required to be able to correctly sample at
+programmed sample locations when reading/writing Depth. Any other read
+or write of a depth buffer that has been rendered with programmed sample
+positions may ignore the programmed locations and instead sample at the
+standard/default sample positions.*
+
+<a id="sample-resolve-rendertarget"></a>
+
+### Resolve RenderTarget
+
+Sample positions are ignored when using the [resolve](resource-operations.md#resolve-commands) APIs on
+RenderTargets. These APIs simply operate on stored color values.
+
+<a id="sample-resolve-depthstencil"></a>
+
+### Resolve DepthStencil
+
+Currently set sample positions at calls to [resolve APIs](resource-operations.md#resolve-commands) on the depth
+portion of depth/stencil surfaces must match the sample positions used
+when previously writing to the area being resolved.
+
+Currently set sample positions at calls to [resolve APIs](resource-operations.md#resolve-commands) on the stencil
+portion of depth/stencil surfaces are ignored. Just like RenderTarget
+resolves, stencil resolves just operate on the stored values.
+
+<a id="sample-copy-rendertarget"></a>
+
+### Copy RenderTarget
+
+Sample positions are ignored when using RenderTarget data as input to
+[copy operations](resource-operations.md#copy-commands), regardless of full or partial copy.
+
+<a id="sample-copy-depthstencil-full-subresource"></a>
+
+### Copy DepthStencil (Full Subresource)
+
+Full subresource DepthStencil copies require sample
+positions to be set, matching content in the source. Not all
+implementations need this, but the API simply requires this uniformly.
+On some hardware the implementation details in the source surface (such
+as stored plane equations for depth values) transfer to the destination.
+So if the destination content is subsequently drawn to, the sample
+positions originally used to generate the source content need to be used
+with the destination surface. The API requires this on all hardware for
+consistency even if it may only apply to some.
+
+<a id="sample-copy-depthstencil-partial-subresource"></a>
+
+### Copy DepthStencil (Partial Subresource)
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:29:authored:partial-copy -->Partial depth/stencil copies require [programmable sample position support](resource-operations.md#copytextureregion).<!-- d3d12-review-inline:end:rasterization:destination:29:authored:partial-copy --></ins>
+
+Partial subresource copies of the *depth* portion of
+DepthStencil require sample positions to be set, matching content in the
+source, similar to full resource copies. If any content in affected
+destination subresources is only partially covered by the copy, the
+contents of the uncovered portion within those subresources become
+undefined unless all of it was generated using the same sample positions
+as the copy source.
+
+Partial subresource copies of the *stencil* portion of
+DepthStencil ignore the currently set sample positions and it doesn't
+matter what sample positions were used to generate content for any other
+areas of the destination buffer not covered by the copy -- those
+contents remain valid.
+
+<a id="sample-transitioning-out-of-depth_read-or-depth_write-state"></a>
+
+### Transitioning out of DEPTH_READ or DEPTH_WRITE state
+
+If a subresource in DEPTH_* state is transitioned to any other state,
+including even COPY_SOURCE or RESOLVE_SOURCE, some implementations may
+need to perform a decompress on the surface. Therefore, the same sample
+positions used to put content into the source surface must be set on the
+command list. Furthermore, any subsequent transitions of the surface,
+with the same depth data remaining in it, must continue to be done with
+the same sample positions set on the command list.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-enhanced-patterns:0:authored:migration-3dc60422ef31d04d-0 -->The depth sample position requirements, including those for decompression and subsequent transitions, also apply to enhanced barrier layout transitions. See [Layout transitions](synchronization.md#layout-transitions).<!-- d3d12-review-inline:end:rasterization:N-enhanced-patterns:0:authored:migration-3dc60422ef31d04d-0 --></ins>
+
+<a id="sample-transitioning-out-of-render_target-state"></a>
+
+### Transitioning out of RENDER_TARGET state
+
+If a subresource in RENDER_TARGET state is transitioned to anything
+other than COPY_SOURCE or RESOLVE_SOURCE, some implementations may
+need to perform a decompress on the surface. This decompression is
+agnostic to sample patterns, so the currently set sample positions don't
+matter.
+
+### Regional decompression
+
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:32:modified:region -->The application can request decompression of a rectangle into a separate, possibly smaller resource with [ResolveSubresourceRegion](resource-operations.md#resolvesubresourceregion) in [DECOMPRESS mode](resource-operations.md#resolve-modes). For depth content, the application must set the sample positions used to generate the source content. The application can then transition the destination to the desired state.<!-- d3d12-review-inline:end:rasterization:destination:32:modified:region --></ins>
 
 <a id="conservative"></a>
 
@@ -833,7 +1003,7 @@ the rasterizer description is invalid at pipeline creation.<!-- d3d12-review-inl
 
 Conservative Rasterization in this context means that all pixels that
 are at least partially covered by a rendered primitive are rasterized,
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:17:modified:868 -->making them candidates for [pixel shader invocation](pixel-shaders.md#execution-control)<!-- d3d12-review-inline:end:rasterization:destination:17:modified:868 --></ins>. Behavior is not dependent on the
+<ins><!-- d3d12-review-inline:begin:rasterization:destination:17:modified:868 -->making them candidates for [pixel shader invocation](pixel-shaders.md#invocation)<!-- d3d12-review-inline:end:rasterization:destination:17:modified:868 --></ins>. Behavior is not dependent on the
 sample point coverage that is used when Conservative Rasterization is
 not enabled: if any part of a primitive overlaps a pixel, then that
 pixel is considered covered and is then rasterized. When an edge or
@@ -894,6 +1064,49 @@ values.
 <ins><!-- d3d12-review-inline:begin:rasterization:C-overview:5 -->Conservative Rasterization support is defined by three tiers, as
 described in the [Tiered Support](#conservative-tiers) section.<!-- d3d12-review-inline:end:rasterization:C-overview:5 --></ins>
 
+<a id="conservative-ia-primitive-topology-interaction"></a>
+
+#### IA Primitive Topology interaction
+
+<ins><!-- d3d12-review-inline:begin:rasterization:C-ia-primitive-topology-interaction:1 -->The application must not submit points or lines to the rasterizer in this mode.<!-- d3d12-review-inline:end:rasterization:C-ia-primitive-topology-interaction:1 --></ins> <ins><!-- d3d12-review-inline:begin:rasterization:destination:22:modified:topology -->Doing so produces undefined behavior.<!-- d3d12-review-inline:end:rasterization:destination:22:modified:topology --></ins>
+
+<a id="conservative-fill-modes-interaction"></a>
+
+#### Fill Modes interaction
+
+The only valid Fill Mode for Conservative Rasterization is
+<ins><!-- d3d12-review-inline:begin:rasterization:C-fill-modes-interaction:0:modified:source-cc9c9fca4756503b-0-0 -->D3D12_FILL_MODE_SOLID<!-- d3d12-review-inline:end:rasterization:C-fill-modes-interaction:0:modified:source-cc9c9fca4756503b-0-0 --></ins>, any other Fill Mode is an invalid parameter for the
+Rasterizer State.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:C-fill-modes-interaction:1 -->This is because wireframe behavior specifies that wireframe
+Fill Mode should convert triangle edges to lines and follow the line
+rasterization rules and conservative line rasterization behavior has not
+been defined.<!-- d3d12-review-inline:end:rasterization:C-fill-modes-interaction:1 --></ins>
+
+<a id="conservative-cull-state-interaction"></a>
+
+#### Cull State interaction
+
+All Cull States are valid in Conservative Rasterization mode and follow
+the same rules as when Conservative Rasterization is not enabled.
+
+*Note: When comparing Conservative Rasterization across resolutions to
+itself or without Conservative Rasterization enabled, there is the
+possibility that some primitives may have mismatched facedness (i.e. one
+back facing, the other front facing). Applications can avoid this
+uncertainty by using <ins><!-- d3d12-review-inline:begin:rasterization:C-cull-state-interaction:1:modified:source-a8dba2a59ba4d9fe-0-0 -->D3D12_CULL_MODE_NONE<!-- d3d12-review-inline:end:rasterization:C-cull-state-interaction:1:modified:source-a8dba2a59ba4d9fe-0-0 --></ins> and not using the IsFrontFace
+System Generated Value.*
+
+<a id="conservative-isfrontface-interaction"></a>
+
+#### IsFrontFace interaction
+
+The IsFrontFace System Generated Value is valid to use in Conservative
+Rasterization mode, and follows the behavior defined when Conservative
+Rasterization is not enabled.
+
+Note: see [cull state interaction](#conservative-cull-state-interaction).
+
 <a id="conservative-rasterization-rules-interaction"></a>
 
 ### Rasterization Rules interaction
@@ -943,6 +1156,81 @@ blue checkered area is the outer uncertainty region:
 
 ![consras1](../images/conservativerasterization/consras1.png)
 
+<a id="conservative-tiers"></a>
+
+### Tiered support
+
+<a id="conservative-tier-1"></a>
+
+#### Tier 1
+
+This tier captures use cases that don't rely on degenerates being
+rasterized or inner coverage.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:C-tier-1:1 -->Conservative Rasterization behaves as defined above.<!-- d3d12-review-inline:end:rasterization:C-tier-1:1 --></ins>
+
+<a id="conservative-tier-2"></a>
+
+#### Tier 2
+
+This tier captures use cases that rely on degenerates being rasterized,
+such as voxelization.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:C-tier-2:1 -->Conservative Rasterization behaves as defined above, with these additional requirements:<!-- d3d12-review-inline:end:rasterization:C-tier-2:1 --></ins>
+
+<a id="conservative-degenerate-triangle-culling"></a>
+
+##### Degenerate Triangle Culling
+
+Conservative Rasterization must not fail to rasterize pixels that would
+be rasterized with full floating point vertex coordinates in the
+Rasterizer (note that (especially post-snap) degenerate culling prevents
+this from being true).
+
+Therefore, degenerate triangles **must not be culled**, with the
+exception that triangles with duplicate indices may be culled.
+
+Note that degenerate triangles must be back-facing, so if a specific
+behavior is required by an application, it can use back-face culling or
+the IsFrontFace System Generated Value.
+
+<a id="conservative-smaller-outer-uncertainty-region"></a>
+
+##### Smaller Outer Uncertainty Region
+
+Pixels that would not be covered if hardware was using floating point
+vertex coordinates must only be included if they are within an outer
+uncertainty region no larger than the size of the subpixel grid, or 1/256
+of a pixel as the Rasterizer exists today, in the fixed point domain.
+1/256 comes from the 16.8 fixed point Rasterizer coordinate
+representation, which can change if the Rasterizer precision changes.
+This uncertainty region is enough to account for snapping error caused
+by the conversion of floating point vertex coordinates to fixed point
+vertex coordinates in the Rasterizer. Note that this requirement
+prevents sliver triangles from extending further than necessary.
+
+The previously included outer uncertainty region diagram illustrates
+this smaller valid outer uncertainty region when the swept square
+measures 1/128 of a pixel in width and height.
+
+<a id="conservative-tier-3"></a>
+
+#### Tier 3
+
+This tier captures use cases that require inner input coverage, such as
+occlusion culling.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:C-tier-3:1 -->Conservative Rasterization behaves as defined above (including previous tier requirements), with these additional
+requirements:<!-- d3d12-review-inline:end:rasterization:C-tier-3:1 --></ins>
+
+<a id="conservative-inner-conservative-coverage-system-generated-value"></a>
+
+##### Inner-Conservative Coverage System Generated Value
+
+InnerCoverage System Generated Value is **required**.
+
+---
+
 <a id="conservative-multisampling-interaction"></a>
 
 ### Multisampling interaction
@@ -953,9 +1241,29 @@ samples are covered for pixels rasterized by Conservative Rasterization.
 Individual sample locations are not tested for whether they fall in the
 primitive or not.
 
+<a id="conservative-target-independent-rasterization-interaction"></a>
+
+#### Target Independent Rasterization interaction
+
+Conservative Rasterization mode is compatible with TIR. TIR rules and
+restrictions apply, behaving for a conservatively rasterized pixel as if
+all samples are covered.
+
+<a id="conservative-query-interaction"></a>
+
+#### Query interaction
+
+For a conservatively rasterized pixel, <ins><!-- d3d12-review-inline:begin:rasterization:C-query-interaction:0:modified:source-6027f5da398ff0bf-0-0 -->D3D12 queries<!-- d3d12-review-inline:end:rasterization:C-query-interaction:0:modified:source-6027f5da398ff0bf-0-0 --></ins> must behave as they
+do when Conservative Rasterization is not enabled when all samples are
+covered.
+
+<ins><!-- d3d12-review-inline:begin:rasterization:C-query-interaction:1 -->Pixel shader invocation counts follow the [pipeline statistics definition](counters-queries-and-predication.md#pipeline-statistics).<!-- d3d12-review-inline:end:rasterization:C-query-interaction:1 --></ins>
+
+### Coverage masks
+
 <a id="conservative-inputcoverage-interaction"></a>
 
-### InputCoverage interaction
+#### InputCoverage interaction
 
 <ins><!-- d3d12-review-inline:begin:rasterization:destination:20:modified:1042 -->For a conservatively rasterized pixel, the low `n` bits of the geometric coverage mask are 1 before applicable masking. The remaining bits are 0. Here `n` is the effective rasterization sample count. A [forced sample count](#forced-pattern-behavior) overrides the output sample count. With [no output views](#no-output-samples) and `ForcedSampleCount == 0`, the PSO sample count determines `n`.<!-- d3d12-review-inline:end:rasterization:destination:20:modified:1042 --></ins>
 
@@ -963,7 +1271,7 @@ primitive or not.
 
 <a id="conservative-samplemask-interaction"></a>
 
-### SampleMask interaction
+#### SampleMask interaction
 
 The SampleMask Rasterizer State applies the same way as when
 Conservative Rasterization is not enabled for InputCoverage, but does
@@ -973,34 +1281,9 @@ whether MSAA samples are masked out: 0 InnerCoverage only means that the
 pixel is not guaranteed to be fully covered, not that no samples will be
 updated.
 
-<a id="conservative-depthstencil-test-interaction"></a>
-
-### Depth/Stencil Test interaction
-
-Depth/Stencil Testing proceeds for a conservatively rasterized pixel the
-same way as if all samples are covered when Conservative Rasterization
-is not enabled. Proceeding with all samples covered can cause Depth
-extrapolation, which is valid and must be clamped to the viewport as
-specified when Conservative Rasterization is not enabled. This is
-similar to when pixel-frequency interpolation modes are used on a
-RenderTarget with sample count \> 1 ([centroid locations](pixel-shaders.md#centroid)), although in the
-case of Conservative Rasterization, it is the depth value going into the
-fixed function depth test that can be extrapolated.
-
-Use of early depth culling behavior in combination with conservative rasterization is undefined.
-This includes early depth culling where depth extrapolation occurs. This
-is because some Early Depth culling hardware cannot properly support
-extrapolated depth values. However, Early Depth culling behavior in the
-presence of Depth Extrapolation is problematic even with hardware that
-can support extrapolated depth values. <ins><!-- d3d12-review-inline:begin:rasterization:destination:18:modified:1015 -->With default depth/stencil testing, this issue can be worked around<!-- d3d12-review-inline:end:rasterization:destination:18:modified:1015 --></ins>
-by clamping the Pixel Shader input depth to the min and max depth values
-of the primitive being rasterized and writing that value to oDepth.
-Implementations are required to disable Early Depth culling in this
-case, due to the oDepth write. <ins><!-- d3d12-review-inline:begin:rasterization:destination:19:authored:early-depth -->With [forced early tests and updates](pixel-shaders.md#early-depth-stencil), depth/stencil testing and writes precede shading and the shader depth output is ignored.<!-- d3d12-review-inline:end:rasterization:destination:19:authored:early-depth --></ins>
-
 <a id="conservative-helper-pixel-interaction"></a>
 
-### Helper Pixel interaction
+#### Helper Pixel interaction
 
 Helper Pixel rules apply the same way as when Conservative Rasterization
 is not enabled. As part of this, all pixels including Helper Pixels must
@@ -1009,7 +1292,7 @@ interaction section. So fully noncovered pixels report 0 coverage.
 
 <a id="conservative-output-coverage-interaction"></a>
 
-### Output Coverage interaction
+#### Output Coverage interaction
 
 Output Coverage (oMask) behaves for a conservatively rasterized pixel as
 it does when Conservative Rasterization is not enabled with all samples
@@ -1091,194 +1374,6 @@ Pixel Shader invocations caused by the need for Helper Pixels, but
 otherwise not covered by the primitive, must have the InnerCoverage
 register set to 0.
 
-<a id="conservative-attribute-interpolation-interaction"></a>
-
-### Attribute Interpolation interaction
-
-Attribute interpolation modes are unchanged and proceed the same way as
-when Conservative Rasterization is not enabled, where the
-viewport-scaled and fixed-point-converted vertices are used. Because all
-samples in a conservatively rasterized pixel are considered covered, it
-is valid for values to be extrapolated, similar to when pixel-frequency
-interpolation modes are used on a RenderTarget with sample count \> 1
-([centroid locations](pixel-shaders.md#centroid)). Centroid interpolation modes produce results
-identical to the corresponding non-centroid interpolation mode; the
-notion of centroid is meaningless in this scenario -- where sample
-coverage is only either full or 0.
-
-Conservative Rasterization allows for degenerate triangles to produce
-Pixel Shader invocations, therefore, degenerate triangles must use the
-values assigned to Vertex 0 for all interpolated values.
-
-<a id="conservative-clipping-interaction"></a>
-
-### Clipping interaction
-
-When Conservative Rasterization mode is enabled and depth clip is
-disabled (i.e. DepthClipEnable Rasterizer State set to FALSE), there may
-be variances in attribute interpolation for segments of a primitive that
-fall outside the 0 \<= z \<= w range, depending on implementation:
-either constant values are used from a point where the primitive
-intersects the relevant plane (near or far), or attribute interpolation
-behaves as when Conservative Rasterization mode is disabled. However,
-the depth value behavior is the same regardless of Conservative
-Rasterization mode, i.e. primitives that fall outside of the depth range
-must still be given the value of the nearest limit of the viewport depth
-range. Attribute interpolation behavior inside the 0 \<= z \<= w range
-must remain unchanged.
-
-<a id="conservative-clip-distance-interaction"></a>
-
-### Clip Distance interaction
-
-Clip Distance is valid when Conservative Rasterization mode is enabled,
-and behaves for a conservatively rasterized pixel as it does when
-Conservative Rasterization is not enabled with all samples covered.
-
-Note that Conservative Rasterization can cause extrapolation of the W
-vertex coordinate, which may cause W \<= 0. This could cause per-pixel
-Clip Distance implementations to operate on a Clip Distance that has
-been Perspective Divided by an invalid W value. Clip Distance
-implementations must guard against invoking rasterization for pixels
-where vertex coordinate W \<= 0 (e.g. due to extrapolation when in
-Conservative Rasterization mode).
-
-<a id="conservative-target-independent-rasterization-interaction"></a>
-
-### Target Independent Rasterization interaction
-
-Conservative Rasterization mode is compatible with TIR. TIR rules and
-restrictions apply, behaving for a conservatively rasterized pixel as if
-all samples are covered.
-
-<a id="conservative-ia-primitive-topology-interaction"></a>
-
-### IA Primitive Topology interaction
-
-<ins><!-- d3d12-review-inline:begin:rasterization:C-ia-primitive-topology-interaction:1 -->The application must not submit points or lines to the rasterizer in this mode.<!-- d3d12-review-inline:end:rasterization:C-ia-primitive-topology-interaction:1 --></ins> <ins><!-- d3d12-review-inline:begin:rasterization:destination:22:modified:topology -->Doing so produces undefined behavior.<!-- d3d12-review-inline:end:rasterization:destination:22:modified:topology --></ins>
-
-<a id="conservative-query-interaction"></a>
-
-### Query interaction
-
-For a conservatively rasterized pixel, <ins><!-- d3d12-review-inline:begin:rasterization:C-query-interaction:0:modified:source-6027f5da398ff0bf-0-0 -->D3D12 queries<!-- d3d12-review-inline:end:rasterization:C-query-interaction:0:modified:source-6027f5da398ff0bf-0-0 --></ins> must behave as they
-do when Conservative Rasterization is not enabled when all samples are
-covered.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:C-query-interaction:1 -->Pixel shader invocation counts follow the [pipeline statistics definition](counters-queries-and-predication.md#pipeline-statistics).<!-- d3d12-review-inline:end:rasterization:C-query-interaction:1 --></ins>
-
-<a id="conservative-cull-state-interaction"></a>
-
-### Cull State interaction
-
-All Cull States are valid in Conservative Rasterization mode and follow
-the same rules as when Conservative Rasterization is not enabled.
-
-*Note: When comparing Conservative Rasterization across resolutions to
-itself or without Conservative Rasterization enabled, there is the
-possibility that some primitives may have mismatched facedness (i.e. one
-back facing, the other front facing). Applications can avoid this
-uncertainty by using <ins><!-- d3d12-review-inline:begin:rasterization:C-cull-state-interaction:1:modified:source-a8dba2a59ba4d9fe-0-0 -->D3D12_CULL_MODE_NONE<!-- d3d12-review-inline:end:rasterization:C-cull-state-interaction:1:modified:source-a8dba2a59ba4d9fe-0-0 --></ins> and not using the IsFrontFace
-System Generated Value.*
-
-<a id="conservative-isfrontface-interaction"></a>
-
-### IsFrontFace interaction
-
-The IsFrontFace System Generated Value is valid to use in Conservative
-Rasterization mode, and follows the behavior defined when Conservative
-Rasterization is not enabled.
-
-Note: see [cull state interaction](#conservative-cull-state-interaction).
-
-<a id="conservative-fill-modes-interaction"></a>
-
-### Fill Modes interaction
-
-The only valid Fill Mode for Conservative Rasterization is
-<ins><!-- d3d12-review-inline:begin:rasterization:C-fill-modes-interaction:0:modified:source-cc9c9fca4756503b-0-0 -->D3D12_FILL_MODE_SOLID<!-- d3d12-review-inline:end:rasterization:C-fill-modes-interaction:0:modified:source-cc9c9fca4756503b-0-0 --></ins>, any other Fill Mode is an invalid parameter for the
-Rasterizer State.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:C-fill-modes-interaction:1 -->This is because wireframe behavior specifies that wireframe
-Fill Mode should convert triangle edges to lines and follow the line
-rasterization rules and conservative line rasterization behavior has not
-been defined.<!-- d3d12-review-inline:end:rasterization:C-fill-modes-interaction:1 --></ins>
-
-<a id="conservative-tiers"></a>
-
-### Tiered support
-
-<a id="conservative-tier-1"></a>
-
-#### Tier 1
-
-This tier captures use cases that don't rely on degenerates being
-rasterized or inner coverage.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:C-tier-1:1 -->Conservative Rasterization behaves as defined above.<!-- d3d12-review-inline:end:rasterization:C-tier-1:1 --></ins>
-
-<a id="conservative-tier-2"></a>
-
-#### Tier 2
-
-This tier captures use cases that rely on degenerates being rasterized,
-such as voxelization.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:C-tier-2:1 -->Conservative Rasterization behaves as defined above, with these additional requirements:<!-- d3d12-review-inline:end:rasterization:C-tier-2:1 --></ins>
-
-<a id="conservative-degenerate-triangle-culling"></a>
-
-##### Degenerate Triangle Culling
-
-Conservative Rasterization must not fail to rasterize pixels that would
-be rasterized with full floating point vertex coordinates in the
-Rasterizer (note that (especially post-snap) degenerate culling prevents
-this from being true).
-
-Therefore, degenerate triangles **must not be culled**, with the
-exception that triangles with duplicate indices may be culled.
-
-Note that degenerate triangles must be back-facing, so if a specific
-behavior is required by an application, it can use back-face culling or
-the IsFrontFace System Generated Value.
-
-<a id="conservative-smaller-outer-uncertainty-region"></a>
-
-##### Smaller Outer Uncertainty Region
-
-Pixels that would not be covered if hardware was using floating point
-vertex coordinates must only be included if they are within an outer
-uncertainty region no larger than the size of the subpixel grid, or 1/256
-of a pixel as the Rasterizer exists today, in the fixed point domain.
-1/256 comes from the 16.8 fixed point Rasterizer coordinate
-representation, which can change if the Rasterizer precision changes.
-This uncertainty region is enough to account for snapping error caused
-by the conversion of floating point vertex coordinates to fixed point
-vertex coordinates in the Rasterizer. Note that this requirement
-prevents sliver triangles from extending further than necessary.
-
-The previously included outer uncertainty region diagram illustrates
-this smaller valid outer uncertainty region when the swept square
-measures 1/128 of a pixel in width and height.
-
-<a id="conservative-tier-3"></a>
-
-#### Tier 3
-
-This tier captures use cases that require inner input coverage, such as
-occlusion culling.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:C-tier-3:1 -->Conservative Rasterization behaves as defined above (including previous tier requirements), with these additional
-requirements:<!-- d3d12-review-inline:end:rasterization:C-tier-3:1 --></ins>
-
-<a id="conservative-inner-conservative-coverage-system-generated-value"></a>
-
-##### Inner-Conservative Coverage System Generated Value
-
-InnerCoverage System Generated Value is **required**.
-
----
-
 <a id="conservative-vrs"></a>
 
 ### Coarse shading interaction
@@ -1301,175 +1396,84 @@ For SV_InnerCoverage:
 
 <ins><!-- d3d12-review-inline:begin:rasterization:destination:26:modified:1356 -->When coarse shading and conservative rasterization are used together on VRS Tier 2 or compatible VRS Tier 1 devices, [centroid interpolation](#conservative-attribute-interpolation-interaction) is treated as center.<!-- d3d12-review-inline:end:rasterization:destination:26:modified:1356 --></ins>
 
-<a id="programmable-samples"></a>
+### Interpolation, depth and clipping
 
-## Programmable sample positions
+<a id="conservative-attribute-interpolation-interaction"></a>
 
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:27:authored:program-pattern -->[SetSamplePositions](#setsamplepositions) replaces the default sample locations within a pixel with positions supplied by the application.<!-- d3d12-review-inline:end:rasterization:destination:27:authored:program-pattern --></ins>
+#### Attribute Interpolation interaction
 
-<ins><!-- d3d12-review-inline:begin:rasterization:N-programmable-tiers:0:authored:migration-d29f629c1add8b42-0 -->[`OPTIONS2.ProgrammableSamplePositionsTier`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options2) determines which patterns the application can set. Tier 0 has no programmable positions. Tier 1 accepts one repeated pixel pattern and 2x/4x/8x sample counts. Tier 2 accepts one or four pixel patterns and additionally allows 1x/16x, subject to the total of at most 16 programmed positions.<!-- d3d12-review-inline:end:rasterization:N-programmable-tiers:0:authored:migration-d29f629c1add8b42-0 --></ins>
+Attribute interpolation modes are unchanged and proceed the same way as
+when Conservative Rasterization is not enabled, where the
+viewport-scaled and fixed-point-converted vertices are used. Because all
+samples in a conservatively rasterized pixel are considered covered, it
+is valid for values to be extrapolated, similar to when pixel-frequency
+interpolation modes are used on a RenderTarget with sample count \> 1
+([centroid locations](pixel-shaders.md#centroid)). Centroid interpolation modes produce results
+identical to the corresponding non-centroid interpolation mode; the
+notion of centroid is meaningless in this scenario -- where sample
+coverage is only either full or 0.
 
-<ins><!-- d3d12-review-inline:begin:rasterization:N-programmable-tiers:1:authored:migration-dca1e11e6dd11c84-0 -->For a four-pixel pattern, the application must supply all samples of the upper-left pixel first, followed by those of the upper-right, lower-left and lower-right pixels, in that order. The pattern repeats over render target or viewport coordinates aligned to even pixel coordinates. Within each pixel, the order determines [centroid sampling priority](#setsamplepositions).<!-- d3d12-review-inline:end:rasterization:N-programmable-tiers:1:authored:migration-dca1e11e6dd11c84-0 --></ins>
+Conservative Rasterization allows for degenerate triangles to produce
+Pixel Shader invocations, therefore, degenerate triangles must use the
+values assigned to Vertex 0 for all interpolated values.
 
-<ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:1580:authored:fine -->With coarse shading, programmed positions are positions of fine pixels, as defined by [VRS](pixel-shaders.md#vrs-sv_coverage).<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:1580:authored:fine --></ins>
+<a id="conservative-depthstencil-test-interaction"></a>
 
-<a id="sample-position-coordinates"></a>
+#### Depth/Stencil Test interaction
 
-### Position coordinates
+Depth/Stencil Testing proceeds for a conservatively rasterized pixel the
+same way as if all samples are covered when Conservative Rasterization
+is not enabled. Proceeding with all samples covered can cause Depth
+extrapolation, which is valid and must be clamped to the viewport as
+specified when Conservative Rasterization is not enabled. This is
+similar to when pixel-frequency interpolation modes are used on a
+RenderTarget with sample count \> 1 ([centroid locations](pixel-shaders.md#centroid)), although in the
+case of Conservative Rasterization, it is the depth value going into the
+fixed function depth test that can be extrapolated.
 
-Sample positions have the origin (0,0) at the pixel center.
+Use of early depth culling behavior in combination with conservative rasterization is undefined.
+This includes early depth culling where depth extrapolation occurs. This
+is because some Early Depth culling hardware cannot properly support
+extrapolated depth values. However, Early Depth culling behavior in the
+presence of Depth Extrapolation is problematic even with hardware that
+can support extrapolated depth values. <ins><!-- d3d12-review-inline:begin:rasterization:destination:18:modified:1015 -->With default depth/stencil testing, this issue can be worked around<!-- d3d12-review-inline:end:rasterization:destination:18:modified:1015 --></ins>
+by clamping the Pixel Shader input depth to the min and max depth values
+of the primitive being rasterized and writing that value to oDepth.
+Implementations are required to disable Early Depth culling in this
+case, due to the oDepth write. <ins><!-- d3d12-review-inline:begin:rasterization:destination:19:authored:early-depth -->With [forced early tests and updates](pixel-shaders.md#early-depth-stencil), depth/stencil testing and writes precede shading and the shader depth output is ignored.<!-- d3d12-review-inline:end:rasterization:destination:19:authored:early-depth --></ins>
 
-X spans [-8..7], left to right.
+<a id="conservative-clipping-interaction"></a>
 
-Y spans [-8..7], top to bottom.
+#### Clipping interaction
 
-So the right and bottom edges of a pixel are not reachable by samples
-(the neighboring pixels get them). Positions outside this range are
-invalid.
+When Conservative Rasterization mode is enabled and depth clip is
+disabled (i.e. DepthClipEnable Rasterizer State set to FALSE), there may
+be variances in attribute interpolation for segments of a primitive that
+fall outside the 0 \<= z \<= w range, depending on implementation:
+either constant values are used from a point where the primitive
+intersects the relevant plane (near or far), or attribute interpolation
+behaves as when Conservative Rasterization mode is disabled. However,
+the depth value behavior is the same regardless of Conservative
+Rasterization mode, i.e. primitives that fall outside of the depth range
+must still be given the value of the nearest limit of the viewport depth
+range. Attribute interpolation behavior inside the 0 \<= z \<= w range
+must remain unchanged.
 
-Integer position values represent 1/16ths of a pixel. So for example
-integer position (-8,4) means (-0.5,0.25) in floating point.
+<a id="conservative-clip-distance-interaction"></a>
 
-<a id="sample-clear-rendertarget"></a>
+#### Clip Distance interaction
 
-### Clear RenderTarget
+Clip Distance is valid when Conservative Rasterization mode is enabled,
+and behaves for a conservatively rasterized pixel as it does when
+Conservative Rasterization is not enabled with all samples covered.
 
-Sample positions are ignored when clearing an RT.
-
-<a id="sample-clear-depthstencil"></a>
-
-### Clear DepthStencil
-
-Sample positions set at time of clearing of the *depth* portion of a
-depth/stencil surface must be configured consistently with future
-rendering to the cleared portion of the surface, and the contents of any
-uncleared region become undefined if they contain content that was
-produced with a different sample pattern.
-
-Sample positions set at time of clearing of the *stencil* portion of a
-depth/stencil are ignored.
-
-<a id="sample-draw-using-rendertarget"></a>
-
-### Draw using RenderTarget
-
-Sample positions can be changed between rendering to an RT via separate
-draws, whether for separate areas of the RT or even rendering to the
-same pixels. At any given draw, the current sample locations dictate the
-semantics, and whatever colors happen to be in the RT get used as the
-colors for the current sample locations (even if the colors got there
-from being rendered with different sample locations).
-
-<a id="sample-draw-using-depthstencil"></a>
-
-### Draw using DepthStencil
-
-<ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:1452:modified:reader -->When a draw reads or writes a depth/stencil surface, the application must ensure that the current sample positions match those used at the previous clear of the region being rendered.<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:1452:modified:reader --></ins>
-
-<ins><!-- d3d12-review-inline:begin:rasterization:iteration1-20261218:1456:modified:reader -->To use different sample positions, the application must first clear the region to be rendered. For the effect on uncleared depth data, see [Clear DepthStencil](#sample-clear-depthstencil).<!-- d3d12-review-inline:end:rasterization:iteration1-20261218:1456:modified:reader --></ins>
-
-*Implementations may store plane equations for depth as an optimization,
-evaluating the plane equations to produce specific depth values when the
-application issues a read. Only the rasterizer and Output Merger's
-depth/stencil portion are required to be able to correctly sample at
-programmed sample locations when reading/writing Depth. Any other read
-or write of a depth buffer that has been rendered with programmed sample
-positions may ignore the programmed locations and instead sample at the
-standard/default sample positions.*
-
-<a id="sample-resolve-rendertarget"></a>
-
-### Resolve RenderTarget
-
-Sample positions are ignored when using the [resolve](resource-operations.md#resolve-commands) APIs on
-RenderTargets. These APIs simply operate on stored color values.
-
-<a id="sample-resolve-depthstencil"></a>
-
-### Resolve DepthStencil
-
-Currently set sample positions at calls to [resolve APIs](resource-operations.md#resolve-commands) on the depth
-portion of depth/stencil surfaces must match the sample positions used
-when previously writing to the area being resolved.
-
-Currently set sample positions at calls to [resolve APIs](resource-operations.md#resolve-commands) on the stencil
-portion of depth/stencil surfaces are ignored. Just like RenderTarget
-resolves, stencil resolves just operate on the stored values.
-
-<a id="sample-copy-rendertarget"></a>
-
-### Copy RenderTarget
-
-Sample positions are ignored when using RenderTarget data as input to
-[copy operations](resource-operations.md#copy-commands), regardless of full or partial copy.
-
-<a id="sample-copy-depthstencil-full-subresource"></a>
-
-### Copy DepthStencil (Full Subresource)
-
-Full subresource DepthStencil copies require sample
-positions to be set, matching content in the source. Not all
-implementations need this, but the API simply requires this uniformly.
-On some hardware the implementation details in the source surface (such
-as stored plane equations for depth values) transfer to the destination.
-So if the destination content is subsequently drawn to, the sample
-positions originally used to generate the source content need to be used
-with the destination surface. The API requires this on all hardware for
-consistency even if it may only apply to some.
-
-<a id="sample-copy-depthstencil-partial-subresource"></a>
-
-### Copy DepthStencil (Partial Subresource)
-
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:29:authored:partial-copy -->Partial depth/stencil copies require [programmable sample position support](resource-operations.md#copytextureregion).<!-- d3d12-review-inline:end:rasterization:destination:29:authored:partial-copy --></ins>
-
-Partial subresource copies of the *depth* portion of
-DepthStencil require sample positions to be set, matching content in the
-source, similar to full resource copies. If any content in affected
-destination subresources is only partially covered by the copy, the
-contents of the uncovered portion within those subresources become
-undefined unless all of it was generated using the same sample positions
-as the copy source.
-
-Partial subresource copies of the *stencil* portion of
-DepthStencil ignore the currently set sample positions and it doesn't
-matter what sample positions were used to generate content for any other
-areas of the destination buffer not covered by the copy -- those
-contents remain valid.
-
-<a id="sample-shader-samplepos"></a>
-
-### Shader sample position queries
-
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:30:modified:1494 -->[Sample position queries](dxil.md#texture2dmsgetsampleposition) on a surface rendered with programmable positions return undefined results. Applications must pass coordinates into their shader manually if needed. Similarly, [evaluating attributes by sample index](pixel-shaders.md#pull-model) is undefined with programmable sample positions.<!-- d3d12-review-inline:end:rasterization:destination:30:modified:1494 --></ins>
-
-<a id="sample-transitioning-out-of-depth_read-or-depth_write-state"></a>
-
-### Transitioning out of DEPTH_READ or DEPTH_WRITE state
-
-If a subresource in DEPTH_* state is transitioned to any other state,
-including even COPY_SOURCE or RESOLVE_SOURCE, some implementations may
-need to perform a decompress on the surface. Therefore, the same sample
-positions used to put content into the source surface must be set on the
-command list. Furthermore, any subsequent transitions of the surface,
-with the same depth data remaining in it, must continue to be done with
-the same sample positions set on the command list.
-
-<ins><!-- d3d12-review-inline:begin:rasterization:N-enhanced-patterns:0:authored:migration-3dc60422ef31d04d-0 -->The depth sample position requirements, including those for decompression and subsequent transitions, also apply to enhanced barrier layout transitions. See [Layout transitions](synchronization.md#layout-transitions).<!-- d3d12-review-inline:end:rasterization:N-enhanced-patterns:0:authored:migration-3dc60422ef31d04d-0 --></ins>
-
-<a id="sample-transitioning-out-of-render_target-state"></a>
-
-### Transitioning out of RENDER_TARGET state
-
-If a subresource in RENDER_TARGET state is transitioned to anything
-other than COPY_SOURCE or RESOLVE_SOURCE, some implementations may
-need to perform a decompress on the surface. This decompression is
-agnostic to sample patterns, so the currently set sample positions don't
-matter.
-
-### Regional decompression
-
-<ins><!-- d3d12-review-inline:begin:rasterization:destination:32:modified:region -->The application can request decompression of a rectangle into a separate, possibly smaller resource with [ResolveSubresourceRegion](resource-operations.md#resolvesubresourceregion) in [DECOMPRESS mode](resource-operations.md#resolve-modes). The implementation may decompress a larger area than requested and may also decompress the source. For depth content, the application must set the sample positions used to generate the source content. The application can then transition the destination to the desired state.<!-- d3d12-review-inline:end:rasterization:destination:32:modified:region --></ins>
+Note that Conservative Rasterization can cause extrapolation of the W
+vertex coordinate, which may cause W \<= 0. This could cause per-pixel
+Clip Distance implementations to operate on a Clip Distance that has
+been Perspective Divided by an invalid W value. Clip Distance
+implementations must guard against invoking rasterization for pixels
+where vertex coordinate W \<= 0 (e.g. due to extrapolation when in
+Conservative Rasterization mode).
 
 <a id="rasterizer-state"></a>
 <a id="state-and-capabilities"></a>
@@ -1517,18 +1521,6 @@ typedef struct D3D12_VIEWPORT
 } D3D12_VIEWPORT;
 ```
 
-<a id="d3d12-sample-position"></a>
-
-### D3D12_SAMPLE_POSITION
-
-```cpp
-typedef struct D3D12_SAMPLE_POSITION
-{
-    INT8 X;
-    INT8 Y;
-} D3D12_SAMPLE_POSITION;
-```
-
 <a id="d3d12-rect"></a>
 
 ### D3D12_RECT
@@ -1544,6 +1536,18 @@ typedef struct tagRECT {
 
 ```cpp
 typedef RECT D3D12_RECT;
+```
+
+<a id="d3d12-sample-position"></a>
+
+### D3D12_SAMPLE_POSITION
+
+```cpp
+typedef struct D3D12_SAMPLE_POSITION
+{
+    INT8 X;
+    INT8 Y;
+} D3D12_SAMPLE_POSITION;
 ```
 
 <a id="rasterizer-apis"></a>
@@ -1712,6 +1716,12 @@ This method configures the sample positions used by subsequent draw, copy, resol
 <a id="driver-responsibilities-and-validation-boundaries"></a>
 
 ## Driver responsibilities
+
+<a id="no-output-reporting"></a>
+
+### Sample count reporting with no output views
+
+<ins><!-- d3d12-review-inline:begin:rasterization:N-no-output-floor:0:authored:migration-651a3ebcd5c8284c-0 -->For Feature Level 11_1 hardware using DDI version 0102 or later, `SupportedSampleCountsWithNoOutputs` must report at least mask `0b11101`, corresponding to 1, 4, 8 and 16 samples. This is a no-output rasterization reporting requirement, not a requirement that every render target/depth format support those resource sample counts.<!-- d3d12-review-inline:end:rasterization:N-no-output-floor:0:authored:migration-651a3ebcd5c8284c-0 --></ins>
 
 <a id="driver-state"></a>
 

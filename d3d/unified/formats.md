@@ -32,7 +32,139 @@ The same resource may be bound to multiple slots in the graphics pipeline simult
 
 For example, under ordinary casting rules, one view of an `R32G32B32A32_TYPELESS` texture can use `R32G32B32A32_FLOAT` while another uses `R32G32B32A32_UINT`.
 
-Buffer resources use `DXGI_FORMAT_UNKNOWN`. Typed, raw, and structured buffer views supply their respective interpretations.
+Buffer resources use `DXGI_FORMAT_UNKNOWN`. [Typed, raw, and structured buffer views](binding.md#buffer-view-kinds) supply their respective interpretations.
+
+<a id="components"></a>
+
+### Component naming and storage
+
+```text
+R/G/B/A   - Refers to Shader register components (source component on write
+            out from a Shader, or pre-swizzle destination component on read
+            into a Shader).
+D/S       - Refers to Depth/Stencil for formats that are to be used
+            as such.
+X         - Unused bits in format.
+#         - Refers to number of bits in component.
+```
+
+Channel ordering of R/G/B/A/D/S/X in format name, read from left to right
+indicates order of placement of the channel storage from "first" (left)
+to "last" (right).
+
+Formats are defined to be compatible across host CPU architectures, especially
+host CPU architectures that are little or big endian. In general, components
+which come "first" are located at lower addresses, while "later" components are
+located at higher addresses. This means that, for example, `DXGI_FORMAT_R8G8B8A8_*`
+is interpreted as:
+
+```text
+( ElementAddress + 0 ) : R8
+( ElementAddress + 1 ) : G8
+( ElementAddress + 2 ) : B8
+( ElementAddress + 3 ) : A8
+```
+
+This means that the CPU can treat the R8G8B8A8 Element as an array of byte-sized
+components, which is a memory layout that is compatible with popular programming
+languages implemented on multiple host CPU architectures. When components grow
+larger than a byte, like `DXGI_FORMAT_R32G32B32A32`, later components are still
+located at larger addresses than earlier components. However, the component
+is still specified in LSb/ MSb format, so respects the host CPU byte-endianness:
+
+```text
+( ElementAddress +  0 ) : R32
+( ElementAddress +  4 ) : G32
+( ElementAddress +  8 ) : B32
+( ElementAddress + 12 ) : A32
+```
+
+```text
+R32 : 32 bits, matching the CPU byte-endianness.
+LE R32 =>                  MSb                 LSb
+( ComponentAddress + 0 ) = 07:06:05:04:03:02:01:00
+( ComponentAddress + 1 ) = 15:14:13:12:11:10:09:08
+( ComponentAddress + 2 ) = 23:22:21:20:19:18:17:16
+( ComponentAddress + 3 ) = 31:30:29:28:27:26:25:24
+BE R32 =>                  MSb                 LSb
+( ComponentAddress + 0 ) = 31:30:29:28:27:26:25:24
+( ComponentAddress + 1 ) = 23:22:21:20:19:18:17:16
+( ComponentAddress + 2 ) = 15:14:13:12:11:10:09:08
+( ComponentAddress + 3 ) = 07:06:05:04:03:02:01:00
+```
+
+Naturally, such a specification only works well for certain formats, as long as
+the format components are uniform (all have the same size), the component size
+is a power of two, and the component size is a multiple of 8 bits. When such
+conditions are not met, the memory layout specification must resort to a least
+significant bit/ most significant bit definition of the entire element,
+when the element size is a multiple of 8 bits.
+
+```text
+R10G10B10A2: 32-bit Element
+R: bits  0- 9
+G: bits 10-19
+B: bits 20-29
+A: bits 30-31
+```
+
+Certain formats do not comply with these rules, because they are considered
+custom formats. An example of such formats is the [block compression formats](#block-compressed-formats).
+Such custom formats have memory layout definitions of their own, separate
+from the general rules. R1 formats also have their own separate definition.
+
+Note, this means that to first-class support multiple CPU architectures,
+the implementation of the specification must adapt component endianness to
+match the host CPU. For those formats which are specified in a least
+significant bit/ most significant bit definition, the implementation must
+adapt the overall element endianness to match the host CPU.
+
+<a id="modifiers"></a>
+
+### Format name modifiers
+
+#### `_SNORM`
+
+Data in channels appearing on the left of `_SNORM` in the format name are interpreted in the resource as signed integers, and in the Shader as signed normalized float values in the range [-1,1].  Conversions are defined here: [FLOAT -> SNORM](numeric-and-data-rules.md#numeric-3-2-3-4) and [SNORM -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-3).
+
+#### `_UNORM`
+
+Data in channels appearing on the left of `_UNORM` in the format name are interpreted in the resource as unsigned integers, and in the Shader as unsigned normalized float values, in the range [0,1]. Conversions are defined here: [FLOAT -> UNORM](numeric-and-data-rules.md#numeric-3-2-3-6) and [UNORM -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-5).
+
+#### `_SINT`
+
+Data in channels appearing to the left of `_SINT` in the format name are interpreted both in the resource and in the Shader as signed integers.  Conversions are defined here: [SINT -> SINT (With More Bits)](numeric-and-data-rules.md#numeric-3-2-3-9) and [SINT or UINT -> SINT or UINT (With Fewer or Equal Bits)](numeric-and-data-rules.md#numeric-3-2-3-13).
+
+#### `_UINT`
+
+Data in channels appearing to the left of `_UINT` in the format name are interpreted in the resource as unsigned integers, and also in the Shader as unsigned integers.  Conversions are defined here: [UINT -> UINT (With More Bits)](numeric-and-data-rules.md#numeric-3-2-3-12) and [SINT or UINT -> SINT or UINT (With Fewer or Equal Bits)](numeric-and-data-rules.md#numeric-3-2-3-13).
+
+#### `_FLOAT`
+
+Data in channels appearing to the left of `_FLOAT` in the format name are interpreted in the resource as floating point values (bit depth specified by format), and in the Shader as floating point values, with appropriate conversions either way.  Conversions are defined here: [Floating Point Conversion](numeric-and-data-rules.md#numeric-3-2-2).
+
+#### `_SRGB`
+
+R, G and B channels in format store sRGB-encoded nonlinear data.  Conversion to/from linear values is required (pre-filtering) when reading/writing data to those channels.  Conversions are defined here: [SRGB -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-7) and [FLOAT -> SRGB](numeric-and-data-rules.md#numeric-3-2-3-8). If a format with `_SRGB` has an A channel, the A channel is linear. This modifier is ignored for display scan-out (see [SRGB Display Scan-Out](../archive/D3D11_3_FunctionalSpec.htm#SRGBDisplayScanOut)).
+
+#### `_TYPELESS`
+
+A typeless format specifies the component bit counts. The application's view description specifies how to interpret the data. For [ordinary format family casting](#casting), the view format must have the same distribution of bits per component.
+
+A name containing `TYPELESS` only for padding does not make the view's accessed components untyped: for example, `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is a [depth plane SRV](#depth-stencil-views) format.
+
+<a id="missing-components"></a>
+
+### Missing components
+
+The default value for missing components in an Element format is "0" for any component except A, which gets "1".
+The way "1" appears in the Shader depends on the Element format, in that it takes the specified data
+interpretation of the first typed component that is actually present in the format (starting from the left in RGBA order).
+If this interpretation is UNORM, SNORM, SRGB or FLOAT, then 1.0f is used for a missing A component.  If the interpretation is SINT or UINT,
+then 0x1 is used.
+
+For example, when the format `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is read into a Shader, the values
+for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 and A gets 0x00000001.  `DXGI_FORMAT_R16_SINT` provides 0 for G and B, and 0x00000001 for A.
 
 <a id="format-values"></a>
 
@@ -171,138 +303,6 @@ typedef enum DXGI_FORMAT
 } DXGI_FORMAT;
 ```
 
-<a id="components"></a>
-
-### Component naming and storage
-
-```text
-R/G/B/A   - Refers to Shader register components (source component on write
-            out from a Shader, or pre-swizzle destination component on read
-            into a Shader).
-D/S       - Refers to Depth/Stencil for formats that are to be used
-            as such.
-X         - Unused bits in format.
-#         - Refers to number of bits in component.
-```
-
-Channel ordering of R/G/B/A/D/S/X in format name, read from left to right
-indicates order of placement of the channel storage from "first" (left)
-to "last" (right).
-
-Formats are defined to be compatible across host CPU architectures, especially
-host CPU architectures that are little or big endian. In general, components
-which come "first" are located at lower addresses, while "later" components are
-located at higher addresses. This means that, for example, `DXGI_FORMAT_R8G8B8A8_*`
-is interpreted as:
-
-```text
-( ElementAddress + 0 ) : R8
-( ElementAddress + 1 ) : G8
-( ElementAddress + 2 ) : B8
-( ElementAddress + 3 ) : A8
-```
-
-This means that the CPU can treat the R8G8B8A8 Element as an array of byte-sized
-components, which is a memory layout that is compatible with popular programming
-languages implemented on multiple host CPU architectures. When components grow
-larger than a byte, like `DXGI_FORMAT_R32G32B32A32`, later components are still
-located at larger addresses than earlier components. However, the component
-is still specified in LSb/ MSb format, so respects the host CPU byte-endianness:
-
-```text
-( ElementAddress +  0 ) : R32
-( ElementAddress +  4 ) : G32
-( ElementAddress +  8 ) : B32
-( ElementAddress + 12 ) : A32
-```
-
-```text
-R32 : 32 bits, matching the CPU byte-endianness.
-LE R32 =>                  MSb                 LSb
-( ComponentAddress + 0 ) = 07:06:05:04:03:02:01:00
-( ComponentAddress + 1 ) = 15:14:13:12:11:10:09:08
-( ComponentAddress + 2 ) = 23:22:21:20:19:18:17:16
-( ComponentAddress + 3 ) = 31:30:29:28:27:26:25:24
-BE R32 =>                  MSb                 LSb
-( ComponentAddress + 0 ) = 31:30:29:28:27:26:25:24
-( ComponentAddress + 1 ) = 23:22:21:20:19:18:17:16
-( ComponentAddress + 2 ) = 15:14:13:12:11:10:09:08
-( ComponentAddress + 3 ) = 07:06:05:04:03:02:01:00
-```
-
-Naturally, such a specification only works well for certain formats, as long as
-the format components are uniform (all have the same size), the component size
-is a power of two, and the component size is a multiple of 8 bits. When such
-conditions are not met, the memory layout specification must resort to a least
-significant bit/ most significant bit definition of the entire element,
-when the element size is a multiple of 8 bits.
-
-```text
-R10G10B10A2: 32-bit Element
-R: bits  0- 9
-G: bits 10-19
-B: bits 20-29
-A: bits 30-31
-```
-
-Certain formats do not comply with these rules, because they are considered
-custom formats. An example of such formats is the [block compression formats](#block-compressed-formats).
-Such custom formats have memory layout definitions of their own, separate
-from the general rules. R1 formats also have their own separate definition.
-
-Note, this means that to first-class support multiple CPU architectures,
-the implementation of the specification must adapt component endianness to
-match the host CPU. For those formats which are specified in a least
-significant bit/ most significant bit definition, the implementation must
-adapt the overall element endianness to match the host CPU.
-
-<a id="modifiers"></a>
-
-### Format name modifiers
-
-#### `_SNORM`
-
-Data in channels appearing on the left of `_SNORM` in the format name are interpreted in the resource as signed integers, and in the Shader as signed normalized float values in the range [-1,1].  Conversions are defined here: [FLOAT -> SNORM](numeric-and-data-rules.md#numeric-3-2-3-4) and [SNORM -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-3).
-
-#### `_UNORM`
-
-Data in channels appearing on the left of `_UNORM` in the format name are interpreted in the resource as unsigned integers, and in the Shader as unsigned normalized float values, in the range [0,1]. Conversions are defined here: [FLOAT -> UNORM](numeric-and-data-rules.md#numeric-3-2-3-6) and [UNORM -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-5).
-
-#### `_SINT`
-
-Data in channels appearing to the left of `_SINT` in the format name are interpreted both in the resource and in the Shader as signed integers.  Conversions are defined here: [SINT -> SINT (With More Bits)](numeric-and-data-rules.md#numeric-3-2-3-9) and [SINT or UINT -> SINT or UINT (With Fewer or Equal Bits)](numeric-and-data-rules.md#numeric-3-2-3-13).
-
-#### `_UINT`
-
-Data in channels appearing to the left of `_UINT` in the format name are interpreted in the resource as unsigned integers, and also in the Shader as unsigned integers.  Conversions are defined here: [UINT -> UINT (With More Bits)](numeric-and-data-rules.md#numeric-3-2-3-12) and [SINT or UINT -> SINT or UINT (With Fewer or Equal Bits)](numeric-and-data-rules.md#numeric-3-2-3-13).
-
-#### `_FLOAT`
-
-Data in channels appearing to the left of `_FLOAT` in the format name are interpreted in the resource as floating point values (bit depth specified by format), and in the Shader as floating point values, with appropriate conversions either way.  Conversions are defined here: [Floating Point Conversion](numeric-and-data-rules.md#numeric-3-2-2).
-
-#### `_SRGB`
-
-R, G and B channels in format store sRGB-encoded nonlinear data.  Conversion to/from linear values is required (pre-filtering) when reading/writing data to those channels.  Conversions are defined here: [SRGB -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-7) and [FLOAT -> SRGB](numeric-and-data-rules.md#numeric-3-2-3-8). If a format with `_SRGB` has an A channel, the A channel is linear. This modifier is ignored for display scan-out (see [SRGB Display Scan-Out](../archive/D3D11_3_FunctionalSpec.htm#SRGBDisplayScanOut)).
-
-#### `_TYPELESS`
-
-A typeless format specifies the component bit counts. The application's view description specifies how to interpret the data. For [ordinary format family casting](#casting), the view format must have the same distribution of bits per component.
-
-A name containing `TYPELESS` only for padding does not make the view's accessed components untyped: for example, `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is a [depth plane SRV](#depth-stencil-views) format.
-
-<a id="missing-components"></a>
-
-### Missing components
-
-The default value for missing components in an Element format is "0" for any component except A, which gets "1".
-The way "1" appears in the Shader depends on the Element format, in that it takes the specified data
-interpretation of the first typed component that is actually present in the format (starting from the left in RGBA order).
-If this interpretation is UNORM, SNORM, SRGB or FLOAT, then 1.0f is used for a missing A component.  If the interpretation is SINT or UINT,
-then 0x1 is used.
-
-For example, when the format `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` is read into a Shader, the values
-for G and B are 0, and A is 1.0f.  For `DXGI_FORMAT_R16G16_UINT`, the B gets 0 and A gets 0x00000001.  `DXGI_FORMAT_R16_SINT` provides 0 for G and B, and 0x00000001 for A.
-
 <a id="casting"></a>
 
 ## Format casting
@@ -359,7 +359,7 @@ or [CreateReservedResource2](resources.md#create-reserved-resource2).
 
 Explicit format list casting requires [`D3D12_FEATURE_DATA_D3D12_OPTIONS12.RelaxedFormatCastingSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options12). A zero-count, null castable format list uses [ordinary casting rules](#casting).
 
-A planar resource cannot have an explicit castable format list. Neither [plane of the `DXGI_FORMAT_R24G8_TYPELESS` family](#depth-stencil-views) supports a UAV.
+A planar resource cannot have an explicit castable format list.
 
 The list:
 
@@ -374,7 +374,536 @@ Formats cast in this way are _reinterpreted_ as the target format for consumptio
 
 For example, an application can include `R32_UINT` in the castable format list of an `R8G8B8A8_UINT` texture and [create an `R32_UINT` SRV](binding.md#id3d12device-createshaderresourceview). A shader can then read the four 8-bit components of each texel as one 32-bit unsigned integer. Similarly, an `R16_UINT` SRV can expose the bits of an `R8G8_UINT` or `R16_FLOAT` texel when the list includes `R16_UINT`. See [raw gathers](common-shader-internals.md#raw-gather).
 
-If the resource's format is compressed, a view casting to an uncompressed format must select one mip. Ordinary array views must select one array slice. `MipLevels` and `ArraySize` must each be 1 where those members exist. The mip count is implicit for writable views and the array size is implicit for non-array views. Cube array SRVs must specify `MipLevels == 1` and `NumCubes == 1`. Cube SRVs must select one cube with `MipLevels == 1`.
+If the resource's format is [compressed](#bc-overview), a view casting to an uncompressed format must select one mip. Ordinary array views must select one array slice. `MipLevels` and `ArraySize` must each be 1 where those members exist. The mip count is implicit for writable views and the array size is implicit for non-array views. Cube array SRVs must specify `MipLevels == 1` and `NumCubes == 1`. Cube SRVs must select one cube with `MipLevels == 1`.
+
+<a id="planes"></a>
+
+## Logical planes and view subresources
+
+
+A planar format groups components into separate logical planes. For example, `NV12` stores luma in one plane and chroma in another. The two planes have different [sampling rates](#chroma-subsampling).
+
+
+The number of planes per format is a fixed property of that format. The [`PlaneCount`](#d3d12-feature-data-format-info) result allows components to discover that property, even for formats they may not know about. The [subresource index](resources.md#subresources) includes the plane index.
+
+### Depth/stencil formats
+
+The `DXGI_FORMAT_R24G8_TYPELESS` and `DXGI_FORMAT_R32G8X24_TYPELESS` families of resource/view formats are defined to be planar in D3D12.
+
+Each format has a depth plane as plane 0, and a stencil plane as plane 1.
+
+Logical plane selection does not reveal the actual memory representation used by Depth and Stencil textures. They are indexed as planar where subresource index is used, independently of the physical representation. Buffer staging layouts are defined below.
+
+<a id="depth-stencil-views"></a>
+
+#### Depth/stencil view selection
+
+For these two format families, the SRV format selects either the depth plane or the stencil plane. If the SRV description includes `PlaneSlice` (`D3D12_TEX2D_SRV` or `D3D12_TEX2D_ARRAY_SRV`), its value must match the plane selected by the format. A DSV covers both planes. Its description has no `PlaneSlice` member.
+
+| Planar format | Plane | SRV format |
+| --- | --- | --- |
+| `DXGI_FORMAT_R24G8_TYPELESS` | 0 | `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` |
+| `DXGI_FORMAT_R24G8_TYPELESS` | 1 | `DXGI_FORMAT_X24_TYPELESS_G8_UINT` |
+| `DXGI_FORMAT_R32G8X24_TYPELESS` | 0 | `DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS` |
+| `DXGI_FORMAT_R32G8X24_TYPELESS` | 1 | `DXGI_FORMAT_X32_TYPELESS_G8X24_UINT` |
+
+| Planar format | Plane covered | DSV format |
+| --- | --- | --- |
+| `DXGI_FORMAT_R24G8_TYPELESS` | 0 | `DXGI_FORMAT_D24_UNORM_S8_UINT` |
+| `DXGI_FORMAT_R24G8_TYPELESS` | 1 | `DXGI_FORMAT_D24_UNORM_S8_UINT` |
+| `DXGI_FORMAT_R32G8X24_TYPELESS` | 0 | `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` |
+| `DXGI_FORMAT_R32G8X24_TYPELESS` | 1 | `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` |
+
+Neither [plane of the `DXGI_FORMAT_R24G8_TYPELESS` family](#depth-stencil-views) supports a UAV.
+
+<a id="d32s8-uavs"></a>
+
+#### D32S8 UAVs
+
+For 1D and 2D [depth/stencil textures](resources.md#depth-uav-resources) and arrays with format `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` or `DXGI_FORMAT_R32G8X24_TYPELESS`, [`D32S8Interleaved`](#depth-uav-support) determines the UAV format.
+
+| `D32S8Interleaved` | UAV format | Shader access |
+| --- | --- | --- |
+| `FALSE` | [SRV format for the selected plane](#depth-stencil-views) | Depth is a float in R. Stencil is an unsigned byte in G. Stencil writes ignore R. |
+| `TRUE` | `DXGI_FORMAT_R32G32_UINT` | One `uint2` covers both planes. R holds the depth bit pattern. The low byte of G holds stencil. Writing nonzero values to the upper 24 bits of G results in undefined behavior. |
+
+Transitions into or out of interleaved UAV access must cover both planes of each affected mip level and array slice.
+
+<a id="plane-buffer-layouts"></a>
+
+#### Buffer staging representations
+
+Staging to depth and stencil formats uses a planar placed texture data layout. The [`CopyTextureRegion`](resource-operations.md#copytextureregion) API uses subresource index to identify which plane of the texture (either depth or stencil) that the operation applies to.
+
+##### `DXGI_FORMAT_R24G8_TYPELESS`
+
+###### Depth Plane
+
+The depth plane placed texture data for this format is 32 bits per element, but only 24 bits are used to express a 24 bit normalized unsigned integer. A format from the `DXGI_FORMAT_R32_TYPELESS` family is used to specify planar depth placed texture data when copying to or from the depth plane of a `DXGI_FORMAT_R24G8_TYPELESS` texture.
+
+`( ElementAddress + 0 ) : D24X8`
+
+Using a least significant bit/most significant bit definition of the entire element:
+
+D24: bits 0-23
+
+X8: bits 24-31 (unused)
+
+> Applications must initialize the X8 bits to zero when providing source planar depth placed texture data. Drivers must initialize X8 bits to zero when copying to planar depth placed texture data.
+
+###### Stencil Plane
+
+The stencil plane placed texture data for this format is 8 bits per
+element used to express an 8 bit unsigned integer. A format from the
+`DXGI_FORMAT_R8_TYPELESS` family is used to specify planar stencil placed
+texture data when copying to or from the stencil plane of a
+`DXGI_FORMAT_R24G8_TYPELESS` texture.
+
+`( ElementAddress + 0 ) : S8`
+
+| S8                       | MSB                                 LSB |
+| ------------------------ | --------------------------------------- |
+| ( ComponentAddress + 0 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00   |
+
+##### `DXGI_FORMAT_R32G8X24_TYPELESS`
+
+###### Depth Plane
+
+The depth plane placed texture data for this format is 32 bits per
+element used to express a 32 bit floating point value. A format from the
+`DXGI_FORMAT_R32_TYPELESS` family is used to specify depth plane placed
+texture data when copying to or from the depth plane of a
+`DXGI_FORMAT_R32G8X24_TYPELESS` texture.
+
+`( ElementAddress + 0 ) : D32`
+
+| Little Endian D32        | MSB                                  LSB |
+| ------------------------ | ---------------------------------------- |
+| ( ComponentAddress + 0 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00    |
+| ( ComponentAddress + 1 ) | 15 : 14 : 13 : 12 : 11 : 10 : 09 : 08    |
+| ( ComponentAddress + 2 ) | 23 : 22 : 21 : 20 : 19 : 18 : 17 : 16    |
+| ( ComponentAddress + 3 ) | 31 : 30 : 29 : 28 : 27 : 26 : 25 : 24    |
+
+| Big Endian D32           | MSB                                 LSB |
+| ------------------------ | --------------------------------------- |
+| ( ComponentAddress + 0 ) | 31 : 30 : 29 : 28 : 27 : 26 : 25 : 24   |
+| ( ComponentAddress + 1 ) | 23 : 22 : 21 : 20 : 19 : 18 : 17 : 16   |
+| ( ComponentAddress + 2 ) | 15 : 14 : 13 : 12 : 11 : 10 : 09 : 08   |
+| ( ComponentAddress + 3 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00   |
+
+###### Stencil Plane
+
+The stencil plane placed texture data for this format is 8 bits per element used to express an 8 bit unsigned integer. A format from the `DXGI_FORMAT_R8_TYPELESS` family is used to specify stencil plane placed
+texture data when copying to or from the stencil plane of a `DXGI_FORMAT_R32G8X24_TYPELESS` texture.
+
+`( ElementAddress + 0 ) : S8`
+
+| S8                       | MSB                                 LSB |
+| ------------------------ | --------------------------------------- |
+| ( ComponentAddress + 0 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00   |
+
+<a id="video-views"></a>
+
+### Video format views
+
+<a id="chroma-subsampling"></a>
+
+#### Chroma subsampling
+
+
+In these YUV formats, each pixel has a luma sample (Y). Chroma subsampling reduces the number of samples of each color difference component, U (Cb) and V (Cr).
+
+Read `4:a:b` over two rows of four pixels. The first row has `a` samples of each chroma component. The second row contributes `b` new samples of each. For example, in 4:2:0, each 2 by 2 group of pixels shares one U sample and one V sample. The group has four Y samples.
+
+| Sampling | Luma samples per U and V pair (width by height) | Example |
+| --- | --- | --- |
+| 4:4:4 | 1 by 1 | `AYUV` |
+| 4:2:2 | 2 by 1 | `P208`, `YUY2` |
+| 4:2:0 | 2 by 2 | `NV12` |
+| 4:4:0 | 1 by 2 | `V208` |
+| 4:1:1 | 4 by 1 | `NV11` |
+
+The sampling ratio describes the sample counts. The resource format determines how the samples are grouped into planes or packed into elements. For example, `P208` and `YUY2` both use 4:2:2 sampling. `P208` separates luma and chroma into two planes, while `YUY2` packs two luma samples and a chroma pair into one element.
+
+
+#### Planar views
+
+For non-multisampled 2D and 2D array views of a planar video format, `PlaneSlice` selects the logical plane. The view format must be compatible with that plane. For `V208` and `V408`, all three planes accept the same view formats.
+
+| Resource format | Plane 0 | Plane 1 | Plane 2 |
+| --- | --- | --- | --- |
+| `NV12`, `NV11`, `P208` | `R8_UNORM`, `R8_UINT` | `R8G8_UNORM`, `R8G8_UINT` | — |
+| `P010`, `P016` | `R16_UNORM`, `R16_UINT` | `R16G16_UNORM`, `R16G16_UINT`, `R32_UINT` (UAV only) | — |
+| `V208`, `V408` | `R8_UNORM`, `R8_UINT` | `R8_UNORM`, `R8_UINT` | `R8_UNORM`, `R8_UINT` |
+
+
+For the formats in the table above, plane 0 contains full-resolution luma. An `R8` or `R16` view reads a single component from the selected plane. For `NV12`, `NV11`, `P010` and `P016`, a two-channel view of plane 1 maps U to R and V to G. The listed formats support SRVs, RTVs and UAVs subject to [format support](#support) and the UAV-only restriction in the table.
+
+At resource creation, the luma width and height must be multiples of the horizontal and vertical subsampling factors, respectively. The runtime rejects resource dimensions that would give a fractional chroma width or height. See [copyable plane layouts](resource-operations.md#plane-copy-layouts) for transfer formats and pitches.
+
+
+##### Planar YUV 4:2:0
+
+To read both planes of an `NV12`, `P010` or `P016` texture, call [`CreateShaderResourceView`](binding.md#id3d12device-createshaderresourceview) twice for the same texture. Set `PlaneSlice` to 0 for luma (Y) and to 1 for interleaved chroma (UV). Use a compatible single-channel format for the luma view and a compatible two-channel format for the chroma view.
+
+
+`NV12`, `P010` and `P016` require even resource width and height. The chroma plane has half the width and half the height of the luma plane. `NV12` uses 8-bit components and `P016` uses 16-bit components.
+
+`P010` stores each 10-bit component in the high 10 bits of a 16-bit value. The runtime treats the view data as it does for `P016`. If the application requires the low six bits to be zero, it must enforce that requirement.
+
+
+###### DXGI_FORMAT_420_OPAQUE
+
+
+`DXGI_FORMAT_420_OPAQUE` uses 8-bit components. The resource width and height must be even. The `left`, `right`, `top` and `bottom` coordinates of each `RECT` used with the format must also be even. The layout is opaque to the application. Applications cannot access the data through a CPU mapping or use the resource with shaders.
+
+
+##### Planar YUV 4:1:1
+
+
+`DXGI_FORMAT_NV11` uses 8-bit components. The resource width must be a multiple of four. The chroma plane has one quarter of the luma plane’s width and the same height.
+
+
+##### Planar YUV 4:2:2, 4:4:0 and 4:4:4
+
+
+`P208` stores U and V together in plane 1. `V208` and `V408` store the two chroma components in separate planes, 1 and 2.
+
+
+
+| Resource format | Subsampling | Chroma width | Chroma height | Resource dimensions |
+| --- | --- | --- | --- | --- |
+| `DXGI_FORMAT_P208` | 4:2:2 | `width / 2` | `height` | Width must be even. |
+| `DXGI_FORMAT_V208` | 4:4:0 | `width` | `height / 2` | Height must be even. |
+| `DXGI_FORMAT_V408` | 4:4:4 | `width` | `height` | No subsampling alignment. |
+
+
+#### Packed YUV 4:4:4
+
+
+Each view element contains one pixel. The channel columns show the video component in each view channel for the four-channel formats.
+
+| Resource format | Four-channel view formats | R | G | B | A | View types | Additional UAV format |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `AYUV` | `R8G8B8A8_UNORM`, `R8G8B8A8_UINT` | V | U | Y | Alpha | SRV, RTV, UAV | `R32_UINT` |
+| `Y410` | `R10G10B10A2_UNORM`, `R10G10B10A2_UINT` | U | Y | V | Alpha | SRV, UAV | `R32_UINT` |
+| `Y416` | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | U | Y | V | Alpha | SRV, UAV | None |
+
+
+#### Packed YUV 4:2:2
+
+
+The resource width must be even. Each four-channel view element represents two horizontally adjacent pixels. R and B contain the first and second luma samples, respectively. G contains U and A contains V. Both pixels share U and V.
+
+| Resource format | Bits per component | Four-channel view formats | View types | Additional UAV format |
+| --- | --- | --- | --- | --- |
+| `YUY2` | 8 | `R8G8B8A8_UNORM`, `R8G8B8A8_UINT` | SRV, UAV | `R32_UINT` |
+| `Y210` | 10 in 16 | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | SRV, UAV | None |
+| `Y216` | 16 | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | SRV, UAV | None |
+
+`YUY2` also permits an `R8G8_B8G8_UNORM` view. The stored fields R, G[0], B and G[1] contain Y0, U, Y1 and V, respectively. The hardware reconstructs RGBA on read before filtering. This view is twice as wide as the four-channel views of the same resource.
+
+`Y210` stores each 10-bit component in the high 10 bits of a 16-bit value. The runtime treats the view data as it does for `Y216`. If the application requires the low six bits to be zero, it must enforce that requirement.
+
+
+<a id="sampler-feedback-formats"></a>
+
+## Sampler feedback formats
+
+`DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE` and `DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE` select the [MinMip and MipRegionUsed feedback semantics](common-shader-internals.md#feedback-map-interpretation). Their storage encoding is implementation-defined and opaque to applications. [Transcoding](resource-operations.md#feedback-transcoding) produces or consumes the standardized decoded representation: an `R8_UINT` texture, or a byte-per-region buffer for non-arrayed MinMip feedback. [Resource creation](resources.md#sampler-feedback-resources) defines the logical dimensions and mip-region constraints.
+
+<a id="support"></a>
+
+## Format support and capability queries
+
+<a id="format-query-cases"></a>
+
+<a id="selected-format-queries"></a>
+
+<a id="format-queries"></a>
+
+
+| Feature | Payload | Input/output |
+| --- | --- | --- |
+| `D3D12_FEATURE_FORMAT_SUPPORT` | [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) | Input `Format`, output `Support1` and `Support2` |
+| `D3D12_FEATURE_FORMAT_INFO` | [`D3D12_FEATURE_DATA_FORMAT_INFO`](#d3d12-feature-data-format-info) | Input `Format`, output logical `PlaneCount` |
+| `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` | [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels) | Input `Format`, `SampleCount`, `Flags`, output `NumQualityLevels` |
+| `D3D12_FEATURE_UAV_OF_DEPTH_STENCIL` | [`D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL`](#depth-uav-support) | Output `UAVOfDepthStencilSupported` and `D32S8Interleaved` |
+
+
+<a id="check-feature-support"></a>
+
+<a id="feature-query-dispatch-and-selected-diagnostics"></a>
+
+<a id="feature-query-dispatch-and-errors"></a>
+
+<a id="id3d12devicecheckfeaturesupport"></a>
+
+<a id="runtime-validation-for-the-selected-query-cases"></a>
+
+<a id="runtime-validation-for-format-queries"></a>
+
+[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) returns `E_INVALIDARG` if the payload size does not match the selected format query.
+
+### D3D12_FORMAT_SUPPORT1
+
+<a id="d3d12-format-support1"></a>
+
+```cpp
+typedef enum D3D12_FORMAT_SUPPORT1
+{
+    D3D12_FORMAT_SUPPORT1_NONE                       = 0,
+    D3D12_FORMAT_SUPPORT1_BUFFER                      = 0x00000001,
+    D3D12_FORMAT_SUPPORT1_IA_VERTEX_BUFFER            = 0x00000002,
+    D3D12_FORMAT_SUPPORT1_IA_INDEX_BUFFER             = 0x00000004,
+    D3D12_FORMAT_SUPPORT1_SO_BUFFER                   = 0x00000008,
+    D3D12_FORMAT_SUPPORT1_TEXTURE1D                   = 0x00000010,
+    D3D12_FORMAT_SUPPORT1_TEXTURE2D                   = 0x00000020,
+    D3D12_FORMAT_SUPPORT1_TEXTURE3D                   = 0x00000040,
+    D3D12_FORMAT_SUPPORT1_TEXTURECUBE                 = 0x00000080,
+    D3D12_FORMAT_SUPPORT1_SHADER_LOAD                 = 0x00000100,
+    D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE               = 0x00000200,
+    D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_COMPARISON    = 0x00000400,
+    D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_MONO_TEXT     = 0x00000800,
+    D3D12_FORMAT_SUPPORT1_MIP                         = 0x00001000,
+    D3D12_FORMAT_SUPPORT1_RENDER_TARGET               = 0x00004000,
+    D3D12_FORMAT_SUPPORT1_BLENDABLE                   = 0x00008000,
+    D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL               = 0x00010000,
+    D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE         = 0x00040000,
+    D3D12_FORMAT_SUPPORT1_DISPLAY                     = 0x00080000,
+    D3D12_FORMAT_SUPPORT1_CAST_WITHIN_BIT_LAYOUT      = 0x00100000,
+    D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET    = 0x00200000,
+    D3D12_FORMAT_SUPPORT1_MULTISAMPLE_LOAD            = 0x00400000,
+    D3D12_FORMAT_SUPPORT1_SHADER_GATHER               = 0x00800000,
+    D3D12_FORMAT_SUPPORT1_BACK_BUFFER_CAST            = 0x01000000,
+    D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW = 0x02000000,
+    D3D12_FORMAT_SUPPORT1_SHADER_GATHER_COMPARISON    = 0x04000000,
+    D3D12_FORMAT_SUPPORT1_DECODER_OUTPUT              = 0x08000000,
+    D3D12_FORMAT_SUPPORT1_VIDEO_PROCESSOR_OUTPUT      = 0x10000000,
+    D3D12_FORMAT_SUPPORT1_VIDEO_PROCESSOR_INPUT       = 0x20000000,
+    D3D12_FORMAT_SUPPORT1_VIDEO_ENCODER               = 0x40000000,
+} D3D12_FORMAT_SUPPORT1;
+```
+
+### D3D12_FORMAT_SUPPORT2
+
+<a id="d3d12-format-support2"></a>
+
+```cpp
+typedef enum D3D12_FORMAT_SUPPORT2
+{
+    D3D12_FORMAT_SUPPORT2_NONE                                              = 0,
+    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_ADD                                    = 0x00000001,
+    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_BITWISE_OPS                            = 0x00000002,
+    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_COMPARE_STORE_OR_COMPARE_EXCHANGE      = 0x00000004,
+    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_EXCHANGE                               = 0x00000008,
+    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_SIGNED_MIN_OR_MAX                      = 0x00000010,
+    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_UNSIGNED_MIN_OR_MAX                    = 0x00000020,
+    D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD                                    = 0x00000040,
+    D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE                                   = 0x00000080,
+    D3D12_FORMAT_SUPPORT2_OUTPUT_MERGER_LOGIC_OP                            = 0x00000100,
+    D3D12_FORMAT_SUPPORT2_TILED                                             = 0x00000200,
+    D3D12_FORMAT_SUPPORT2_MULTIPLANE_OVERLAY                                = 0x00004000,
+    D3D12_FORMAT_SUPPORT2_SAMPLER_FEEDBACK                                  = 0x00008000,
+    D3D12_FORMAT_SUPPORT2_DISPLAYABLE                                       = 0x00010000,
+} D3D12_FORMAT_SUPPORT2;
+```
+
+<a id="d3d12-feature-data-format-support"></a>
+
+<a id="d3d12_feature_data_format_support-1"></a>
+
+### D3D12_FEATURE_DATA_FORMAT_SUPPORT
+
+Query: `D3D12_FEATURE_FORMAT_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
+{
+    DXGI_FORMAT Format;
+    D3D12_FORMAT_SUPPORT1 Support1;
+    D3D12_FORMAT_SUPPORT2 Support2;
+} D3D12_FEATURE_DATA_FORMAT_SUPPORT;
+```
+
+#### Members
+
+[`Format`](#dxgi-format)
+
+[in] The format to query.
+
+[`Support1`](#d3d12-format-support1)
+
+[out] Bitwise OR of the supported resource types and operations.
+
+[`Support2`](#d3d12-format-support2)
+
+[out] Bitwise OR of the supported options.
+
+The runtime initializes both masks to `NONE`. `CheckFeatureSupport` returns `E_FAIL` if it cannot compute format support or if no support is reported.
+
+<a id="d3d12-feature-data-format-info"></a>
+
+<a id="d3d12_feature_data_format_info-1"></a>
+
+### D3D12_FEATURE_DATA_FORMAT_INFO
+
+Query: `D3D12_FEATURE_FORMAT_INFO` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_FORMAT_INFO
+{
+    DXGI_FORMAT Format;
+    UINT8 PlaneCount;
+} D3D12_FEATURE_DATA_FORMAT_INFO;
+```
+
+#### Members
+
+[`Format`](#dxgi-format)
+
+[in] The format to query. `CheckFeatureSupport` returns `E_INVALIDARG` for a nonexistent API format value.
+
+[`PlaneCount`](#planes)
+
+[out] The number of logical planes in the specified format.
+
+### D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
+
+<a id="d3d12-multisample-quality-level-flags"></a>
+
+```cpp
+typedef enum D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
+{
+    D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE           = 0,
+    D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE = 0x00000001,
+} D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS;
+```
+
+<a id="d3d12-feature-data-multisample-quality-levels"></a>
+
+<a id="d3d12_feature_data_multisample_quality_levels-1"></a>
+
+### D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
+
+Query: `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
+{
+    DXGI_FORMAT Format;
+    UINT SampleCount;
+    D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS Flags;
+    UINT NumQualityLevels;
+} D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS;
+```
+
+#### Members
+
+[`Format`](#dxgi-format)
+
+[in] The format to query.
+
+`SampleCount`
+
+[in] The number of samples per pixel. `CheckFeatureSupport` returns `E_FAIL` if the support calculation fails, including when `SampleCount` is zero or exceeds 32.
+
+[`Flags`](#d3d12-multisample-quality-level-flags)
+
+[in] Bitwise OR of the options for determining quality levels. `D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE` selects the tiled resource configuration.
+
+`NumQualityLevels`
+
+[out] The number of quality levels. An unsupported configuration or a tiled resource restriction can produce a successful query with `NumQualityLevels == 0`.
+
+`NumQualityLevels` describes quality indices from zero through `NumQualityLevels - 1` when nonzero.
+
+<a id="depth-uav-support"></a>
+
+### D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
+
+Query: `D3D12_FEATURE_UAV_OF_DEPTH_STENCIL` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
+{
+    BOOL UAVOfDepthStencilSupported;
+    BOOL D32S8Interleaved;
+} D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL;
+```
+
+#### Members
+
+`UAVOfDepthStencilSupported`
+
+[out] `TRUE` if the device supports [UAVs of depth/stencil textures](resources.md#depth-uav-resources).
+
+`D32S8Interleaved`
+
+[out] For devices that support depth/stencil UAVs, `TRUE` indicates that [`DXGI_FORMAT_D32_FLOAT_S8X24_UINT`](#d32s8-uavs) uses interleaved depth and stencil for UAV access. `FALSE` indicates separate planes for UAV access.
+
+<a id="typed-uav-loads"></a>
+
+### Typed UAV load formats
+
+A typed UAV load interprets the stored data according to the UAV's format. All D3D12 devices must support typed UAV loads for `R32_FLOAT`, `R32_UINT` and `R32_SINT`.
+
+#### Additional set
+
+[Feature level 12_0 and higher](devices-and-capabilities.md#graphics-feature-level-guarantees) require typed UAV loads for all 15 formats listed below. At feature levels 11_0 and 11_1, [`TypedUAVLoadAdditionalFormats`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) indicates support for the entire set. When it is `FALSE`, the runtime can still report typed UAV load support individually for `R8_UINT` in this set and `R8G8_UINT` in the optional list below.
+
+- `R32G32B32A32_FLOAT`, `R32G32B32A32_UINT`, `R32G32B32A32_SINT`
+- `R16G16B16A16_FLOAT`, `R16G16B16A16_UINT`, `R16G16B16A16_SINT`
+- `R8G8B8A8_UNORM`, `R8G8B8A8_UINT`, `R8G8B8A8_SINT`
+- `R16_FLOAT`, `R16_UINT`, `R16_SINT`
+- `R8_UNORM`, `R8_UINT`, `R8_SINT`
+
+#### Individually optional formats
+
+For each individually optional format, query [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) with `Format` set to the UAV's format. The device supports typed loads if `Support2` includes `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`.
+
+- `R16G16B16A16_UNORM`, `R16G16B16A16_SNORM`
+- `R32G32_FLOAT`, `R32G32_UINT`, `R32G32_SINT`
+- `R32_FLOAT_X8X24_TYPELESS`, `X32_TYPELESS_G8X24_UINT`
+- `R10G10B10A2_UNORM`, `R10G10B10A2_UINT`
+- [`R11G11B10_FLOAT`](numeric-and-data-rules.md#numeric-19-3-3)
+- `R8G8B8A8_SNORM`
+- `R16G16_FLOAT`, `R16G16_UNORM`, `R16G16_UINT`, `R16G16_SNORM`, `R16G16_SINT`
+- `R8G8_UNORM`, `R8G8_UINT`, `R8G8_SNORM`, `R8G8_SINT`
+- `R16_UNORM`, `R16_SNORM`
+- `R8_SNORM`, `A8_UNORM`
+- `B5G6R5_UNORM`, `B5G5R5A1_UNORM`, `B4G4R4A4_UNORM`, `A4B4G4R4_UNORM`
+- `B8G8R8A8_UNORM`
+- [`R9G9B9E5_SHAREDEXP`](#shared-exponent-support)
+
+#### Typed stores and atomic operations
+
+A device that supports typed UAV loads for a format must also support typed UAV stores for that format. A device may support stores alone. To check typed UAV store support, test `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE` in `Support2`. Query the UAV format independently of [format casting](#casting) support.
+
+The UAV atomic flags in [`Support2`](#d3d12-format-support2) report which atomic operations the device supports.
+
+<a id="shared-exponent-support"></a>
+
+### R9G9B9E5 optional view support
+
+`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` stores three 9-bit mantissas and one [shared 5-bit exponent](numeric-and-data-rules.md#numeric-19-3-2). The [RGBE to FLOAT](numeric-and-data-rules.md#numeric-19-3-2-1) and [FLOAT to RGBE](numeric-and-data-rules.md#numeric-19-3-2-2) conversions define how to read and write these values.
+
+Render target and UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is optional. [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports the supported operations.
+
+Relevant bits from [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1) and [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2):
+
+- `D3D12_FORMAT_SUPPORT1_RENDER_TARGET`
+- `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET`
+- `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE`
+- `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_LOAD`
+- `D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW`
+- `D3D12_FORMAT_SUPPORT1_BLENDABLE`
+- `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`
+- `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE`
+
+Multisample quality is queried separately with [`D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels).
+
+For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `D3D12_RENDER_TARGET_BLEND_DESC::RenderTargetWriteMask` must be `D3D12_COLOR_WRITE_ENABLE_ALL`. Neither a zero mask nor a partial mask is valid. When `IndependentBlendEnable` is false, `RenderTarget[0]` supplies the mask for every target. Otherwise, each target uses its own mask. Although the format does not store alpha, `D3D12_COLOR_WRITE_ENABLE_ALPHA` is required to write the exponent.
 
 <a id="block-compressed-formats"></a>
 
@@ -1359,533 +1888,6 @@ Partition order goes from top-left to bottom right, walking left-to-right, then 
 
 For this table of partitions, underneath the entry in each subset, printed in bold and underlined, is the location of the fix-up index which is specified with one less bit.
 Index 0 always contains the fixed index bit for subset 0. Partition order goes from top-left to bottom right, walking left-to-right, then top-to-bottom.
-
-<a id="sampler-feedback-formats"></a>
-
-## Sampler feedback formats
-
-`DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE` and `DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE` select the [MinMip and MipRegionUsed feedback semantics](common-shader-internals.md#feedback-map-interpretation). Their storage encoding is implementation-defined and opaque to applications. [Transcoding](resource-operations.md#feedback-transcoding) produces or consumes the standardized decoded representation: an `R8_UINT` texture, or a byte-per-region buffer for non-arrayed MinMip feedback. [Resource creation](resources.md#sampler-feedback-resources) defines the logical dimensions and mip-region constraints.
-
-<a id="planes"></a>
-
-## Logical planes and view subresources
-
-
-A planar format groups components into separate logical planes. For example, `NV12` stores luma in one plane and chroma in another. The two planes have different [sampling rates](#chroma-subsampling).
-
-
-The number of planes per format is a fixed property of that format. The [`PlaneCount`](#d3d12-feature-data-format-info) result allows components to discover that property, even for formats they may not know about. The [subresource index](resources.md#subresources) includes the plane index.
-
-### Depth/stencil formats
-
-The `DXGI_FORMAT_R24G8_TYPELESS` and `DXGI_FORMAT_R32G8X24_TYPELESS` families of resource/view formats are defined to be planar in D3D12.
-
-Each format has a depth plane as plane 0, and a stencil plane as plane 1.
-
-Logical plane selection does not reveal the actual memory representation used by Depth and Stencil textures. They are indexed as planar where subresource index is used, independently of the physical representation. Buffer staging layouts are defined below.
-
-<a id="depth-stencil-views"></a>
-
-#### Depth/stencil view selection
-
-For these two format families, the SRV format selects either the depth plane or the stencil plane. If the SRV description includes `PlaneSlice` (`D3D12_TEX2D_SRV` or `D3D12_TEX2D_ARRAY_SRV`), its value must match the plane selected by the format. A DSV covers both planes. Its description has no `PlaneSlice` member.
-
-| Planar format | Plane | SRV format |
-| --- | --- | --- |
-| `DXGI_FORMAT_R24G8_TYPELESS` | 0 | `DXGI_FORMAT_R24_UNORM_X8_TYPELESS` |
-| `DXGI_FORMAT_R24G8_TYPELESS` | 1 | `DXGI_FORMAT_X24_TYPELESS_G8_UINT` |
-| `DXGI_FORMAT_R32G8X24_TYPELESS` | 0 | `DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS` |
-| `DXGI_FORMAT_R32G8X24_TYPELESS` | 1 | `DXGI_FORMAT_X32_TYPELESS_G8X24_UINT` |
-
-| Planar format | Plane covered | DSV format |
-| --- | --- | --- |
-| `DXGI_FORMAT_R24G8_TYPELESS` | 0 | `DXGI_FORMAT_D24_UNORM_S8_UINT` |
-| `DXGI_FORMAT_R24G8_TYPELESS` | 1 | `DXGI_FORMAT_D24_UNORM_S8_UINT` |
-| `DXGI_FORMAT_R32G8X24_TYPELESS` | 0 | `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` |
-| `DXGI_FORMAT_R32G8X24_TYPELESS` | 1 | `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` |
-
-<a id="d32s8-uavs"></a>
-
-#### D32S8 UAVs
-
-For 1D and 2D [depth/stencil textures](resources.md#depth-uav-resources) and arrays with format `DXGI_FORMAT_D32_FLOAT_S8X24_UINT` or `DXGI_FORMAT_R32G8X24_TYPELESS`, [`D32S8Interleaved`](#depth-uav-support) determines the UAV format.
-
-| `D32S8Interleaved` | UAV format | Shader access |
-| --- | --- | --- |
-| `FALSE` | [SRV format for the selected plane](#depth-stencil-views) | Depth is a float in R. Stencil is an unsigned byte in G. Stencil writes ignore R. |
-| `TRUE` | `DXGI_FORMAT_R32G32_UINT` | One `uint2` covers both planes. R holds the depth bit pattern. The low byte of G holds stencil. Writing nonzero values to the upper 24 bits of G results in undefined behavior. |
-
-Transitions into or out of interleaved UAV access must cover both planes of each affected mip level and array slice.
-
-<a id="plane-buffer-layouts"></a>
-
-#### Buffer staging representations
-
-Staging to depth and stencil formats uses a planar placed texture data layout. The [`CopyTextureRegion`](resource-operations.md#copytextureregion) API uses subresource index to identify which plane of the texture (either depth or stencil) that the operation applies to.
-
-##### `DXGI_FORMAT_R24G8_TYPELESS`
-
-###### Depth Plane
-
-The depth plane placed texture data for this format is 32 bits per element, but only 24 bits are used to express a 24 bit normalized unsigned integer. A format from the `DXGI_FORMAT_R32_TYPELESS` family is used to specify planar depth placed texture data when copying to or from the depth plane of a `DXGI_FORMAT_R24G8_TYPELESS` texture.
-
-`( ElementAddress + 0 ) : D24X8`
-
-Using a least significant bit/most significant bit definition of the entire element:
-
-D24: bits 0-23
-
-X8: bits 24-31 (unused)
-
-> Applications must initialize the X8 bits to zero when providing source planar depth placed texture data. Drivers must initialize X8 bits to zero when copying to planar depth placed texture data.
-
-###### Stencil Plane
-
-The stencil plane placed texture data for this format is 8 bits per
-element used to express an 8 bit unsigned integer. A format from the
-`DXGI_FORMAT_R8_TYPELESS` family is used to specify planar stencil placed
-texture data when copying to or from the stencil plane of a
-`DXGI_FORMAT_R24G8_TYPELESS` texture.
-
-`( ElementAddress + 0 ) : S8`
-
-| S8                       | MSB                                 LSB |
-| ------------------------ | --------------------------------------- |
-| ( ComponentAddress + 0 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00   |
-
-##### `DXGI_FORMAT_R32G8X24_TYPELESS`
-
-###### Depth Plane
-
-The depth plane placed texture data for this format is 32 bits per
-element used to express a 32 bit floating point value. A format from the
-`DXGI_FORMAT_R32_TYPELESS` family is used to specify depth plane placed
-texture data when copying to or from the depth plane of a
-`DXGI_FORMAT_R32G8X24_TYPELESS` texture.
-
-`( ElementAddress + 0 ) : D32`
-
-| Little Endian D32        | MSB                                  LSB |
-| ------------------------ | ---------------------------------------- |
-| ( ComponentAddress + 0 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00    |
-| ( ComponentAddress + 1 ) | 15 : 14 : 13 : 12 : 11 : 10 : 09 : 08    |
-| ( ComponentAddress + 2 ) | 23 : 22 : 21 : 20 : 19 : 18 : 17 : 16    |
-| ( ComponentAddress + 3 ) | 31 : 30 : 29 : 28 : 27 : 26 : 25 : 24    |
-
-| Big Endian D32           | MSB                                 LSB |
-| ------------------------ | --------------------------------------- |
-| ( ComponentAddress + 0 ) | 31 : 30 : 29 : 28 : 27 : 26 : 25 : 24   |
-| ( ComponentAddress + 1 ) | 23 : 22 : 21 : 20 : 19 : 18 : 17 : 16   |
-| ( ComponentAddress + 2 ) | 15 : 14 : 13 : 12 : 11 : 10 : 09 : 08   |
-| ( ComponentAddress + 3 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00   |
-
-###### Stencil Plane
-
-The stencil plane placed texture data for this format is 8 bits per element used to express an 8 bit unsigned integer. A format from the `DXGI_FORMAT_R8_TYPELESS` family is used to specify stencil plane placed
-texture data when copying to or from the stencil plane of a `DXGI_FORMAT_R32G8X24_TYPELESS` texture.
-
-`( ElementAddress + 0 ) : S8`
-
-| S8                       | MSB                                 LSB |
-| ------------------------ | --------------------------------------- |
-| ( ComponentAddress + 0 ) | 07 : 06 : 05 : 04 : 03 : 02 : 01 : 00   |
-
-<a id="video-views"></a>
-
-### Video format views
-
-<a id="chroma-subsampling"></a>
-
-#### Chroma subsampling
-
-
-In these YUV formats, each pixel has a luma sample (Y). Chroma subsampling reduces the number of samples of each color difference component, U (Cb) and V (Cr).
-
-Read `4:a:b` over two rows of four pixels. The first row has `a` samples of each chroma component. The second row contributes `b` new samples of each. For example, in 4:2:0, each 2 by 2 group of pixels shares one U sample and one V sample. The group has four Y samples.
-
-| Sampling | Luma samples per U and V pair (width by height) | Example |
-| --- | --- | --- |
-| 4:4:4 | 1 by 1 | `AYUV` |
-| 4:2:2 | 2 by 1 | `P208`, `YUY2` |
-| 4:2:0 | 2 by 2 | `NV12` |
-| 4:4:0 | 1 by 2 | `V208` |
-| 4:1:1 | 4 by 1 | `NV11` |
-
-The sampling ratio describes the sample counts. The resource format determines how the samples are grouped into planes or packed into elements. For example, `P208` and `YUY2` both use 4:2:2 sampling. `P208` separates luma and chroma into two planes, while `YUY2` packs two luma samples and a chroma pair into one element.
-
-
-#### Planar views
-
-For non-multisampled 2D and 2D array views of a planar video format, `PlaneSlice` selects the logical plane. The view format must be compatible with that plane. For `V208` and `V408`, all three planes accept the same view formats.
-
-| Resource format | Plane 0 | Plane 1 | Plane 2 |
-| --- | --- | --- | --- |
-| `NV12`, `NV11`, `P208` | `R8_UNORM`, `R8_UINT` | `R8G8_UNORM`, `R8G8_UINT` | — |
-| `P010`, `P016` | `R16_UNORM`, `R16_UINT` | `R16G16_UNORM`, `R16G16_UINT`, `R32_UINT` (UAV only) | — |
-| `V208`, `V408` | `R8_UNORM`, `R8_UINT` | `R8_UNORM`, `R8_UINT` | `R8_UNORM`, `R8_UINT` |
-
-
-For the formats in the table above, plane 0 contains full-resolution luma. An `R8` or `R16` view reads a single component from the selected plane. For `NV12`, `NV11`, `P010` and `P016`, a two-channel view of plane 1 maps U to R and V to G. The listed formats support SRVs, RTVs and UAVs subject to [format support](#support) and the UAV-only restriction in the table.
-
-At resource creation, the luma width and height must be multiples of the horizontal and vertical subsampling factors, respectively. The runtime rejects resource dimensions that would give a fractional chroma width or height. See [copyable plane layouts](resource-operations.md#plane-copy-layouts) for transfer formats and pitches.
-
-
-##### Planar YUV 4:2:0
-
-To read both planes of an `NV12`, `P010` or `P016` texture, call [`CreateShaderResourceView`](binding.md#id3d12device-createshaderresourceview) twice for the same texture. Set `PlaneSlice` to 0 for luma (Y) and to 1 for interleaved chroma (UV). Use a compatible single-channel format for the luma view and a compatible two-channel format for the chroma view.
-
-
-`NV12`, `P010` and `P016` require even resource width and height. The chroma plane has half the width and half the height of the luma plane. `NV12` uses 8-bit components and `P016` uses 16-bit components.
-
-`P010` stores each 10-bit component in the high 10 bits of a 16-bit value. The runtime treats the view data as it does for `P016`. If the application requires the low six bits to be zero, it must enforce that requirement.
-
-
-###### DXGI_FORMAT_420_OPAQUE
-
-
-`DXGI_FORMAT_420_OPAQUE` uses 8-bit components. The resource width and height must be even. The `left`, `right`, `top` and `bottom` coordinates of each `RECT` used with the format must also be even. The layout is opaque to the application. Applications cannot access the data through a CPU mapping or use the resource with shaders.
-
-
-##### Planar YUV 4:1:1
-
-
-`DXGI_FORMAT_NV11` uses 8-bit components. The resource width must be a multiple of four. The chroma plane has one quarter of the luma plane’s width and the same height.
-
-
-##### Planar YUV 4:2:2, 4:4:0 and 4:4:4
-
-
-`P208` stores U and V together in plane 1. `V208` and `V408` store the two chroma components in separate planes, 1 and 2.
-
-
-
-| Resource format | Subsampling | Chroma width | Chroma height | Resource dimensions |
-| --- | --- | --- | --- | --- |
-| `DXGI_FORMAT_P208` | 4:2:2 | `width / 2` | `height` | Width must be even. |
-| `DXGI_FORMAT_V208` | 4:4:0 | `width` | `height / 2` | Height must be even. |
-| `DXGI_FORMAT_V408` | 4:4:4 | `width` | `height` | No subsampling alignment. |
-
-
-#### Packed YUV 4:4:4
-
-
-Each view element contains one pixel. The channel columns show the video component in each view channel for the four-channel formats.
-
-| Resource format | Four-channel view formats | R | G | B | A | View types | Additional UAV format |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `AYUV` | `R8G8B8A8_UNORM`, `R8G8B8A8_UINT` | V | U | Y | Alpha | SRV, RTV, UAV | `R32_UINT` |
-| `Y410` | `R10G10B10A2_UNORM`, `R10G10B10A2_UINT` | U | Y | V | Alpha | SRV, UAV | `R32_UINT` |
-| `Y416` | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | U | Y | V | Alpha | SRV, UAV | None |
-
-
-#### Packed YUV 4:2:2
-
-
-The resource width must be even. Each four-channel view element represents two horizontally adjacent pixels. R and B contain the first and second luma samples, respectively. G contains U and A contains V. Both pixels share U and V.
-
-| Resource format | Bits per component | Four-channel view formats | View types | Additional UAV format |
-| --- | --- | --- | --- | --- |
-| `YUY2` | 8 | `R8G8B8A8_UNORM`, `R8G8B8A8_UINT` | SRV, UAV | `R32_UINT` |
-| `Y210` | 10 in 16 | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | SRV, UAV | None |
-| `Y216` | 16 | `R16G16B16A16_UNORM`, `R16G16B16A16_UINT` | SRV, UAV | None |
-
-`YUY2` also permits an `R8G8_B8G8_UNORM` view. The stored fields R, G[0], B and G[1] contain Y0, U, Y1 and V, respectively. The hardware reconstructs RGBA on read before filtering. This view is twice as wide as the four-channel views of the same resource.
-
-`Y210` stores each 10-bit component in the high 10 bits of a 16-bit value. The runtime treats the view data as it does for `Y216`. If the application requires the low six bits to be zero, it must enforce that requirement.
-
-
-<a id="support"></a>
-
-## Format support and capability queries
-
-<a id="check-feature-support"></a>
-
-<a id="feature-query-dispatch-and-selected-diagnostics"></a>
-
-<a id="feature-query-dispatch-and-errors"></a>
-
-<a id="id3d12devicecheckfeaturesupport"></a>
-
-<a id="runtime-validation-for-the-selected-query-cases"></a>
-
-<a id="runtime-validation-for-format-queries"></a>
-
-[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) returns `E_INVALIDARG` if the payload size does not match the selected format query.
-
-<a id="format-query-cases"></a>
-
-<a id="selected-format-queries"></a>
-
-<a id="format-queries"></a>
-
-
-| Feature | Payload | Input/output |
-| --- | --- | --- |
-| `D3D12_FEATURE_FORMAT_SUPPORT` | [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) | Input `Format`, output `Support1` and `Support2` |
-| `D3D12_FEATURE_FORMAT_INFO` | [`D3D12_FEATURE_DATA_FORMAT_INFO`](#d3d12-feature-data-format-info) | Input `Format`, output logical `PlaneCount` |
-| `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` | [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels) | Input `Format`, `SampleCount`, `Flags`, output `NumQualityLevels` |
-| `D3D12_FEATURE_UAV_OF_DEPTH_STENCIL` | [`D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL`](#depth-uav-support) | Output `UAVOfDepthStencilSupported` and `D32S8Interleaved` |
-
-
-### D3D12_FORMAT_SUPPORT1
-
-<a id="d3d12-format-support1"></a>
-
-```cpp
-typedef enum D3D12_FORMAT_SUPPORT1
-{
-    D3D12_FORMAT_SUPPORT1_NONE                       = 0,
-    D3D12_FORMAT_SUPPORT1_BUFFER                      = 0x00000001,
-    D3D12_FORMAT_SUPPORT1_IA_VERTEX_BUFFER            = 0x00000002,
-    D3D12_FORMAT_SUPPORT1_IA_INDEX_BUFFER             = 0x00000004,
-    D3D12_FORMAT_SUPPORT1_SO_BUFFER                   = 0x00000008,
-    D3D12_FORMAT_SUPPORT1_TEXTURE1D                   = 0x00000010,
-    D3D12_FORMAT_SUPPORT1_TEXTURE2D                   = 0x00000020,
-    D3D12_FORMAT_SUPPORT1_TEXTURE3D                   = 0x00000040,
-    D3D12_FORMAT_SUPPORT1_TEXTURECUBE                 = 0x00000080,
-    D3D12_FORMAT_SUPPORT1_SHADER_LOAD                 = 0x00000100,
-    D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE               = 0x00000200,
-    D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_COMPARISON    = 0x00000400,
-    D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE_MONO_TEXT     = 0x00000800,
-    D3D12_FORMAT_SUPPORT1_MIP                         = 0x00001000,
-    D3D12_FORMAT_SUPPORT1_RENDER_TARGET               = 0x00004000,
-    D3D12_FORMAT_SUPPORT1_BLENDABLE                   = 0x00008000,
-    D3D12_FORMAT_SUPPORT1_DEPTH_STENCIL               = 0x00010000,
-    D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE         = 0x00040000,
-    D3D12_FORMAT_SUPPORT1_DISPLAY                     = 0x00080000,
-    D3D12_FORMAT_SUPPORT1_CAST_WITHIN_BIT_LAYOUT      = 0x00100000,
-    D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET    = 0x00200000,
-    D3D12_FORMAT_SUPPORT1_MULTISAMPLE_LOAD            = 0x00400000,
-    D3D12_FORMAT_SUPPORT1_SHADER_GATHER               = 0x00800000,
-    D3D12_FORMAT_SUPPORT1_BACK_BUFFER_CAST            = 0x01000000,
-    D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW = 0x02000000,
-    D3D12_FORMAT_SUPPORT1_SHADER_GATHER_COMPARISON    = 0x04000000,
-    D3D12_FORMAT_SUPPORT1_DECODER_OUTPUT              = 0x08000000,
-    D3D12_FORMAT_SUPPORT1_VIDEO_PROCESSOR_OUTPUT      = 0x10000000,
-    D3D12_FORMAT_SUPPORT1_VIDEO_PROCESSOR_INPUT       = 0x20000000,
-    D3D12_FORMAT_SUPPORT1_VIDEO_ENCODER               = 0x40000000,
-} D3D12_FORMAT_SUPPORT1;
-```
-
-### D3D12_FORMAT_SUPPORT2
-
-<a id="d3d12-format-support2"></a>
-
-```cpp
-typedef enum D3D12_FORMAT_SUPPORT2
-{
-    D3D12_FORMAT_SUPPORT2_NONE                                              = 0,
-    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_ADD                                    = 0x00000001,
-    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_BITWISE_OPS                            = 0x00000002,
-    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_COMPARE_STORE_OR_COMPARE_EXCHANGE      = 0x00000004,
-    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_EXCHANGE                               = 0x00000008,
-    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_SIGNED_MIN_OR_MAX                      = 0x00000010,
-    D3D12_FORMAT_SUPPORT2_UAV_ATOMIC_UNSIGNED_MIN_OR_MAX                    = 0x00000020,
-    D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD                                    = 0x00000040,
-    D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE                                   = 0x00000080,
-    D3D12_FORMAT_SUPPORT2_OUTPUT_MERGER_LOGIC_OP                            = 0x00000100,
-    D3D12_FORMAT_SUPPORT2_TILED                                             = 0x00000200,
-    D3D12_FORMAT_SUPPORT2_MULTIPLANE_OVERLAY                                = 0x00004000,
-    D3D12_FORMAT_SUPPORT2_SAMPLER_FEEDBACK                                  = 0x00008000,
-    D3D12_FORMAT_SUPPORT2_DISPLAYABLE                                       = 0x00010000,
-} D3D12_FORMAT_SUPPORT2;
-```
-
-<a id="d3d12-feature-data-format-support"></a>
-
-<a id="d3d12_feature_data_format_support-1"></a>
-
-### D3D12_FEATURE_DATA_FORMAT_SUPPORT
-
-Query: `D3D12_FEATURE_FORMAT_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_FORMAT_SUPPORT
-{
-    DXGI_FORMAT Format;
-    D3D12_FORMAT_SUPPORT1 Support1;
-    D3D12_FORMAT_SUPPORT2 Support2;
-} D3D12_FEATURE_DATA_FORMAT_SUPPORT;
-```
-
-#### Members
-
-[`Format`](#dxgi-format)
-
-[in] The format to query.
-
-[`Support1`](#d3d12-format-support1)
-
-[out] Bitwise OR of the supported resource types and operations.
-
-[`Support2`](#d3d12-format-support2)
-
-[out] Bitwise OR of the supported options.
-
-The runtime initializes both masks to `NONE`. `CheckFeatureSupport` returns `E_FAIL` if it cannot compute format support or if no support is reported.
-
-<a id="depth-uav-support"></a>
-
-### D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
-
-Query: `D3D12_FEATURE_UAV_OF_DEPTH_STENCIL` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL
-{
-    BOOL UAVOfDepthStencilSupported;
-    BOOL D32S8Interleaved;
-} D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL;
-```
-
-#### Members
-
-`UAVOfDepthStencilSupported`
-
-[out] `TRUE` if the device supports [UAVs of depth/stencil textures](resources.md#depth-uav-resources).
-
-`D32S8Interleaved`
-
-[out] For devices that support depth/stencil UAVs, `TRUE` indicates that [`DXGI_FORMAT_D32_FLOAT_S8X24_UINT`](#d32s8-uavs) uses interleaved depth and stencil for UAV access. `FALSE` indicates separate planes for UAV access.
-
-<a id="d3d12-feature-data-format-info"></a>
-
-<a id="d3d12_feature_data_format_info-1"></a>
-
-### D3D12_FEATURE_DATA_FORMAT_INFO
-
-Query: `D3D12_FEATURE_FORMAT_INFO` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_FORMAT_INFO
-{
-    DXGI_FORMAT Format;
-    UINT8 PlaneCount;
-} D3D12_FEATURE_DATA_FORMAT_INFO;
-```
-
-#### Members
-
-[`Format`](#dxgi-format)
-
-[in] The format to query. `CheckFeatureSupport` returns `E_INVALIDARG` for a nonexistent API format value.
-
-[`PlaneCount`](#planes)
-
-[out] The number of logical planes in the specified format.
-
-### D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
-
-<a id="d3d12-multisample-quality-level-flags"></a>
-
-```cpp
-typedef enum D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS
-{
-    D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_NONE           = 0,
-    D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE = 0x00000001,
-} D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS;
-```
-
-<a id="d3d12-feature-data-multisample-quality-levels"></a>
-
-<a id="d3d12_feature_data_multisample_quality_levels-1"></a>
-
-### D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
-
-Query: `D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS
-{
-    DXGI_FORMAT Format;
-    UINT SampleCount;
-    D3D12_MULTISAMPLE_QUALITY_LEVEL_FLAGS Flags;
-    UINT NumQualityLevels;
-} D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS;
-```
-
-#### Members
-
-[`Format`](#dxgi-format)
-
-[in] The format to query.
-
-`SampleCount`
-
-[in] The number of samples per pixel. `CheckFeatureSupport` returns `E_FAIL` if the support calculation fails, including when `SampleCount` is zero or exceeds 32.
-
-[`Flags`](#d3d12-multisample-quality-level-flags)
-
-[in] Bitwise OR of the options for determining quality levels. `D3D12_MULTISAMPLE_QUALITY_LEVELS_FLAG_TILED_RESOURCE` selects the tiled resource configuration.
-
-`NumQualityLevels`
-
-[out] The number of quality levels. An unsupported configuration or a tiled resource restriction can produce a successful query with `NumQualityLevels == 0`.
-
-`NumQualityLevels` describes quality indices from zero through `NumQualityLevels - 1` when nonzero.
-
-<a id="typed-uav-loads"></a>
-
-### Typed UAV load formats
-
-A typed UAV load interprets the stored data according to the UAV's format. All D3D12 devices must support typed UAV loads for `R32_FLOAT`, `R32_UINT` and `R32_SINT`.
-
-#### Additional set
-
-[Feature level 12_0 and higher](devices-and-capabilities.md#graphics-feature-level-guarantees) require typed UAV loads for all 15 formats listed below. At feature levels 11_0 and 11_1, [`TypedUAVLoadAdditionalFormats`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options) indicates support for the entire set. When it is `FALSE`, the runtime can still report typed UAV load support individually for `R8_UINT` in this set and `R8G8_UINT` in the optional list below.
-
-- `R32G32B32A32_FLOAT`, `R32G32B32A32_UINT`, `R32G32B32A32_SINT`
-- `R16G16B16A16_FLOAT`, `R16G16B16A16_UINT`, `R16G16B16A16_SINT`
-- `R8G8B8A8_UNORM`, `R8G8B8A8_UINT`, `R8G8B8A8_SINT`
-- `R16_FLOAT`, `R16_UINT`, `R16_SINT`
-- `R8_UNORM`, `R8_UINT`, `R8_SINT`
-
-#### Individually optional formats
-
-For each individually optional format, query [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) with `Format` set to the UAV's format. The device supports typed loads if `Support2` includes `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`.
-
-- `R16G16B16A16_UNORM`, `R16G16B16A16_SNORM`
-- `R32G32_FLOAT`, `R32G32_UINT`, `R32G32_SINT`
-- `R32_FLOAT_X8X24_TYPELESS`, `X32_TYPELESS_G8X24_UINT`
-- `R10G10B10A2_UNORM`, `R10G10B10A2_UINT`
-- [`R11G11B10_FLOAT`](numeric-and-data-rules.md#numeric-19-3-3)
-- `R8G8B8A8_SNORM`
-- `R16G16_FLOAT`, `R16G16_UNORM`, `R16G16_UINT`, `R16G16_SNORM`, `R16G16_SINT`
-- `R8G8_UNORM`, `R8G8_UINT`, `R8G8_SNORM`, `R8G8_SINT`
-- `R16_UNORM`, `R16_SNORM`
-- `R8_SNORM`, `A8_UNORM`
-- `B5G6R5_UNORM`, `B5G5R5A1_UNORM`, `B4G4R4A4_UNORM`, `A4B4G4R4_UNORM`
-- `B8G8R8A8_UNORM`
-- [`R9G9B9E5_SHAREDEXP`](#shared-exponent-support)
-
-#### Typed stores and atomic operations
-
-A device that supports typed UAV loads for a format must also support typed UAV stores for that format. A device may support stores alone. To check typed UAV store support, test `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE` in `Support2`. Query the UAV format independently of [format casting](#casting) support.
-
-The UAV atomic flags in [`Support2`](#d3d12-format-support2) report which atomic operations the device supports.
-
-<a id="shared-exponent-support"></a>
-
-### R9G9B9E5 optional view support
-
-`DXGI_FORMAT_R9G9B9E5_SHAREDEXP` stores three 9-bit mantissas and one [shared 5-bit exponent](numeric-and-data-rules.md#numeric-19-3-2). The [RGBE to FLOAT](numeric-and-data-rules.md#numeric-19-3-2-1) and [FLOAT to RGBE](numeric-and-data-rules.md#numeric-19-3-2-2) conversions define how to read and write these values.
-
-Render target and UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is optional. [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports the supported operations.
-
-Relevant bits from [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1) and [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2):
-
-- `D3D12_FORMAT_SUPPORT1_RENDER_TARGET`
-- `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET`
-- `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE`
-- `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_LOAD`
-- `D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW`
-- `D3D12_FORMAT_SUPPORT1_BLENDABLE`
-- `D3D12_FORMAT_SUPPORT2_UAV_TYPED_LOAD`
-- `D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE`
-
-Multisample quality is queried separately with [`D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS`](#d3d12-feature-data-multisample-quality-levels).
-
-For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `D3D12_RENDER_TARGET_BLEND_DESC::RenderTargetWriteMask` must be `D3D12_COLOR_WRITE_ENABLE_ALL`. Neither a zero mask nor a partial mask is valid. When `IndependentBlendEnable` is false, `RenderTarget[0]` supplies the mask for every target. Otherwise, each target uses its own mask. Although the format does not store alpha, `D3D12_COLOR_WRITE_ENABLE_ALPHA` is required to write the exponent.
 
 <a id="driver"></a>
 

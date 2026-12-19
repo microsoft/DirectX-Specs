@@ -4,15 +4,44 @@
 
 <ins><!-- d3d12-review-inline:begin:state-object-database-format:introduction:0:authored:model -->A [state object database](state-object-databases-and-identity.md) records the inputs needed to reconstruct pipeline state objects and state objects for offline compilation. Its tables associate each object with its creation data and the other objects it depends on.<!-- d3d12-review-inline:end:state-object-database-format:introduction:0:authored:model --></ins>
 
-<a id="published-sql-schema"></a>
-
-## Published SQL schema
-
 The State Object Database is a [SQLite](https://sqlite.org/) database with the following schema.  The schema is versioned to facilitate future additions and bug fixes.
 
 <ins><!-- d3d12-review-inline:begin:sodb-input-format:format-boundary:0:authored:migration-004bb9e79bbc6edb-0 -->In the published version 2 schema, `PRAGMA application_id` identifies the
 database format and `PRAGMA user_version` identifies its version. The
 `app_id` and `groups` tables store application and group versions, respectively.<!-- d3d12-review-inline:end:sodb-input-format:format-boundary:0:authored:migration-004bb9e79bbc6edb-0 --></ins>
+
+<a id="tables-and-relationships"></a>
+
+## Tables and relationships
+
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 -->The [application metadata methods](state-object-databases-and-identity.md#database-metadata-methods)
+use a single row in `app_id` at `id = 0` for the application description.
+For `exe` and `app_name`, the [nonempty string requirements](state-object-databases-and-identity.md#d3d12_application_desc)
+go beyond SQL `NOT NULL`. Version 2 has no field for the application GUID
+passed to [`SetApplicationDesc1`](state-object-databases-and-identity.md#id3d12stateobjectdatabase1-setapplicationdesc1).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 -->The `groups` table uses one [group key](state-object-databases-and-identity.md#d3d12_database_group_key)
+namespace for pipeline states and state objects. `Key` alone is the primary
+key. `Version` gives the version for that group.
+`PSOKey` references a stored pipeline state description and `SOKey` references
+a stored state object description.
+Different groups can reference the same description with different versions.<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:1:authored:migration-de4d0b45e5107d3b-0 -->In the [stored dependency graph](state-object-databases-and-identity.md#keys-and-versions),
+`state_objects.AddToStateObjectParent` identifies the parent of a state object
+addition. `so_to_existing_so_associations` records references to existing
+collections and their export selections (`ExportKey`).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:1:authored:migration-de4d0b45e5107d3b-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:2:authored:migration-922b0eaf17d927c8-0 -->`shader_bytecode.Bytecode` and `root_signatures.value` are
+[opaque input blobs](state-object-databases-and-identity.md#database-inputs).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:2:authored:migration-922b0eaf17d927c8-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:4:authored:migration-fc7f26ab8cc1e5b8-0 -->SQLite enforces the declared foreign keys only when
+[foreign key enforcement](https://sqlite.org/pragma.html#pragma_foreign_keys)
+is enabled for the connection.<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:4:authored:migration-fc7f26ab8cc1e5b8-0 --></ins>
+
+<a id="published-sql-schema"></a>
+
+## Published SQL schema
 
 ```sql
 PRAGMA user_version = 2;
@@ -66,32 +95,3 @@ CREATE UNIQUE INDEX string_associations_partial_index ON string_associations(Val
 CREATE TABLE groups (Key BLOB NOT NULL PRIMARY KEY , Version INTEGER NOT NULL ,PSOKey BLOB  ,SOKey BLOB  ,FOREIGN KEY(PSOKey) REFERENCES pipeline_states(Key),FOREIGN KEY(SOKey) REFERENCES state_objects(Key));
 CREATE TABLE app_id (id INTEGER NOT NULL PRIMARY KEY , exe TEXT NOT NULL ,app_name TEXT NOT NULL ,engine_name TEXT  ,app_version INTEGER NOT NULL ,engine_version INTEGER NOT NULL )
 ```
-
-<a id="tables-and-relationships"></a>
-
-## Tables and relationships
-
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 -->The `groups` table uses one [group key](state-object-databases-and-identity.md#d3d12_database_group_key)
-namespace for pipeline states and state objects. `Key` alone is the primary
-key. `Version` gives the version for that group.
-`PSOKey` references a stored pipeline state description and `SOKey` references
-a stored state object description.
-Different groups can reference the same description with different versions.<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:1:authored:migration-de4d0b45e5107d3b-0 -->In the [stored dependency graph](state-object-databases-and-identity.md#keys-and-versions),
-`state_objects.AddToStateObjectParent` identifies the parent of a state object
-addition. `so_to_existing_so_associations` records references to existing
-collections and their export selections (`ExportKey`).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:1:authored:migration-de4d0b45e5107d3b-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:2:authored:migration-922b0eaf17d927c8-0 -->`shader_bytecode.Bytecode` and `root_signatures.value` are
-[opaque input blobs](state-object-databases-and-identity.md#database-inputs).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:2:authored:migration-922b0eaf17d927c8-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 -->The [application metadata methods](state-object-databases-and-identity.md#database-metadata-methods)
-use a single row in `app_id` at `id = 0` for the application description.
-For `exe` and `app_name`, the [nonempty string requirements](state-object-databases-and-identity.md#d3d12_application_desc)
-go beyond SQL `NOT NULL`. Version 2 has no field for the application GUID
-passed to [`SetApplicationDesc1`](state-object-databases-and-identity.md#id3d12stateobjectdatabase1-setapplicationdesc1).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:4:authored:migration-fc7f26ab8cc1e5b8-0 -->SQLite enforces the declared foreign keys only when
-[foreign key enforcement](https://sqlite.org/pragma.html#pragma_foreign_keys)
-is enabled for the connection.<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:4:authored:migration-fc7f26ab8cc1e5b8-0 --></ins>

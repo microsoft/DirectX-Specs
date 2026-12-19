@@ -166,20 +166,6 @@ Each record stores only the payload for each argument description, not the descr
 
 Argument offsets are the prefix sum of these payload sizes in descriptor order. There is no implicit alignment gap between arguments, including before an eight-byte GPU virtual address. [`ByteStride`](#command-signature-desc) must be four-byte aligned and at least the sum of the payload sizes. Additional bytes may occur after the argument payload and before the next record.
 
-<a id="execute-validation"></a>
-
-### Argument and count buffer sizes
-
-For a nonzero `MaxCommandCount`, the argument buffer must hold the payload of the last record allowed by that count, even if the count buffer specifies fewer records. The final record needs no trailing padding.
-
-Let `S` be `ByteStride`, `P` the sum of the [payload byte sizes](#argument-records), `M` be `MaxCommandCount`, `A` be `ArgumentBufferOffset` and `W` the argument buffer's byte width. For nonzero `M`, the argument range must satisfy:
-
-```text
-A + (M - 1) * S + P <= W
-```
-
-The calculation must not overflow. When `MaxCommandCount` is zero, the runtime skips the argument range check. The buffer type, offset alignment and recording requirements still apply. If the application supplies a count buffer, `CountBufferOffset + 4` must fit within its byte width without overflow, even when `MaxCommandCount` is zero.
-
 ### Vertex and index buffer arguments
 
 `VERTEX_BUFFER_VIEW` sets the [vertex buffer view](vertex-processing.md#d3d12_vertex_buffer_view) in the slot specified by `VertexBuffer.Slot`. `INDEX_BUFFER_VIEW` sets the [index buffer view](vertex-processing.md#d3d12_index_buffer_view) for the indexed draw.
@@ -440,6 +426,20 @@ Byte offset to the four-byte count value. Must be four-byte aligned. Must be zer
 
 None. The command list reports recording errors through [`Close`](execution.md#close).
 
+<a id="execute-validation"></a>
+
+### Argument and count buffer sizes
+
+For a nonzero `MaxCommandCount`, the argument buffer must hold the payload of the last record allowed by that count, even if the count buffer specifies fewer records. The final record needs no trailing padding.
+
+Let `S` be `ByteStride`, `P` the sum of the [payload byte sizes](#argument-records), `M` be `MaxCommandCount`, `A` be `ArgumentBufferOffset` and `W` the argument buffer's byte width. For nonzero `M`, the argument range must satisfy:
+
+```text
+A + (M - 1) * S + P <= W
+```
+
+The calculation must not overflow. When `MaxCommandCount` is zero, the runtime skips the argument range check. The buffer type, offset alignment and recording requirements still apply. If the application supplies a count buffer, `CountBufferOffset + 4` must fit within its byte width without overflow, even when `MaxCommandCount` is zero.
+
 <a id="recording-contexts"></a>
 
 <a id="recording-contexts-predication-and-statistics"></a>
@@ -458,6 +458,30 @@ If the signature changes root arguments, the root signature set on the command l
 In a [bundle](command-list-state.md#indirect), `pCountBuffer` must be null and the command signature must contain exactly one argument description: the work operation alone. An incrementing constant counts as a second description even though it occupies no bytes. The [work operation](#work-types) must itself support bundles.
 
 Inside an open [render pass](output-merger.md#render-pass-operation-surface), argument and count reads must not consume writes from that pass. Indirect `DISPATCH` and `DISPATCH_RAYS` are forbidden, like their direct forms.
+
+<a id="gpu-argument-data"></a>
+
+### GPU argument data
+
+[Vertex and index buffer views](vertex-processing.md#buffer-views) in a record use the same fields as direct bindings. Index buffer payloads must specify a valid [index format](vertex-processing.md#d3d12_index_buffer_view). Signature creation cannot inspect GPU-resident `Format` values. The [root descriptor rules](binding.md#root-descriptors) determine the permitted interpretations and address alignment for each root view, including [acceleration structure SRVs](binding.md#acceleration-structure-srv).
+
+The application must ensure that each non-null GPU address in a record identifies accessible storage and satisfies the operation’s subresource, access and lifetime requirements. Null bindings have the same meaning and requirements as the corresponding direct view or root binding. [GetGPUVirtualAddress](resources.md#resource-gpu-address) supplies buffer addresses. Offsets added to these addresses must preserve the alignment required for the [vertex or index buffer view](vertex-processing.md#buffer-views) or [root descriptor](binding.md#root-descriptors). The argument buffer’s four-byte offset alignment is separate from the alignment of the GPU addresses stored in it. Shader table addresses must meet the [raytracing alignment and bounds](raytracing-pipelines.md#d3d12_dispatch_rays_desc) requirements.
+
+<a id="argument-initialization"></a>
+
+### Argument initialization and synchronization
+
+Argument and count buffers hold control data in ordinary D3D12 buffer resources. No special indirect argument resource creation flag is required.
+
+Argument and count storage must support indirect argument reads under the [heap access rules](resources.md#heap-types). In particular, a `READBACK` heap's fixed `COPY_DEST` usage does not satisfy indirect argument access. Protected argument and count buffers are prohibited.
+
+Parameters to indirect draws/dispatches can be initialized via standard ways of writing data into buffers, such as copy commands or rendering.
+
+CPU writes use [Map/Unmap and CPU access rules](resources.md#cpu-access). GPU producers use the applicable copy or shader write contracts. For work on different queues, [queue waits](execution.md#queue-waits) can order production before indirect reads. Neither a command count nor CPU recording order alone synchronizes those accesses.
+
+With enhanced [buffer barriers](synchronization.md#d3d12_buffer_barrier), argument and count buffers use [`D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT`](synchronization.md#barrier-access) and the [compatible](synchronization.md#access-sync-compatibility) [`D3D12_BARRIER_SYNC_EXECUTE_INDIRECT`](synchronization.md#barrier-sync) scope on [supporting queues](synchronization.md#queue-compatibility). Buffers have no [texture layout transition](synchronization.md#layout-access-compatibility).
+
+The legacy alternative uses `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT` for argument and count reads, with applicable [transition/UAV barriers](synchronization.md#legacy-barriers) and [promotion/decay](synchronization.md#legacy-promotion-and-decay).
 
 <a id="execution-algorithm"></a>
 
@@ -509,30 +533,6 @@ A command count of zero skips the loop entirely. A draw that produces no primiti
 After `ExecuteIndirect`, the runtime [resets the bindings specified by the command signature](command-list-state.md#indirect) and leaves all other bindings unchanged. This reset occurs even if the command count is zero or the predicate suppresses all work.
 
 Queries account for each draw or dispatch that executes just as if the application had issued it directly. This applies to [occlusion](counters-queries-and-predication.md#occlusion), [pipeline statistics](counters-queries-and-predication.md#pipeline-statistics), [mesh statistics](counters-queries-and-predication.md#mesh-statistics), [culled primitives](counters-queries-and-predication.md#culled-primitives) and [stream output statistics](counters-queries-and-predication.md#stream-output-statistics). Queries exclude work done by shaders the runtime or driver uses to implement `ExecuteIndirect`.
-
-<a id="gpu-argument-data"></a>
-
-### GPU argument data
-
-[Vertex and index buffer views](vertex-processing.md#buffer-views) in a record use the same fields as direct bindings. Index buffer payloads must specify a valid [index format](vertex-processing.md#d3d12_index_buffer_view). Signature creation cannot inspect GPU-resident `Format` values. The [root descriptor rules](binding.md#root-descriptors) determine the permitted interpretations and address alignment for each root view, including [acceleration structure SRVs](binding.md#acceleration-structure-srv).
-
-The application must ensure that each non-null GPU address in a record identifies accessible storage and satisfies the operation’s subresource, access and lifetime requirements. Null bindings have the same meaning and requirements as the corresponding direct view or root binding. [GetGPUVirtualAddress](resources.md#resource-gpu-address) supplies buffer addresses. Offsets added to these addresses must preserve the alignment required for the [vertex or index buffer view](vertex-processing.md#buffer-views) or [root descriptor](binding.md#root-descriptors). The argument buffer’s four-byte offset alignment is separate from the alignment of the GPU addresses stored in it. Shader table addresses must meet the [raytracing alignment and bounds](raytracing-pipelines.md#d3d12_dispatch_rays_desc) requirements.
-
-<a id="argument-initialization"></a>
-
-### Argument initialization and synchronization
-
-Argument and count buffers hold control data in ordinary D3D12 buffer resources. No special indirect argument resource creation flag is required.
-
-Argument and count storage must support indirect argument reads under the [heap access rules](resources.md#heap-types). In particular, a `READBACK` heap's fixed `COPY_DEST` usage does not satisfy indirect argument access. Protected argument and count buffers are prohibited.
-
-Parameters to indirect draws/dispatches can be initialized via standard ways of writing data into buffers, such as copy commands or rendering.
-
-CPU writes use [Map/Unmap and CPU access rules](resources.md#cpu-access). GPU producers use the applicable copy or shader write contracts. For work on different queues, [queue waits](execution.md#queue-waits) can order production before indirect reads. Neither a command count nor CPU recording order alone synchronizes those accesses.
-
-With enhanced [buffer barriers](synchronization.md#d3d12_buffer_barrier), argument and count buffers use [`D3D12_BARRIER_ACCESS_INDIRECT_ARGUMENT`](synchronization.md#barrier-access) and the [compatible](synchronization.md#access-sync-compatibility) [`D3D12_BARRIER_SYNC_EXECUTE_INDIRECT`](synchronization.md#barrier-sync) scope on [supporting queues](synchronization.md#queue-compatibility). Buffers have no [texture layout transition](synchronization.md#layout-access-compatibility).
-
-The legacy alternative uses `D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT` for argument and count reads, with applicable [transition/UAV barriers](synchronization.md#legacy-barriers) and [promotion/decay](synchronization.md#legacy-promotion-and-decay).
 
 <a id="examples"></a>
 

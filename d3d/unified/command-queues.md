@@ -1,6 +1,6 @@
 # Command queues
 
-A command queue accepts [command lists for execution](execution.md#execute-command-lists) on the GPU. The queue type determines which command lists the application can submit. For example, an application can submit copies to a `COPY` queue and use [fence signals and waits](execution.md#queue-signal-wait) to delay work on a `DIRECT` queue until the copied data is available.
+A command queue accepts [command lists for execution](execution.md#execute-command-lists) on the GPU. The queue type determines which command lists the application can submit. For example, an application can submit copies to a `COPY` queue and use [fence signals](execution.md#queue-signal) and [waits](execution.md#queue-waits) to delay work on a `DIRECT` queue until the copied data is available.
 
 <a id="queue-description"></a>
 
@@ -76,6 +76,49 @@ At queue creation, the runtime looks for a non-full scheduling group from the fi
 Deleting a command queue in a scheduling group with surviving queues will open up a spot in an otherwise possibly full scheduling group, and the next queue created will be able to take up this spot and prevent creation of a new scheduling group if no other spots were available.
 
 See [grouping query](#hardware-scheduling-queue-groupings) and [dynamic queue priority](#dynamic-queue-priority).
+
+<a id="hardware-scheduling-queue-groupings"></a>
+<a id="hardware-scheduling-grouping-query"></a>
+
+### D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
+
+`ID3D12Device::CheckFeatureSupport` accepts
+`D3D12_FEATURE_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`
+with a `D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS` payload and
+its exact `sizeof` as the data size. The payload has no input fields.
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
+{
+    UINT ComputeQueuesPer3DQueue;
+} D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS;
+```
+
+#### Members
+
+`ComputeQueuesPer3DQueue`
+
+[out] When reported as greater than zero, indicates the maximum number of `COMPUTE` command queues (with the same `CreatorID`) that can be grouped together with a `DIRECT` queue in the same scheduling group.
+
+When reported as zero, means that scheduling groups do not group more than one queue.
+
+<a id="queue-creation-priority"></a>
+
+## Creation priority for grouped queues
+
+[Hardware-accelerated GPU scheduling](https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/) may associate DIRECT and COMPUTE queues with a scheduling
+group. For grouped queues created without
+`D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`,
+`D3D12_COMMAND_QUEUE_DESC.Priority` does not
+cause the runtime to set the corresponding kernel context scheduling priority.
+Queue creation validates the requested priority, global realtime privileges
+and the applicable support requirements as it does for other queues.
+
+`ID3D12CommandQueue::GetDesc` reports the queue's stored creation priority,
+not its current kernel scheduling priority. For a grouped queue created
+without `D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`, successful
+creation or that returned priority value does not establish that the requested
+priority was applied to the kernel scheduling context.
 
 <a id="queue-creation-results"></a>
 
@@ -204,49 +247,6 @@ The result is a creation description, not a current OS priority readback or
 the mutable cached values returned by
 [`GetProcessPriority`](#id3d12commandqueue1-getprocesspriority) and
 [`GetGlobalPriority`](#id3d12commandqueue1-getglobalpriority).
-
-<a id="hardware-scheduling-queue-groupings"></a>
-<a id="queue-creation-priority"></a>
-
-## Creation priority for grouped queues
-
-[Hardware-accelerated GPU scheduling](https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/) may associate DIRECT and COMPUTE queues with a scheduling
-group. For grouped queues created without
-`D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`,
-`D3D12_COMMAND_QUEUE_DESC.Priority` does not
-cause the runtime to set the corresponding kernel context scheduling priority.
-Queue creation validates the requested priority, global realtime privileges
-and the applicable support requirements as it does for other queues.
-
-`ID3D12CommandQueue::GetDesc` reports the queue's stored creation priority,
-not its current kernel scheduling priority. For a grouped queue created
-without `D3D12_COMMAND_QUEUE_FLAG_ALLOW_DYNAMIC_PRIORITY`, successful
-creation or that returned priority value does not establish that the requested
-priority was applied to the kernel scheduling context.
-
-<a id="hardware-scheduling-grouping-query"></a>
-
-### D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
-
-`ID3D12Device::CheckFeatureSupport` accepts
-`D3D12_FEATURE_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`
-with a `D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS` payload and
-its exact `sizeof` as the data size. The payload has no input fields.
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS
-{
-    UINT ComputeQueuesPer3DQueue;
-} D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS;
-```
-
-#### Members
-
-`ComputeQueuesPer3DQueue`
-
-[out] When reported as greater than zero, indicates the maximum number of `COMPUTE` command queues (with the same `CreatorID`) that can be grouped together with a `DIRECT` queue in the same scheduling group.
-
-When reported as zero, means that scheduling groups do not group more than one queue.
 
 <a id="dynamic-priority-values"></a>
 
@@ -481,6 +481,96 @@ is therefore not a guarantee of application creation success. The private
 region remains available through the Destroy DDI. The runtime releases its
 storage, while the UMD releases its own auxiliary state.
 
+<a id="scheduling-group-lifecycle"></a>
+
+<a id="scheduling-group-sizing-and-creation"></a>
+
+### Scheduling group lifecycle
+
+```cpp
+typedef struct D3D12DDIARG_CREATESCHEDULINGGROUP_0050
+{
+    UINT                         NodeMask;
+} D3D12DDIARG_CREATESCHEDULINGGROUP_0050;
+```
+
+#### PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050
+
+```cpp
+typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* pArgs );
+```
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Scheduling group creation description.
+
+#### PFND3D12DDI_CREATESCHEDULINGGROUP_0050
+
+```cpp
+typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATESCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* pArgs, D3D12DDI_HSCHEDULINGGROUP_0050 hSchedulingGroup, D3D12DDI_HRTSCHEDULINGGROUP_0050 hRTSchedulingGroup );
+```
+
+Scheduling group creation receives driver and runtime group handles. The driver uses the runtime handle for [group-associated context creation](#context-creation-callbacks).
+
+A scheduling group is a driver object that the runtime creates, and which must have at least one 3D/compute context created during its construction. The runtime allows multiple contexts to be constructed. Once the driver returns from CreateSchedulingGroup, no more contexts may be added.
+
+The scheduling group should contain all contexts which target shared hardware or resources that will be leveraged by any child command queues. It does not need to contain all contexts for all child queues.
+
+The runtime establishes a group's driver object before supplying its handle
+to a member queue's `_0050` sizing or creation DDI. A queue may use contexts
+owned by itself, by its associated group, or both, subject to the
+[hardware queue context restrictions](#hardware-queue-creation).
+Runtime selection of member queues follows the
+[application grouping contract](command-queues.md#creator-ids);
+the UMD must not reinterpret a borrowed group handle as ownership of the
+group's lifetime.
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Scheduling group creation description.
+
+`hSchedulingGroup`
+
+Driver scheduling group handle.
+
+`hRTSchedulingGroup`
+
+Runtime scheduling group handle.
+
+<a id="scheduling-group-destruction"></a>
+
+#### PFND3D12DDI_DESTROYSCHEDULINGGROUP_0050
+
+Destroys a hardware scheduling group.
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HSCHEDULINGGROUP_0050 hSchedulingGroup );
+```
+
+DestroySchedulingGroup is called after successful creation and after member queues no longer need the group. The driver releases group state before the runtime reclaims associated contexts and private storage.
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`hSchedulingGroup`
+
+Driver scheduling group handle.
+
 <a id="queue-creation-descriptions"></a>
 
 ### Queue creation descriptions
@@ -527,13 +617,31 @@ without an associated group. It is not the runtime callback handle.
 
 <a id="queue-size-create-ddis"></a>
 
-### Queue sizing and creation DDIs
+<a id="queue-sizing-and-creation-ddis"></a>
+
+### Queue lifecycle DDIs
+
+#### PFND3D12DDI_CALCPRIVATECOMMANDQUEUESIZE_0050
 
 The `pfnCalcPrivateCommandQueueSize` DDI is used to calculate the size of a private command queue.
 
 ```cpp
-
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATECOMMANDQUEUESIZE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATECOMMANDQUEUE_0050* pArgs );
+```
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command queue creation description.
+
+#### PFND3D12DDI_CREATECOMMANDQUEUE_0050
+
+```cpp
 typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATECOMMANDQUEUE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATECOMMANDQUEUE_0050* pArgs, D3D12DDI_HCOMMANDQUEUE hCommandQueue, D3D12DDI_HRTCOMMANDQUEUE hRTCommandQueue);
 ```
 
@@ -551,6 +659,24 @@ for its queue's transport using the applicable runtime callbacks and their
 [synchronous creation window](#context-creation-window).
 The [Signal/Wait transport split](execution.md#queue-signal-wait) does not require every
 queue to use the same context or hardware queue submission path.
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+`pArgs`
+
+[in] Command queue creation description.
+
+`hCommandQueue`
+
+Driver command queue for the operation.
+
+`hRTCommandQueue`
+
+Runtime command queue handle.
 
 <a id="queue-destruction-ddi"></a>
 
@@ -573,133 +699,6 @@ Driver device receiving the call.
 `hCommandQueue`
 
 Driver command queue for the operation.
-
-
-
-#### PFND3D12DDI_CALCPRIVATECOMMANDQUEUESIZE_0050
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-[in] Command queue creation description.
-
-
-
-#### PFND3D12DDI_CREATECOMMANDQUEUE_0050
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-[in] Command queue creation description.
-
-`hCommandQueue`
-
-Driver command queue for the operation.
-
-`hRTCommandQueue`
-
-Runtime command queue handle.
-
-
-
-<a id="scheduling-group-lifecycle"></a>
-
-### Scheduling group sizing and creation
-
-```cpp
-typedef struct D3D12DDIARG_CREATESCHEDULINGGROUP_0050
-{
-    UINT                         NodeMask;
-} D3D12DDIARG_CREATESCHEDULINGGROUP_0050;
-
-typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* pArgs );
-typedef HRESULT ( APIENTRY* PFND3D12DDI_CREATESCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE hDevice, _In_ CONST D3D12DDIARG_CREATESCHEDULINGGROUP_0050* pArgs, D3D12DDI_HSCHEDULINGGROUP_0050 hSchedulingGroup, D3D12DDI_HRTSCHEDULINGGROUP_0050 hRTSchedulingGroup );
-```
-
-Scheduling group creation receives driver and runtime group handles. The driver uses the runtime handle for [group-associated context creation](#context-creation-callbacks).
-
-A scheduling group is a driver object that the runtime creates, and which must have at least one 3D/compute context created during its construction. The runtime allows multiple contexts to be constructed. Once the driver returns from CreateSchedulingGroup, no more contexts may be added.
-
-The scheduling group should contain all contexts which target shared hardware or resources that will be leveraged by any child command queues. It does not need to contain all contexts for all child queues.
-
-The runtime establishes a group's driver object before supplying its handle
-to a member queue's `_0050` sizing or creation DDI. A queue may use contexts
-owned by itself, by its associated group, or both, subject to the
-[hardware queue context restrictions](#hardware-queue-creation).
-Runtime selection of member queues follows the
-[application grouping contract](command-queues.md#creator-ids);
-the UMD must not reinterpret a borrowed group handle as ownership of the
-group's lifetime.
-
-<a id="scheduling-group-destruction"></a>
-
-#### PFND3D12DDI_DESTROYSCHEDULINGGROUP_0050
-
-Destroys a hardware scheduling group.
-
-```cpp
-typedef VOID ( APIENTRY* PFND3D12DDI_DESTROYSCHEDULINGGROUP_0050 )( D3D12DDI_HDEVICE hDevice, D3D12DDI_HSCHEDULINGGROUP_0050 hSchedulingGroup );
-```
-
-DestroySchedulingGroup is called after successful creation and after member queues no longer need the group. The driver releases group state before the runtime reclaims associated contexts and private storage.
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`hSchedulingGroup`
-
-Driver scheduling group handle.
-
-
-
-#### PFND3D12DDI_CALCPRIVATESCHEDULINGGROUPSIZE_0050
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-[in] Scheduling group creation description.
-
-
-
-#### PFND3D12DDI_CREATESCHEDULINGGROUP_0050
-
-##### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-`pArgs`
-
-[in] Scheduling group creation description.
-
-`hSchedulingGroup`
-
-Driver scheduling group handle.
-
-`hRTSchedulingGroup`
-
-Runtime scheduling group handle.
-
-
 
 <a id="context-creation-callbacks"></a>
 
@@ -904,4 +903,3 @@ named common device destruction callbacks.
 `pArgs`
 
 [in] Compatibility request identifying the context.
-

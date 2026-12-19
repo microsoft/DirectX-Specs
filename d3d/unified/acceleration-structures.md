@@ -588,80 +588,6 @@ primitives (described above).
 
 Maximum instance count in a top level acceleration structure: 2^24
 
-<a id="acceleration-structure-updates"></a>
-
-## Updates
-
-Apps can request to make an acceleration structure updateable, or
-request an update to an updateable acceleration structure, via
-[D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS](#d3d12_raytracing_acceleration_structure_build_flags)
-in [BuildRaytracingAccelerationStructure()](#buildraytracingaccelerationstructure).
-
-The updateable acceleration structures (before and after they have been
-updated) will not be as optimal in terms of raytracing performance as
-building a static acceleration structure from scratch. An update will be
-faster, however, than building an acceleration structure from scratch.
-
-For updates to be viable to implement, constraints are in place on what
-an app is allowed to change. For instance, with triangle geometry in
-bottom-level acceleration structures vertex positions can be
-updated. There is much more freedom of update allowed for instance
-descriptions in top-level acceleration structures. For more detail see
-[Acceleration structure update constraints](#acceleration-structure-update-constraints).
-
-<a id="acceleration-structure-update-constraints"></a>
-
-### Acceleration structure update constraints
-
-The following describes the data that an app can change to the inputs of
-an acceleration structure update relative to the inputs / flags etc.
-used to build the source acceleration structure. Note that per
-acceleration structure [Data rules](#data-rules), once built they never
-hold explicit references to the transient data used to build them, so it is fine
-for an update to provide data from different addresses in memory as long
-as the only changes in the data itself conform to the following
-restrictions.
-
-For triangle geometry with opacity micromap linkage, the additional permitted changes and required retained descriptions are defined by [`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS`](#d3d12_raytracing_acceleration_structure_build_flags) and [`D3D12_RAYTRACING_GEOMETRY_OMM_LINKAGE_DESC`](#d3d12_raytracing_geometry_omm_linkage_desc).
-
-> A rule of thumb is that the more that acceleration structure updates diverge from the original, the more that raytrace performance is likely to suffer. An implementation is expected to be able to retain whatever topology it might have in an acceleration structure during update.
-
-#### Bottom-level acceleration structure updates
-
-The VertexBuffer and/or Transform3x4 members of
-[D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC](#d3d12_raytracing_geometry_triangles_desc)
-can change. The Transform3x4 member cannot change between NULL \<-\>
-non-NULL, however. An app that wants to update Transform3x4 but doesn't
-have one initially can specify the identity matrix rather than NULL.
-
-Essentially this means vertex positions can change.
-
-The AABBs member of [D3D12_RAYTRACING_GEOMETRY_DESC](#d3d12_raytracing_geometry_desc)
-can change.
-
-Except for the opacity-micromap linkage updates described below, nothing else can change, so note that in particular this means no
-changes to properties like the number of geometries, VertexCount, or
-AABBCount, geometry flags, data formats, index buffer contents and so on.
-
-Note that if a bottom-level acceleration structure at a given address that is
-pointed to by top-level acceleration structures ever changes, those
-top-level acceleration structures are stale and must either be rebuilt
-or updated before they are valid to use again.
-
-#### Top-level acceleration structure updates
-
-The InstanceDescs member of [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs)
-can change.
-
-This refers to [D3D12_RAYTRACING_INSTANCE_DESC](#d3d12_raytracing_instance_desc)
-structures in GPU memory. The number of instances, defined by the
-NumDescs member of [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs), cannot change.
-
-So aside from the number of instances used in the top-level acceleration
-structure being fixed, the definitions of each of the instances can be
-completely redefined during an acceleration structure update, including
-which bottom-level acceleration structure each instance points to.
-
 <a id="storage-and-lifetime"></a>
 
 ## Storage and lifetime
@@ -1088,7 +1014,7 @@ Member                              | Definition
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PERFORM_UPDATE` |  Perform an acceleration structure update, as opposed to building from scratch. This is faster than a full build, but can negatively impact raytracing performance, especially if the positions of the underlying objects have changed significantly from the original build of the acceleration structure before updates.<br><br>See [Acceleration structure update constraints](#acceleration-structure-update-constraints).<br><br>If the addresses of the source and destination acceleration structures are identical, the update is performed in-place. Any other overlapping of address ranges of the source and destination is invalid. For non-overlapping source and destinations, the source acceleration structure is unmodified. The memory requirement for the output acceleration structure is the same as in the input acceleration structure.<br><br>The source acceleration structure must have specified `ALLOW_UPDATE` (and if needed `ALLOW_OMM_UPDATE`).<br><br>`PERFORM_UPDATE` is compatible with all other flags. The other flags selections, aside from `ALLOW_UPDATE`, `ALLOW_OMM_UPDATE`, and `PERFORM_UPDATE`, must match the flags in the source acceleration structure.<br><br>Acceleration structure updates can be performed in unlimited succession, as long as the source acceleration structure was created with `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_UPDATE` and/or `_ALLOW_OMM_UPDATE`, and if opting to continue allowing future updates, the build specifies the same combination of `ALLOW_UPDATE` and `ALLOW_OMM_UPDATE` flags (set can't change other than setting none if updates are forever finished).<br><br>If OMM linkage is present and not being updated, the original linkage description must still be passed into the update operation.<br><br>Applicable to TLAS and BLAS builds.  Not supported for [Opacity Micromap](#opacity-micromaps) Array builds where update doesn't apply.
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_OMM_UPDATE`   | The AS supports updates that change OMM linkage (fields of [D3D12_RAYTRACING_GEOMETRY_OMM_LINKAGE_DESC](#d3d12_raytracing_geometry_omm_linkage_desc)). Replacing an OMM array at the same location requires a linkage update for BLASes referencing it even though the linkage pointer didn't change. Specifying this flag may result in larger AS size and may reduce traversal performance.<br><br>Rules for when `ALLOW_OMM_UPDATE` can be set mirror the rules described for `ALLOW_UPDATE`, except only applicable if OMMs are present.<br><br>`ALLOW_OMM_UPDATE` can only be set if `ALLOW_UPDATE` is also set.<br><br>While any part of the linkage description can be changed, switching between having an OMM linkage at all and not having one isn't permitted.<br><br>If an acceleration structure with OMM linkage is having just its positions updated (not the OMM linkage), so `ALLOW_OMM_UPDATE` isn't specified, the update description still has to provide the original OMM linkage description.<br><br>Applicable to BLAS builds.<br><br>This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DISABLE_OMMS` | Only applicable for BLAS builds. If enabled, any instances referencing this BLAS are allowed to disable the OMM test through the [D3D12_RAYTRACING_INSTANCE_FLAG_DISABLE_OMMS](#d3d12_raytracing_instance_flags) flag. Specifying this build flag may result in some reductions in traversal performance. This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
-<a id="blas-triangle-data-access"></a>`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS` | <ins><!-- d3d12-review-inline:begin:acceleration-structures:blas-20261218:0:authored:access -->Required when building a conventional BLAS from which SM6.10 or later shaders will retrieve [object-space triangle positions](ray-traversal.md#triangle-object-space-positions).<!-- d3d12-review-inline:end:acceleration-structures:blas-20261218:0:authored:access --></ins><br><br><ins><!-- d3d12-review-inline:begin:acceleration-structures:blas-20261218:1:authored:publication -->**Note:** DirectX Agility SDK 1.621.0 omits this flag from `d3d12.h` and `d3d12.idl` in error. Applications using that SDK can define the flag locally with the value `0x100`.<!-- d3d12-review-inline:end:acceleration-structures:blas-20261218:1:authored:publication --></ins>
+<a id="blas-triangle-data-access"></a>`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS` | Required when building a conventional BLAS from which SM6.10 or later shaders will retrieve [object-space triangle positions](ray-traversal.md#triangle-object-space-positions).<br><br>**Note:** DirectX Agility SDK 1.621.0 omits this flag from `d3d12.h` and `d3d12.idl` in error. Applications using that SDK can define the flag locally with the value `0x100`.
 
 <a id="recording-contexts"></a>
 
@@ -1241,6 +1167,80 @@ Optional array of descriptions for postbuild info to generate describing propert
 
 None. Command list errors are reported through the [recording error and Close contract](execution.md#close).
 
+<a id="acceleration-structure-updates"></a>
+
+## Updates
+
+Apps can request to make an acceleration structure updateable, or
+request an update to an updateable acceleration structure, via
+[D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS](#d3d12_raytracing_acceleration_structure_build_flags)
+in [BuildRaytracingAccelerationStructure()](#buildraytracingaccelerationstructure).
+
+The updateable acceleration structures (before and after they have been
+updated) will not be as optimal in terms of raytracing performance as
+building a static acceleration structure from scratch. An update will be
+faster, however, than building an acceleration structure from scratch.
+
+For updates to be viable to implement, constraints are in place on what
+an app is allowed to change. For instance, with triangle geometry in
+bottom-level acceleration structures vertex positions can be
+updated. There is much more freedom of update allowed for instance
+descriptions in top-level acceleration structures. For more detail see
+[Acceleration structure update constraints](#acceleration-structure-update-constraints).
+
+<a id="acceleration-structure-update-constraints"></a>
+
+### Acceleration structure update constraints
+
+The following describes the data that an app can change to the inputs of
+an acceleration structure update relative to the inputs / flags etc.
+used to build the source acceleration structure. Note that per
+acceleration structure [Data rules](#data-rules), once built they never
+hold explicit references to the transient data used to build them, so it is fine
+for an update to provide data from different addresses in memory as long
+as the only changes in the data itself conform to the following
+restrictions.
+
+For triangle geometry with opacity micromap linkage, the additional permitted changes and required retained descriptions are defined by [`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS`](#d3d12_raytracing_acceleration_structure_build_flags) and [`D3D12_RAYTRACING_GEOMETRY_OMM_LINKAGE_DESC`](#d3d12_raytracing_geometry_omm_linkage_desc).
+
+> A rule of thumb is that the more that acceleration structure updates diverge from the original, the more that raytrace performance is likely to suffer. An implementation is expected to be able to retain whatever topology it might have in an acceleration structure during update.
+
+#### Bottom-level acceleration structure updates
+
+The VertexBuffer and/or Transform3x4 members of
+[D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC](#d3d12_raytracing_geometry_triangles_desc)
+can change. The Transform3x4 member cannot change between NULL \<-\>
+non-NULL, however. An app that wants to update Transform3x4 but doesn't
+have one initially can specify the identity matrix rather than NULL.
+
+Essentially this means vertex positions can change.
+
+The AABBs member of [D3D12_RAYTRACING_GEOMETRY_DESC](#d3d12_raytracing_geometry_desc)
+can change.
+
+Except for the [opacity-micromap linkage updates](#d3d12_raytracing_acceleration_structure_build_flags), nothing else can change, so note that in particular this means no
+changes to properties like the number of geometries, VertexCount, or
+AABBCount, geometry flags, data formats, index buffer contents and so on.
+
+Note that if a bottom-level acceleration structure at a given address that is
+pointed to by top-level acceleration structures ever changes, those
+top-level acceleration structures are stale and must either be rebuilt
+or updated before they are valid to use again.
+
+#### Top-level acceleration structure updates
+
+The InstanceDescs member of [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs)
+can change.
+
+This refers to [D3D12_RAYTRACING_INSTANCE_DESC](#d3d12_raytracing_instance_desc)
+structures in GPU memory. The number of instances, defined by the
+NumDescs member of [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs), cannot change.
+
+So aside from the number of instances used in the top-level acceleration
+structure being fixed, the definitions of each of the instances can be
+completely redefined during an acceleration structure update, including
+which bottom-level acceleration structure each instance points to.
+
 <a id="emitraytracingaccelerationstructurepostbuildinfo"></a>
 
 ## ID3D12GraphicsCommandList4::EmitRaytracingAccelerationStructurePostbuildInfo
@@ -1384,6 +1384,8 @@ Member                              | Definition
 `UINT64 NumBottomLevelAccelerationStructurePointers` | This union entry only applies for top level acceleration structures. How many 64bit GPUVAs will be at the start of the serialized acceleration structure (after [D3D12_SERIALIZED_RAYTRACING_ACCELERATION_STRUCTURE_HEADER1](#d3d12_serialized_raytracing_acceleration_structure_header1)). For a top-level acceleration structure, the pointers indicate the acceleration structures being referred to.<br><br>When deserializing happens, these pointers to bottom level pointers must be initialized by the app in the serialized data (just after the header) to the new locations where the bottom level acceleration structures will reside. These new locations pointed to at deserialize time need not have been populated with bottom-level acceleration structures yet, as long as they have been initialized with the expected deserialized data structures before use in raytracing. During deserialization, the driver reads the new pointers, using them to produce an equivalent top-level acceleration structure to the original.
 `UINT64 NumBottomLevelAccelerationStructureHeaderAndPointerListPairs` | This union entry applies for bottom-level acceleration structures. How many sets {[D3D12_RAYTRACING_SERIALIZED_BLOCK](#d3d12_raytracing_serialized_block), list of pointers the described block type} will be at the start of the serialized acceleration structure (after [D3D12_SERIALIZED_RAYTRACING_ACCELERATION_STRUCTURE_HEADER1](#d3d12_serialized_raytracing_acceleration_structure_header1)).  This could be `0` if no additional blocks are needed, such as no use of Opacity Micromap arrays.<br><br>When deserializing happens, this additional block information must be initialized by the app in the serialized data (just after the header) to the new locations where the specified data (e.g. Opacity Micromap arrays) will reside.  The list of entries includes at least entries that actually have objects linked to them.  But also some devices the list will be interspersed with `null` entries for entries that don't have objects linked, while other devices may prune out the null entries.  Consumers of the list must simply ignore null entries, if any.  Non null locations pointed to at deserialize time need not have been populated with data (e.g. Opacity Micromap arrays) yet, as long as they have been initialized with the expected deserialized data structures before use in raytracing. During deserialization, the driver reads the new pointers, using them to produce an equivalent acceleration structure to the original.
 
+<a id="deserialization-pointer-fixups"></a>
+
 Patching these pointer lists relocates references; it does not replace the referenced objects with different contents. Each non-NULL patched pointer must identify the corresponding original object or a copy of it, including a copy restored by deserialization, with the contents required by the serialized referring object. Those contents must be preserved apart from address relocation and representation changes permitted by the copy or deserialization operation. Independently rebuilding an object with the same build inputs or merely equivalent raytracing behavior is not sufficient to satisfy this requirement.
 
 In particular, a BLAS must be deserialized with references to the corresponding original Opacity Micromap arrays or copies of those arrays, not a different OMM set. Deserialization is not an OMM linkage update, even if the BLAS was built with `ALLOW_OMM_UPDATE`; changing OMM linkage requires the applicable build or update operation. Likewise, TLAS deserialization must retain references to the corresponding original BLASes or copies of them, not substitute different BLASes.
@@ -1486,9 +1488,9 @@ Value                               | Definition
 ---------                           | ----------
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_CLONE` | Copy an acceleration structure or Opacity Micromap array while fixing up any self-referential pointers that may be present so that the destination is a self-contained match for the source. Any external pointers to other acceleration structures remain unchanged from source to destination in the copy. The size of the destination is identical to the size of the source.<br><br>With legacy barriers, the source and destination memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).<br><br>The destination and source memory addresses must be 256-byte aligned ([`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT`](#constants)), or 128 bytes for [Opacity Micromap](#opacity-micromaps) arrays ([D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_BYTE_ALIGNMENT](#constants)).
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_COMPACT` | Similar to the clone mode, producing a functionally equivalent acceleration structure to source in the destination. Compact mode also fits the destination into a potentially smaller memory footprint (certainly no larger). The size required for the destination can be retrieved beforehand from [EmitRaytracingAccelerationStructurePostbuildInfo()](#emitraytracingaccelerationstructurepostbuildinfo).<br><br>This mode is only valid if the source acceleration structure was originally built with the [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_COMPACTION](#d3d12_raytracing_acceleration_structure_build_flags) flag, otherwise results are undefined.<br><br>With legacy barriers, the source and destination memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).<br><br>The destination and source memory addresses must be 256-byte aligned, see [`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT`](#constants), or 128 bytes for [Opacity Micromap](#opacity-micromaps) arrays ([D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_BYTE_ALIGNMENT](#constants)).
-`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_VISUALIZATION_DECODE_FOR_TOOLS` | Destination takes the layout described in [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER](#d3d12_build_raytracing_acceleration_structure_tools_visualization_header). The size required for the destination can be retrieved beforehand from [EmitRaytracingAccelerationStructurePostbuildInfo()](#emitraytracingaccelerationstructurepostbuildinfo).<br><br>This mode is intended for tools such as PIX only, though nothing stops any app from using it. The output is essentially the inverse of an acceleration structure or Opacity Micromap array build. Its decoded input data is self-contained in the destination buffer, but references to already-built acceleration structures or Opacity Micromap arrays remain external object references. For example, returned TLAS instance descriptions reference the existing built BLASes, and returned OMM linkage references the existing built Opacity Micromap array. The operation does not recursively copy those built objects or substitute pointers to their visualization data. Tools that need their contents decode the referenced objects separately.<br><br>For top-level acceleration structures, the output includes a set of instance descriptions that are identical to the data used in the original build and in the same order.<br><br>For bottom-level acceleration structures, the output includes a set of geometry descriptions *roughly* matching the data used in the original build. The output is only a rough match for the original in part because of the tolerances allowed in the specification for [acceleration structures](#acceleration-structure-properties), and in part because reporting exactly the same structure as is conceptually encoded may not be simple.<br><br>AABBs returned for procedural primitives, for instance, could be more conservative (larger) in volume and even different in number than what is actually in the acceleration structure representation (because it may not be clean to expose the exact representation).<br><br>Geometries (each with its own geometry description) must appear in the same order as in the original build, as [shader table indexing](raytracing-pipelines.md#hit-group-table-indexing) calculations depend on this.<br><br>For BLAS with type `D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`, all fields in the `D3D12_RAYTRACING_GEOMETRY_DESC.OmmTriangles.pOmmLinkage` including `OpacityMicromapIndexBuffer` can be modified vs original input but the OMM assigned through the entry in `OpacityMicromapIndexBuffer` is *compatible* with the original OMM for every triangle. Compatible means the OMM yields the same state (transparent, opaque, unknown transparent or unknown opaque) at any point of the triangle. The exception is special index cannot be replaced by regular index into OMM array, or vice versa, even if content uniformly matches the state implied by the special index.<br><br>For Opacity Micromap arrays the output is a lossless representation of original input expressed as a [D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC](#d3d12_raytracing_opacity_micromap_array_desc) after the header, with `pOmmHistogram` as a GPUVA within the result memory buffer rather than CPU pointer. The implementation is allowed to return `PerOmmDescs` descriptor fields `ByteOffset`, `SubdivisionLevel`, `Format` different as long as related OMM data in `InputBuffer` together with the descriptor is compatible with the original input. Again, the reason for that is implementation may up-convert some OMMs to higher SubdivisionLevel or promote 2-state to 4-state vs the original format.<br><br> The `pOmmHistogram` contents are necessary for the caller to be able to understand the size of data pointed to by `InputBuffer` (there isn't an explicit size parameter).  For BLAS with type `D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`, the `D3D12_RAYTRACING_GEOMETRY_DESC.OmmTriangles` member ([D3D12_RAYTRACING_GEOMETRY_OMM_TRIANGLES_DESC](#d3d12_raytracing_geometry_omm_triangles_desc)) has its CPU pointer members reinterpreted as GPUVAs within the result memory buffer.<br><br> These visualization structures overall are sufficient for tools/PIX to be able to give the application some visual sense of the acceleration structure the driver made out of the app's input. Visualization can help reveal driver bugs in acceleration structures if what is shown grossly mismatches the data the application used to create the acceleration structure, beyond allowed tolerances.<br><br>With legacy barriers, the source memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).<br><br>With legacy barriers, the destination memory must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`.<br><br>The destination and source memory addresses must be 256-byte aligned ([`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT`](#constants)), or 128 bytes for [Opacity Micromap](#opacity-micromaps) arrays ([D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_BYTE_ALIGNMENT](#constants)).
+`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_VISUALIZATION_DECODE_FOR_TOOLS` | Destination takes the layout described in [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER](#d3d12_build_raytracing_acceleration_structure_tools_visualization_header). The size required for the destination can be retrieved beforehand from [EmitRaytracingAccelerationStructurePostbuildInfo()](#emitraytracingaccelerationstructurepostbuildinfo).<br><br>This mode is intended for tools such as PIX only, though nothing stops any app from using it. The output is essentially the inverse of an acceleration structure or Opacity Micromap array build. Its decoded input data is self-contained in the destination buffer, but references to already-built acceleration structures or Opacity Micromap arrays remain external object references. For example, returned TLAS instance descriptions reference the existing built BLASes, and returned OMM linkage references the existing built Opacity Micromap array. The operation does not recursively copy those built objects or substitute pointers to their visualization data. Tools that need their contents decode the referenced objects separately.<br><br>For top-level acceleration structures, the output includes a set of instance descriptions that are identical to the data used in the original build and in the same order.<br><br>For bottom-level acceleration structures, the output includes a set of [geometry descriptions](#visualization-detail) *roughly* matching the data used in the original build. The output is only a rough match for the original in part because of the tolerances allowed in the specification for [acceleration structures](#acceleration-structure-properties), and in part because reporting exactly the same structure as is conceptually encoded may not be simple.<br><br>AABBs returned for procedural primitives, for instance, could be more conservative (larger) in volume and even different in number than what is actually in the acceleration structure representation (because it may not be clean to expose the exact representation).<br><br>Geometries (each with its own geometry description) must appear in the same order as in the original build, as [shader table indexing](raytracing-pipelines.md#hit-group-table-indexing) calculations depend on this.<br><br>For BLAS with type `D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`, all fields in the `D3D12_RAYTRACING_GEOMETRY_DESC.OmmTriangles.pOmmLinkage` including `OpacityMicromapIndexBuffer` can be modified vs original input but the OMM assigned through the entry in `OpacityMicromapIndexBuffer` is *compatible* with the original OMM for every triangle. Compatible means the OMM yields the same state (transparent, opaque, unknown transparent or unknown opaque) at any point of the triangle. The exception is special index cannot be replaced by regular index into OMM array, or vice versa, even if content uniformly matches the state implied by the special index.<br><br>For Opacity Micromap arrays the output is a lossless representation of original input expressed as a [D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC](#d3d12_raytracing_opacity_micromap_array_desc) after the header, with `pOmmHistogram` as a GPUVA within the result memory buffer rather than CPU pointer. The implementation is allowed to return `PerOmmDescs` descriptor fields `ByteOffset`, `SubdivisionLevel`, `Format` different as long as related OMM data in `InputBuffer` together with the descriptor is compatible with the original input. Again, the reason for that is implementation may up-convert some OMMs to higher SubdivisionLevel or promote 2-state to 4-state vs the original format.<br><br> The `pOmmHistogram` contents are necessary for the caller to be able to understand the size of data pointed to by `InputBuffer` (there isn't an explicit size parameter).  For BLAS with type `D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`, the `D3D12_RAYTRACING_GEOMETRY_DESC.OmmTriangles` member ([D3D12_RAYTRACING_GEOMETRY_OMM_TRIANGLES_DESC](#d3d12_raytracing_geometry_omm_triangles_desc)) has its CPU pointer members reinterpreted as GPUVAs within the result memory buffer.<br><br> These visualization structures overall are sufficient for tools/PIX to be able to give the application some visual sense of the acceleration structure the driver made out of the app's input. Visualization can help reveal driver bugs in acceleration structures if what is shown grossly mismatches the data the application used to create the acceleration structure, beyond allowed tolerances.<br><br>With legacy barriers, the source memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).<br><br>With legacy barriers, the destination memory must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`.<br><br>The destination and source memory addresses must be 256-byte aligned ([`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT`](#constants)), or 128 bytes for [Opacity Micromap](#opacity-micromaps) arrays ([D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_BYTE_ALIGNMENT](#constants)).
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_SERIALIZE` | Destination takes the layout and size described in the documentation for [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_SERIALIZATION_DESC](#d3d12_raytracing_acceleration_structure_postbuild_info_serialization_desc), itself a struct generated via [EmitRaytracingAccelerationStructurePostbuildInfo()](#emitraytracingaccelerationstructurepostbuildinfo).<br><br>This mode serializes an acceleration structure or Opacity Micromap array so that an app or tools/PIX can store it to a file for later reuse, typically on a different device instance, via deserialization.<br><br>With legacy barriers, the source memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).<br><br>With legacy barriers, the destination memory must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`.<br><br>When serializing a top-level acceleration structure the bottom-level acceleration structures it refers to do not have to still be present/intact in memory. Likewise bottom-level acceleration structures can be serialized independent of whether any top-level acceleration structures are pointing to them. Opacity Micromap arrays can be independently serialized as well. Said another way, order of serialization of acceleration structures or OMM arrays doesn't matter.
-`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_DESERIALIZE` | Source must be a serialized acceleration structure, with any pointers (directly after the header) fixed to point to their new locations, as discussed in the [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_SERIALIZATION_DESC](#d3d12_raytracing_acceleration_structure_postbuild_info_serialization_desc) section. These fixups must preserve the corresponding referenced objects as specified there; they do not permit substituting different BLASes, Opacity Micromap arrays, or other referenced objects.<br><br>Destination gets an acceleration structure that is functionally equivalent to the acceleration structure that was originally serialized. It does not matter what order top-level and bottom-level acceleration structures (that the top-level refers to) are deserialized, as long as by the time a top-level acceleration structure is used for raytracing or acceleration structure updates its referenced bottom-level acceleration structures are present.<br><br>Deserialization requires `CheckDriverMatchingIdentifier` to report `D3D12_DRIVER_MATCHING_IDENTIFIER_COMPATIBLE_WITH_DEVICE` for the serialized data's identifier. There is no guarantee of compatibility across any particular driver upgrade or pair of devices. This isn't intended to be used for caching acceleration structures, as running a full acceleration structure build is likely to be faster than loading one from disk.<br><br>While intended for tools/PIX, nothing stops any app from using this.<br><br>With legacy barriers, the source memory must be in state `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`.<br><br>With legacy barriers, the destination memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).
+`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_DESERIALIZE` | Source must be a serialized acceleration structure, with any pointers (directly after the header) fixed to point to their new locations, as discussed in the [D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_SERIALIZATION_DESC](#d3d12_raytracing_acceleration_structure_postbuild_info_serialization_desc) section. These [fixups](#deserialization-pointer-fixups) must preserve the corresponding referenced objects as specified there; they do not permit substituting different BLASes, Opacity Micromap arrays, or other referenced objects.<br><br>Destination gets an acceleration structure that is functionally equivalent to the acceleration structure that was originally serialized. It does not matter what order top-level and bottom-level acceleration structures (that the top-level refers to) are deserialized, as long as by the time a top-level acceleration structure is used for raytracing or acceleration structure updates its referenced bottom-level acceleration structures are present.<br><br>Deserialization requires [`CheckDriverMatchingIdentifier`](#checkdrivermatchingidentifier) to report `D3D12_DRIVER_MATCHING_IDENTIFIER_COMPATIBLE_WITH_DEVICE` for the serialized data's identifier. There is no guarantee of compatibility across any particular driver upgrade or pair of devices. This isn't intended to be used for caching acceleration structures, as running a full acceleration structure build is likely to be faster than loading one from disk.<br><br>While intended for tools/PIX, nothing stops any app from using this.<br><br>With legacy barriers, the source memory must be in state `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`.<br><br>With legacy barriers, the destination memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).
 
 <a id="visualization-detail"></a>
 
@@ -1507,6 +1509,31 @@ For AABBs, any spatial volume contained in the original set of
 AABBs must be contained in the set of output AABBs, but may
 cover a larger volume with either a larger or smaller number of
 AABBs.
+
+<a id="d3d12_build_raytracing_acceleration_structure_tools_visualization_header"></a>
+
+### D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER
+
+```cpp
+typedef struct D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER
+{
+    D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE Type;
+    UINT NumDescs;
+} D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER;
+
+// Depending on Type field, NumDescs above is followed by either:
+// D3D12_RAYTRACING_INSTANCE_DESC InstanceDescs[NumDescs]
+// or D3D12_RAYTRACING_GEOMETRY_DESC GeometryDescs[NumDescs]
+// or D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC (NumDescs == 1 in this case)
+
+// For D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC, the pOmmHistogram pointer becomes a GPUVA instead of CPU pointer
+
+```
+
+This describes the GPU memory layout of an acceleration structure
+visualization. It is a bit like the inverse of the inputs to an
+acceleration structure build, focused on simply the instance or geometry
+details depending on the acceleration structure type.
 
 <a id="d3d12_serialized_raytracing_acceleration_structure_header"></a>
 
@@ -1623,31 +1650,6 @@ Type of block that will follow a `D3D12_RAYTRACING_SERIALIZED_BLOCK` header in a
 Value                                                           | Definition
 -----                                                           | ----------
 `D3D12_RAYTRACING_SERIALIZED_BLOCK_TYPE_OPACITY_MICROMAPS` | Indicates that an array of OMM Array pointers follow the block header.  The list of entries includes at least geometries that actually have OMMs linked to them.  But also some devices the list will be interspersed with `null` entries for geometries that don't have OMMs linked, while other devices may prune out the null entries.  Consumers of the list must simply ignore null entries, if any.
-
-<a id="d3d12_build_raytracing_acceleration_structure_tools_visualization_header"></a>
-
-### D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER
-
-```cpp
-typedef struct D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER
-{
-    D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE Type;
-    UINT NumDescs;
-} D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER;
-
-// Depending on Type field, NumDescs above is followed by either:
-// D3D12_RAYTRACING_INSTANCE_DESC InstanceDescs[NumDescs]
-// or D3D12_RAYTRACING_GEOMETRY_DESC GeometryDescs[NumDescs]
-// or D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC (NumDescs == 1 in this case)
-
-// For D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC, the pOmmHistogram pointer becomes a GPUVA instead of CPU pointer
-
-```
-
-This describes the GPU memory layout of an acceleration structure
-visualization. It is a bit like the inverse of the inputs to an
-acceleration structure build, focused on simply the instance or geometry
-details depending on the acceleration structure type.
 
 <a id="checkdrivermatchingidentifier"></a>
 

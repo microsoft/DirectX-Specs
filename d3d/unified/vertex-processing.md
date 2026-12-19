@@ -20,9 +20,9 @@ Instanced geometry rendering is enabled by allowing the sequential traversal, in
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:27:modified:edit -->The selected [graphics PSO](pipeline-state.md#graphics-description) contains the input layout and topology class. The command list supplies the vertex/index buffer views and [detailed primitive topology](#topology-enumeration).<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:27:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-state-owners:0:authored:section-20261117-input-state -->See [Input and output buffer bindings](command-list-state.md#buffer-bindings), [Base graphics state](command-list-state.md#base-graphics), and [Indirect execution](command-list-state.md#indirect).<!-- d3d12-review-inline:end:geometry:N-state-owners:0:authored:section-20261117-input-state --></ins>
-
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:31:modified:edit -->[Draw commands](#direct-draws) use the current IA state.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:31:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:geometry:N-state-owners:0:authored:section-20261117-input-state -->See [Input and output buffer bindings](command-list-state.md#buffer-bindings), [Base graphics state](command-list-state.md#base-graphics), and [Indirect execution](command-list-state.md#indirect).<!-- d3d12-review-inline:end:geometry:N-state-owners:0:authored:section-20261117-input-state --></ins>
 
 <a id="buffer-views"></a>
 
@@ -32,7 +32,7 @@ Instanced geometry rendering is enabled by allowing the sequential traversal, in
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-layout:0 -->Input layout elements declare 1D Buffer structure layout. Structure fields are defined with format and offset, plus a shader input semantic. Multiple elements (from one or more structures) can not feed a single register.<!-- d3d12-review-inline:end:geometry:H-layout:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:4:modified:revision -->Vertex/index views are supplied directly, not through descriptor heap handles.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:4:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:4:modified:revision -->Vertex/index views are supplied directly, not through descriptor heap handles.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:4:modified:revision --></ins> <ins><!-- d3d12-review-inline:begin:vertex-processing:architecture:0:authored:views -->See [IASetVertexBuffers](#iasetvertexbuffers) and [IASetIndexBuffer](#iasetindexbuffer).<!-- d3d12-review-inline:end:vertex-processing:architecture:0:authored:views --></ins>
 
 <a id="d3d12_vertex_buffer_view"></a>
 
@@ -145,141 +145,26 @@ typedef enum D3D_PRIMITIVE_TOPOLOGY
 typedef D3D_PRIMITIVE_TOPOLOGY D3D12_PRIMITIVE_TOPOLOGY;
 ```
 
-## Recording requirements
-
-<ins><!-- d3d12-review-inline:begin:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 -->Draws require a compatible graphics PSO, root signature and detailed topology. Bound resources must satisfy [recording/execution lifetime](execution.md#lifetime), [residency](resources.md#residency), and the applicable [legacy states](synchronization.md#legacy-resource-states) or [enhanced access rules](synchronization.md#barrier-access). Vertex buffer and index buffer reads have distinct access categories. Binding a view does not perform a transition.<!-- d3d12-review-inline:end:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 --></ins>
-
-<a id="input-binding-apis"></a>
-
-## Input binding APIs
-
-<a id="iasetprimitivetopology"></a>
-
-### ID3D12GraphicsCommandList::IASetPrimitiveTopology
-
-#### Declaration
-
-```cpp
-void IASetPrimitiveTopology(
-    D3D12_PRIMITIVE_TOPOLOGY PrimitiveTopology
-    );
-```
-
-#### Behavior
-
-Bind information about the primitive type, and data order that describes input data for the input assembler stage.
-
-#### Parameters
-
-`PrimitiveTopology`
-
-[in] The type of primitive and ordering of the primitive data (see [D3D_PRIMITIVE_TOPOLOGY](#d3d-primitive-topology)).
-
-#### Return values
-
-None
-
-#### Draw constraints
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:188:modified:edit -->At draw time, the selected topology must be [compatible](pipeline-state.md#compatibility) with the PSO's `PrimitiveTopologyType` and active shader stages. `D3D_PRIMITIVE_TOPOLOGY_UNDEFINED` is not a drawable topology.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:188:modified:edit --></ins>
-
-<a id="iasetvertexbuffers"></a>
-
-### ID3D12GraphicsCommandList::IASetVertexBuffers
-
-#### Declaration
-
-```cpp
-void IASetVertexBuffers(
-    UINT StartSlot,
-    UINT NumViews,
-    const D3D12_VERTEX_BUFFER_VIEW* pViews
-    );
-```
-
-#### Behavior
-
-Sets <ins><!-- d3d12-review-inline:begin:geometry:B-IASetVertexBuffers:0:modified:source-ebf9a366c8365344-0-0 -->vertex buffer views in the input assembler binding slots<!-- d3d12-review-inline:end:geometry:B-IASetVertexBuffers:0:modified:source-ebf9a366c8365344-0-0 --></ins>.
-
-#### Parameters
-
-`StartSlot`
-
-[in] Index into the device's zero-based array to begin setting vertex buffers. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:212:modified:edit -->`StartSlot` must be less than 32.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:212:modified:edit --></ins>
-
-`NumViews`
-
-[in] The number of views in the `pViews` array. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:216:modified:edit -->`NumViews` must not exceed `32 - StartSlot`. A valid zero count changes no slots.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:216:modified:edit --></ins>
-
-`pViews`
-
-[in, optional] Specifies the vertex buffer views in an array of [D3D12_VERTEX_BUFFER_VIEW](#d3d12_vertex_buffer_view) structures. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:220:modified:edit -->A null `pViews` clears `NumViews` slots starting at `StartSlot`. Slots outside the specified range are unchanged.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:220:modified:edit --></ins>
-
-#### Return values
-
-None
-
-<a id="iasetindexbuffer"></a>
-
-### ID3D12GraphicsCommandList::IASetIndexBuffer
-
-#### Declaration
-
-```cpp
-void IASetIndexBuffer(
-    const D3D12_INDEX_BUFFER_VIEW* pView
-    );
-```
-
-#### Behavior
-
-Sets the view for the index buffer.
-
-Only one index buffer can be bound to the graphics pipeline at any one time.
-
-#### Parameters
-
-`pView`
-
-[in, optional] The view specifies the index buffer's address, size, and [DXGI_FORMAT](formats.md#dxgi-format), as a pointer to a [D3D12_INDEX_BUFFER_VIEW](#d3d12_index_buffer_view) structure. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:252:modified:edit -->A null `pView` unbinds the index buffer.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:252:modified:edit --></ins>
-
-#### Return values
-
-None
-
-<a id="iasetindexbufferstripcutvalue"></a>
-
-### ID3D12GraphicsCommandList9::IASetIndexBufferStripCutValue
-
-#### Declaration
-
-```cpp
-void IASetIndexBufferStripCutValue(
-    D3D12_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue
-    );
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:geometry:N-dynamic-cut:0:authored:migration-db1a4d889ccd9f9b-0 -->Sets the current [index buffer strip cut value](command-list-state.md#dynamic-application-state).<!-- d3d12-review-inline:end:geometry:N-dynamic-cut:0:authored:migration-db1a4d889ccd9f9b-0 --></ins>
-
-#### Parameters
-
-`IBStripCutValue`
-
-<ins><!-- d3d12-review-inline:begin:geometry:N-dynamic-cut-parameter:1:authored:migration-068a1a587895ac6f-0 -->The [strip cut value](#strip-cuts) to set.<!-- d3d12-review-inline:end:geometry:N-dynamic-cut-parameter:1:authored:migration-068a1a587895ac6f-0 --></ins>
-
-#### Return values
-
-None
-
 <a id="direct-draws"></a>
 
 ## Direct draw APIs
 
+<ins><!-- d3d12-review-inline:begin:geometry:N-indirect-canonical-owner:0:authored:migration-8be6cb352ae246f8-0 -->The [non-indexed](indirect-execution.md#draw-arguments) and [indexed](indirect-execution.md#draw-indexed-arguments) indirect draw arguments use the same field meanings and traversal rules as [DrawInstanced](#drawinstanced) and [DrawIndexedInstanced](#drawindexedinstanced).<!-- d3d12-review-inline:end:geometry:N-indirect-canonical-owner:0:authored:migration-8be6cb352ae246f8-0 --></ins>
+
 <ins><!-- d3d12-review-inline:begin:geometry:N-work-DrawInstanced:0:authored:migration-4e978bfbab16b567-0 -->A zero per-instance count or zero `InstanceCount` generates no primitives.<!-- d3d12-review-inline:end:geometry:N-work-DrawInstanced:0:authored:migration-4e978bfbab16b567-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-indirect-canonical-owner:0:authored:migration-8be6cb352ae246f8-0 -->The [non-indexed](indirect-execution.md#draw-arguments) and [indexed](indirect-execution.md#draw-indexed-arguments) indirect draw arguments use the same field meanings and traversal rules as [DrawInstanced](#drawinstanced) and [DrawIndexedInstanced](#drawindexedinstanced).<!-- d3d12-review-inline:end:geometry:N-indirect-canonical-owner:0:authored:migration-8be6cb352ae246f8-0 --></ins>
+### Recording requirements
+
+<ins><!-- d3d12-review-inline:begin:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 -->Draws require a compatible graphics PSO, root signature and detailed topology. Bound resources must satisfy [recording/execution lifetime](execution.md#lifetime), [residency](resources.md#residency), and the applicable [legacy states](synchronization.md#legacy-resource-states) or [enhanced access rules](synchronization.md#barrier-access). Vertex buffer and index buffer reads have distinct access categories. Binding a view does not perform a transition.<!-- d3d12-review-inline:end:geometry:N-recording:0:authored:migration-768b109eb947bbc0-0 --></ins>
+
+<a id="draw-support"></a>
+
+### Draw support requirements
+
+| Resource | Minimum level of support required |
+| --- | --- |
+| <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:24:modified:revision -->DrawInstanced()<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:24:modified:revision --></ins> Vertex Count (including instancing) | 2<sup>32</sup> |
+| <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:25:modified:revision -->DrawIndexedInstanced()<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:25:modified:revision --></ins> Vertex Count (including instancing) | 2<sup>32</sup> |
 
 <a id="drawinstanced"></a>
 
@@ -479,6 +364,8 @@ for(UINT InstanceID = 0;  InstanceID < InstanceCount; InstanceID++)
 
 ### Indexed address generation
 
+<ins><!-- d3d12-review-inline:begin:vertex-processing:architecture:1:authored:restart -->For `IsCutIndex`, see [Strip cuts and restart](#strip-cuts).<!-- d3d12-review-inline:end:vertex-processing:architecture:1:authored:restart --></ins>
+
 ```cpp
 UINT VertexBufferElementAddressInBytes[32][32]; // [D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT]
                                                 // [D3D12_IA_VERTEX_INPUT_STRUCTURE_ELEMENT_COUNT]
@@ -580,6 +467,82 @@ for(UINT InstanceID = 0; InstanceID < InstanceCount; InstanceID++)
 } //instance loop
 ```
 
+<a id="fetching-rules"></a>
+
+## Fetching rules
+
+<a id="arithmetic"></a>
+
+### Arithmetic precision
+
+<ins><!-- d3d12-review-inline:begin:geometry:H-arithmetic:0:modified:migration-8c63112fea5d6688-0 -->The Input Assembler performs 32-bit unsigned integer arithmetic, conforming to the IA addressing pseudocode shown in this spec. In other words, should any calculation overflow 32-bits, it would wrap - and should that result happen to fall back into a valid range for the scenario, so be it. Wherever input parameters are listed as signed integers (such as BaseVertexLocation in [DrawIndexedInstanced()](#drawindexedinstanced)) they are interpreted, unaltered, as unsigned 32-bit numbers, used in unsigned 32-bit addressing arithmetic, producing unsigned 32-bit results.<!-- d3d12-review-inline:end:geometry:H-arithmetic:0:modified:migration-8c63112fea5d6688-0 --></ins>
+
+<a id="bounds"></a>
+
+### Addressing bounds
+
+Any calculated address that would fall out of bounds for a Buffer being accessed results in out-of-bounds behavior being invoked, where the return is 0 in all non-missing components of the format (defined in the Input Layout), and the default for missing components (see [Defaults for Missing Components](formats.md#missing-components)). This out-of-bounds behavior applies, for example, when an index refers to a vertex number that is outside of the bound vertex buffer.
+
+The minimum extent for the bounds is any initial offset applied on the Buffer (so "negative" indexing isn't a feature).
+
+<a id="conversion"></a>
+
+### Conversion and unbound inputs
+
+When the Input Assembler reads Elements of data from Buffers, the data is converted to the appropriate 32-bit data type for the [Format](formats.md#interpretation) interpretation specified. The conversion uses the [Data Conversion](numeric-and-data-rules.md#numeric-3-2) rules. If the source data contains 32-bit per-component float, UINT or SINT data, it is read without modifying the bits at all (no conversion).
+
+If a Vertex Buffer or Index Buffer is read by the Input Assembler, but the slot being read has no Buffer bound, the result of the read is 0 for all expected components. Even though there is format information available via the input layout, defaults are not applied to missing channels for this case.
+
+<a id="alignment"></a>
+
+### Alignment
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:957:modified:edit -->The IA requires aligned element addresses. Element offsets, buffer starting addresses and structure strides determine that alignment.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:957:modified:edit --></ins>
+
+- The alignment of an Element in a structure in memory must be, in bytes, the nearest power of 2 greater or equal to the width of the Element's format, or 4, whichever is less.
+Thus alignment is always at 1 byte, 2 bytes or 4 byte granularity. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:26:modified:revision -->Without unrestricted vertex element alignment, both the structure’s starting address and each element’s offset within the structure must meet that element’s alignment requirement.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:26:modified:revision --></ins>
+
+- The magnitude of any initial offset into a 1D buffer, and/or the structure stride, must result in the Elements in the Buffer remaining
+aligned as per the previous rule.
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:27:authored:revision -->When [`UnrestrictedVertexElementAlignmentSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) is `TRUE`, `AlignedByteOffset` and `BufferLocation` need not be aligned separately. Their sum and each subsequent element address computed using the stride must meet the element’s alignment requirement.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:27:authored:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:28:modified:revision -->D3D12 validates such layouts in two steps:<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:28:modified:revision --></ins>
+1. At input layout creation, if and only if it is determined to be impossible to correctly align all elements of an input layout at any offset, <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:29:modified:revision -->pipeline state creation fails<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:29:modified:revision --></ins> and the debug layer will report an error.
+2. At draw, the debug layer will then validate that the address provided in the vertex buffer description is compatible with the input layout, i.e., will result in each element of the layout being aligned correctly.
+
+<ins><!-- d3d12-review-inline:begin:geometry:H-alignment:6 -->Violations of required data alignment result in undefined behavior.<!-- d3d12-review-inline:end:geometry:H-alignment:6 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:59:modified:revision -->Example byte alignments for vertex element [formats](formats.md#interpretation):<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:59:modified:revision --></ins>
+
+- R8_UINT: 1
+
+- R16_UINT: 2
+
+- R32G32_FLOAT: 4
+
+- R32G32B32A32_UINT: 4
+
+- R11G11B10_FLOAT: 4
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:977:modified:edit -->Buffer offsets in [shader resource views](binding.md#buffer-srv) and [unordered access views](binding.md#buffer-uav) have separate alignment requirements.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:977:modified:edit --></ins>
+
+<a id="reusing-inputs"></a>
+
+### Reusing and overlapping inputs
+
+It is perfectly legal to read any given memory Buffer in multiple places in the Pipeline, including the IA, simultaneously, even applying different interpretations to the data in the Buffer. A single Buffer can even be set as input at multiple slots at a single stage such as the IA.
+
+For example, suppose an application has a Vertex Shader that requires 2 different sets of input texture coordinates. One scenario could be to use 2 different input Buffers to provide the different texture coordinates to be fetched by the IA (or both texture coordinates could be interleaved in one Buffer). But an alternate, equally valid scenario is to reuse the same source data to supply both texture coordinates to what the Vertex Shader expects as two different sets. This is simply a matter of binding the same input Buffer to two different input slots.
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1002:modified:edit -->Another way to achieve the same effect of reusing a single set of data is to bind the source texture coordinate Buffer to a single slot and provide a data declaration where the definition of 2 different texture coordinates overlaps (same structure offset). Partial overlap of types in a data declaration is also permitted.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1002:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1004:modified:edit -->The [stride](#d3d12_vertex_buffer_view) need not be large enough to contain all the fields defined for the structure. It must satisfy the [alignment](#alignment) rules. The IA uses the [address generation](#address-generation) calculations even when successive structures overlap.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1004:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1006:modified:edit -->It is legal to have a single Buffer containing both vertex data and index data, and thus bind the Buffer at both a Vertex Buffer input slot and as an Index Buffer simultaneously. One might store indices at the beginning of the Buffer and the vertex data being referred to elsewhere in the same Buffer.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1006:modified:edit --></ins>
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1008:modified:edit -->A Vertex Shader can also read directly from the same Vertex Buffer that the IA uses to supply its input vertices, for example to access other vertices.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1008:modified:edit --></ins>
+
 <a id="primitive-assembly"></a>
 
 ## Primitive assembly
@@ -610,7 +573,7 @@ An interesting property of all the topologies with adjacency (except line strips
 
 ### Patch topologies
 
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:20:modified:revision -->The 32 patch topologies represent patches with 1 through 32 control points.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:20:modified:revision --></ins> These Patch topologies can be used with [Tessellation](tessellation.md#tessellation). Also, when Tessellation is [disabled](tessellation.md#tessellation-enablement) (meaning no Hull Shader and no Domain Shader bound), they can be fed to the Geometry Shader and/or Stream Output, allowing patch data to be saved to memory, and allowing non-traditional primitive types to be fed to the GS (such as simulating cubes using 8 control point patches to represent 8 vertices). <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:21:authored:revision -->See [Untessellated patches and rasterization](tessellation.md#untessellated-patches-rasterizer).<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:21:authored:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:20:modified:revision -->The 32 patch topologies represent patches with 1 through 32 control points.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:20:modified:revision --></ins> These Patch topologies can be used with [Tessellation](tessellation.md#tessellation). Also, when Tessellation is [disabled](tessellation.md#tessellation-enablement) (meaning no Hull Shader and no Domain Shader bound), they can be fed to the Geometry Shader and/or Stream Output, allowing patch data to be saved to memory, and allowing non-traditional primitive types to be fed to the GS <ins><!-- d3d12-review-inline:begin:vertex-processing:architecture:2:modified:cube -->(see the [cube example](tessellation.md#untessellated-patches-gs))<!-- d3d12-review-inline:end:vertex-processing:architecture:2:modified:cube --></ins>. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:21:authored:revision -->See [Untessellated patches and rasterization](tessellation.md#untessellated-patches-rasterizer).<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:21:authored:revision --></ins>
 
 <a id="strip-cuts"></a>
 
@@ -845,83 +808,6 @@ for(UINT InstanceID = 0; InstanceID < InstanceCount; InstanceID++)
 } // instance loop
 ```
 
-<a id="fetching-rules"></a>
-
-## Fetching rules
-
-<a id="arithmetic"></a>
-
-### Arithmetic precision
-
-<ins><!-- d3d12-review-inline:begin:geometry:H-arithmetic:0:modified:migration-8c63112fea5d6688-0 -->The Input Assembler performs 32-bit unsigned integer arithmetic, conforming to the IA addressing pseudocode shown in this spec. In other words, should any calculation overflow 32-bits, it would wrap - and should that result happen to fall back into a valid range for the scenario, so be it. Wherever input parameters are listed as signed integers (such as BaseVertexLocation in [DrawIndexedInstanced()](#drawindexedinstanced)) they are interpreted, unaltered, as unsigned 32-bit numbers, used in unsigned 32-bit addressing arithmetic, producing unsigned 32-bit results.<!-- d3d12-review-inline:end:geometry:H-arithmetic:0:modified:migration-8c63112fea5d6688-0 --></ins>
-
-<a id="bounds"></a>
-
-### Addressing bounds
-
-Any calculated address that would fall out of bounds for a Buffer being accessed results in out-of-bounds behavior being invoked, where the return is 0 in all non-missing components of the format (defined in the Input Layout), and the default for missing components (see [Defaults for Missing Components](formats.md#missing-components)). This out-of-bounds behavior applies, for example, when an index refers to a vertex number that is outside of the bound vertex buffer.
-
-The minimum extent for the bounds is any initial offset applied on the Buffer (so "negative" indexing isn't a feature).
-
-<a id="draw-support"></a>
-
-### Draw support requirements
-
-| Resource | Minimum level of support required |
-| --- | --- |
-| <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:24:modified:revision -->DrawInstanced()<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:24:modified:revision --></ins> Vertex Count (including instancing) | 2<sup>32</sup> |
-| <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:25:modified:revision -->DrawIndexedInstanced()<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:25:modified:revision --></ins> Vertex Count (including instancing) | 2<sup>32</sup> |
-
-<a id="alignment"></a>
-
-### Alignment
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:957:modified:edit -->The IA requires aligned element addresses. Element offsets, buffer starting addresses and structure strides determine that alignment.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:957:modified:edit --></ins>
-
-- The alignment of an Element in a structure in memory must be, in bytes, the nearest power of 2 greater or equal to the width of the Element's format, or 4, whichever is less.
-Thus alignment is always at 1 byte, 2 bytes or 4 byte granularity. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:26:modified:revision -->Without unrestricted vertex element alignment, both the structure’s starting address and each element’s offset within the structure must meet that element’s alignment requirement.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:26:modified:revision --></ins>
-
-- The magnitude of any initial offset into a 1D buffer, and/or the structure stride, must result in the Elements in the Buffer remaining
-aligned as per the previous rule.
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:27:authored:revision -->When [`UnrestrictedVertexElementAlignmentSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options13) is `TRUE`, `AlignedByteOffset` and `BufferLocation` need not be aligned separately. Their sum and each subsequent element address computed using the stride must meet the element’s alignment requirement.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:27:authored:revision --></ins>
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:28:modified:revision -->D3D12 validates such layouts in two steps:<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:28:modified:revision --></ins>
-1. At input layout creation, if and only if it is determined to be impossible to correctly align all elements of an input layout at any offset, <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:29:modified:revision -->pipeline state creation fails<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:29:modified:revision --></ins> and the debug layer will report an error.
-2. At draw, the debug layer will then validate that the address provided in the vertex buffer description is compatible with the input layout, i.e., will result in each element of the layout being aligned correctly.
-
-<ins><!-- d3d12-review-inline:begin:geometry:H-alignment:6 -->Violations of required data alignment result in undefined behavior.<!-- d3d12-review-inline:end:geometry:H-alignment:6 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:59:modified:revision -->Example byte alignments for vertex element [formats](formats.md#interpretation):<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:59:modified:revision --></ins>
-
-- R8_UINT: 1
-
-- R16_UINT: 2
-
-- R32G32_FLOAT: 4
-
-- R32G32B32A32_UINT: 4
-
-- R11G11B10_FLOAT: 4
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:977:modified:edit -->Buffer offsets in [shader resource views](binding.md#buffer-srv) and [unordered access views](binding.md#buffer-uav) have separate alignment requirements.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:977:modified:edit --></ins>
-
-<a id="reusing-inputs"></a>
-
-### Reusing and overlapping inputs
-
-It is perfectly legal to read any given memory Buffer in multiple places in the Pipeline, including the IA, simultaneously, even applying different interpretations to the data in the Buffer. A single Buffer can even be set as input at multiple slots at a single stage such as the IA.
-
-For example, suppose an application has a Vertex Shader that requires 2 different sets of input texture coordinates. One scenario could be to use 2 different input Buffers to provide the different texture coordinates to be fetched by the IA (or both texture coordinates could be interleaved in one Buffer). But an alternate, equally valid scenario is to reuse the same source data to supply both texture coordinates to what the Vertex Shader expects as two different sets. This is simply a matter of binding the same input Buffer to two different input slots.
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1002:modified:edit -->Another way to achieve the same effect of reusing a single set of data is to bind the source texture coordinate Buffer to a single slot and provide a data declaration where the definition of 2 different texture coordinates overlaps (same structure offset). Partial overlap of types in a data declaration is also permitted.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1002:modified:edit --></ins>
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1004:modified:edit -->The [stride](#d3d12_vertex_buffer_view) need not be large enough to contain all the fields defined for the structure. It must satisfy the [alignment](#alignment) rules. The IA uses the [address generation](#address-generation) calculations even when successive structures overlap.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1004:modified:edit --></ins>
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1006:modified:edit -->It is legal to have a single Buffer containing both vertex data and index data, and thus bind the Buffer at both a Vertex Buffer input slot and as an Index Buffer simultaneously. One might store indices at the beginning of the Buffer and the vertex data being referred to elsewhere in the same Buffer.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1006:modified:edit --></ins>
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1008:modified:edit -->A Vertex Shader can also read directly from the same Vertex Buffer that the IA uses to supply its input vertices, for example to access other vertices.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1008:modified:edit --></ins>
-
 <a id="shader-fetching"></a>
 
 ### Fetching in the IA or in shaders
@@ -931,14 +817,6 @@ For example, suppose an application has a Vertex Shader that requires 2 differen
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:36:authored:revision -->Starting with shader model 6.8, a vertex shader can read the draw offsets separately from the generated identifiers. [`SV_StartVertexLocation`](dxil.md#startvertexlocation) supplies `StartVertexLocation` for `DrawInstanced` or the signed `BaseVertexLocation` for `DrawIndexedInstanced`. [`SV_StartInstanceLocation`](dxil.md#startinstancelocation) supplies `StartInstanceLocation` for both methods. See [`ExtendedCommandInfoSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21).<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:36:authored:revision --></ins>
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1016:modified:edit -->No guarantees or requirements are made by D3D12, however, as to the performance characteristics of using alternative mechanisms to perform a task that can be performed by an explicit feature intended for that task in the Pipeline.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1016:modified:edit --></ins>
-
-<a id="conversion"></a>
-
-### Conversion and unbound inputs
-
-When the Input Assembler reads Elements of data from Buffers, the data is converted to the appropriate 32-bit data type for the [Format](formats.md#interpretation) interpretation specified. The conversion uses the [Data Conversion](numeric-and-data-rules.md#numeric-3-2) rules. If the source data contains 32-bit per-component float, UINT or SINT data, it is read without modifying the bits at all (no conversion).
-
-If a Vertex Buffer or Index Buffer is read by the Input Assembler, but the slot being read has no Buffer bound, the result of the read is 0 for all expected components. Even though there is format information available via the input layout, defaults are not applied to missing channels for this case.
 
 <a id="worked-example"></a>
 
@@ -1148,6 +1026,18 @@ shaders in the PSO. This is what is validated against storage limits.
 Drivers must do the same if they need to determine unambiguously what
 might depend on ViewID.
 
+<a id="geometry-view-tessellation"></a>
+
+### Tessellation factor selection
+
+When View Instancing is used with Tessellation, an application may want
+the same <ins><!-- d3d12-review-inline:begin:vertex-processing:architecture:3:modified:factors -->[tessellation factor selections](tessellation.md#tessellation-factor-output)<!-- d3d12-review-inline:end:vertex-processing:architecture:3:modified:factors --></ins> to apply to all views so that
+topology is consistent across views (such as for stereo rendering --
+matching triangles to allow for stereo fusion). This can be accomplished
+by computing tessellation factors without referencing SV_ViewID, such
+as basing the calculations on view 0 for instance (therefore shared for
+all views). <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:52:modified:revision -->The application can then use SV_ViewID for other patch calculations as needed, even if this repeats some work for view 0.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:52:modified:revision --></ins>
+
 <a id="geometry-view-flexibility"></a>
 
 ### Implementation flexibility
@@ -1185,21 +1075,6 @@ dependent code.
 
 <ins><!-- d3d12-review-inline:begin:geometry:STAGES-view-tier3:0:modified:migration-a87690e12765843f-0 -->At Tier 3, the implementation of view instancing always occurs at the first shader stage that references SV_ViewID (or rasterizer, whichever is earliest). This indicates that redundant non SV_ViewID dependent shader work across view instances is relatively minimal. Redundant shading is limited to just the first SV_ViewID dependent shader stage's code, if not avoided completely.<!-- d3d12-review-inline:end:geometry:STAGES-view-tier3:0:modified:migration-a87690e12765843f-0 --></ins>
 
-<a id="view-instancing-statistics"></a>
-
-### Pipeline statistics
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:48:modified:revision -->The contribution of view instances to the [traditional graphics pipeline's per-stage statistics](counters-queries-and-predication.md#d3d12-query-data-pipeline-statistics) and to [`MSPrimitives`](counters-queries-and-predication.md#mesh-statistics) depends on the device's `D3D12_VIEW_INSTANCING_TIER`. At Tier 1, view instances increase all these counts whether or not a shader references `SV_ViewID`. For Tiers 2 and 3, when a shader references `SV_ViewID`, let *X* be the first such stage.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:48:modified:revision --></ins>
-
-| View instancing tier | Statistics for stages before *X* | Statistics for *X* and later stages |
-|---|---|---|
-| Tier 2 | View instances may or may not increase the counts. | View instances increase the counts. |
-| Tier 3 | View instances do not increase the counts. | View instances increase the counts. |
-
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:49:modified:revision -->For `MSPrimitives`, the stage used for this comparison is the mesh shader. At Tier 3, for example, if only the pixel shader references `SV_ViewID`, view instances increase `PSInvocations` but not the earlier traditional graphics pipeline counts or `MSPrimitives`.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:49:modified:revision --></ins>
-
-On D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED devices, view instancing doesn't affect MSPrimitives.
-
 <a id="geometry-view-uav"></a>
 
 ### UAV accesses
@@ -1217,18 +1092,6 @@ accesses per-view. <ins><!-- d3d12-review-inline:begin:vertex-processing:destina
 results of UAV reads before the rasterizer are not SV_ViewID dependent.
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1311:modified:edit -->For [mesh shader dependency analysis](amplification-and-mesh-shaders.md#sv_viewid), a global memory read at an address that depends on `SV_ViewID` is itself dependent on `SV_ViewID`.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1311:modified:edit --></ins>
-
-<a id="geometry-view-tessellation"></a>
-
-### Tessellation factor selection
-
-When View Instancing is used with Tessellation, an application may want
-the same tessellation factor selections to apply to all views so that
-topology is consistent across views (such as for stereo rendering --
-matching triangles to allow for stereo fusion). This can be accomplished
-by computing tessellation factors without referencing SV_ViewID, such
-as basing the calculations on view 0 for instance (therefore shared for
-all views). <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:52:modified:revision -->The application can then use SV_ViewID for other patch calculations as needed, even if this repeats some work for view 0.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:52:modified:revision --></ins>
 
 <a id="geometry-view-ordering"></a>
 
@@ -1275,6 +1138,21 @@ the same <ins><!-- d3d12-review-inline:begin:geometry:STAGES-view-overlap:0:modi
 area are undefined given the flexibility implementations have in
 progressing through work over separate views.
 
+<a id="view-instancing-statistics"></a>
+
+### Pipeline statistics
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:48:modified:revision -->The contribution of view instances to the [traditional graphics pipeline's per-stage statistics](counters-queries-and-predication.md#d3d12-query-data-pipeline-statistics) and to [`MSPrimitives`](counters-queries-and-predication.md#mesh-statistics) depends on the device's `D3D12_VIEW_INSTANCING_TIER`. At Tier 1, view instances increase all these counts whether or not a shader references `SV_ViewID`. For Tiers 2 and 3, when a shader references `SV_ViewID`, let *X* be the first such stage.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:48:modified:revision --></ins>
+
+| View instancing tier | Statistics for stages before *X* | Statistics for *X* and later stages |
+|---|---|---|
+| Tier 2 | View instances may or may not increase the counts. | View instances increase the counts. |
+| Tier 3 | View instances do not increase the counts. | View instances increase the counts. |
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:49:modified:revision -->For `MSPrimitives`, the stage used for this comparison is the mesh shader. At Tier 3, for example, if only the pixel shader references `SV_ViewID`, view instances increase `PSInvocations` but not the earlier traditional graphics pipeline counts or `MSPrimitives`.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:49:modified:revision --></ins>
+
+On D3D12_VIEW_INSTANCING_TIER_NOT_SUPPORTED devices, view instancing doesn't affect MSPrimitives.
+
 <a id="setviewinstancemask"></a>
 
 ### ID3D12GraphicsCommandList1::SetViewInstanceMask
@@ -1300,6 +1178,130 @@ the distinct bundle input/output behavior.<!-- d3d12-review-inline:end:geometry:
 `Mask`
 
 If bit *i* starting from the LSB is set, view instance *i* is enabled.
+
+#### Return values
+
+None
+
+<a id="input-binding-apis"></a>
+
+## Input binding APIs
+
+<a id="iasetprimitivetopology"></a>
+
+### ID3D12GraphicsCommandList::IASetPrimitiveTopology
+
+#### Declaration
+
+```cpp
+void IASetPrimitiveTopology(
+    D3D12_PRIMITIVE_TOPOLOGY PrimitiveTopology
+    );
+```
+
+#### Behavior
+
+Bind information about the primitive type, and data order that describes input data for the input assembler stage.
+
+#### Parameters
+
+`PrimitiveTopology`
+
+[in] The type of primitive and ordering of the primitive data (see [D3D_PRIMITIVE_TOPOLOGY](#d3d-primitive-topology)).
+
+#### Return values
+
+None
+
+#### Draw constraints
+
+<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:188:modified:edit -->At draw time, the selected topology must be [compatible](pipeline-state.md#compatibility) with the PSO's `PrimitiveTopologyType` and active shader stages. `D3D_PRIMITIVE_TOPOLOGY_UNDEFINED` is not a drawable topology.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:188:modified:edit --></ins>
+
+<a id="iasetvertexbuffers"></a>
+
+### ID3D12GraphicsCommandList::IASetVertexBuffers
+
+#### Declaration
+
+```cpp
+void IASetVertexBuffers(
+    UINT StartSlot,
+    UINT NumViews,
+    const D3D12_VERTEX_BUFFER_VIEW* pViews
+    );
+```
+
+#### Behavior
+
+Sets <ins><!-- d3d12-review-inline:begin:geometry:B-IASetVertexBuffers:0:modified:source-ebf9a366c8365344-0-0 -->vertex buffer views in the input assembler binding slots<!-- d3d12-review-inline:end:geometry:B-IASetVertexBuffers:0:modified:source-ebf9a366c8365344-0-0 --></ins>.
+
+#### Parameters
+
+`StartSlot`
+
+[in] Index into the device's zero-based array to begin setting vertex buffers. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:212:modified:edit -->`StartSlot` must be less than 32.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:212:modified:edit --></ins>
+
+`NumViews`
+
+[in] The number of views in the `pViews` array. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:216:modified:edit -->`NumViews` must not exceed `32 - StartSlot`. A valid zero count changes no slots.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:216:modified:edit --></ins>
+
+`pViews`
+
+[in, optional] Specifies the vertex buffer views in an array of [D3D12_VERTEX_BUFFER_VIEW](#d3d12_vertex_buffer_view) structures. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:220:modified:edit -->A null `pViews` clears `NumViews` slots starting at `StartSlot`. Slots outside the specified range are unchanged.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:220:modified:edit --></ins>
+
+#### Return values
+
+None
+
+<a id="iasetindexbuffer"></a>
+
+### ID3D12GraphicsCommandList::IASetIndexBuffer
+
+#### Declaration
+
+```cpp
+void IASetIndexBuffer(
+    const D3D12_INDEX_BUFFER_VIEW* pView
+    );
+```
+
+#### Behavior
+
+Sets the view for the index buffer.
+
+Only one index buffer can be bound to the graphics pipeline at any one time.
+
+#### Parameters
+
+`pView`
+
+[in, optional] The view specifies the index buffer's address, size, and [DXGI_FORMAT](formats.md#dxgi-format), as a pointer to a [D3D12_INDEX_BUFFER_VIEW](#d3d12_index_buffer_view) structure. <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:252:modified:edit -->A null `pView` unbinds the index buffer.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:252:modified:edit --></ins>
+
+#### Return values
+
+None
+
+<a id="iasetindexbufferstripcutvalue"></a>
+
+### ID3D12GraphicsCommandList9::IASetIndexBufferStripCutValue
+
+#### Declaration
+
+```cpp
+void IASetIndexBufferStripCutValue(
+    D3D12_INDEX_BUFFER_STRIP_CUT_VALUE IBStripCutValue
+    );
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:geometry:N-dynamic-cut:0:authored:migration-db1a4d889ccd9f9b-0 -->Sets the current [index buffer strip cut value](command-list-state.md#dynamic-application-state).<!-- d3d12-review-inline:end:geometry:N-dynamic-cut:0:authored:migration-db1a4d889ccd9f9b-0 --></ins>
+
+#### Parameters
+
+`IBStripCutValue`
+
+<ins><!-- d3d12-review-inline:begin:geometry:N-dynamic-cut-parameter:1:authored:migration-068a1a587895ac6f-0 -->The [strip cut value](#strip-cuts) to set.<!-- d3d12-review-inline:end:geometry:N-dynamic-cut-parameter:1:authored:migration-068a1a587895ac6f-0 --></ins>
 
 #### Return values
 

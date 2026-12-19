@@ -18,6 +18,94 @@ The runtime validates the meta command GUID against an approved list. This check
 
 ## Reflection and parameter layout
 
+<ins><!-- d3d12-review-inline:begin:meta-commands:structure:0:authored:stages -->The application [creates an instance](#createmetacommand) of the selected algorithm on the device. It records [initialization](#initializemetacommand) and [execution](#executemetacommand) on command lists. The application can [query the parameters](#enumeratemetacommandparameters) for each stage separately.<!-- d3d12-review-inline:end:meta-commands:structure:0:authored:stages --></ins>
+
+<a id="d3d12_meta_command_desc"></a>
+
+### D3D12_META_COMMAND_DESC
+
+```cpp
+typedef struct D3D12_META_COMMAND_DESC
+{
+    GUID Id;
+    LPCWSTR Name;
+    D3D12_GRAPHICS_STATES InitializationDirtyState;
+    D3D12_GRAPHICS_STATES ExecutionDirtyState;
+} D3D12_META_COMMAND_DESC;
+```
+
+#### Members
+
+`Id`
+
+A [GUID](https://learn.microsoft.com/en-us/windows/win32/api/guiddef/ns-guiddef-guid) uniquely identifying the meta command.
+
+`Name`
+
+The meta command name.
+
+[`InitializationDirtyState`](command-list-state.md#initializationdirtystate)
+
+The [`D3D12_GRAPHICS_STATES`](#d3d12_graphics_states) flags identify the command list states modified by [initialization](#initializemetacommand).
+
+[`ExecutionDirtyState`](command-list-state.md#executiondirtystate)
+
+The [`D3D12_GRAPHICS_STATES`](#d3d12_graphics_states) flags identify the command list states modified by [execution](#executemetacommand).
+
+<a id="d3d12_graphics_states"></a>
+
+### D3D12_GRAPHICS_STATES
+
+```cpp
+typedef enum D3D12_GRAPHICS_STATES
+{
+    D3D12_GRAPHICS_STATE_NONE = 0,
+    D3D12_GRAPHICS_STATE_IA_VERTEX_BUFFERS = (1 << 0),
+    D3D12_GRAPHICS_STATE_IA_INDEX_BUFFER = (1 << 1),
+    D3D12_GRAPHICS_STATE_IA_PRIMITIVE_TOPOLOGY = (1 << 2),
+    D3D12_GRAPHICS_STATE_DESCRIPTOR_HEAP = (1 << 3),
+    D3D12_GRAPHICS_STATE_GRAPHICS_ROOT_SIGNATURE = (1 << 4),
+    D3D12_GRAPHICS_STATE_COMPUTE_ROOT_SIGNATURE = (1 << 5),
+    D3D12_GRAPHICS_STATE_RS_VIEWPORTS = (1 << 6),
+    D3D12_GRAPHICS_STATE_RS_SCISSOR_RECTS = (1 << 7),
+    D3D12_GRAPHICS_STATE_PREDICATION = (1 << 8),
+    D3D12_GRAPHICS_STATE_OM_RENDER_TARGETS = (1 << 9),
+    D3D12_GRAPHICS_STATE_OM_STENCIL_REF = (1 << 10),
+    D3D12_GRAPHICS_STATE_OM_BLEND_FACTOR = (1 << 11),
+    D3D12_GRAPHICS_STATE_PIPELINE_STATE = (1 << 12),
+    D3D12_GRAPHICS_STATE_SO_TARGETS = (1 << 13),
+    D3D12_GRAPHICS_STATE_OM_DEPTH_BOUNDS = (1 << 14),
+    D3D12_GRAPHICS_STATE_SAMPLE_POSITIONS = (1 << 15),
+    D3D12_GRAPHICS_STATE_VIEW_INSTANCE_MASK = (1 << 16),
+
+} D3D12_GRAPHICS_STATES;
+```
+
+Defines flags that specify states related to a graphics command list. Values can be bitwise OR'd together.
+
+#### Constants
+
+| Constant | Meaning |
+| --- | --- |
+| `D3D12_GRAPHICS_STATE_NONE` | Specifies no state. |
+| `D3D12_GRAPHICS_STATE_IA_VERTEX_BUFFERS` | Specifies the state of the vertex buffer bindings on the input assembler stage. |
+| `D3D12_GRAPHICS_STATE_IA_INDEX_BUFFER` | Specifies the state of the index buffer binding on the input assembler stage. |
+| `D3D12_GRAPHICS_STATE_IA_PRIMITIVE_TOPOLOGY` | Specifies the state of the primitive topology value set on the input assembler stage. |
+| `D3D12_GRAPHICS_STATE_DESCRIPTOR_HEAP` | Specifies the state of the currently bound descriptor heaps. |
+| `D3D12_GRAPHICS_STATE_GRAPHICS_ROOT_SIGNATURE` | Specifies the state of the currently set graphics root signature. |
+| `D3D12_GRAPHICS_STATE_COMPUTE_ROOT_SIGNATURE` | Specifies the state of the currently set compute root signature. |
+| `D3D12_GRAPHICS_STATE_RS_VIEWPORTS` | Specifies the state of the viewports bound to the rasterizer stage. |
+| `D3D12_GRAPHICS_STATE_RS_SCISSOR_RECTS` | Specifies the state of the scissor rectangles bound to the rasterizer stage. |
+| `D3D12_GRAPHICS_STATE_PREDICATION` | Specifies the predicate state. |
+| `D3D12_GRAPHICS_STATE_OM_RENDER_TARGETS` | Specifies the state of the render targets bound to the output merger stage. |
+| `D3D12_GRAPHICS_STATE_OM_STENCIL_REF` | Specifies the state of the reference value for depth stencil tests set on the output merger stage. |
+| `D3D12_GRAPHICS_STATE_OM_BLEND_FACTOR` | Specifies the state of the blend factor set on the output merger stage. |
+| `D3D12_GRAPHICS_STATE_PIPELINE_STATE` | Specifies the state of the pipeline state object. |
+| `D3D12_GRAPHICS_STATE_SO_TARGETS` | Specifies the state of the buffer views bound to the stream output stage. |
+| `D3D12_GRAPHICS_STATE_OM_DEPTH_BOUNDS` | Specifies the state of the depth bounds set on the output merger stage. |
+| `D3D12_GRAPHICS_STATE_SAMPLE_POSITIONS` | Specifies the state of the sample positions. |
+| `D3D12_GRAPHICS_STATE_VIEW_INSTANCE_MASK` | Specifies the state of the view instances mask. |
+
 <a id="d3d12_meta_command_parameter_stage"></a>
 
 ### D3D12_META_COMMAND_PARAMETER_STAGE
@@ -133,92 +221,6 @@ A stage with parameters requires its parameter value block. A null parameter blo
 <a id="parameter-validation"></a>
 
 The debug layer validates parameter block sizes and supplied GPU virtual addresses and descriptor handles during creation, initialization and execution.
-
-<a id="d3d12_meta_command_desc"></a>
-
-### D3D12_META_COMMAND_DESC
-
-```cpp
-typedef struct D3D12_META_COMMAND_DESC
-{
-    GUID Id;
-    LPCWSTR Name;
-    D3D12_GRAPHICS_STATES InitializationDirtyState;
-    D3D12_GRAPHICS_STATES ExecutionDirtyState;
-} D3D12_META_COMMAND_DESC;
-```
-
-#### Members
-
-`Id`
-
-A [GUID](https://learn.microsoft.com/en-us/windows/win32/api/guiddef/ns-guiddef-guid) uniquely identifying the meta command.
-
-`Name`
-
-The meta command name.
-
-[`InitializationDirtyState`](command-list-state.md#initializationdirtystate)
-
-The [`D3D12_GRAPHICS_STATES`](#d3d12_graphics_states) flags identify the command list states modified by [initialization](#initializemetacommand).
-
-[`ExecutionDirtyState`](command-list-state.md#executiondirtystate)
-
-The [`D3D12_GRAPHICS_STATES`](#d3d12_graphics_states) flags identify the command list states modified by [execution](#executemetacommand).
-
-<a id="d3d12_graphics_states"></a>
-
-### D3D12_GRAPHICS_STATES
-
-```cpp
-typedef enum D3D12_GRAPHICS_STATES
-{
-    D3D12_GRAPHICS_STATE_NONE = 0,
-    D3D12_GRAPHICS_STATE_IA_VERTEX_BUFFERS = (1 << 0),
-    D3D12_GRAPHICS_STATE_IA_INDEX_BUFFER = (1 << 1),
-    D3D12_GRAPHICS_STATE_IA_PRIMITIVE_TOPOLOGY = (1 << 2),
-    D3D12_GRAPHICS_STATE_DESCRIPTOR_HEAP = (1 << 3),
-    D3D12_GRAPHICS_STATE_GRAPHICS_ROOT_SIGNATURE = (1 << 4),
-    D3D12_GRAPHICS_STATE_COMPUTE_ROOT_SIGNATURE = (1 << 5),
-    D3D12_GRAPHICS_STATE_RS_VIEWPORTS = (1 << 6),
-    D3D12_GRAPHICS_STATE_RS_SCISSOR_RECTS = (1 << 7),
-    D3D12_GRAPHICS_STATE_PREDICATION = (1 << 8),
-    D3D12_GRAPHICS_STATE_OM_RENDER_TARGETS = (1 << 9),
-    D3D12_GRAPHICS_STATE_OM_STENCIL_REF = (1 << 10),
-    D3D12_GRAPHICS_STATE_OM_BLEND_FACTOR = (1 << 11),
-    D3D12_GRAPHICS_STATE_PIPELINE_STATE = (1 << 12),
-    D3D12_GRAPHICS_STATE_SO_TARGETS = (1 << 13),
-    D3D12_GRAPHICS_STATE_OM_DEPTH_BOUNDS = (1 << 14),
-    D3D12_GRAPHICS_STATE_SAMPLE_POSITIONS = (1 << 15),
-    D3D12_GRAPHICS_STATE_VIEW_INSTANCE_MASK = (1 << 16),
-
-} D3D12_GRAPHICS_STATES;
-```
-
-Defines flags that specify states related to a graphics command list. Values can be bitwise OR'd together.
-
-#### Constants
-
-| Constant | Meaning |
-| --- | --- |
-| `D3D12_GRAPHICS_STATE_NONE` | Specifies no state. |
-| `D3D12_GRAPHICS_STATE_IA_VERTEX_BUFFERS` | Specifies the state of the vertex buffer bindings on the input assembler stage. |
-| `D3D12_GRAPHICS_STATE_IA_INDEX_BUFFER` | Specifies the state of the index buffer binding on the input assembler stage. |
-| `D3D12_GRAPHICS_STATE_IA_PRIMITIVE_TOPOLOGY` | Specifies the state of the primitive topology value set on the input assembler stage. |
-| `D3D12_GRAPHICS_STATE_DESCRIPTOR_HEAP` | Specifies the state of the currently bound descriptor heaps. |
-| `D3D12_GRAPHICS_STATE_GRAPHICS_ROOT_SIGNATURE` | Specifies the state of the currently set graphics root signature. |
-| `D3D12_GRAPHICS_STATE_COMPUTE_ROOT_SIGNATURE` | Specifies the state of the currently set compute root signature. |
-| `D3D12_GRAPHICS_STATE_RS_VIEWPORTS` | Specifies the state of the viewports bound to the rasterizer stage. |
-| `D3D12_GRAPHICS_STATE_RS_SCISSOR_RECTS` | Specifies the state of the scissor rectangles bound to the rasterizer stage. |
-| `D3D12_GRAPHICS_STATE_PREDICATION` | Specifies the predicate state. |
-| `D3D12_GRAPHICS_STATE_OM_RENDER_TARGETS` | Specifies the state of the render targets bound to the output merger stage. |
-| `D3D12_GRAPHICS_STATE_OM_STENCIL_REF` | Specifies the state of the reference value for depth stencil tests set on the output merger stage. |
-| `D3D12_GRAPHICS_STATE_OM_BLEND_FACTOR` | Specifies the state of the blend factor set on the output merger stage. |
-| `D3D12_GRAPHICS_STATE_PIPELINE_STATE` | Specifies the state of the pipeline state object. |
-| `D3D12_GRAPHICS_STATE_SO_TARGETS` | Specifies the state of the buffer views bound to the stream output stage. |
-| `D3D12_GRAPHICS_STATE_OM_DEPTH_BOUNDS` | Specifies the state of the depth bounds set on the output merger stage. |
-| `D3D12_GRAPHICS_STATE_SAMPLE_POSITIONS` | Specifies the state of the sample positions. |
-| `D3D12_GRAPHICS_STATE_VIEW_INSTANCE_MASK` | Specifies the state of the view instances mask. |
 
 <a id="discovery-and-creation"></a>
 
@@ -344,7 +346,7 @@ Creates an instance of the specified meta command.
 
 [in] For [single-adapter operation](devices-and-capabilities.md#identity), set this to zero. If there are multiple adapter nodes, set a bit to identify the node (one of the device's physical adapters) to which the meta command applies. Each bit in the mask corresponds to a single node. Only one bit must be set.
 
-`pCreationParametersData`
+[`pCreationParametersData`](#parameter-value-blocks)
 
 [in, optional] An optional pointer to a constant structure containing the values of the parameters for creating the meta command.
 
@@ -373,10 +375,6 @@ If this method succeeds, it returns `S_OK`. If the requested algorithm is unsupp
 The application owns the CPU parameter value blocks passed to creation, initialization and execution. It must keep each block's bytes valid through the call. After the call returns, that CPU storage may be reused or freed. GPU resources and descriptor storage identified by values in the block have their separate GPU use lifetime. Releasing the CPU block does not release or shorten those obligations.
 
 Persistent cache and temporary or scratch storage roles belong to the selected algorithm's parameter definition, rather than the generic input/output flags. The application must keep storage needed by later executions [valid for those uses](execution.md#lifetime). The algorithm's definition specifies the rules for repeated initialization, persistent storage replacement and scratch reuse.
-
-### Resource synchronization
-
-For both [initialization](#initializemetacommand) and [execution](#executemetacommand), the application must place each supplied resource in the state required by the algorithm's parameter definition and reflected [`RequiredResourceState`](#d3d12_meta_command_parameter_desc). The application must provide the ordering required by actual resource access hazards under the [common synchronization contract](synchronization.md#foundations), using legacy barriers or the applicable enhanced barrier equivalents. Input resources do not require a UAV barrier merely because they are inputs. The required ordering depends on their preceding and subsequent accesses.
 
 <a id="getrequiredparameterresourcesize"></a>
 
@@ -407,6 +405,10 @@ The application must supply a valid `Stage` and the enumerated ordinal of a reso
 #### Return values
 
 The number of bytes required for the specified runtime parameter resource.
+
+### Resource synchronization
+
+For both [initialization](#initializemetacommand) and [execution](#executemetacommand), the application must place each supplied resource in the state required by the algorithm's parameter definition and reflected [`RequiredResourceState`](#d3d12_meta_command_parameter_desc). The application must provide the ordering required by actual resource access hazards under the [common synchronization contract](synchronization.md#foundations), using legacy barriers or the applicable enhanced barrier equivalents. Input resources do not require a UAV barrier merely because they are inputs. The required ordering depends on their preceding and subsequent accesses.
 
 <a id="state-and-execution-context"></a>
 
@@ -450,7 +452,7 @@ You must initialize a meta command at least once prior (on the GPU's timeline) t
 
 [in] A pointer to an [`ID3D12MetaCommand`](#meta-commands) representing the meta command to initialize.
 
-`pInitializationParametersData`
+[`pInitializationParametersData`](#parameter-value-blocks)
 
 [in, optional] An optional pointer to a constant structure containing the values of the parameters for initializing the meta command.
 
@@ -484,7 +486,7 @@ Records the execution (or invocation) of the specified meta command into a graph
 
 [in] A pointer to an [`ID3D12MetaCommand`](#meta-commands) representing the meta command to execute.
 
-`pExecutionParametersData`
+[`pExecutionParametersData`](#parameter-value-blocks)
 
 [in, optional] An optional pointer to a constant structure containing the values of the parameters for executing the meta command.
 

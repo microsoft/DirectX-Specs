@@ -4,6 +4,8 @@
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:subject:0:authored:migration-882ba59c3cdaf7a0-0 -->Runtime cache discovery uses the D3D Shader Cache Registration (D3DSCR) API to associate the current application and adapter with a registered precompiled shader database (PSDB). Registration of a path, opening a recognized database, compatibility of its metadata and finding a compiled value are distinct conditions. A compatible open is not a cache hit.<!-- d3d12-review-inline:end:cache-discovery:subject:0:authored:migration-882ba59c3cdaf7a0-0 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:architecture:0:authored:selection -->The runtime looks for a registered PSDB when it initializes a device. When creating a pipeline state object or state object, it can [select an explicit session](#psdb-selection) instead.<!-- d3d12-review-inline:end:runtime-cache-discovery:architecture:0:authored:selection --></ins>
+
 <a id="runtime-workflow"></a>
 
 ## Runtime workflow
@@ -12,7 +14,7 @@
 
 This diagram demonstrates the interaction between the D3D12 runtime and D3DSCR API during game execution time for <ins><!-- d3d12-review-inline:begin:cache-discovery:workflow:1:modified:source-a1915567ef3e0bbe-0-0 -->automatic discovery<!-- d3d12-review-inline:end:cache-discovery:workflow:1:modified:source-a1915567ef3e0bbe-0-0 --></ins>. The game can still benefit from pre-compiled shaders if <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:2:modified:revision -->a [state object database (SODB)](state-object-databases-and-identity.md#database-inputs)<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:2:modified:revision --></ins> can be collected via playthrough. A typical process in this scenario is as follows:
 
-1. The game installer launches the game (after first running through the install/update workflow if applicable).
+1. The game installer launches the game (after first running through the <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:architecture:1:modified:link -->[install/update workflow](shader-cache-registration.md#installation-and-updates)<!-- d3d12-review-inline:end:runtime-cache-discovery:architecture:1:modified:link --></ins> if applicable).
 2. <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:3:modified:revision -->The game loads the D3D12 runtime and calls [D3D12CreateDevice](devices-and-capabilities.md#d3d12createdevice).<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:3:modified:revision --></ins>
 3. <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:4:modified:revision -->When initializing a device, the D3D12 runtime uses D3DSCR to look up the current process's application registration by its executable path and discover the default component's PSDB path for the current adapter family. See [Default component discovery](#default-discovery).<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:4:modified:revision --></ins>
 4. <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:5:modified:revision -->When the game creates pipeline state objects (PSOs) or state objects (SOs), the D3D12 runtime can use the [selected PSDB](#psdb-selection) to avoid runtime compilation.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:5:modified:revision --></ins>
@@ -23,17 +25,17 @@ This diagram demonstrates the interaction between the D3D12 runtime and D3DSCR A
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:reuse:0:authored:migration-fc262c069222bbfb-0 -->The runtime resolves effective identity and performs default PSDB discovery when it initializes a device. A call to [D3D12CreateDevice](devices-and-capabilities.md#d3d12createdevice) or [factory CreateDevice](devices-and-capabilities.md#id3d12devicefactory-createdevice) can return an existing device under the [singleton and independent-device compatibility rules](devices-and-capabilities.md#device-compatibility). Returning that device does not reinitialize its effective identity or reopen its registered PSDB. Changes to a factory or global identity do not replace the configuration already used by an existing device.<!-- d3d12-review-inline:end:cache-discovery:reuse:0:authored:migration-fc262c069222bbfb-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:identity-precedence:0:authored:migration-0e5f7b07d6c79d0f-0 -->During initial effective-identity resolution, the runtime uses the explicitly configured application description, otherwise a successfully read description from the current process's application registration, otherwise the current executable's filename when available. Obtaining the registration factory, explorer and registered application, and reading its initial description, are best-effort for this resolution: acquisition failure, missing registration or a failed initial `GetDesc` can leave no usable registered description and allow the filename fallback. The full process executable path is the registration lookup key even when the configured or registered identifying filename differs from the host executable. The stable identifying filename is metadata, not a replacement catalog path. The version-4 configuration `AppId` is not the executable path registration key.<!-- d3d12-review-inline:end:cache-discovery:identity-precedence:0:authored:migration-0e5f7b07d6c79d0f-0 --></ins>
-
-<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:6:modified:revision -->The [global or factory identity configuration](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) supplies the description for subsequent device initialization in that configuration's scope. See [factory snapshots](devices-and-capabilities.md#independent-devices), [InitializeFromGlobalState](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate), and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate). Resetting the configured identity removes that explicit source for subsequent initialization.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:6:modified:revision --></ins>
-
-<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:7:modified:revision -->During device cache initialization, the runtime independently queries the registration catalog for cache discovery and eligibility, even with an explicitly configured identity. This query and the initial identity query do not form an atomic catalog snapshot.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:7:modified:revision --></ins>
-
 The D3D12 runtime and drivers currently match metadata about the process that has loaded their respective dlls, such as executable name, parent directory, etc. to determine which application is running.  The D3D12 runtime does this to determine default adapter preference in systems with multiple GPUs and disable features that cause compatibility issues with games.  Drivers use this information to enable targeted optimizations and fixes.  However, offline compilers are not run in the application's process to determine this information.  To maintain this capability in an offline compiled world, game store services are expected to supply this information when submitting titles and their SODBs for compilation, and also supply this same information when registering applications.
 
 When compiling offline, the metadata passed to the store is shared with the compiler.  When a title is run, <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-0-0 -->the D3D12 runtime<!-- d3d12-review-inline:end:cache-discovery:identity-handoff:1:modified:source-537142a24bd65885-0-0 --></ins> acquires this information from the [Shader Cache Registration API](shader-cache-registration.md#shader-cache-registration) and shares it with the driver.
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:identity-profile:0:authored:migration-da3c6f8876778c32-0 -->The driver uses application metadata as input to its profile and application detection rules. Supplying an application description or `AppId` does not require the driver to abandon its other detection inputs. See [Application-specific driver state](../D3D12ApplicationIdentity.md#tooling-interactions-with-application-specific-driver-state).<!-- d3d12-review-inline:end:cache-discovery:identity-profile:0:authored:migration-da3c6f8876778c32-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:cache-discovery:identity-precedence:0:authored:migration-0e5f7b07d6c79d0f-0 -->During initial effective-identity resolution, the runtime uses the explicitly configured application description, otherwise a successfully read description from the current process's application registration, otherwise the current executable's filename when available. Obtaining the registration factory, explorer and registered application, and reading its initial description, are best-effort for this resolution: acquisition failure, missing registration or a failed initial `GetDesc` can leave no usable registered description and allow the filename fallback. The full process executable path is the registration lookup key even when the configured or registered identifying filename differs from the host executable. The stable identifying filename is metadata, not a replacement catalog path. The version-4 configuration `AppId` is not the executable path registration key.<!-- d3d12-review-inline:end:cache-discovery:identity-precedence:0:authored:migration-0e5f7b07d6c79d0f-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:6:modified:revision -->The [global or factory identity configuration](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) supplies the description for subsequent device initialization in that configuration's scope. See [factory snapshots](devices-and-capabilities.md#independent-devices), [InitializeFromGlobalState](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate), and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate). Resetting the configured identity removes that explicit source for subsequent initialization.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:6:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:7:modified:revision -->During device cache initialization, the runtime independently queries the registration catalog for cache discovery and eligibility, even with an explicitly configured identity. This query and the initial identity query do not form an atomic catalog snapshot.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:7:modified:revision --></ins>
 
 <a id="default-discovery"></a>
 
@@ -49,7 +51,7 @@ When compiling offline, the metadata passed to the store is shared with the comp
 
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:10:modified:revision -->For automatic read-only consumption, the file must be readable as a recognized PSDB, contain the required identity metadata and satisfy the application and target compatibility checks.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:10:modified:revision --></ins>
 
-`D3D_SHADER_CACHE_COMPILER_PROPERTIES` are used to determine compatibility with the compiler parameters used to produce a PSDB:
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:architecture:2:modified:link -->[`D3D_SHADER_CACHE_COMPILER_PROPERTIES`](shader-cache-registration.md#d3d_shader_cache_compiler_properties)<!-- d3d12-review-inline:end:runtime-cache-discovery:architecture:2:modified:link --></ins> are used to determine compatibility with the compiler parameters used to produce a PSDB:
 
 ```cpp
 // A PSDB for a title is usable by an adapter if the adapter family matches, the psdb abi version is between
@@ -72,6 +74,17 @@ bool IsPsdbCompatible(
 
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:12:modified:revision -->Family matching in the target predicate is exact, case-sensitive string equality. A compiler's [enumerated ABI set](offline-compilation.md#id3d12compilerfactory-enumerateadapterfamilyabiversions) can be sparse: producing a compatible PSDB requires choosing an enumerated compiler ABI inside the driver's interval, not assuming the compiler supports every integer in that interval. The compiler target's [zero-means-latest convention](offline-compilation.md#d3d12_compiler_target) is not a runtime compatibility wildcard for a stored ABI.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:12:modified:revision --></ins>
 
+<a id="delivery-selection-and-reporting"></a>
+<a id="delivery-selection-and-reporting-reference"></a>
+<a id="preference-and-reporting"></a>
+<a id="selection-recommendations-and-driver-reporting"></a>
+<a id="cache-update-flow"></a>
+<a id="delivery-selection-and-updates"></a>
+<a id="selection-recommendations"></a>
+<a id="example-cache-update-flow"></a>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:architecture:4:authored:installer -->For installer choices among compatible PSDBs, see [Selection recommendations](shader-cache-registration.md#preference-and-reporting) and the [example cache update flow](shader-cache-registration.md#cache-update-flow).<!-- d3d12-review-inline:end:runtime-cache-discovery:architecture:4:authored:installer --></ins>
+
 <a id="failure-and-lifetime"></a>
 
 ## Absence, failures, controls and retained state
@@ -85,33 +98,6 @@ bool IsPsdbCompatible(
 <ins><!-- d3d12-review-inline:begin:cache-discovery:lifetime:0:authored:migration-0e5d7ba021aa04e5-0 -->Configuration values and identity strings are captured for initialization. They do not borrow the caller's identity buffers. Catalog-returned strings retain their [registration object lifetime](shader-cache-registration.md#id3dshadercachecomponent-getprecompiledcachepath). The runtime copies the selected path and retains its opened default session for the device's lifetime. Updating registration does not itself replace an already-open default session. Driver updates can change compatibility information used by a later initialization. They do not rewrite the identity and compatibility data already captured by an existing device.<!-- d3d12-review-inline:end:cache-discovery:lifetime:0:authored:migration-0e5d7ba021aa04e5-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:19:modified:revision -->See [Control scope and failure ordering](shader-delivery-and-caching.md#cache-control-scope) for the per-device effects of [ShaderCacheControl](shader-delivery-and-caching.md#id3d12device9-shadercachecontrol) and shared cache clearing.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:19:modified:revision --></ins>
-
-<a id="delivery-selection-and-reporting"></a>
-
-## Delivery selection and updates
-
-<a id="delivery-selection-and-reporting-reference"></a>
-
-<a id="preference-and-reporting"></a>
-
-### Selection recommendations
-
-<a id="selection-recommendations-and-driver-reporting"></a>
-
-<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:13:modified:revision -->An installer or service uses the preference below when it chooses among compatible outputs to register.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:13:modified:revision --></ins>
-
-Within the supported range of compatible version numbers, a larger ABI version should be preferred, followed by a larger application profile version.
-
-<a id="cache-update-flow"></a>
-
-### Example cache update flow
-
-Below is an example of how a client could check for updates to precompiled caches.   Besides checking cache/driver compatibility on the client, the driver ABI version range is used to check for compiler updates:
-
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:14:modified:revision -->The client constructs a URL to request the compiler version of the latest cache for ABI version X and adapter family Y.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:14:modified:revision --></ins>
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:15:modified:revision -->The server returns compiler version Z in a cached file.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:15:modified:revision --></ins>
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:16:modified:revision -->The client checks whether its cache is older than Z.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:16:modified:revision --></ins>
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:17:modified:revision -->If so, the client constructs a URL to request cache version Z for adapter family Y. The server returns a cached file, which the client registers with the [Shader Cache Registration API](shader-cache-registration.md#installation-and-updates).<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:17:modified:revision --></ins>
 
 <a id="psdb-selection"></a>
 
@@ -227,7 +213,7 @@ The total number of objects successfully created.
 
 `NumPSDBCacheMissed`
 
-<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:28:modified:revision -->The subset of objects successfully created where all [required lookups](#runtime-cache-get) were satisfied by caches observed by the runtime, but not all by a PSDB. This excludes objects counted in `NumTotalCacheMissed` or `NumCacheUnknown`. Partial PSDB lookup success, such as one shader in a PSO being found in the PSDB, counts here only if the remaining lookups were satisfied by other observed caches.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:28:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:28:modified:revision -->The subset of objects successfully created where all [required lookups](#runtime-cache-get-flags) were satisfied by caches observed by the runtime, but not all by a PSDB. This excludes objects counted in `NumTotalCacheMissed` or `NumCacheUnknown`. Partial PSDB lookup success, such as one shader in a PSO being found in the PSDB, counts here only if the remaining lookups were satisfied by other observed caches.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:28:modified:revision --></ins>
 
 `NumTotalCacheMissed`
 
@@ -309,7 +295,7 @@ Individual statistic counters are atomically updated, but each group of statisti
 
 ## Runtime shader cache DDI reference
 
-<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-key-context:0:authored:migration-54d3aaa8bb5cf1ec-0 -->The offline producer stores [vendor-keyed compiled values](compiler-invocation-and-cache-output.md#output-storage). Ordinary object creation consumes those values through the runtime shader cache callbacks.<!-- d3d12-review-inline:end:cache-discovery:lookup-key-context:0:authored:migration-54d3aaa8bb5cf1ec-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-key-context:0:authored:migration-54d3aaa8bb5cf1ec-0 -->The offline producer stores [vendor-keyed compiled values](offline-compilation.md#output-storage). Ordinary object creation consumes those values through the runtime shader cache callbacks.<!-- d3d12-review-inline:end:cache-discovery:lookup-key-context:0:authored:migration-54d3aaa8bb5cf1ec-0 --></ins>
 
 For <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-ordinary-description:0:modified:source-a2c506ebfe8c9324-0-0 -->ordinary PSO or SO creation<!-- d3d12-review-inline:end:cache-discovery:lookup-ordinary-description:0:modified:source-a2c506ebfe8c9324-0-0 --></ins>, the driver receives the full object <ins><!-- d3d12-review-inline:begin:cache-discovery:lookup-ordinary-description:0:modified:source-a2c506ebfe8c9324-1-0 -->description<!-- d3d12-review-inline:end:cache-discovery:lookup-ordinary-description:0:modified:source-a2c506ebfe8c9324-1-0 --></ins>, and derives the same keys for looking up all values via shader cache callbacks.
 
@@ -442,7 +428,7 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_SHADERCACHE_GETCAPS)(
 
 ### Compiler version and application profile reporting
 
-`D3D_SHADER_CACHE_COMPILER_PROPERTIES` also indicates the version information that the driver's compiler uses if compiling at application runtime.  It compiles at MaximumABISupportVersion with the indicated CompilerVersion and ApplicationProfileVersion.
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:architecture:10:modified:reporting -->When compiling at application runtime, the driver's compiler uses `MaximumABISupportVersion` with the `CompilerVersion` and `ApplicationProfileVersion` indicated by [`D3D_SHADER_CACHE_COMPILER_PROPERTIES`](shader-cache-registration.md#d3d_shader_cache_compiler_properties).<!-- d3d12-review-inline:end:runtime-cache-discovery:architecture:10:modified:reporting --></ins>
 
 CompilerVersion is provided for informational purposes.  It indicates the version of the compiler itself, and may not rev when application profiles do.
 
@@ -456,7 +442,7 @@ for family support, maximum ABI support, compiler version equality and profile
 agreement for the same family and application description. The [stored PSDB compatibility test](#compatibility) does not require compiler version equality. See
 [GetApplicationProfileVersion](offline-compilation.md#id3d12compilerfactory-getapplicationprofileversion)
 for the compiler API query and
-[PFND3D12DDI_COMPILER_GET_APPLICATION_PROFILE_VERSION](compiler-plugin-foundation.md#ddi-profile-version)
+[PFND3D12DDI_COMPILER_GET_APPLICATION_PROFILE_VERSION](offline-compilation.md#ddi-profile-version)
 for the plugin DDI.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:41:modified:revision --></ins>
 
 <a id="compiled-value-lookup"></a>
@@ -515,6 +501,8 @@ typedef HRESULT (APIENTRY CALLBACK *PFND3D12DDI_SHADERCACHEGETVALUE_CB_0114)(
 `KeyLen`
 
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:53:modified:revision -->Size of `pKey`, in bytes. `KeyLen` must not exceed `UINT_MAX`.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:53:modified:revision --></ins>
+
+<a id="runtime-cache-get-flags"></a>
 
 `Flags`
 

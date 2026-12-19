@@ -2,50 +2,6 @@
 
 A D3D12 device represents an adapter and provides the interfaces an application uses to create resources, pipelines and command queues. The [feature level](#feature-levels) establishes a minimum set of capabilities. [`CheckFeatureSupport`](#id3d12device-checkfeaturesupport) reports support for individual features and configurations.
 
-<a id="api-result-codes"></a>
-
-## Common API result codes
-
-<a id="shared-api-result-codes"></a>
-
-An `HRESULT` is a signed 32-bit result. A nonnegative value indicates success and a negative value indicates failure. Applications use `SUCCEEDED(hr)` or `FAILED(hr)` to distinguish these cases. `S_FALSE` and other positive values are success codes, so testing only for equality with `S_OK` is considered to be a poor practice and can be a likely source of bugs.
-
-APIs that report Win32 errors through `HRESULT_FROM_WIN32` do so to convey the underlying Windows error meaning.
-
-| Result | Meaning |
-|---|---|
-| `S_OK` | The operation succeeded. |
-| `S_FALSE` | The operation completed successfully with the alternate outcome defined by that API. Examples include successful validation without object creation and successful size-only queries. |
-| `E_INVALIDARG` | One or more arguments are invalid. |
-| `E_POINTER` | A pointer argument is invalid. |
-| `E_NOINTERFACE` | The requested interface is not supported. |
-| `E_OUTOFMEMORY` | Sufficient memory could not be allocated to complete the operation. |
-| `E_ACCESSDENIED` | The requested access is not permitted. |
-| `E_NOTIMPL` | The requested operation is not implemented. |
-| `E_FAIL` | The operation failed without a more specific result code. |
-| `E_PENDING` | The data needed to complete the operation is not yet available. This is a failure code, distinct from `S_FALSE`. |
-| `DXGI_ERROR_INVALID_CALL` | The call is invalid for its arguments or the current object state. |
-| `DXGI_ERROR_UNSUPPORTED` | The requested functionality is not supported by the device or driver. |
-| `DXGI_ERROR_NOT_FOUND` | The requested entry or enumerated item was not found. |
-| `DXGI_ERROR_MORE_DATA` | The supplied storage is too small for the requested result. |
-| `DXGI_ERROR_ACCESS_DENIED` | The requested access is not permitted. |
-| `DXGI_ERROR_ALREADY_EXISTS` | The requested object or entry already exists, or an existing object conflicts with the requested creation. |
-| `DXGI_ERROR_NAME_ALREADY_EXISTS` | A shared-object name is already associated with another object. See [shared handle names](sharing-and-interoperability.md#nt-handles). |
-| `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` | The requested resource or operation is unavailable in the current state. |
-| `DXGI_ERROR_NOT_CURRENT` | The object or associated data is no longer current for the requested operation. |
-| `DXGI_ERROR_SDK_COMPONENT_MISSING` | A required SDK component is missing or mismatched. |
-| `DXGI_ERROR_DEVICE_REMOVED` | The device is no longer usable. Its removal status is available from [`GetDeviceRemovedReason`](diagnostics.md#id3d12device-getdeviceremovedreason). |
-| `DXGI_ERROR_DEVICE_HUNG` | The reported device-removal reason is a GPU hang. |
-| `DXGI_ERROR_DEVICE_RESET` | The reported device-removal reason is a device reset. |
-| `DXGI_ERROR_DRIVER_INTERNAL_ERROR` | The driver reported an internal error. |
-| `DXGI_ERROR_CACHE_HASH_COLLISION` | A cache entry has the same hash as the requested key but a different key. See [application-owned cache sessions](shader-delivery-and-caching.md#cache-sessions). |
-| `DXGI_ERROR_CACHE_FULL` | Adding an entry would exceed the cache's permitted capacity. |
-| `D3D12_ERROR_ADAPTER_NOT_FOUND` | Serialized pipeline data does not match the device's adapter. See [pipeline library input validation](shader-delivery-and-caching.md#pipeline-libraries). |
-| `D3D12_ERROR_DRIVER_VERSION_MISMATCH` | Serialized pipeline data was produced by an incompatible driver or runtime version. |
-| `D3D12_ERROR_INVALID_REDIST` | The SDK/runtime configuration is invalid or incompatible with the requested operation. See [runtime selection and configuration](#runtime-selection). |
-
-See [device removal reporting](diagnostics.md#device-removal). See [deferred recording errors](execution.md#lifecycle-driver-errors).
-
 <a id="identity"></a>
 
 ## Adapter identity and linked nodes
@@ -95,6 +51,861 @@ Reports the number of physical adapters (nodes) that are associated with this de
 #### Return values
 
 The number of physical adapters (nodes) that this device has.
+
+<a id="ordinary-creation"></a>
+
+## Ordinary device creation
+
+<a id="d3d12createdevice"></a>
+
+### D3D12CreateDevice
+
+#### Declaration
+
+```cpp
+HRESULT D3D12CreateDevice(IUnknown *pAdapter, D3D_FEATURE_LEVEL MinimumFeatureLevel,
+                         REFIID riid, void **ppDevice);
+```
+
+#### Behavior
+
+Creates a device that represents the display adapter.
+
+#### Parameters
+
+`pAdapter`
+
+[in, optional] A pointer to the video adapter to use when creating a device. Pass **NULL** to use the default adapter, which is the first adapter that is enumerated by [IDXGIFactory1::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
+
+[`MinimumFeatureLevel`](#d3d-feature-level)
+
+The minimum [D3D_FEATURE_LEVEL](#d3d-feature-level) required for successful device creation.
+
+`riid`
+
+[in] The IID of the requested device interface.
+
+`ppDevice`
+
+[out, optional] A pointer to a memory block that receives a pointer to the device. Pass **NULL** to test if device creation would succeed, but to not actually create the device. If **NULL** is passed and device creation would succeed, **S\_FALSE** is returned.
+
+#### Return values
+
+This method can return one of the [D3D12 Return Codes](#api-result-codes).
+
+Possible return values include those documented for [CreateDXGIFactory1](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-createdxgifactory1) and [IDXGIFactory::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
+
+If **ppDevice** is **NULL** and the function succeeds, **S\_FALSE** is returned, rather than **S\_OK**.
+
+#### Context
+
+`D3D12CreateDevice` provides a singleton per adapter. If a D3D12 singleton device already exists in the current process for a given adapter, then a subsequent call to **D3D12CreateDevice** returns the existing device. If the current D3D12 device is in a removed state (that is, [ID3D12Device::GetDeviceRemovedReason](diagnostics.md#id3d12device-getdeviceremovedreason) returns a failing HRESULT), then **D3D12CreateDevice** fails instead of returning the existing device. The sameness of two adapters (that is, they have the same identity) is determined by comparing their LUIDs, not their pointers.
+
+A removed singleton cannot be replaced through `D3D12CreateDevice` while references keep it alive. Release the singleton and its device children to unblock a subsequent creation. Creating a device through a [device factory](#independent-devices) provides a separate configuration and recovery boundary.
+
+Historical context: driver upgrade recovery also requires allowing the old user-mode driver and its dependent modules to unload. Sharing a singleton couples components' recovery to the lifetime of that singleton.
+
+The function signature `PFN_D3D12_CREATE_DEVICE` is provided as a typedef, so that you can use dynamic linking techniques ([GetProcAddress](https://learn.microsoft.com/en-us/windows/desktop/api/libloaderapi/nf-libloaderapi-getprocaddress)) instead of statically linking.
+
+<a id="runtime-selection"></a>
+
+## Runtime selection and configuration
+
+The DirectX 12 Agility SDK supplies redistributable D3D12 runtime components
+(the redist) that applications can ship alongside their executables. The inbox
+runtime is the D3D12 runtime supplied with Windows.
+
+There are two ways for an application to leverage the redist: via global configuration, normally achieved with static exe exports, or via [independent devices](#independent-devices).
+
+### SDK selection
+
+Applications targeting a redist ship the app local copy of D3D12core.dll and register the SDK version.
+
+If the requested redist version is the same or older than the OS inbox D3D12, the application uses the inbox version.
+
+![SDK Version Selection](../images/D3D12Redistributable/SDKVersionSelection.png)
+
+This version policy:
+
+- Maintains compatibility with OS entry points like Kernel Thunks.
+- Ages out old versions of redists to help close the support window on older redists.
+
+### No requested redistributable
+
+Applications that don't target a redist use the inbox OS version.
+
+<a id="sdk-selection-exports"></a>
+
+### Application SDK selection exports
+
+Applications and games set redist parameters by exporting constant data via well known symbols.
+
+- D3D12SDKVersion - Declares the SDK version of the D3D12 redistributable that the Application is targeting.
+- D3D12SDKPath - The path to D3D12 binaries relative to the application exe using D3D12.
+
+For example, the application exe can export these constants via a .def file:
+
+```
+EXPORTS
+    D3D12SDKVersion DATA PRIVATE
+    D3D12SDKPath DATA PRIVATE
+```
+
+And declare the constants in code:
+
+```c++
+extern "C" {
+    extern const UINT D3D12SDKVersion = 4;
+    extern const char* D3D12SDKPath = ".\\D3D12\\";
+}
+```
+
+Alternatively, a developer who does not want to use a .def file, can export these constants as follows:
+```c++
+extern "C" {
+    __declspec(dllexport) extern const UINT D3D12SDKVersion = 4;
+    __declspec(dllexport) extern const char* D3D12SDKPath = ".\\D3D12\\";
+}
+```
+
+In either case, this declares that the version of the D3D12SDKVersion included with the application is 4.
+
+D3D12SDKPath is a UTF-8 string that declares that D3D12Core.dll, D3D12SDKLayers.dll, and other D3D12 redist binaries are located in the subfolder D3D12 relative to the exe, so:
+
+Path to exe:
+c:\Game\game.exe
+
+Path to D3D12 redist:
+c:\Game\D3D12\D3D12Core.dll
+
+Configure the application installer to install the D3D12Core.dll in the folder specified in D3D12SDKPath.
+
+Applications call D3D12CreateDevice on the OS inbox D3D12.dll.  This loader component checks if the requested version is the same or older than the inbox version.  If it is, the inbox version of D3D12Core.dll, D3D12SDKLayers.dll, etc. are used.
+
+If the requested version is newer, the runtime will load D3D12Core.dll from D3D12SDKPath, ensure that it matches the declared version, and use it instead.
+
+The interfaces and feature checks of the requested SDK version are then available.
+
+<a id="d3d12getinterface"></a>
+
+### D3D12GetInterface
+
+#### Declaration
+
+```cpp
+HRESULT WINAPI D3D12GetInterface(REFCLSID rclsid, REFIID riid, void **ppvDebug);
+```
+
+#### Behavior
+
+Retrieves the interface specified by `riid` from the class specified by `rclsid`.
+
+#### Parameters
+
+[`rclsid`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-oaut/bbde795f-5398-42d8-9f59-3613da03c318)
+
+The CLSID of the object class from which to retrieve the interface. The following class identifiers are defined:
+
+
+
+| Class identifier | GUID | Base Interface |
+|---|---|---|
+| `CLSID_D3D12Debug` | `f2352aeb-dd84-49fe-b97b-a9dcfdcc1b4f` | [`ID3D12Debug`](diagnostics.md#debug-configuration) |
+| `CLSID_D3D12Tools` | `e38216b1-3c8c-4833-aa09-0a06b65d96c8` | [`ID3D12Tools`](diagnostics.md#instrumentation-validation-controls) |
+| `CLSID_D3D12DeviceRemovedExtendedData` | `4a75bbc4-9ff4-4ad8-9f18-abae84dc5ff2` | [`ID3D12DeviceRemovedExtendedDataSettings`](diagnostics.md#dred-settings) |
+| `CLSID_D3D12SDKConfiguration` | `7cda6aca-a03e-49c8-9458-0334d20e07ce` | [`ID3D12SDKConfiguration`](#id3d12sdkconfiguration-setsdkversion) |
+| `CLSID_D3D12DeviceFactory` | `114863bf-c386-4aee-b39d-8f0bbb062955` | [`ID3D12DeviceFactory`](#independent-devices) |
+| `CLSID_D3D12DSRDeviceFactory` | `bb6dd27e-94a9-41a6-9f1b-133772172428` | `ID3D12DSRDeviceFactory` |
+| `CLSID_D3D12StateObjectFactory` | `54e1c9f3-1303-4112-bf8e-7bf2bb606a73` | [`ID3D12StateObjectDatabaseFactory`](state-object-databases-and-identity.md#database-factory) |
+| `CLSID_D3D12RuntimeValidationControl` | `e5b53e74-3fca-47b4-88b9-a8b41ef8fb73` | [`ID3D12RuntimeValidationControl`](diagnostics.md#api-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime) |
+| `CLSID_D3D12ApplicationIdentity` | `08d8e1e8-75a6-42a7-bf3a-d05fe529c47c` | [`ID3D12ApplicationIdentity`](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) |
+| `CLSID_D3D12AsyncCommandsFallback` | `ef4992f0-0fae-424e-b484-7bcd8e569e3e` | [`ID3D12AsyncCommandsFallback`](#async-fallback) |
+| `CLSID_D3D12InfoQueue` | `4a87fbe2-9e5b-4c5d-a821-8e06f833719a` | [`ID3D12InfoQueue`](diagnostics.md#debug-messages) |
+| `CLSID_D3D12StateObjectDatabaseCapture` | `2b6c3e2f-eb8e-4db9-8cf4-1e047e671b7f` | [`ID3D12StateObjectDatabaseCapture`](state-object-databases-and-identity.md#id3d12stateobjectdatabasecapture-enablecapture) |
+| `CLSID_D3DShaderCacheInstallerFactory` | `16195a0b-607c-41f1-bf03-c7694d60a8d4` | [`ID3DShaderCacheInstallerFactory`](shader-cache-registration.md#factory-bootstrap) |
+
+
+`riid`
+
+The IID of the requested interface.
+
+`ppvDebug`
+
+Receives a pointer to the requested interface.
+
+#### Return values
+
+If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [D3D12 return codes](#api-result-codes).
+
+#### Context
+
+`CLSID_D3D12DeviceFactory` retrieves a factory from the globally selected runtime. `ID3D12SDKConfiguration1::CreateDeviceFactory` additionally selects a side-by-side runtime for that factory. Factory configuration interfaces refer to the factory's state, not automatically to the process-global state.
+
+<a id="id3d12sdkconfiguration-setsdkversion"></a>
+
+### ID3D12SDKConfiguration::SetSDKVersion
+
+#### Declaration
+
+```cpp
+HRESULT SetSDKVersion(UINT SDKVersion, LPCSTR SDKPath);
+```
+
+#### Behavior
+
+Configures the SDK version to use.
+
+#### Parameters
+
+`SDKVersion`
+
+The SDK version to set.
+
+`SDKPath`
+
+A NULL-terminated string that provides the relative path to `d3d12core.dll` at the specified *SDKVersion*. The path is relative to the process exe of the caller. If `d3d12core.dll` isn't found, or isn't of the specified *SDKVersion*, then D3D12 device creation fails.
+
+#### Return values
+
+If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [D3D12 return codes](#api-result-codes).
+
+#### Context
+
+This method can be used only in Windows Developer Mode.
+
+To set the SDK version using this API, you must call it before you create the D3D12 device. Calling this API *after* creating the D3D12 device will cause the D3D12 runtime to remove the device.
+
+If the `d3d12core.dll` installed with the OS is newer than the SDK version specified, then the OS version is used instead.
+
+You can retrieve the version of a particular `D3D12Core.dll` from the exported symbol [**D3D12SDKVersion**](https://learn.microsoft.com/en-us/windows/win32/direct3d12/nf-d3d12-d3d12sdkversion), which is a variable of type **UINT**, just like the variables exported from applications to enable use of the Agility SDK.
+
+[CreateDeviceFactory](#id3d12sdkconfiguration1-createdevicefactory) does not require Developer Mode. It selects an SDK for its factory without replacing the global selection.
+
+<a id="experimental-features"></a>
+
+### Experimental feature configuration mechanism
+
+<a id="d3d12enableexperimentalfeatures"></a>
+
+#### D3D12EnableExperimentalFeatures
+
+##### Declaration
+
+```cpp
+HRESULT D3D12EnableExperimentalFeatures(UINT NumFeatures, const IID *pIIDs,
+                                       void *pConfigurationStructs,
+                                       UINT *pConfigurationStructSizes);
+```
+
+##### Behavior
+
+Enables a list of experimental features.
+
+##### Parameters
+
+`NumFeatures`
+
+The number of experimental features to enable.
+
+`pIIDs`
+
+[in] A pointer to an array of IDs that specify which of the available experimental features to enable.
+
+`pConfigurationStructs`
+
+[in] Structures that contain additional configuration details that some experimental features might need to be enabled.
+
+`pConfigurationStructSizes`
+
+[in] The sizes of any configuration structs passed in pConfigurationStructs parameter.
+
+##### Return values
+
+This method returns an [HRESULT](#api-result-codes) success or error code that can include E\_NOINTERFACE if an unrecognized feature is specified or Developer Mode is not enabled, or E\_INVALIDARG if the configuration of a feature is incorrect, the experimental features specified are not compatible, or other errors.
+
+Call this function before device creation.
+
+Because the set of experimental features will change over time, and because these features may not be stable, they are intended for development and experimentation only. This is enforced by requiring Developer Mode to be active before any experimental features can be enabled.
+
+If this function is called again with a different list of features to enable, current singleton D3D12 devices are set to the DEVICE\_REMOVED state.
+
+The feature IIDs identify the requested set. The configuration size array associates each feature with its configuration data in the same order. The representation of `pConfigurationStructs` is feature-defined. The feature identified by each IID defines its configuration schema and the interpretation of its associated size. Features requiring no configuration use no configuration data. The factory form stores the requested set for future creations rather than changing global state or existing independent-device snapshots.
+
+`NumFeatures == 0` requests an empty enabled-feature set, i.e. all experimental features disabled.
+
+<a id="async-fallback"></a>
+
+### Asynchronous command fallback
+
+The [runtime fallback](resource-operations.md#async-runtime-fallback) adds overhead, so it is disabled by default. To allow fallback, call [`SetFallbackLayerEnabled`](#setfallbacklayerenabled) before creating the device.
+
+The application can obtain `ID3D12AsyncCommandsFallback` using `CLSID_D3D12AsyncCommandsFallback` with [D3D12GetInterface](#d3d12getinterface) for the global configuration or [GetConfigurationInterface](#id3d12devicefactory-getconfigurationinterface) for a device factory. The [device configuration](#d3d12_device_flags) records permission in `D3D12_DEVICE_FLAG_ASYNC_COMMANDS_FALLBACK_ENABLED`.
+
+<a id="setfallbacklayerenabled"></a>
+
+#### ID3D12AsyncCommandsFallback::SetFallbackLayerEnabled
+
+##### Declaration
+
+```cpp
+HRESULT SetFallbackLayerEnabled(BOOL Enable);
+```
+
+##### Behavior
+
+Controls whether devices subsequently created with this configuration may use the [runtime fallback for asynchronous commands](resource-operations.md#async-runtime-fallback).
+
+##### Parameters
+
+`Enable`
+
+A nonzero value permits fallback. `FALSE` disables permission.
+
+##### Return values
+
+The method returns `S_OK`.
+
+<a id="getfallbacklayerenabled"></a>
+
+#### ID3D12AsyncCommandsFallback::GetFallbackLayerEnabled
+
+##### Declaration
+
+```cpp
+BOOL GetFallbackLayerEnabled();
+```
+
+##### Behavior
+
+Reports the current fallback permission for this configuration. To identify the implementation a device uses, query [D3D12_FEATURE_DATA_ASYNC_COMMANDS](resource-operations.md#d3d12_feature_data_async_commands).
+
+##### Return values
+
+The method returns `TRUE` if fallback is enabled and `FALSE` otherwise.
+
+<a id="independent-devices"></a>
+
+## Independent devices and configuration snapshots
+
+`ID3D12DeviceFactory` can be retrieved from `ID3D12SDKConfiguration1::CreateDeviceFactory` (where `ID3D12SDKConfiguration1` is created from `D3D12GetInterface` with `CLSID_D3D12SDKConfiguration`). The returned factory can retrieve configuration interfaces using [`ID3D12DeviceFactory::GetConfigurationInterface`](#id3d12devicefactory-getconfigurationinterface).
+
+Any settings applied using any of these interfaces, when that interface was queried from a D3D12 device factory object, will apply only to that factory object and not globally, unless/until `ApplyToGlobalState` is called. If the `InitializeFromGlobalState` API is not called, the device factory object will begin in a well-defined state, which matches the state if no API is invoked on any of the [listed configuration interfaces](#id3d12devicefactory-getconfigurationinterface), nor the `D3D12EnableExperimentalFeatures` export. The `InitializeFromGlobalState` API may not always be available. It requires that the globally-configured `D3D12Core.dll` be updated to support device factories, or else some of the global state is not queryable.
+
+When `CreateDevice` creates a new device, the state of this object is copied into the new device. If the device is installed as the singleton, then the state is also copied into the global configuration state.
+
+A device factory can be modified after a device is created, and then used to create additional devices. If a blank slate is desired, the factory can be discarded and a new one created.
+
+<a id="id3d12sdkconfiguration1-createdevicefactory"></a>
+
+### ID3D12SDKConfiguration1::CreateDeviceFactory
+
+#### Declaration
+
+```cpp
+HRESULT CreateDeviceFactory(UINT SDKVersion, LPCSTR SDKPath,
+                            REFIID riid, void **ppvFactory);
+```
+
+#### Behavior
+
+Equivalent to calling `D3D12GetInterface` with the `CLSID_D3D12DeviceFactory` CLSID, with one major difference - it allows loading a side-by-side D3D12Core to provide this device factory. This API does not require developer mode.
+
+#### Parameters
+
+`SDKVersion`
+
+Selects the requested SDK.
+
+`SDKPath`
+
+The null-terminated narrow string path to its runtime; unlike `SetSDKVersion`, this path is not constrained to be relative to the executable.
+
+`riid`
+
+Requests the factory interface, normally `ID3D12DeviceFactory`.
+
+`ppvFactory`
+
+Receives it. This selection applies to the new factory rather than to global configuration.
+
+#### Return values
+
+`S_OK` indicates success. Failure to select and load the requested runtime or obtain the requested factory is an `HRESULT` failure.
+
+<a id="id3d12devicefactory-initializefromglobalstate"></a>
+
+### ID3D12DeviceFactory::InitializeFromGlobalState
+
+#### Declaration
+
+```cpp
+HRESULT InitializeFromGlobalState();
+```
+
+#### Behavior
+
+Retrieves the current global configuration state and stores it in this object. This allows future modifications to be incremental on top of the global state. If the global state is owned by an older version of `D3D12Core.dll`, this API will return `D3D12_ERROR_INVALID_REDIST`.
+
+The copy is a snapshot at this call; later changes to global configuration do not implicitly refresh the factory.
+
+#### Return values
+
+`S_OK` indicates success. `D3D12_ERROR_INVALID_REDIST` indicates that the global runtime cannot expose the required state.
+
+<a id="id3d12devicefactory-getconfigurationinterface"></a>
+
+### ID3D12DeviceFactory::GetConfigurationInterface
+
+#### Declaration
+
+```cpp
+HRESULT GetConfigurationInterface(REFCLSID clsid, REFIID iid, void **ppv);
+```
+
+#### Behavior
+
+The method accepts the [class identifiers listed for `D3D12GetInterface`](#d3d12getinterface) except `CLSID_D3D12SDKConfiguration` and `CLSID_D3D12DeviceFactory`. Configuration interfaces it returns apply settings only to this factory. Other classes, including `CLSID_D3D12InfoQueue`, behave as with `D3D12GetInterface`.
+
+#### Parameters
+
+`clsid`
+
+Identifies the [object class](#d3d12getinterface).
+
+`iid`
+
+Identifies the requested interface.
+
+`ppv`
+
+Receives the requested interface.
+
+#### Return values
+
+`S_OK` indicates success. An unsupported class or interface cannot yield the requested configuration interface.
+
+<a id="id3d12devicefactory-enableexperimentalfeatures"></a>
+
+### ID3D12DeviceFactory::EnableExperimentalFeatures
+
+#### Declaration
+
+```cpp
+HRESULT EnableExperimentalFeatures(UINT NumFeatures, const IID *pIIDs,
+                                   void *pConfigurationStructs,
+                                   UINT *pConfigurationStructSizes);
+```
+
+#### Behavior
+
+Stores the requested experimental feature data to be applied to the next `CreateDevice` call - equivalent to the `D3D12EnableExperimentalFeatures` export, but applying to this object rather than global.
+
+#### Parameters
+
+See [experimental feature mechanism](#experimental-features).
+
+`NumFeatures`
+
+Number of IIDs in `pIIDs`.
+
+`pIIDs`
+
+Feature IIDs, in configuration order.
+
+`pConfigurationStructs`
+
+Feature-specific configuration, in the same order as `pIIDs`.
+
+`pConfigurationStructSizes`
+
+Feature-specific configuration sizes, in the same order as `pIIDs`.
+
+#### Return values
+
+`S_OK` indicates success. See [D3D12EnableExperimentalFeatures](#d3d12enableexperimentalfeatures).
+
+<a id="id3d12devicefactory-applytoglobalstate"></a>
+
+### ID3D12DeviceFactory::ApplyToGlobalState
+
+#### Declaration
+
+```cpp
+HRESULT ApplyToGlobalState();
+```
+
+#### Behavior
+
+Equivalent to replaying the various configuration API calls to the equivalent global configuration objects/exports. This includes `ID3D12SDKConfiguration::SetSDKVersion`, meaning the global state cannot be modified if a singleton exists from a different `D3D12Core.dll`, however this method bypasses the developer mode and relative path requirements. The global SDK version also cannot be downgraded via this method. Failures here will return `D3D12_ERROR_INVALID_REDIST`. If any change occurs in global state, any existing singleton D3D12 device will become removed.
+
+Its effect is process-global rather than a mutation of devices previously created independently from this factory.
+
+#### Return values
+
+`S_OK` indicates success. `D3D12_ERROR_INVALID_REDIST` reports a prohibited global SDK change.
+
+<a id="factory-flags"></a>
+
+### D3D12_DEVICE_FACTORY_FLAGS
+
+```cpp
+enum D3D12_DEVICE_FACTORY_FLAGS
+{
+    D3D12_DEVICE_FACTORY_FLAG_NONE = 0,
+    D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_EXISTING_DEVICE = 0x1,
+    D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_INCOMPATIBLE_EXISTING_DEVICE = 0x2,
+    D3D12_DEVICE_FACTORY_FLAG_DISALLOW_STORING_NEW_DEVICE_AS_SINGLETON = 0x4,
+};
+```
+
+|Flag|Meaning|
+|----|-------|
+|`D3D12_DEVICE_FACTORY_FLAG_NONE`|The default behavior is for the new device to be completely independent of existing devices. `CreateDevice` will fail with `DXGI_ERROR_ALREADY_EXISTS` if a device exists and the driver for that device is not capable of supporting independent devices. If no device already exists, and `CreateDevice` succeeds, if the driver does not support independent devices, then the new device will be installed as the new singleton for that adapter.|
+|`D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_EXISTING_DEVICE`|Modifies the behavior of `CreateDevice`: If a device exists for the given adapter, and its configuration is compatible with the requested configuration, that device may be returned instead. If the configuration is incompatible, `DXGI_ERROR_ALREADY_EXISTS` will be returned.|
+|`D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_INCOMPATIBLE_EXISTING_DEVICE`|Can only be specified with `D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_EXISTING_DEVICE`. Further modifies the behavior of `CreateDevice`, indicating that the requested configuration is merely a preference, and any existing device may be returned. In the case that an incompatible device is returned, and the debug layer is on, the debug layer records a message indicating as such, and what incompatibilities are present.|
+|`D3D12_DEVICE_FACTORY_FLAG_DISALLOW_STORING_NEW_DEVICE_AS_SINGLETON`|Modifies the behavior of `CreateDevice`: If a new device is created, and the driver does not support independent devices, the device will be destroyed and the call failed with `DXGI_ERROR_UNSUPPORTED` rather than storing a new global device.|
+
+<a id="device-compatibility"></a>
+
+### Device compatibility
+
+The `D3D12_DEVICE_FACTORY_FLAGS` flags mention "compatibility" between an existing singleton device and a new device configuration. A device is said to be compatible if:
+* The existing device's Agility SDK version is >= the new device's requested version.
+* The existing device's debug layer state exactly matches the new device's requested debug layer state, including GPU-based validation settings.
+* The existing device's shader tracing enablement exactly matches the new device's requested shader tracing state.
+* The existing device's DRED enablement is at least at a level requested by the new device.
+* The existing device enables all experimental features requested by the new device.
+
+To ensure maximum likelihood of compatibility with an existing device, use `InitializeFromGlobalState` before applying incremental changes.
+
+<a id="id3d12devicefactory-setflags"></a>
+
+### ID3D12DeviceFactory::SetFlags
+
+#### Declaration
+
+```cpp
+HRESULT SetFlags(D3D12_DEVICE_FACTORY_FLAGS flags);
+```
+
+#### Behavior
+
+Sets the flags that will affect the behavior of a future call to `CreateDevice`.
+
+#### Parameters
+
+`flags`
+
+Supplies the complete factory flag value used for future `CreateDevice` calls. The initial value is `D3D12_DEVICE_FACTORY_FLAG_NONE`.
+
+#### Return values
+
+`S_OK` indicates success. A flag value unrecognized by the runtime, or `ALLOW_RETURNING_INCOMPATIBLE_EXISTING_DEVICE` without `ALLOW_RETURNING_EXISTING_DEVICE`, is invalid (`E_INVALIDARG`).
+
+<a id="id3d12devicefactory-getflags"></a>
+
+### ID3D12DeviceFactory::GetFlags
+
+#### Declaration
+
+```cpp
+D3D12_DEVICE_FACTORY_FLAGS GetFlags();
+```
+
+#### Behavior
+
+Gets the currently set flags.
+
+#### Return values
+
+Returns the factory flags currently selected through [SetFlags](#id3d12devicefactory-setflags).
+
+<a id="id3d12devicefactory-createdevice"></a>
+
+### ID3D12DeviceFactory::CreateDevice
+
+#### Declaration
+
+```cpp
+HRESULT CreateDevice(IUnknown *adapter, D3D_FEATURE_LEVEL FeatureLevel,
+                     REFIID riid, void **ppvDevice);
+```
+
+#### Behavior
+
+Creates a device under the independent-device and singleton-reuse policy selected by the `D3D12_DEVICE_FACTORY_FLAGS` flags set on this object.
+
+#### Parameters
+
+`adapter`
+
+Selects the adapter; null selects the default adapter.
+
+`FeatureLevel`
+
+The minimum required feature level.
+
+`riid`
+
+Identifies the device interface.
+
+`ppvDevice`
+
+Receives that interface. A null output is the support-only creation test.
+
+#### Return values
+
+`S_OK` indicates successful creation or permitted reuse; successful support-only creation testing returns `S_FALSE`. `DXGI_ERROR_ALREADY_EXISTS` and `DXGI_ERROR_UNSUPPORTED` distinguish the existing-singleton and disallow-storage branches in the flag table. See [D3D12CreateDevice](#d3d12createdevice).
+
+<a id="configuration-reflection"></a>
+
+## Device configuration reflection
+
+`ID3D12DeviceConfiguration` can be queried from a created `ID3D12Device` or from an `ID3D12DeviceFactory` object. The interface enables apps to call functions that are exports from D3D12, and would normally redirect to a globally-configured D3D12Core.dll. Instead, these functions redirect to the created device's D3D12Core.dll, which may be different from the global one. This also allows apps to reflect the properties from a factory for an about-to-be-created device, or from an already-created device.
+
+<a id="d3d12_device_flags"></a>
+
+### D3D12_DEVICE_FLAGS
+
+
+
+```cpp
+enum D3D12_DEVICE_FLAGS
+{
+    D3D12_DEVICE_FLAG_NONE = 0,
+    D3D12_DEVICE_FLAG_DEBUG_LAYER_ENABLED = 0x1,
+    D3D12_DEVICE_FLAG_GPU_BASED_VALIDATION_ENABLED = 0x2,
+    D3D12_DEVICE_FLAG_SYNCHRONIZED_COMMAND_QUEUE_VALIDATION_DISABLED = 0x4,
+    D3D12_DEVICE_FLAG_DRED_AUTO_BREADCRUMBS_ENABLED = 0x8,
+    D3D12_DEVICE_FLAG_DRED_PAGE_FAULT_REPORTING_ENABLED = 0x10,
+    D3D12_DEVICE_FLAG_DRED_WATSON_REPORTING_ENABLED = 0x20,
+    D3D12_DEVICE_FLAG_DRED_BREADCRUMB_CONTEXT_ENABLED = 0x40,
+    D3D12_DEVICE_FLAG_DRED_USE_MARKERS_ONLY_BREADCRUMBS = 0x80,
+    D3D12_DEVICE_FLAG_SHADER_INSTRUMENTATION_ENABLED = 0x100,
+    D3D12_DEVICE_FLAG_AUTO_DEBUG_NAME_ENABLED = 0x200,
+    D3D12_DEVICE_FLAG_FORCE_LEGACY_STATE_VALIDATION = 0x400,
+    D3D12_DEVICE_FLAG_DRIVER_REPORTED_MESSAGES_ENABLED = 0x2000,
+    D3D12_DEVICE_FLAG_ASYNC_COMMANDS_FALLBACK_ENABLED = 0x4000,
+};
+```
+
+<a id="d3d12_device_configuration_desc"></a>
+
+### D3D12_DEVICE_CONFIGURATION_DESC
+
+```cpp
+struct D3D12_DEVICE_CONFIGURATION_DESC
+{
+    D3D12_DEVICE_FLAGS Flags;
+    UINT GpuBasedValidationFlags; // D3D12_GPU_BASED_VALIDATION_FLAGS from d3d12sdklayers.h
+    UINT SDKVersion;
+    UINT NumEnabledExperimentalFeatures;
+};
+```
+
+
+
+#### Members
+
+`Flags`
+
+Reflects enabled diagnostic/configuration properties through `D3D12_DEVICE_FLAGS`.
+
+`GpuBasedValidationFlags`
+
+Uses `D3D12_GPU_BASED_VALIDATION_FLAGS` from `d3d12sdklayers.h`.
+
+`SDKVersion`
+
+Identifies the selected runtime SDK.
+
+`NumEnabledExperimentalFeatures`
+
+The number of enabled feature GUIDs available through `GetEnabledExperimentalFeatures`.
+
+#### Remarks
+
+A device exposes its creation snapshot. A factory exposes its current configuration for a subsequent creation.
+
+
+
+<a id="id3d12deviceconfiguration-getdesc"></a>
+
+### ID3D12DeviceConfiguration::GetDesc
+
+#### Declaration
+
+```cpp
+D3D12_DEVICE_CONFIGURATION_DESC GetDesc();
+```
+
+#### Behavior
+
+Returns the device or factory configuration as a `D3D12_DEVICE_CONFIGURATION_DESC`, including its SDK version, configuration flags and enabled-experiment count.
+
+<a id="id3d12deviceconfiguration-getenabledexperimentalfeatures"></a>
+
+### ID3D12DeviceConfiguration::GetEnabledExperimentalFeatures
+
+#### Declaration
+
+```cpp
+HRESULT GetEnabledExperimentalFeatures(GUID *pGuids, UINT NumGuids);
+```
+
+#### Behavior
+
+Copies the enabled experimental feature GUIDs for the device's creation snapshot or the factory's current configuration.
+
+#### Parameters
+
+`pGuids`
+
+Caller-provided output storage.
+
+`NumGuids`
+
+Its capacity in GUIDs, not bytes. `GetDesc().NumEnabledExperimentalFeatures` supplies the required count. This is not a null pointer size discovery overload.
+
+#### Return values
+
+A capacity smaller than that count returns `E_INVALIDARG`; sufficient capacity returns `S_OK`. A zero count is sufficient when no experimental features are enabled.
+
+<a id="id3d12deviceconfiguration-serializeversionedrootsignature"></a>
+
+### ID3D12DeviceConfiguration::SerializeVersionedRootSignature
+
+#### Declaration
+
+```cpp
+HRESULT SerializeVersionedRootSignature(const D3D12_VERSIONED_ROOT_SIGNATURE_DESC *pDesc,
+                                       ID3DBlob **ppResult, ID3DBlob **ppError);
+```
+
+#### Behavior
+
+Serializes the versioned root signature description using the SDK runtime owned by this configuration object. A device configuration uses that device's runtime. A factory configuration uses the factory's selected runtime. See [D3D12SerializeVersionedRootSignature](binding.md#d3d12serializeversionedrootsignature).
+
+#### Parameters
+
+[`pDesc`](binding.md#d3d12-versioned-root-signature-desc)
+
+[in] Specifies a [D3D12_VERSIONED_ROOT_SIGNATURE_DESC](binding.md#d3d12-versioned-root-signature-desc) that contains a description of any version of a root signature.
+
+`ppResult`
+
+[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access the serialized root signature.
+
+`ppError`
+
+[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
+
+#### Return values
+
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](#api-result-codes).
+
+<a id="id3d12deviceconfiguration-createversionedrootsignaturedeserializer"></a>
+
+### ID3D12DeviceConfiguration::CreateVersionedRootSignatureDeserializer
+
+#### Declaration
+
+```cpp
+HRESULT CreateVersionedRootSignatureDeserializer(const void *pBlob, SIZE_T Size,
+                                                 REFIID riid, void **ppvDeserializer);
+```
+
+#### Behavior
+
+Creates a versioned root signature deserializer using the SDK runtime owned by this configuration object, not the process-global SDK selection. A device configuration routes through the device's runtime, and a factory configuration routes through the factory's selected runtime. The input may be a serialized root signature or a compiled shader containing one. See [D3D12CreateVersionedRootSignatureDeserializer](binding.md#d3d12createversionedrootsignaturedeserializer). The deserializer owns the lifetime of its deserialized description storage.
+
+#### Parameters
+
+`pBlob`
+
+[in] A pointer to the source data for the serialized root signature.
+
+`Size`
+
+[in] The size, in bytes, of the block of memory that *pBlob* points to.
+
+`riid`
+
+[in] The globally unique identifier (**GUID**) for the root signature deserializer interface.
+
+`ppvDeserializer`
+
+[out] A pointer to a memory block that receives a pointer to the root signature deserializer.
+
+#### Return values
+
+Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](#api-result-codes).
+
+<a id="sdk-lifetime"></a>
+
+## SDK factories and lifetime
+
+<a id="id3d12sdkconfiguration1-freeunusedsdks"></a>
+
+### ID3D12SDKConfiguration1::FreeUnusedSDKs
+
+#### Declaration
+
+```cpp
+void FreeUnusedSDKs();
+```
+
+#### Behavior
+
+Similar to `CoFreeUnusedLibraries` for traditional COM. Since the code which marks a D3D12Core module as "unused" is running inside that module, it is not possible for that code to unload itself without a race. For example, `ID3D12SDKConfiguration1::CreateDeviceFactory` may load a D3D12Core module and retrieve an interface from it. If `CreateDevice` is never called on that factory, then when the factory object is `Release`d, the D3D12Core module becomes unused. But since the code for `Release` is on the stack when the module becomes unused, it cannot be unloaded here, and instead sticks around until `FreeUnusedSDKs` is invoked to unload the module. Similarly for independent devices created from this module, `Release` cannot unload the module.
+
+#### Return values
+
+This method returns no value.
+
+<a id="api-result-codes"></a>
+
+## Common API result codes
+
+<a id="shared-api-result-codes"></a>
+
+An `HRESULT` is a signed 32-bit result. A nonnegative value indicates success and a negative value indicates failure. Applications use `SUCCEEDED(hr)` or `FAILED(hr)` to distinguish these cases. `S_FALSE` and other positive values are success codes, so testing only for equality with `S_OK` is considered to be a poor practice and can be a likely source of bugs.
+
+APIs that report Win32 errors through `HRESULT_FROM_WIN32` do so to convey the underlying Windows error meaning.
+
+| Result | Meaning |
+|---|---|
+| `S_OK` | The operation succeeded. |
+| `S_FALSE` | The operation completed successfully with the alternate outcome defined by that API. Examples include successful validation without object creation and successful size-only queries. |
+| `E_INVALIDARG` | One or more arguments are invalid. |
+| `E_POINTER` | A pointer argument is invalid. |
+| `E_NOINTERFACE` | The requested interface is not supported. |
+| `E_OUTOFMEMORY` | Sufficient memory could not be allocated to complete the operation. |
+| `E_ACCESSDENIED` | The requested access is not permitted. |
+| `E_NOTIMPL` | The requested operation is not implemented. |
+| `E_FAIL` | The operation failed without a more specific result code. |
+| `E_PENDING` | The data needed to complete the operation is not yet available. This is a failure code, distinct from `S_FALSE`. |
+| `DXGI_ERROR_INVALID_CALL` | The call is invalid for its arguments or the current object state. |
+| `DXGI_ERROR_UNSUPPORTED` | The requested functionality is not supported by the device or driver. |
+| `DXGI_ERROR_NOT_FOUND` | The requested entry or enumerated item was not found. |
+| `DXGI_ERROR_MORE_DATA` | The supplied storage is too small for the requested result. |
+| `DXGI_ERROR_ACCESS_DENIED` | The requested access is not permitted. |
+| `DXGI_ERROR_ALREADY_EXISTS` | The requested object or entry already exists, or an existing object conflicts with the requested creation. |
+| `DXGI_ERROR_NAME_ALREADY_EXISTS` | A shared-object name is already associated with another object. See [shared handle names](sharing-and-interoperability.md#nt-handles). |
+| `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` | The requested resource or operation is unavailable in the current state. |
+| `DXGI_ERROR_NOT_CURRENT` | The object or associated data is no longer current for the requested operation. |
+| `DXGI_ERROR_SDK_COMPONENT_MISSING` | A required SDK component is missing or mismatched. |
+| `DXGI_ERROR_DEVICE_REMOVED` | The device is no longer usable. Its removal status is available from [`GetDeviceRemovedReason`](diagnostics.md#id3d12device-getdeviceremovedreason). |
+| `DXGI_ERROR_DEVICE_HUNG` | The reported device-removal reason is a GPU hang. |
+| `DXGI_ERROR_DEVICE_RESET` | The reported device-removal reason is a device reset. |
+| `DXGI_ERROR_DRIVER_INTERNAL_ERROR` | The driver reported an internal error. |
+| `DXGI_ERROR_CACHE_HASH_COLLISION` | A cache entry has the same hash as the requested key but a different key. See [application-owned cache sessions](shader-delivery-and-caching.md#cache-sessions). |
+| `DXGI_ERROR_CACHE_FULL` | Adding an entry would exceed the cache's permitted capacity. |
+| `D3D12_ERROR_ADAPTER_NOT_FOUND` | Serialized pipeline data does not match the device's adapter. See [pipeline library input validation](shader-delivery-and-caching.md#pipeline-libraries). |
+| `D3D12_ERROR_DRIVER_VERSION_MISMATCH` | Serialized pipeline data was produced by an incompatible driver or runtime version. |
+| `D3D12_ERROR_INVALID_REDIST` | The SDK/runtime configuration is invalid or incompatible with the requested operation. See [runtime selection and configuration](#runtime-selection). |
+
+See [device removal reporting](diagnostics.md#device-removal). See [deferred recording errors](execution.md#lifecycle-driver-errors).
 
 <a id="common-object-interfaces"></a>
 
@@ -523,816 +1334,92 @@ Gets the size.
 
 The size of the data, in bytes.
 
-<a id="ordinary-creation"></a>
+<a id="feature-levels"></a>
 
-## Ordinary device creation
+## Feature levels and required capabilities
 
-<a id="d3d12createdevice"></a>
+`D3D12CreateDevice` takes a minimum feature level. Successful creation establishes support for at least that level; the [feature-level query](#feature-level-requests) reports the highest supported member of a requested set. Feature levels specify functionality, not performance.
 
-### D3D12CreateDevice
+<a id="d3d-feature-level"></a>
 
-#### Declaration
-
-```cpp
-HRESULT D3D12CreateDevice(IUnknown *pAdapter, D3D_FEATURE_LEVEL MinimumFeatureLevel,
-                         REFIID riid, void **ppDevice);
-```
-
-#### Behavior
-
-Creates a device that represents the display adapter.
-
-#### Parameters
-
-`pAdapter`
-
-[in, optional] A pointer to the video adapter to use when creating a device. Pass **NULL** to use the default adapter, which is the first adapter that is enumerated by [IDXGIFactory1::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
-
-[`MinimumFeatureLevel`](#d3d-feature-level)
-
-The minimum [D3D_FEATURE_LEVEL](#d3d-feature-level) required for successful device creation.
-
-`riid`
-
-[in] The IID of the requested device interface.
-
-`ppDevice`
-
-[out, optional] A pointer to a memory block that receives a pointer to the device. Pass **NULL** to test if device creation would succeed, but to not actually create the device. If **NULL** is passed and device creation would succeed, **S\_FALSE** is returned.
-
-#### Return values
-
-This method can return one of the [D3D12 Return Codes](#api-result-codes).
-
-Possible return values include those documented for [CreateDXGIFactory1](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-createdxgifactory1) and [IDXGIFactory::EnumAdapters](https://learn.microsoft.com/en-us/windows/desktop/api/dxgi/nf-dxgi-idxgifactory-enumadapters).
-
-If **ppDevice** is **NULL** and the function succeeds, **S\_FALSE** is returned, rather than **S\_OK**.
-
-#### Context
-
-`D3D12CreateDevice` provides a singleton per adapter. If a D3D12 singleton device already exists in the current process for a given adapter, then a subsequent call to **D3D12CreateDevice** returns the existing device. If the current D3D12 device is in a removed state (that is, [ID3D12Device::GetDeviceRemovedReason](diagnostics.md#id3d12device-getdeviceremovedreason) returns a failing HRESULT), then **D3D12CreateDevice** fails instead of returning the existing device. The sameness of two adapters (that is, they have the same identity) is determined by comparing their LUIDs, not their pointers.
-
-A removed singleton cannot be replaced through `D3D12CreateDevice` while references keep it alive. Release the singleton and its device children to unblock a subsequent creation. Creating a device through a [device factory](#independent-devices) provides a separate configuration and recovery boundary.
-
-Historical context: driver upgrade recovery also requires allowing the old user-mode driver and its dependent modules to unload. Sharing a singleton couples components' recovery to the lifetime of that singleton.
-
-The function signature `PFN_D3D12_CREATE_DEVICE` is provided as a typedef, so that you can use dynamic linking techniques ([GetProcAddress](https://learn.microsoft.com/en-us/windows/desktop/api/libloaderapi/nf-libloaderapi-getprocaddress)) instead of statically linking.
-
-<a id="runtime-selection"></a>
-
-## Runtime selection and configuration
-
-The DirectX 12 Agility SDK supplies redistributable D3D12 runtime components
-(the redist) that applications can ship alongside their executables. The inbox
-runtime is the D3D12 runtime supplied with Windows.
-
-There are two ways for an application to leverage the redist: via global configuration, normally achieved with static exe exports, or via [independent devices](#independent-devices).
-
-### SDK selection
-
-Applications targeting a redist ship the app local copy of D3D12core.dll and register the SDK version.
-
-If the requested redist version is the same or older than the OS inbox D3D12, the application uses the inbox version.
-
-![SDK Version Selection](../images/D3D12Redistributable/SDKVersionSelection.png)
-
-This version policy:
-
-- Maintains compatibility with OS entry points like Kernel Thunks.
-- Ages out old versions of redists to help close the support window on older redists.
-
-### No requested redistributable
-
-Applications that don't target a redist use the inbox OS version.
-
-<a id="sdk-selection-exports"></a>
-
-### Application SDK selection exports
-
-Applications and games set redist parameters by exporting constant data via well known symbols.
-
-- D3D12SDKVersion - Declares the SDK version of the D3D12 redistributable that the Application is targeting.
-- D3D12SDKPath - The path to D3D12 binaries relative to the application exe using D3D12.
-
-For example, the application exe can export these constants via a .def file:
-
-```
-EXPORTS
-    D3D12SDKVersion DATA PRIVATE
-    D3D12SDKPath DATA PRIVATE
-```
-
-And declare the constants in code:
-
-```c++
-extern "C" {
-    extern const UINT D3D12SDKVersion = 4;
-    extern const char* D3D12SDKPath = ".\\D3D12\\";
-}
-```
-
-Alternatively, a developer who does not want to use a .def file, can export these constants as follows:
-```c++
-extern "C" {
-    __declspec(dllexport) extern const UINT D3D12SDKVersion = 4;
-    __declspec(dllexport) extern const char* D3D12SDKPath = ".\\D3D12\\";
-}
-```
-
-In either case, this declares that the version of the D3D12SDKVersion included with the application is 4.
-
-D3D12SDKPath is a UTF-8 string that declares that D3D12Core.dll, D3D12SDKLayers.dll, and other D3D12 redist binaries are located in the subfolder D3D12 relative to the exe, so:
-
-Path to exe:
-c:\Game\game.exe
-
-Path to D3D12 redist:
-c:\Game\D3D12\D3D12Core.dll
-
-Configure the application installer to install the D3D12Core.dll in the folder specified in D3D12SDKPath.
-
-Applications call D3D12CreateDevice on the OS inbox D3D12.dll.  This loader component checks if the requested version is the same or older than the inbox version.  If it is, the inbox version of D3D12Core.dll, D3D12SDKLayers.dll, etc. are used.
-
-If the requested version is newer, the runtime will load D3D12Core.dll from D3D12SDKPath, ensure that it matches the declared version, and use it instead.
-
-The interfaces and feature checks of the requested SDK version are then available.
-
-<a id="d3d12getinterface"></a>
-
-### D3D12GetInterface
-
-#### Declaration
+### D3D_FEATURE_LEVEL
 
 ```cpp
-HRESULT WINAPI D3D12GetInterface(REFCLSID rclsid, REFIID riid, void **ppvDebug);
-```
-
-#### Behavior
-
-Retrieves the interface specified by `riid` from the class specified by `rclsid`.
-
-#### Parameters
-
-[`rclsid`](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-oaut/bbde795f-5398-42d8-9f59-3613da03c318)
-
-The CLSID of the object class from which to retrieve the interface. The following class identifiers are defined:
-
-
-
-| Class identifier | GUID | Base Interface |
-|---|---|---|
-| `CLSID_D3D12Debug` | `f2352aeb-dd84-49fe-b97b-a9dcfdcc1b4f` | [`ID3D12Debug`](diagnostics.md#debug-configuration) |
-| `CLSID_D3D12Tools` | `e38216b1-3c8c-4833-aa09-0a06b65d96c8` | [`ID3D12Tools`](diagnostics.md#instrumentation-validation-controls) |
-| `CLSID_D3D12DeviceRemovedExtendedData` | `4a75bbc4-9ff4-4ad8-9f18-abae84dc5ff2` | [`ID3D12DeviceRemovedExtendedDataSettings`](diagnostics.md#dred-settings) |
-| `CLSID_D3D12SDKConfiguration` | `7cda6aca-a03e-49c8-9458-0334d20e07ce` | [`ID3D12SDKConfiguration`](#id3d12sdkconfiguration-setsdkversion) |
-| `CLSID_D3D12DeviceFactory` | `114863bf-c386-4aee-b39d-8f0bbb062955` | [`ID3D12DeviceFactory`](#independent-devices) |
-| `CLSID_D3D12DSRDeviceFactory` | `bb6dd27e-94a9-41a6-9f1b-133772172428` | `ID3D12DSRDeviceFactory` |
-| `CLSID_D3D12StateObjectFactory` | `54e1c9f3-1303-4112-bf8e-7bf2bb606a73` | [`ID3D12StateObjectDatabaseFactory`](state-object-databases-and-identity.md#database-factory) |
-| `CLSID_D3D12RuntimeValidationControl` | `e5b53e74-3fca-47b4-88b9-a8b41ef8fb73` | [`ID3D12RuntimeValidationControl`](diagnostics.md#api-id3d12runtimevalidationcontrol-disablefailuresfromstrictervalidationinapplocalruntime) |
-| `CLSID_D3D12ApplicationIdentity` | `08d8e1e8-75a6-42a7-bf3a-d05fe529c47c` | [`ID3D12ApplicationIdentity`](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) |
-| `CLSID_D3D12AsyncCommandsFallback` | `ef4992f0-0fae-424e-b484-7bcd8e569e3e` | [`ID3D12AsyncCommandsFallback`](#async-fallback) |
-| `CLSID_D3D12InfoQueue` | `4a87fbe2-9e5b-4c5d-a821-8e06f833719a` | [`ID3D12InfoQueue`](diagnostics.md#debug-messages) |
-| `CLSID_D3D12StateObjectDatabaseCapture` | `2b6c3e2f-eb8e-4db9-8cf4-1e047e671b7f` | [`ID3D12StateObjectDatabaseCapture`](state-object-databases-and-identity.md#id3d12stateobjectdatabasecapture-enablecapture) |
-| `CLSID_D3DShaderCacheInstallerFactory` | `16195a0b-607c-41f1-bf03-c7694d60a8d4` | [`ID3DShaderCacheInstallerFactory`](shader-cache-registration.md#factory-bootstrap) |
-
-
-`riid`
-
-The IID of the requested interface.
-
-`ppvDebug`
-
-Receives a pointer to the requested interface.
-
-#### Return values
-
-If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [D3D12 return codes](#api-result-codes).
-
-#### Context
-
-`CLSID_D3D12DeviceFactory` retrieves a factory from the globally selected runtime. `ID3D12SDKConfiguration1::CreateDeviceFactory` additionally selects a side-by-side runtime for that factory. Factory configuration interfaces refer to the factory's state, not automatically to the process-global state.
-
-<a id="id3d12sdkconfiguration-setsdkversion"></a>
-
-### ID3D12SDKConfiguration::SetSDKVersion
-
-#### Declaration
-
-```cpp
-HRESULT SetSDKVersion(UINT SDKVersion, LPCSTR SDKPath);
-```
-
-#### Behavior
-
-Configures the SDK version to use.
-
-#### Parameters
-
-`SDKVersion`
-
-The SDK version to set.
-
-`SDKPath`
-
-A NULL-terminated string that provides the relative path to `d3d12core.dll` at the specified *SDKVersion*. The path is relative to the process exe of the caller. If `d3d12core.dll` isn't found, or isn't of the specified *SDKVersion*, then D3D12 device creation fails.
-
-#### Return values
-
-If the function succeeds, then it returns **S\_OK**. Otherwise, it returns one of the [D3D12 return codes](#api-result-codes).
-
-#### Context
-
-This method can be used only in Windows Developer Mode.
-
-To set the SDK version using this API, you must call it before you create the D3D12 device. Calling this API *after* creating the D3D12 device will cause the D3D12 runtime to remove the device.
-
-If the `d3d12core.dll` installed with the OS is newer than the SDK version specified, then the OS version is used instead.
-
-You can retrieve the version of a particular `D3D12Core.dll` from the exported symbol [**D3D12SDKVersion**](https://learn.microsoft.com/en-us/windows/win32/direct3d12/nf-d3d12-d3d12sdkversion), which is a variable of type **UINT**, just like the variables exported from applications to enable use of the Agility SDK.
-
-[CreateDeviceFactory](#id3d12sdkconfiguration1-createdevicefactory) does not require Developer Mode. It selects an SDK for its factory without replacing the global selection.
-
-<a id="independent-devices"></a>
-
-## Independent devices and configuration snapshots
-
-`ID3D12DeviceFactory` can be retrieved from `ID3D12SDKConfiguration1::CreateDeviceFactory` (where `ID3D12SDKConfiguration1` is created from `D3D12GetInterface` with `CLSID_D3D12SDKConfiguration`). The returned factory can retrieve configuration interfaces using [`ID3D12DeviceFactory::GetConfigurationInterface`](#id3d12devicefactory-getconfigurationinterface).
-
-Any settings applied using any of these interfaces, when that interface was queried from a D3D12 device factory object, will apply only to that factory object and not globally, unless/until `ApplyToGlobalState` is called. If the `InitializeFromGlobalState` API is not called, the device factory object will begin in a well-defined state, which matches the state if no API is invoked on any of the listed configuration interfaces, nor the `D3D12EnableExperimentalFeatures` export. The `InitializeFromGlobalState` API may not always be available. It requires that the globally-configured `D3D12Core.dll` be updated to support device factories, or else some of the global state is not queryable.
-
-When `CreateDevice` creates a new device, the state of this object is copied into the new device. If the device is installed as the singleton, then the state is also copied into the global configuration state.
-
-A device factory can be modified after a device is created, and then used to create additional devices. If a blank slate is desired, the factory can be discarded and a new one created.
-
-<a id="factory-flags"></a>
-
-### D3D12_DEVICE_FACTORY_FLAGS
-
-```cpp
-enum D3D12_DEVICE_FACTORY_FLAGS
+typedef enum D3D_FEATURE_LEVEL
 {
-    D3D12_DEVICE_FACTORY_FLAG_NONE = 0,
-    D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_EXISTING_DEVICE = 0x1,
-    D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_INCOMPATIBLE_EXISTING_DEVICE = 0x2,
-    D3D12_DEVICE_FACTORY_FLAG_DISALLOW_STORING_NEW_DEVICE_AS_SINGLETON = 0x4,
-};
+    D3D_FEATURE_LEVEL_1_0_GENERIC = 0x100,
+    D3D_FEATURE_LEVEL_1_0_CORE = 0x1000,
+    D3D_FEATURE_LEVEL_9_1 = 0x9100,
+    D3D_FEATURE_LEVEL_9_2 = 0x9200,
+    D3D_FEATURE_LEVEL_9_3 = 0x9300,
+    D3D_FEATURE_LEVEL_10_0 = 0xa000,
+    D3D_FEATURE_LEVEL_10_1 = 0xa100,
+    D3D_FEATURE_LEVEL_11_0 = 0xb000,
+    D3D_FEATURE_LEVEL_11_1 = 0xb100,
+    D3D_FEATURE_LEVEL_12_0 = 0xc000,
+    D3D_FEATURE_LEVEL_12_1 = 0xc100,
+    D3D_FEATURE_LEVEL_12_2 = 0xc200
+} D3D_FEATURE_LEVEL;
 ```
 
-|Flag|Meaning|
-|----|-------|
-|`D3D12_DEVICE_FACTORY_FLAG_NONE`|The default behavior is for the new device to be completely independent of existing devices. `CreateDevice` will fail with `DXGI_ERROR_ALREADY_EXISTS` if a device exists and the driver for that device is not capable of supporting independent devices. If no device already exists, and `CreateDevice` succeeds, if the driver does not support independent devices, then the new device will be installed as the new singleton for that adapter.|
-|`D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_EXISTING_DEVICE`|Modifies the behavior of `CreateDevice`: If a device exists for the given adapter, and its configuration is compatible with the requested configuration, that device may be returned instead. If the configuration is incompatible, `DXGI_ERROR_ALREADY_EXISTS` will be returned.|
-|`D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_INCOMPATIBLE_EXISTING_DEVICE`|Can only be specified with `D3D12_DEVICE_FACTORY_FLAG_ALLOW_RETURNING_EXISTING_DEVICE`. Further modifies the behavior of `CreateDevice`, indicating that the requested configuration is merely a preference, and any existing device may be returned. In the case that an incompatible device is returned, and the debug layer is on, the debug layer records a message indicating as such, and what incompatibilities are present.|
-|`D3D12_DEVICE_FACTORY_FLAG_DISALLOW_STORING_NEW_DEVICE_AS_SINGLETON`|Modifies the behavior of `CreateDevice`: If a new device is created, and the driver does not support independent devices, the device will be destroyed and the call failed with `DXGI_ERROR_UNSUPPORTED` rather than storing a new global device.|
+<a id="generic-feature-level"></a>
 
-<a id="device-compatibility"></a>
+### D3D_FEATURE_LEVEL_1_0_GENERIC
 
-### Device compatibility
+`D3D_FEATURE_LEVEL_1_0_GENERIC` (`0x100`) defines the minimum D3D12 accelerator profile. It is a subset of `D3D_FEATURE_LEVEL_1_0_CORE`. Its baseline includes command queues, allocators and lists, fences and queue synchronization, resource barriers, resource creation, residency management, shared-handle APIs, markers, and queue timestamp/clock-calibration APIs. Workload-specific capabilities are discovered separately.
 
-The `D3D12_DEVICE_FACTORY_FLAGS` flags mention "compatibility" between an existing singleton device and a new device configuration. A device is said to be compatible if:
-* The existing device's Agility SDK version is >= the new device's requested version.
-* The existing device's debug layer state exactly matches the new device's requested debug layer state, including GPU-based validation settings.
-* The existing device's shader tracing enablement exactly matches the new device's requested shader tracing state.
-* The existing device's DRED enablement is at least at a level requested by the new device.
-* The existing device enables all experimental features requested by the new device.
+The GENERIC profile guarantees creation of COMPUTE command queues, allocators and command lists. This provides a command-recording interface for operations such as meta commands; it does not imply compute shader support. COPY command support depends on [`D3D12_FEATURE_DATA_HARDWARE_COPY.Supported`](#d3d12_feature_data_hardware_copy). Video command families depend on [video feature-area support](video.md#video-feature-area-support-api) and the operation-specific video queries.
 
-To ensure maximum likelihood of compatibility with an existing device, use `InitializeFromGlobalState` before applying incremental changes.
+[Resource support](resources.md#generic-resource-model), [descriptor requirements](binding.md#generic-binding-model), [meta-command discovery](meta-commands.md#meta-commands) and the [`PREDICATION`](#d3d12_feature_data_predication), [`PLACED_RESOURCE_SUPPORT_INFO`](#d3d12_feature_data_placed_resource_support_info) and [`HARDWARE_COPY`](#d3d12_feature_data_hardware_copy) queries define the corresponding optional functionality.
 
-<a id="id3d12devicefactory-initializefromglobalstate"></a>
+`DXCORE_ADAPTER_ATTRIBUTE_D3D12_GENERIC_MEDIA` and `DXCORE_ADAPTER_ATTRIBUTE_D3D12_GENERIC_ML` identify adapters for GENERIC media and ML use. An adapter attribute alone does not establish that device creation succeeds on the current OS or that a particular workload is supported. After device creation, query the capabilities required by that workload.
 
-### ID3D12DeviceFactory::InitializeFromGlobalState
+<a id="compute-only-feature-level"></a>
 
-#### Declaration
+### D3D_FEATURE_LEVEL_1_0_CORE
 
-```cpp
-HRESULT InitializeFromGlobalState();
-```
+`D3D_FEATURE_LEVEL_1_0_CORE` (`0x1000`) adds compute-shader execution to the GENERIC baseline. A CORE device supports compute pipeline states and root signatures, COMPUTE and COPY command families, predication, and placed resources for valid supported resource/heap combinations. Video functionality is optional and is reported through the video capability queries. Graphics shaders, rasterization, render targets, swap chains and input assembly are not part of the CORE profile.
 
-#### Behavior
+The CORE shader baseline is Shader Model 5.0. The runtime translates supported DXBC 5.x compute programs to DXIL 6.0 for the driver. Query [shader-model support](#shader-model-negotiation) for additional versions. [CORE binding requirements](binding.md#core-binding-model) define its Tier 1 differences; [CORE resource requirements](resources.md#core-resource-model) define its resource and alignment restrictions.
 
-Retrieves the current global configuration state and stores it in this object. This allows future modifications to be incremental on top of the global state. If the global state is owned by an older version of `D3D12Core.dll`, this API will return `D3D12_ERROR_INVALID_REDIST`.
+The [compute-only custom-heap and write-watch rules](resources.md#compute-only-heap-support) classify the device by its maximum supported feature level, not merely by the minimum passed to device creation.
 
-The copy is a snapshot at this call; later changes to global configuration do not implicitly refresh the factory.
+<a id="graphics-feature-level-guarantees"></a>
+<a id="graphics-feature-level-numbering-and-guarantees"></a>
 
-#### Return values
+### Graphics feature levels 11_0 through 12_2
 
-`S_OK` indicates success. `D3D12_ERROR_INVALID_REDIST` indicates that the global runtime cannot expose the required state.
+Graphics feature levels form the increasing sequence `11_0`, `11_1`, `12_0`, `12_1`, `12_2`. Each level includes the required functionality of the preceding graphics levels. Direct3D versions, shader models and feature levels are separate version spaces.
 
-<a id="id3d12devicefactory-applytoglobalstate"></a>
+This table highlights baseline supported features. Higher supported tiers, versions and limits remain available through capability queries. ✅ = required; ➖ = not guaranteed by the feature level; 🔎 = use the reported limit.
 
-### ID3D12DeviceFactory::ApplyToGlobalState
-
-#### Declaration
-
-```cpp
-HRESULT ApplyToGlobalState();
-```
-
-#### Behavior
-
-Equivalent to replaying the various configuration API calls to the equivalent global configuration objects/exports. This includes `ID3D12SDKConfiguration::SetSDKVersion`, meaning the global state cannot be modified if a singleton exists from a different `D3D12Core.dll`, however this method bypasses the developer mode and relative path requirements. The global SDK version also cannot be downgraded via this method. Failures here will return `D3D12_ERROR_INVALID_REDIST`. If any change occurs in global state, any existing singleton D3D12 device will become removed.
-
-Its effect is process-global rather than a mutation of devices previously created independently from this factory.
-
-#### Return values
-
-`S_OK` indicates success. `D3D12_ERROR_INVALID_REDIST` reports a prohibited global SDK change.
-
-<a id="id3d12devicefactory-setflags"></a>
-
-### ID3D12DeviceFactory::SetFlags
-
-#### Declaration
-
-```cpp
-HRESULT SetFlags(D3D12_DEVICE_FACTORY_FLAGS flags);
-```
-
-#### Behavior
-
-Sets the flags that will affect the behavior of a future call to `CreateDevice`.
-
-#### Parameters
-
-`flags`
-
-Supplies the complete factory flag value used for future `CreateDevice` calls. The initial value is `D3D12_DEVICE_FACTORY_FLAG_NONE`.
-
-#### Return values
-
-`S_OK` indicates success. A flag value unrecognized by the runtime, or `ALLOW_RETURNING_INCOMPATIBLE_EXISTING_DEVICE` without `ALLOW_RETURNING_EXISTING_DEVICE`, is invalid (`E_INVALIDARG`).
-
-<a id="id3d12devicefactory-getflags"></a>
-
-### ID3D12DeviceFactory::GetFlags
-
-#### Declaration
-
-```cpp
-D3D12_DEVICE_FACTORY_FLAGS GetFlags();
-```
-
-#### Behavior
-
-Gets the currently set flags.
-
-#### Return values
-
-Returns the factory flags currently selected through [SetFlags](#id3d12devicefactory-setflags).
-
-<a id="id3d12devicefactory-getconfigurationinterface"></a>
-
-### ID3D12DeviceFactory::GetConfigurationInterface
-
-#### Declaration
-
-```cpp
-HRESULT GetConfigurationInterface(REFCLSID clsid, REFIID iid, void **ppv);
-```
-
-#### Behavior
-
-The method accepts the [class identifiers listed for `D3D12GetInterface`](#d3d12getinterface) except `CLSID_D3D12SDKConfiguration` and `CLSID_D3D12DeviceFactory`. Configuration interfaces it returns apply settings only to this factory. Other classes, including `CLSID_D3D12InfoQueue`, behave as with `D3D12GetInterface`.
-
-#### Parameters
-
-`clsid`
-
-Identifies the [object class](#d3d12getinterface).
-
-`iid`
-
-Identifies the requested interface.
-
-`ppv`
-
-Receives the requested interface.
-
-#### Return values
-
-`S_OK` indicates success. An unsupported class or interface cannot yield the requested configuration interface.
-
-<a id="id3d12devicefactory-enableexperimentalfeatures"></a>
-
-### ID3D12DeviceFactory::EnableExperimentalFeatures
-
-#### Declaration
-
-```cpp
-HRESULT EnableExperimentalFeatures(UINT NumFeatures, const IID *pIIDs,
-                                   void *pConfigurationStructs,
-                                   UINT *pConfigurationStructSizes);
-```
-
-#### Behavior
-
-Stores the requested experimental feature data to be applied to the next `CreateDevice` call - equivalent to the `D3D12EnableExperimentalFeatures` export, but applying to this object rather than global.
-
-#### Parameters
-
-See [experimental feature mechanism](#experimental-features).
-
-`NumFeatures`
-
-Number of IIDs in `pIIDs`.
-
-`pIIDs`
-
-Feature IIDs, in configuration order.
-
-`pConfigurationStructs`
-
-Feature-specific configuration, in the same order as `pIIDs`.
-
-`pConfigurationStructSizes`
-
-Feature-specific configuration sizes, in the same order as `pIIDs`.
-
-#### Return values
-
-`S_OK` indicates success. See [D3D12EnableExperimentalFeatures](#d3d12enableexperimentalfeatures).
-
-<a id="id3d12devicefactory-createdevice"></a>
-
-### ID3D12DeviceFactory::CreateDevice
-
-#### Declaration
-
-```cpp
-HRESULT CreateDevice(IUnknown *adapter, D3D_FEATURE_LEVEL FeatureLevel,
-                     REFIID riid, void **ppvDevice);
-```
-
-#### Behavior
-
-Creates a device under the independent-device and singleton-reuse policy selected by the `D3D12_DEVICE_FACTORY_FLAGS` flags set on this object.
-
-#### Parameters
-
-`adapter`
-
-Selects the adapter; null selects the default adapter.
-
-`FeatureLevel`
-
-The minimum required feature level.
-
-`riid`
-
-Identifies the device interface.
-
-`ppvDevice`
-
-Receives that interface. A null output is the support-only creation test.
-
-#### Return values
-
-`S_OK` indicates successful creation or permitted reuse; successful support-only creation testing returns `S_FALSE`. `DXGI_ERROR_ALREADY_EXISTS` and `DXGI_ERROR_UNSUPPORTED` distinguish the existing-singleton and disallow-storage branches in the flag table. See [D3D12CreateDevice](#d3d12createdevice).
-
-<a id="sdk-lifetime"></a>
-
-## SDK factories and lifetime
-
-<a id="id3d12sdkconfiguration1-createdevicefactory"></a>
-
-### ID3D12SDKConfiguration1::CreateDeviceFactory
-
-#### Declaration
-
-```cpp
-HRESULT CreateDeviceFactory(UINT SDKVersion, LPCSTR SDKPath,
-                            REFIID riid, void **ppvFactory);
-```
-
-#### Behavior
-
-Equivalent to calling `D3D12GetInterface` with the `CLSID_D3D12DeviceFactory` CLSID, with one major difference - it allows loading a side-by-side D3D12Core to provide this device factory. This API does not require developer mode.
-
-#### Parameters
-
-`SDKVersion`
-
-Selects the requested SDK.
-
-`SDKPath`
-
-The null-terminated narrow string path to its runtime; unlike `SetSDKVersion`, this path is not constrained to be relative to the executable.
-
-`riid`
-
-Requests the factory interface, normally `ID3D12DeviceFactory`.
-
-`ppvFactory`
-
-Receives it. This selection applies to the new factory rather than to global configuration.
-
-#### Return values
-
-`S_OK` indicates success. Failure to select and load the requested runtime or obtain the requested factory is an `HRESULT` failure.
-
-<a id="id3d12sdkconfiguration1-freeunusedsdks"></a>
-
-### ID3D12SDKConfiguration1::FreeUnusedSDKs
-
-#### Declaration
-
-```cpp
-void FreeUnusedSDKs();
-```
-
-#### Behavior
-
-Similar to `CoFreeUnusedLibraries` for traditional COM. Since the code which marks a D3D12Core module as "unused" is running inside that module, it is not possible for that code to unload itself without a race. For example, `ID3D12SDKConfiguration1::CreateDeviceFactory` may load a D3D12Core module and retrieve an interface from it. If `CreateDevice` is never called on that factory, then when the factory object is `Release`d, the D3D12Core module becomes unused. But since the code for `Release` is on the stack when the module becomes unused, it cannot be unloaded here, and instead sticks around until `FreeUnusedSDKs` is invoked to unload the module. Similarly for independent devices created from this module, `Release` cannot unload the module.
-
-#### Return values
-
-This method returns no value.
-
-<a id="async-fallback"></a>
-
-## Asynchronous command fallback
-
-The [runtime fallback](resource-operations.md#async-runtime-fallback) adds overhead, so it is disabled by default. To allow fallback, call [`SetFallbackLayerEnabled`](#setfallbacklayerenabled) before creating the device.
-
-The application can obtain `ID3D12AsyncCommandsFallback` using `CLSID_D3D12AsyncCommandsFallback` with [D3D12GetInterface](#d3d12getinterface) for the global configuration or [GetConfigurationInterface](#id3d12devicefactory-getconfigurationinterface) for a device factory. The [device configuration](#d3d12_device_flags) records permission in `D3D12_DEVICE_FLAG_ASYNC_COMMANDS_FALLBACK_ENABLED`.
-
-<a id="setfallbacklayerenabled"></a>
-
-### ID3D12AsyncCommandsFallback::SetFallbackLayerEnabled
-
-#### Declaration
-
-```cpp
-HRESULT SetFallbackLayerEnabled(BOOL Enable);
-```
-
-#### Behavior
-
-Controls whether devices subsequently created with this configuration may use the [runtime fallback for asynchronous commands](resource-operations.md#async-runtime-fallback).
-
-#### Parameters
-
-`Enable`
-
-A nonzero value permits fallback. `FALSE` disables permission.
-
-#### Return values
-
-The method returns `S_OK`.
-
-<a id="getfallbacklayerenabled"></a>
-
-### ID3D12AsyncCommandsFallback::GetFallbackLayerEnabled
-
-#### Declaration
-
-```cpp
-BOOL GetFallbackLayerEnabled();
-```
-
-#### Behavior
-
-Reports the current fallback permission for this configuration. To identify the implementation a device uses, query [D3D12_FEATURE_DATA_ASYNC_COMMANDS](resource-operations.md#d3d12_feature_data_async_commands).
-
-#### Return values
-
-The method returns `TRUE` if fallback is enabled and `FALSE` otherwise.
-
-<a id="configuration-reflection"></a>
-
-## Device configuration reflection
-
-`ID3D12DeviceConfiguration` can be queried from a created `ID3D12Device` or from an `ID3D12DeviceFactory` object. The interface enables apps to call functions that are exports from D3D12, and would normally redirect to a globally-configured D3D12Core.dll. Instead, these functions redirect to the created device's D3D12Core.dll, which may be different from the global one. This also allows apps to reflect the properties from a factory for an about-to-be-created device, or from an already-created device.
-
-<a id="d3d12_device_flags"></a>
-
-### D3D12_DEVICE_FLAGS
-
-
-
-```cpp
-enum D3D12_DEVICE_FLAGS
-{
-    D3D12_DEVICE_FLAG_NONE = 0,
-    D3D12_DEVICE_FLAG_DEBUG_LAYER_ENABLED = 0x1,
-    D3D12_DEVICE_FLAG_GPU_BASED_VALIDATION_ENABLED = 0x2,
-    D3D12_DEVICE_FLAG_SYNCHRONIZED_COMMAND_QUEUE_VALIDATION_DISABLED = 0x4,
-    D3D12_DEVICE_FLAG_DRED_AUTO_BREADCRUMBS_ENABLED = 0x8,
-    D3D12_DEVICE_FLAG_DRED_PAGE_FAULT_REPORTING_ENABLED = 0x10,
-    D3D12_DEVICE_FLAG_DRED_WATSON_REPORTING_ENABLED = 0x20,
-    D3D12_DEVICE_FLAG_DRED_BREADCRUMB_CONTEXT_ENABLED = 0x40,
-    D3D12_DEVICE_FLAG_DRED_USE_MARKERS_ONLY_BREADCRUMBS = 0x80,
-    D3D12_DEVICE_FLAG_SHADER_INSTRUMENTATION_ENABLED = 0x100,
-    D3D12_DEVICE_FLAG_AUTO_DEBUG_NAME_ENABLED = 0x200,
-    D3D12_DEVICE_FLAG_FORCE_LEGACY_STATE_VALIDATION = 0x400,
-    D3D12_DEVICE_FLAG_DRIVER_REPORTED_MESSAGES_ENABLED = 0x2000,
-    D3D12_DEVICE_FLAG_ASYNC_COMMANDS_FALLBACK_ENABLED = 0x4000,
-};
-```
-
-<a id="d3d12_device_configuration_desc"></a>
-
-### D3D12_DEVICE_CONFIGURATION_DESC
-
-```cpp
-struct D3D12_DEVICE_CONFIGURATION_DESC
-{
-    D3D12_DEVICE_FLAGS Flags;
-    UINT GpuBasedValidationFlags; // D3D12_GPU_BASED_VALIDATION_FLAGS from d3d12sdklayers.h
-    UINT SDKVersion;
-    UINT NumEnabledExperimentalFeatures;
-};
-```
-
-
-
-#### Members
-
-`Flags`
-
-Reflects enabled diagnostic/configuration properties through `D3D12_DEVICE_FLAGS`.
-
-`GpuBasedValidationFlags`
-
-Uses `D3D12_GPU_BASED_VALIDATION_FLAGS` from `d3d12sdklayers.h`.
-
-`SDKVersion`
-
-Identifies the selected runtime SDK.
-
-`NumEnabledExperimentalFeatures`
-
-The number of enabled feature GUIDs available through `GetEnabledExperimentalFeatures`.
-
-#### Remarks
-
-A device exposes its creation snapshot. A factory exposes its current configuration for a subsequent creation.
-
-
-
-<a id="id3d12deviceconfiguration-getdesc"></a>
-
-### ID3D12DeviceConfiguration::GetDesc
-
-#### Declaration
-
-```cpp
-D3D12_DEVICE_CONFIGURATION_DESC GetDesc();
-```
-
-#### Behavior
-
-Returns the device or factory configuration as a `D3D12_DEVICE_CONFIGURATION_DESC`, including its SDK version, configuration flags and enabled-experiment count.
-
-<a id="id3d12deviceconfiguration-getenabledexperimentalfeatures"></a>
-
-### ID3D12DeviceConfiguration::GetEnabledExperimentalFeatures
-
-#### Declaration
-
-```cpp
-HRESULT GetEnabledExperimentalFeatures(GUID *pGuids, UINT NumGuids);
-```
-
-#### Behavior
-
-Copies the enabled experimental feature GUIDs for the device's creation snapshot or the factory's current configuration.
-
-#### Parameters
-
-`pGuids`
-
-Caller-provided output storage.
-
-`NumGuids`
-
-Its capacity in GUIDs, not bytes. `GetDesc().NumEnabledExperimentalFeatures` supplies the required count. This is not a null pointer size discovery overload.
-
-#### Return values
-
-A capacity smaller than that count returns `E_INVALIDARG`; sufficient capacity returns `S_OK`. A zero count is sufficient when no experimental features are enabled.
-
-<a id="id3d12deviceconfiguration-serializeversionedrootsignature"></a>
-
-### ID3D12DeviceConfiguration::SerializeVersionedRootSignature
-
-#### Declaration
-
-```cpp
-HRESULT SerializeVersionedRootSignature(const D3D12_VERSIONED_ROOT_SIGNATURE_DESC *pDesc,
-                                       ID3DBlob **ppResult, ID3DBlob **ppError);
-```
-
-#### Behavior
-
-Serializes the versioned root signature description using the SDK runtime owned by this configuration object. A device configuration uses that device's runtime. A factory configuration uses the factory's selected runtime. See [D3D12SerializeVersionedRootSignature](binding.md#d3d12serializeversionedrootsignature).
-
-#### Parameters
-
-[`pDesc`](binding.md#d3d12-versioned-root-signature-desc)
-
-[in] Specifies a [D3D12_VERSIONED_ROOT_SIGNATURE_DESC](binding.md#d3d12-versioned-root-signature-desc) that contains a description of any version of a root signature.
-
-`ppResult`
-
-[out] A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access the serialized root signature.
-
-`ppError`
-
-[out, optional] A pointer to a memory block that receives a pointer to the [ID3DBlob](#binary-data-blobs) interface that you can use to access serializer error messages, or **NULL** if there are no errors.
-
-#### Return values
-
-Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](#api-result-codes).
-
-<a id="id3d12deviceconfiguration-createversionedrootsignaturedeserializer"></a>
-
-### ID3D12DeviceConfiguration::CreateVersionedRootSignatureDeserializer
-
-#### Declaration
-
-```cpp
-HRESULT CreateVersionedRootSignatureDeserializer(const void *pBlob, SIZE_T Size,
-                                                 REFIID riid, void **ppvDeserializer);
-```
-
-#### Behavior
-
-Creates a versioned root signature deserializer using the SDK runtime owned by this configuration object, not the process-global SDK selection. A device configuration routes through the device's runtime, and a factory configuration routes through the factory's selected runtime. The input may be a serialized root signature or a compiled shader containing one. See [D3D12CreateVersionedRootSignatureDeserializer](binding.md#d3d12createversionedrootsignaturedeserializer). The deserializer owns the lifetime of its deserialized description storage.
-
-#### Parameters
-
-`pBlob`
-
-[in] A pointer to the source data for the serialized root signature.
-
-`Size`
-
-[in] The size, in bytes, of the block of memory that *pBlob* points to.
-
-`riid`
-
-[in] The globally unique identifier (**GUID**) for the root signature deserializer interface.
-
-`ppvDeserializer`
-
-[out] A pointer to a memory block that receives a pointer to the root signature deserializer.
-
-#### Return values
-
-Returns **S\_OK** if successful; otherwise, returns one of the [D3D12 Return Codes](#api-result-codes).
-
-<a id="experimental-features"></a>
-
-## Experimental feature configuration mechanism
-
-<a id="d3d12enableexperimentalfeatures"></a>
-
-### D3D12EnableExperimentalFeatures
-
-#### Declaration
-
-```cpp
-HRESULT D3D12EnableExperimentalFeatures(UINT NumFeatures, const IID *pIIDs,
-                                       void *pConfigurationStructs,
-                                       UINT *pConfigurationStructSizes);
-```
-
-#### Behavior
-
-Enables a list of experimental features.
-
-#### Parameters
-
-`NumFeatures`
-
-The number of experimental features to enable.
-
-`pIIDs`
-
-[in] A pointer to an array of IDs that specify which of the available experimental features to enable.
-
-`pConfigurationStructs`
-
-[in] Structures that contain additional configuration details that some experimental features might need to be enabled.
-
-`pConfigurationStructSizes`
-
-[in] The sizes of any configuration structs passed in pConfigurationStructs parameter.
-
-#### Return values
-
-This method returns an [HRESULT](#api-result-codes) success or error code that can include E\_NOINTERFACE if an unrecognized feature is specified or Developer Mode is not enabled, or E\_INVALIDARG if the configuration of a feature is incorrect, the experimental features specified are not compatible, or other errors.
-
-Call this function before device creation.
-
-Because the set of experimental features will change over time, and because these features may not be stable, they are intended for development and experimentation only. This is enforced by requiring Developer Mode to be active before any experimental features can be enabled.
-
-If this function is called again with a different list of features to enable, current singleton D3D12 devices are set to the DEVICE\_REMOVED state.
-
-The feature IIDs identify the requested set. The configuration size array associates each feature with its configuration data in the same order. The representation of `pConfigurationStructs` is feature-defined. The feature identified by each IID defines its configuration schema and the interpretation of its associated size. Features requiring no configuration use no configuration data. The factory form stores the requested set for future creations rather than changing global state or existing independent-device snapshots.
-
-`NumFeatures == 0` requests an empty enabled-feature set, i.e. all experimental features disabled.
+| Capability / required minimum | 11_0 | 11_1 | 12_0 | 12_1 | 12_2 |
+|---|---|---|---|---|---|
+| [Shader model](#shader-model-negotiation) | 5.1 | 5.1 | 5.1 | 5.1 | 6.5 |
+| [Raytracing tier](#raytracing-tiers) | ➖ | ➖ | ➖ | ➖ | 1.1 |
+| [Variable shading rate tier](pixel-shaders.md#vrs-tiering) | ➖ | ➖ | ➖ | ➖ | 2 |
+| [Mesh shader tier](amplification-and-mesh-shaders.md#availability) | ➖ | ➖ | ➖ | ➖ | 1 |
+| [Sampler feedback tier](common-shader-internals.md#feedback-capability-tiers) | ➖ | ➖ | ➖ | ➖ | 0.9 |
+| [Resource binding tier](binding.md#binding-capabilities) | 1 | 1 | 2 | 2 | 3 |
+| [Tiled resources tier](resources.md#d3d12-tiled-resources-tier) | ➖ | ➖ | 2 | 2 | 3 |
+| [Conservative rasterization tier](rasterization.md#conservative) | ➖ | ➖ | ➖ | 1 | 3 |
+| [Rasterizer ordered views](pixel-shaders.md#rovs) | ➖ | ➖ | ➖ | ✅ | ✅ |
+| [Minimum/maximum filtering](common-shader-internals.md#minmax-filtering) | ➖ | ➖ | ✅ | ✅ | ✅ |
+| [Number of guaranteed Typed UAV load formats](formats.md#typed-uav-loads) | 3 | 3 | 18 | 18 | 18 |
+| [Output-merger logic operations](output-merger.md#logic-operations) | ➖ | ✅ | ✅ | ✅ | ✅ |
+| [Target-independent rasterization](rasterization.md#target-independent) | ➖ | ✅ | ✅ | ✅ | ✅ |
+| [Multiple render targets with ForcedSampleCount = 1](rasterization.md#forced-sample-count) | ➖ | ✅ | ✅ | ✅ | ✅ |
+| [Maximum forced sample count for UAV-only rendering](rasterization.md#forced-sample-count) | 8 | 16 | 16 | 16 | 16 |
+| [Root signature version](binding.md#d3d-root-signature-version) | 1.0 | 1.0 | 1.0 | 1.0 | 1.1 |
+| [Depth bounds testing](output-merger.md#depth-bounds) | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [WriteBufferImmediate command-list support](resource-operations.md#writebufferimmediate-contract) | ➖ | ➖ | ➖ | ➖ | DIRECT, COMPUTE, BUNDLE |
+| [GPU virtual address bits per resource and process, 64-bit processes](resources.md#d3d12-feature-data-gpu-virtual-address-support) | 🔎 | 🔎 | 40 | 40 | 40 |
+| [Wave operations](common-shader-internals.md#waves) | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [VP/RT array index from any shader feeding rasterization](#d3d12_feature_data_d3d12_options) | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [Copy-queue timestamp queries](counters-queries-and-predication.md#timestamps) | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [Casting fully typed formats](formats.md#casting) | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [Unaligned block-compressed texture dimensions](formats.md#bc-dimensions) | ➖ | ➖ | ➖ | ➖ | ✅ |
+| [64-bit shader integer operations](#d3d12_feature_data_d3d12_options1) | ➖ | ➖ | ➖ | ➖ | ✅ |
 
 <a id="feature-discovery"></a>
 
@@ -1420,6 +1507,79 @@ The Agility SDK version the application was built against, given by `D3D12_SDK_V
 If `SDKVersion` specifies a retail SDK newer than the runtime supports,
 the method returns `E_INVALIDARG` before querying the device.
 Otherwise, the [return values of `CheckFeatureSupport`](#id3d12device-checkfeaturesupport) apply.
+
+<a id="d3d12_feature"></a>
+<a id="selector-catalog"></a>
+
+## Capability selector catalog
+
+Selector names omit the `D3D12_FEATURE_` prefix. `FeatureSupportDataSize` is `sizeof` the linked payload type, including inline arrays but excluding separately pointed-to storage. The caller initializes the listed inputs. Other fields are outputs unless the owner explicitly describes an in/out field. In the table, — means no inputs; all payload fields are outputs.
+
+| Selector | Value | Input / output convention | Payload / capability owner |
+| --- | --- | --- | --- |
+| `D3D12_OPTIONS` | 0 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS`](#d3d12_feature_data_d3d12_options) |
+| `ARCHITECTURE` | 1 | `NodeIndex` input. Other fields output | [`D3D12_FEATURE_DATA_ARCHITECTURE`](#d3d12_feature_data_architecture) |
+| `FEATURE_LEVELS` | 2 | `NumFeatureLevels`, `pFeatureLevelsRequested` input; array read; `MaxSupportedFeatureLevel` output | [`D3D12_FEATURE_DATA_FEATURE_LEVELS`](#feature-level-requests) |
+| `FORMAT_SUPPORT` | 3 | `Format` input; `Support1`, `Support2` output | [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](formats.md#format-query-cases) |
+| `MULTISAMPLE_QUALITY_LEVELS` | 4 | `Format`, `SampleCount`, `Flags` input; `NumQualityLevels` output | [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](formats.md#format-query-cases) |
+| `FORMAT_INFO` | 5 | `Format` input; `PlaneCount` output | [`D3D12_FEATURE_DATA_FORMAT_INFO`](formats.md#format-query-cases) |
+| `GPU_VIRTUAL_ADDRESS_SUPPORT` | 6 | — | [`D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT`](resources.md#tiled-virtual-address) |
+| `SHADER_MODEL` | 7 | `HighestShaderModel` in/out request ceiling/result | [`D3D12_FEATURE_DATA_SHADER_MODEL`](#shader-model-negotiation) |
+| `D3D12_OPTIONS1` | 8 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS1`](#d3d12_feature_data_d3d12_options1) |
+| `PROTECTED_RESOURCE_SESSION_SUPPORT` | 10 | `NodeIndex` input; `Support` output | [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT`](#d3d12_feature_data_protected_resource_session_support) |
+| `ROOT_SIGNATURE` | 12 | `HighestVersion` in/out request ceiling/result | [`D3D12_FEATURE_DATA_ROOT_SIGNATURE`](binding.md#d3d-root-signature-version) |
+| `ARCHITECTURE1` | 16 | `NodeIndex` input. Other fields output | [`D3D12_FEATURE_DATA_ARCHITECTURE1`](#d3d12_feature_data_architecture1) |
+| `D3D12_OPTIONS2` | 18 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS2`](#d3d12_feature_data_d3d12_options2) |
+| `SHADER_CACHE` | 19 | — | [`D3D12_FEATURE_DATA_SHADER_CACHE`](#d3d12_feature_data_shader_cache) |
+| `COMMAND_QUEUE_PRIORITY` | 20 | `CommandListType`, `Priority` input; `PriorityForTypeIsSupported` output | [`D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY`](#d3d12_feature_data_command_queue_priority) |
+| `D3D12_OPTIONS3` | 21 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS3`](#d3d12_feature_data_d3d12_options3) |
+| `EXISTING_HEAPS` | 22 | — | [`D3D12_FEATURE_DATA_EXISTING_HEAPS`](#d3d12_feature_data_existing_heaps) |
+| `D3D12_OPTIONS4` | 23 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS4`](#d3d12_feature_data_d3d12_options4) |
+| `SERIALIZATION` | 24 | `NodeIndex` input; `HeapSerializationTier` output | [`D3D12_FEATURE_DATA_SERIALIZATION`](#d3d12_feature_data_serialization) |
+| `CROSS_NODE` | 25 | — | [`D3D12_FEATURE_DATA_CROSS_NODE`](#d3d12_feature_data_cross_node) |
+| `D3D12_OPTIONS5` | 27 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS5`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options5) |
+| `DISPLAYABLE` | 28 | — | [`D3D12_FEATURE_DATA_DISPLAYABLE`](#d3d12_feature_data_displayable) |
+| `D3D12_OPTIONS6` | 30 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS6`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options6) |
+| `QUERY_META_COMMAND` | 31 | `CommandId`, `NodeMask`, query input pointer/size and output pointer/size input; pointed-to output buffer written | [`D3D12_FEATURE_DATA_QUERY_META_COMMAND`](#d3d12_feature_data_query_meta_command) |
+| `D3D12_OPTIONS7` | 32 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS7`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options7) |
+| `PROTECTED_RESOURCE_SESSION_TYPE_COUNT` | 33 | `NodeIndex` input; `Count` output | [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT`](#d3d12_feature_data_protected_resource_session_type_count) |
+| `PROTECTED_RESOURCE_SESSION_TYPES` | 34 | `NodeIndex`, `Count`, `pTypes` input; pointed-to GUID array output; count matches TYPE_COUNT result | [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES`](#d3d12_feature_data_protected_resource_session_types) |
+| `D3D12_OPTIONS8` | 36 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS8`](formats.md#bc-dimensions) |
+| `D3D12_OPTIONS9` | 37 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS9`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options9) |
+| `D3D12_OPTIONS10` | 39 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS10`](pixel-shaders.md#d3d12_feature_data_d3d12_options10) |
+| `D3D12_OPTIONS11` | 40 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS11`](#d3d12_feature_data_d3d12_options11) |
+| `D3D12_OPTIONS12` | 41 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS12`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options12) |
+| `D3D12_OPTIONS13` | 42 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS13`](#d3d12_feature_data_d3d12_options13) |
+| `D3D12_OPTIONS14` | 43 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS14`](#d3d12_feature_data_d3d12_options14) |
+| `D3D12_OPTIONS15` | 44 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS15`](#d3d12_feature_data_d3d12_options15) |
+| `D3D12_OPTIONS16` | 45 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS16`](#d3d12_feature_data_d3d12_options16) |
+| `D3D12_OPTIONS17` | 46 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS17`](#d3d12_feature_data_d3d12_options17) |
+| `D3D12_OPTIONS18` | 47 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS18`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options18) |
+| `D3D12_OPTIONS19` | 48 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS19`](#d3d12_feature_data_d3d12_options19) |
+| `D3D12_OPTIONS20` | 49 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS20`](#d3d12_feature_data_d3d12_options20) |
+| `PREDICATION` | 50 | — | [`D3D12_FEATURE_DATA_PREDICATION`](#d3d12_feature_data_predication) |
+| `PLACED_RESOURCE_SUPPORT_INFO` | 51 | `Format`, `Dimension`, `DestHeapProperties` input; `Supported` output | [`D3D12_FEATURE_DATA_PLACED_RESOURCE_SUPPORT_INFO`](#d3d12_feature_data_placed_resource_support_info) |
+| `HARDWARE_COPY` | 52 | — | [`D3D12_FEATURE_DATA_HARDWARE_COPY`](#d3d12_feature_data_hardware_copy) |
+| `D3D12_OPTIONS21` | 53 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS21`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21) |
+| `D3D12_TIGHT_ALIGNMENT` | 54 | — | [`D3D12_FEATURE_DATA_TIGHT_ALIGNMENT`](resources.md#tight-alignment) |
+| `GUID_TEXTURE_LAYOUT` | 55 | `pDesc` optional input; `Support1`, `Support2`, `GuidTextureLayoutTier`, `GuidSupported` output | [`D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT`](resources.md#guid-texture-support) |
+| `APPLICATION_SPECIFIC_DRIVER_STATE` | 56 | — | [`D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE`](#d3d12_feature_data_application_specific_driver_state) |
+| `BYTECODE_BYPASS_HASH_SUPPORTED` | 57 | — | [`D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED`](#d3d12_feature_data_bytecode_bypass_hash_supported) |
+| `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier`, `SupportFlags` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](#d3d12-feature-data-fence-barriers) |
+| `HARDWARE_SCHEDULING_QUEUE_GROUPINGS` | 60 | — | [`D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`](command-queues.md#hardware-scheduling-queue-groupings) |
+| `SHADER_CACHE_ABI_SUPPORT` | 61 | — | [`D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT`](#d3d12_feature_data_shadercache_abi_support) |
+| `ASYNC_COMMANDS` | 63 | — | [`D3D12_FEATURE_DATA_ASYNC_COMMANDS`](resource-operations.md#d3d12_feature_data_async_commands) |
+| `BARRIER_LAYOUT` | 64 | `CommandListType`, `Layout` input; `Supported` output | [`D3D12_FEATURE_DATA_BARRIER_LAYOUT`](#d3d12_feature_data_barrier_layout) |
+| `D3D12_OPTIONS22` | 65 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS22`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22) |
+| `DUMP_FILE` | 71 | — | [`D3D12_FEATURE_DATA_DUMP_FILE`](diagnostics.md#d3d12_feature_data_dump_file) |
+| `VARIABLE_GROUPSHARED_LIMITS` | 72 | — | [`D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS`](#d3d12_feature_data_variable_groupshared_limits) |
+| `USER_DEFINED_ANNOTATION` | 73 | — | [`D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION`](diagnostics.md#d3d12_feature_data_user_defined_annotation) |
+| `DEBUG_BREAK` | 74 | — | [`D3D12_FEATURE_DATA_DEBUG_BREAK`](diagnostics.md#d3d12_feature_data_debug_break) |
+| `LINEAR_ALGEBRA_SUPPORT` | 77 | — | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT`](#d3d12_feature_data_linear_algebra_support) |
+| `LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT` | 78 | `OperationType` and the selected configuration in. Support results out. | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT`](#d3d12_feature_data_linear_algebra_matrix_operation_support) |
+| `EXPLICIT_PSDBS` | 79 | — | [`D3D12_FEATURE_DATA_EXPLICIT_PSDBS`](shader-delivery-and-caching.md#explicit-psdbs) |
+| `LINEAR_ALGEBRA_OPERATION_ENUMERATION` | 80 | `OperationType` and array pointer in. `NumEntries` in/out. Entries out. | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION`](#d3d12_feature_data_linear_algebra_operation_enumeration) |
+| `UAV_OF_DEPTH_STENCIL` | 81 | — | [`D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL`](formats.md#depth-uav-support) |
 
 <a id="feature-level-requests"></a>
 
@@ -1600,169 +1760,7 @@ When **CacheCoherentUMA** is true, applications can more strongly entertain aban
 
 The low-level details should be ignored by a vast majority of single-adapter applications. As usual, single-adapter applications can simplify the landscape and ensure that the CPU writes to upload heaps use patterns that are write-combine-friendly. The lower-level details help reinforce the concepts for multi-adapter applications. Multi-adapter applications likely need to understand adapter architecture properties well enough to choose the optimal custom heap properties to efficiently move data between adapters.
 
-<a id="feature-levels"></a>
-
-## Feature levels and required capabilities
-
-`D3D12CreateDevice` takes a minimum feature level. Successful creation establishes support for at least that level; the [feature-level query](#feature-level-requests) reports the highest supported member of a requested set. Feature levels specify functionality, not performance.
-
-<a id="d3d-feature-level"></a>
-
-### D3D_FEATURE_LEVEL
-
-```cpp
-typedef enum D3D_FEATURE_LEVEL
-{
-    D3D_FEATURE_LEVEL_1_0_GENERIC = 0x100,
-    D3D_FEATURE_LEVEL_1_0_CORE = 0x1000,
-    D3D_FEATURE_LEVEL_9_1 = 0x9100,
-    D3D_FEATURE_LEVEL_9_2 = 0x9200,
-    D3D_FEATURE_LEVEL_9_3 = 0x9300,
-    D3D_FEATURE_LEVEL_10_0 = 0xa000,
-    D3D_FEATURE_LEVEL_10_1 = 0xa100,
-    D3D_FEATURE_LEVEL_11_0 = 0xb000,
-    D3D_FEATURE_LEVEL_11_1 = 0xb100,
-    D3D_FEATURE_LEVEL_12_0 = 0xc000,
-    D3D_FEATURE_LEVEL_12_1 = 0xc100,
-    D3D_FEATURE_LEVEL_12_2 = 0xc200
-} D3D_FEATURE_LEVEL;
-```
-
-<a id="generic-feature-level"></a>
-
-### D3D_FEATURE_LEVEL_1_0_GENERIC
-
-`D3D_FEATURE_LEVEL_1_0_GENERIC` (`0x100`) defines the minimum D3D12 accelerator profile. It is a subset of `D3D_FEATURE_LEVEL_1_0_CORE`. Its baseline includes command queues, allocators and lists, fences and queue synchronization, resource barriers, resource creation, residency management, shared-handle APIs, markers, and queue timestamp/clock-calibration APIs. Workload-specific capabilities are discovered separately.
-
-The GENERIC profile guarantees creation of COMPUTE command queues, allocators and command lists. This provides a command-recording interface for operations such as meta commands; it does not imply compute shader support. COPY command support depends on [`D3D12_FEATURE_DATA_HARDWARE_COPY.Supported`](#d3d12_feature_data_hardware_copy). Video command families depend on [video feature-area support](video.md#video-feature-area-support-api) and the operation-specific video queries.
-
-[Resource support](resources.md#generic-resource-model), [descriptor requirements](binding.md#generic-binding-model), [meta-command discovery](meta-commands.md#meta-commands) and the [`PREDICATION`](#d3d12_feature_data_predication), [`PLACED_RESOURCE_SUPPORT_INFO`](#d3d12_feature_data_placed_resource_support_info) and [`HARDWARE_COPY`](#d3d12_feature_data_hardware_copy) queries define the corresponding optional functionality.
-
-`DXCORE_ADAPTER_ATTRIBUTE_D3D12_GENERIC_MEDIA` and `DXCORE_ADAPTER_ATTRIBUTE_D3D12_GENERIC_ML` identify adapters for GENERIC media and ML use. An adapter attribute alone does not establish that device creation succeeds on the current OS or that a particular workload is supported. After device creation, query the capabilities required by that workload.
-
-<a id="compute-only-feature-level"></a>
-
-### D3D_FEATURE_LEVEL_1_0_CORE
-
-`D3D_FEATURE_LEVEL_1_0_CORE` (`0x1000`) adds compute-shader execution to the GENERIC baseline. A CORE device supports compute pipeline states and root signatures, COMPUTE and COPY command families, predication, and placed resources for valid supported resource/heap combinations. Video functionality is optional and is reported through the video capability queries. Graphics shaders, rasterization, render targets, swap chains and input assembly are not part of the CORE profile.
-
-The CORE shader baseline is Shader Model 5.0. The runtime translates supported DXBC 5.x compute programs to DXIL 6.0 for the driver. Query [shader-model support](#shader-model-negotiation) for additional versions. [CORE binding requirements](binding.md#core-binding-model) define its Tier 1 differences; [CORE resource requirements](resources.md#core-resource-model) define its resource and alignment restrictions.
-
-The [compute-only custom-heap and write-watch rules](resources.md#compute-only-heap-support) classify the device by its maximum supported feature level, not merely by the minimum passed to device creation.
-
-<a id="graphics-feature-level-guarantees"></a>
-<a id="graphics-feature-level-numbering-and-guarantees"></a>
-
-### Graphics feature levels 11_0 through 12_2
-
-Graphics feature levels form the increasing sequence `11_0`, `11_1`, `12_0`, `12_1`, `12_2`. Each level includes the required functionality of the preceding graphics levels. Direct3D versions, shader models and feature levels are separate version spaces.
-
-This table highlights baseline supported features. Higher supported tiers, versions and limits remain available through capability queries. ✅ = required; ➖ = not guaranteed by the feature level; 🔎 = use the reported limit.
-
-| Capability / required minimum | 11_0 | 11_1 | 12_0 | 12_1 | 12_2 |
-|---|---|---|---|---|---|
-| [Shader model](#shader-model-negotiation) | 5.1 | 5.1 | 5.1 | 5.1 | 6.5 |
-| [Raytracing tier](#raytracing-tiers) | ➖ | ➖ | ➖ | ➖ | 1.1 |
-| [Variable shading rate tier](pixel-shaders.md#vrs-tiering) | ➖ | ➖ | ➖ | ➖ | 2 |
-| [Mesh shader tier](amplification-and-mesh-shaders.md#availability) | ➖ | ➖ | ➖ | ➖ | 1 |
-| [Sampler feedback tier](common-shader-internals.md#feedback-capability-tiers) | ➖ | ➖ | ➖ | ➖ | 0.9 |
-| [Resource binding tier](binding.md#binding-capabilities) | 1 | 1 | 2 | 2 | 3 |
-| [Tiled resources tier](resources.md#d3d12-tiled-resources-tier) | ➖ | ➖ | 2 | 2 | 3 |
-| [Conservative rasterization tier](rasterization.md#conservative) | ➖ | ➖ | ➖ | 1 | 3 |
-| [Rasterizer ordered views](pixel-shaders.md#rovs) | ➖ | ➖ | ➖ | ✅ | ✅ |
-| [Minimum/maximum filtering](common-shader-internals.md#minmax-filtering) | ➖ | ➖ | ✅ | ✅ | ✅ |
-| [Number of guaranteed Typed UAV load formats](formats.md#typed-uav-loads) | 3 | 3 | 18 | 18 | 18 |
-| [Output-merger logic operations](output-merger.md#logic-operations) | ➖ | ✅ | ✅ | ✅ | ✅ |
-| [Target-independent rasterization](rasterization.md#target-independent) | ➖ | ✅ | ✅ | ✅ | ✅ |
-| [Multiple render targets with ForcedSampleCount = 1](rasterization.md#forced-sample-count) | ➖ | ✅ | ✅ | ✅ | ✅ |
-| [Maximum forced sample count for UAV-only rendering](rasterization.md#forced-sample-count) | 8 | 16 | 16 | 16 | 16 |
-| [Root signature version](binding.md#d3d-root-signature-version) | 1.0 | 1.0 | 1.0 | 1.0 | 1.1 |
-| [Depth bounds testing](output-merger.md#depth-bounds) | ➖ | ➖ | ➖ | ➖ | ✅ |
-| [WriteBufferImmediate command-list support](resource-operations.md#writebufferimmediate-contract) | ➖ | ➖ | ➖ | ➖ | DIRECT, COMPUTE, BUNDLE |
-| [GPU virtual address bits per resource and process, 64-bit processes](resources.md#d3d12-feature-data-gpu-virtual-address-support) | 🔎 | 🔎 | 40 | 40 | 40 |
-| [Wave operations](common-shader-internals.md#waves) | ➖ | ➖ | ➖ | ➖ | ✅ |
-| [VP/RT array index from any shader feeding rasterization](#d3d12_feature_data_d3d12_options) | ➖ | ➖ | ➖ | ➖ | ✅ |
-| [Copy-queue timestamp queries](counters-queries-and-predication.md#timestamps) | ➖ | ➖ | ➖ | ➖ | ✅ |
-| [Casting fully typed formats](formats.md#casting) | ➖ | ➖ | ➖ | ➖ | ✅ |
-| [Unaligned block-compressed texture dimensions](formats.md#bc-dimensions) | ➖ | ➖ | ➖ | ➖ | ✅ |
-| [64-bit shader integer operations](#d3d12_feature_data_d3d12_options1) | ➖ | ➖ | ➖ | ➖ | ✅ |
-
-<a id="d3d12_feature"></a>
-<a id="selector-catalog"></a>
-
-## Capability selector catalog
-
-Selector names omit the `D3D12_FEATURE_` prefix. `FeatureSupportDataSize` is `sizeof` the linked payload type, including inline arrays but excluding separately pointed-to storage. The caller initializes the listed inputs. Other fields are outputs unless the owner explicitly describes an in/out field. In the table, — means no inputs; all payload fields are outputs.
-
-| Selector | Value | Input / output convention | Payload / capability owner |
-| --- | --- | --- | --- |
-| `D3D12_OPTIONS` | 0 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS`](#d3d12_feature_data_d3d12_options) |
-| `ARCHITECTURE` | 1 | `NodeIndex` input. Other fields output | [`D3D12_FEATURE_DATA_ARCHITECTURE`](#d3d12_feature_data_architecture) |
-| `FEATURE_LEVELS` | 2 | `NumFeatureLevels`, `pFeatureLevelsRequested` input; array read; `MaxSupportedFeatureLevel` output | [`D3D12_FEATURE_DATA_FEATURE_LEVELS`](#feature-level-requests) |
-| `FORMAT_SUPPORT` | 3 | `Format` input; `Support1`, `Support2` output | [`D3D12_FEATURE_DATA_FORMAT_SUPPORT`](formats.md#format-query-cases) |
-| `MULTISAMPLE_QUALITY_LEVELS` | 4 | `Format`, `SampleCount`, `Flags` input; `NumQualityLevels` output | [`D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS`](formats.md#format-query-cases) |
-| `FORMAT_INFO` | 5 | `Format` input; `PlaneCount` output | [`D3D12_FEATURE_DATA_FORMAT_INFO`](formats.md#format-query-cases) |
-| `GPU_VIRTUAL_ADDRESS_SUPPORT` | 6 | — | [`D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT`](resources.md#tiled-virtual-address) |
-| `SHADER_MODEL` | 7 | `HighestShaderModel` in/out request ceiling/result | [`D3D12_FEATURE_DATA_SHADER_MODEL`](#shader-model-negotiation) |
-| `D3D12_OPTIONS1` | 8 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS1`](#d3d12_feature_data_d3d12_options1) |
-| `PROTECTED_RESOURCE_SESSION_SUPPORT` | 10 | `NodeIndex` input; `Support` output | [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT`](#d3d12_feature_data_protected_resource_session_support) |
-| `ROOT_SIGNATURE` | 12 | `HighestVersion` in/out request ceiling/result | [`D3D12_FEATURE_DATA_ROOT_SIGNATURE`](binding.md#d3d-root-signature-version) |
-| `ARCHITECTURE1` | 16 | `NodeIndex` input. Other fields output | [`D3D12_FEATURE_DATA_ARCHITECTURE1`](#d3d12_feature_data_architecture1) |
-| `D3D12_OPTIONS2` | 18 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS2`](#d3d12_feature_data_d3d12_options2) |
-| `SHADER_CACHE` | 19 | — | [`D3D12_FEATURE_DATA_SHADER_CACHE`](#d3d12_feature_data_shader_cache) |
-| `COMMAND_QUEUE_PRIORITY` | 20 | `CommandListType`, `Priority` input; `PriorityForTypeIsSupported` output | [`D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY`](#d3d12_feature_data_command_queue_priority) |
-| `D3D12_OPTIONS3` | 21 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS3`](#d3d12_feature_data_d3d12_options3) |
-| `EXISTING_HEAPS` | 22 | — | [`D3D12_FEATURE_DATA_EXISTING_HEAPS`](#d3d12_feature_data_existing_heaps) |
-| `D3D12_OPTIONS4` | 23 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS4`](#d3d12_feature_data_d3d12_options4) |
-| `SERIALIZATION` | 24 | `NodeIndex` input; `HeapSerializationTier` output | [`D3D12_FEATURE_DATA_SERIALIZATION`](#d3d12_feature_data_serialization) |
-| `CROSS_NODE` | 25 | — | [`D3D12_FEATURE_DATA_CROSS_NODE`](#d3d12_feature_data_cross_node) |
-| `D3D12_OPTIONS5` | 27 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS5`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options5) |
-| `DISPLAYABLE` | 28 | — | [`D3D12_FEATURE_DATA_DISPLAYABLE`](#d3d12_feature_data_displayable) |
-| `D3D12_OPTIONS6` | 30 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS6`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options6) |
-| `QUERY_META_COMMAND` | 31 | `CommandId`, `NodeMask`, query input pointer/size and output pointer/size input; pointed-to output buffer written | [`D3D12_FEATURE_DATA_QUERY_META_COMMAND`](#d3d12_feature_data_query_meta_command) |
-| `D3D12_OPTIONS7` | 32 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS7`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options7) |
-| `PROTECTED_RESOURCE_SESSION_TYPE_COUNT` | 33 | `NodeIndex` input; `Count` output | [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT`](#d3d12_feature_data_protected_resource_session_type_count) |
-| `PROTECTED_RESOURCE_SESSION_TYPES` | 34 | `NodeIndex`, `Count`, `pTypes` input; pointed-to GUID array output; count matches TYPE_COUNT result | [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES`](#d3d12_feature_data_protected_resource_session_types) |
-| `D3D12_OPTIONS8` | 36 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS8`](formats.md#bc-dimensions) |
-| `D3D12_OPTIONS9` | 37 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS9`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options9) |
-| `D3D12_OPTIONS10` | 39 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS10`](pixel-shaders.md#d3d12_feature_data_d3d12_options10) |
-| `D3D12_OPTIONS11` | 40 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS11`](#d3d12_feature_data_d3d12_options11) |
-| `D3D12_OPTIONS12` | 41 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS12`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options12) |
-| `D3D12_OPTIONS13` | 42 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS13`](#d3d12_feature_data_d3d12_options13) |
-| `D3D12_OPTIONS14` | 43 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS14`](#d3d12_feature_data_d3d12_options14) |
-| `D3D12_OPTIONS15` | 44 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS15`](#d3d12_feature_data_d3d12_options15) |
-| `D3D12_OPTIONS16` | 45 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS16`](#d3d12_feature_data_d3d12_options16) |
-| `D3D12_OPTIONS17` | 46 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS17`](#d3d12_feature_data_d3d12_options17) |
-| `D3D12_OPTIONS18` | 47 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS18`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options18) |
-| `D3D12_OPTIONS19` | 48 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS19`](#d3d12_feature_data_d3d12_options19) |
-| `D3D12_OPTIONS20` | 49 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS20`](#d3d12_feature_data_d3d12_options20) |
-| `PREDICATION` | 50 | — | [`D3D12_FEATURE_DATA_PREDICATION`](#d3d12_feature_data_predication) |
-| `PLACED_RESOURCE_SUPPORT_INFO` | 51 | `Format`, `Dimension`, `DestHeapProperties` input; `Supported` output | [`D3D12_FEATURE_DATA_PLACED_RESOURCE_SUPPORT_INFO`](#d3d12_feature_data_placed_resource_support_info) |
-| `HARDWARE_COPY` | 52 | — | [`D3D12_FEATURE_DATA_HARDWARE_COPY`](#d3d12_feature_data_hardware_copy) |
-| `D3D12_OPTIONS21` | 53 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS21`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options21) |
-| `D3D12_TIGHT_ALIGNMENT` | 54 | — | [`D3D12_FEATURE_DATA_TIGHT_ALIGNMENT`](resources.md#tight-alignment) |
-| `GUID_TEXTURE_LAYOUT` | 55 | `pDesc` optional input; `Support1`, `Support2`, `GuidTextureLayoutTier`, `GuidSupported` output | [`D3D12_FEATURE_DATA_GUID_TEXTURE_LAYOUT`](resources.md#guid-texture-support) |
-| `APPLICATION_SPECIFIC_DRIVER_STATE` | 56 | — | [`D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE`](#d3d12_feature_data_application_specific_driver_state) |
-| `BYTECODE_BYPASS_HASH_SUPPORTED` | 57 | — | [`D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED`](#d3d12_feature_data_bytecode_bypass_hash_supported) |
-| `FENCE_BARRIERS` | 59 | `NodeIndex` input; `CommandListType` in/out; `FenceBarriersTier`, `SupportFlags` output | [`D3D12_FEATURE_DATA_FENCE_BARRIERS`](#d3d12-feature-data-fence-barriers) |
-| `HARDWARE_SCHEDULING_QUEUE_GROUPINGS` | 60 | — | [`D3D12_FEATURE_DATA_HARDWARE_SCHEDULING_QUEUE_GROUPINGS`](command-queues.md#hardware-scheduling-queue-groupings) |
-| `SHADER_CACHE_ABI_SUPPORT` | 61 | — | [`D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT`](#d3d12_feature_data_shadercache_abi_support) |
-| `ASYNC_COMMANDS` | 63 | — | [`D3D12_FEATURE_DATA_ASYNC_COMMANDS`](resource-operations.md#d3d12_feature_data_async_commands) |
-| `BARRIER_LAYOUT` | 64 | `CommandListType`, `Layout` input; `Supported` output | [`D3D12_FEATURE_DATA_BARRIER_LAYOUT`](#d3d12_feature_data_barrier_layout) |
-| `D3D12_OPTIONS22` | 65 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS22`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22) |
-| `DUMP_FILE` | 71 | — | [`D3D12_FEATURE_DATA_DUMP_FILE`](diagnostics.md#d3d12_feature_data_dump_file) |
-| `VARIABLE_GROUPSHARED_LIMITS` | 72 | — | [`D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS`](#d3d12_feature_data_variable_groupshared_limits) |
-| `USER_DEFINED_ANNOTATION` | 73 | — | [`D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION`](diagnostics.md#d3d12_feature_data_user_defined_annotation) |
-| `DEBUG_BREAK` | 74 | — | [`D3D12_FEATURE_DATA_DEBUG_BREAK`](diagnostics.md#d3d12_feature_data_debug_break) |
-| `LINEAR_ALGEBRA_SUPPORT` | 77 | — | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT`](#d3d12_feature_data_linear_algebra_support) |
-| `LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT` | 78 | `OperationType` and the selected configuration in. Support results out. | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_MATRIX_OPERATION_SUPPORT`](#d3d12_feature_data_linear_algebra_matrix_operation_support) |
-| `EXPLICIT_PSDBS` | 79 | — | [`D3D12_FEATURE_DATA_EXPLICIT_PSDBS`](shader-delivery-and-caching.md#explicit-psdbs) |
-| `LINEAR_ALGEBRA_OPERATION_ENUMERATION` | 80 | `OperationType` and array pointer in. `NumEntries` in/out. Entries out. | [`D3D12_FEATURE_DATA_LINEAR_ALGEBRA_OPERATION_ENUMERATION`](#d3d12_feature_data_linear_algebra_operation_enumeration) |
-| `UAV_OF_DEPTH_STENCIL` | 81 | — | [`D3D12_FEATURE_DATA_UAV_OF_DEPTH_STENCIL`](formats.md#depth-uav-support) |
-
-<a id="standalone-query-payloads"></a>
-
-### Standalone query payloads
+### D3D12 options
 
 <a id="d3d12_feature_data_d3d12_options"></a>
 
@@ -1996,11 +1994,11 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS4 {
 
 Indicates the tier of cross-API sharing support.
 
+See [sharing capability domains](sharing-and-interoperability.md#adapter-domains).
+
 `Native16BitShaderOpsSupported`
 
 [out] Indicates native 16-bit shader operations are supported. These operations require shader model 6\_2. For more information, see the [16-Bit Scalar Types](https://github.com/microsoft/DirectXShaderCompiler/wiki/16-Bit-Scalar-Types) HLSL reference.
-
-See [sharing capability domains](sharing-and-interoperability.md#adapter-domains).
 
 <a id="d3d12_feature_data_d3d12_options5"></a>
 
@@ -2274,312 +2272,6 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS13 {
 `AlphaBlendFactorSupported`
 
 [out] Reports support for [alpha blend factor](output-merger.md#alpha-factors).
-
-<a id="heap-serialization-capability"></a>
-<a id="d3d12_feature_data_serialization"></a>
-
-#### D3D12_FEATURE_DATA_SERIALIZATION
-
-Query: `D3D12_FEATURE_SERIALIZATION` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-<a id="d3d12-heap-serialization-tier"></a>
-
-```cpp
-typedef enum D3D12_HEAP_SERIALIZATION_TIER
-{
-    D3D12_HEAP_SERIALIZATION_TIER_0 = 0,
-    D3D12_HEAP_SERIALIZATION_TIER_10 = 10,
-} D3D12_HEAP_SERIALIZATION_TIER;
-```
-
-##### Constants
-
-| Constant | Meaning |
-|---|---|
-| `D3D12_HEAP_SERIALIZATION_TIER_0` | Indicates that heap serialization is not supported. |
-| `D3D12_HEAP_SERIALIZATION_TIER_10` | Indicates that heap serialization is supported. Your application can serialize resource data in heaps through copying APIs such as [CopyResource](resource-operations.md#copyresource), without necessarily requiring an explicit [state transition](synchronization.md#legacy-promotion-and-decay) of resources on those heaps. |
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_SERIALIZATION
-{
-    UINT NodeIndex;
-    D3D12_HEAP_SERIALIZATION_TIER HeapSerializationTier;
-} D3D12_FEATURE_DATA_SERIALIZATION;
-```
-
-##### Members
-
-`NodeIndex`
-
-[in] The index of the device node to query.
-
-`HeapSerializationTier`
-
-[out] See [D3D12_HEAP_SERIALIZATION_TIER](#d3d12-heap-serialization-tier).
-
-<a id="d3d12_feature_data_protected_resource_session_support"></a>
-
-#### D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT
-
-Query: `D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT {
-  UINT                                           NodeIndex;
-  D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS Support;
-} D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT;
-```
-
-##### Members
-
-`NodeIndex`
-
-[in] The index of the device node to query.
-
-`Support`
-
-[out] `Support` is an output mask of [D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS](resources.md#d3d12-protected-resource-session-support-flags): `NONE` reports no support, and `SUPPORTED` reports support on the selected node. See [protected resource contract](../ProtectedResources.md).
-
-<a id="d3d12_feature_data_shader_cache"></a>
-
-#### D3D12_FEATURE_DATA_SHADER_CACHE
-
-Query: `D3D12_FEATURE_SHADER_CACHE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_SHADER_CACHE {
-  D3D12_SHADER_CACHE_SUPPORT_FLAGS SupportFlags;
-} D3D12_FEATURE_DATA_SHADER_CACHE;
-```
-
-##### Members
-
-`SupportFlags`
-
-[out] See [D3D12_SHADER_CACHE_SUPPORT_FLAGS](shader-delivery-and-caching.md#d3d12-shader-cache-support-flags).
-
-Indicates the level of caching supported.
-
-
-<a id="d3d12_feature_data_command_queue_priority"></a>
-
-#### D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY
-
-Query: `D3D12_FEATURE_COMMAND_QUEUE_PRIORITY` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY {
-  D3D12_COMMAND_LIST_TYPE CommandListType;
-  UINT                    Priority;
-  BOOL                    PriorityForTypeIsSupported;
-} D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY;
-```
-
-##### Members
-
-`CommandListType`
-
-[in] The type of the command list you're interested in.
-
-`Priority`
-
-[in] The priority level you're interested in.
-
-`PriorityForTypeIsSupported`
-
-[out] On return, contains true if the specified command list type supports the specified priority level; otherwise, false.
-
-
-<a id="d3d12_feature_data_existing_heaps"></a>
-
-#### D3D12_FEATURE_DATA_EXISTING_HEAPS
-
-Query: `D3D12_FEATURE_EXISTING_HEAPS` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_EXISTING_HEAPS {
-  BOOL Supported;
-} D3D12_FEATURE_DATA_EXISTING_HEAPS;
-```
-
-##### Members
-
-`Supported`
-
-[out] **TRUE** if the adapter can create a heap from existing system memory. Otherwise, **FALSE**.
-
-##### Context
-
-For a variety of performance and compatibility reasons, applications should not make use of this feature except for diagnostic purposes. In particular, heaps created using this feature only support system-memory heaps with cross-adapter properties, which precludes many optimization opportunities that typical application scenarios could otherwise take advantage of.
-
-<a id="d3d12_feature_data_cross_node"></a>
-
-#### D3D12_FEATURE_DATA_CROSS_NODE
-
-Query: `D3D12_FEATURE_CROSS_NODE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_CROSS_NODE {
-  D3D12_CROSS_NODE_SHARING_TIER SharingTier;
-  BOOL                          AtomicShaderInstructions;
-} D3D12_FEATURE_DATA_CROSS_NODE;
-```
-
-##### Members
-
-`SharingTier`
-
-[out] See [D3D12_CROSS_NODE_SHARING_TIER](sharing-and-interoperability.md#cross-node-sharing-tier).
-
-Indicates the tier of sharing across linked nodes of the adapter. Linked node sharing is distinct from unlinked cross-adapter sharing.
-
-`AtomicShaderInstructions`
-
-[out] Indicates support for atomic shader instructions across linked nodes of the adapter.
-
-<a id="d3d12_feature_data_displayable"></a>
-
-#### D3D12_FEATURE_DATA_DISPLAYABLE
-
-Query: `D3D12_FEATURE_DISPLAYABLE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_DISPLAYABLE {
-  BOOL                                     DisplayableTexture;
-  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER SharedResourceCompatibilityTier;
-} D3D12_FEATURE_DATA_DISPLAYABLE;
-```
-
-##### Members
-
-`DisplayableTexture`
-
-[out] The flag for displayable-texture support.
-
-`SharedResourceCompatibilityTier`
-
-[out] Uses [D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER](sharing-and-interoperability.md#cross-api-compatibility).
-
-<!-- d3d12-review-context:begin:devices-capabilities:displayable-fields:1:authored:migration-efc90209bfa9074d-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
-
-> **Draft qualification:** The precise resource/heap flags and shapes governed by `DisplayableTexture`, and the scope of `SharedResourceCompatibilityTier` within this query, remain unresolved pending feature owner follow-up. This query is not a presentability guarantee.
-
-<!-- d3d12-review-context:end:devices-capabilities:displayable-fields:1:authored:migration-efc90209bfa9074d-0 -->
-
-<a id="d3d12_feature_data_query_meta_command"></a>
-
-#### D3D12_FEATURE_DATA_QUERY_META_COMMAND
-
-Query: `D3D12_FEATURE_QUERY_META_COMMAND` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_QUERY_META_COMMAND {
-  GUID       CommandId;
-  UINT       NodeMask;
-  const void *pQueryInputData;
-  SIZE_T     QueryInputDataSizeInBytes;
-  void       *pQueryOutputData;
-  SIZE_T     QueryOutputDataSizeInBytes;
-} D3D12_FEATURE_DATA_QUERY_META_COMMAND;
-```
-
-##### Members
-
-`CommandId`
-
-[in] The fixed GUID that identifies the [metacommand](meta-commands.md#meta-commands) to query about.
-
-`NodeMask`
-
-[in] For single GPU operation, this is zero. If there are multiple GPU nodes, a bit is set to identify a node (the device's physical adapter). Each bit in the mask corresponds to a single node. Only 1 bit must be set. Refer to [adapter identity and linked nodes](#identity).
-
-`pQueryInputData`
-
-[in] A pointer to a buffer containing the query input data. Allocate *QueryInputDataSizeInBytes* bytes.
-
-`QueryInputDataSizeInBytes`
-
-[in] The size of the buffer pointed to by *pQueryInputData*, in bytes.
-
-`pQueryOutputData`
-
-[in] A caller-provided pointer to the buffer that receives the query output data.
-
-`QueryOutputDataSizeInBytes`
-
-[in] The size of the buffer pointed to by *pQueryOutputData*, in bytes.
-
-<a id="d3d12_feature_data_protected_resource_session_type_count"></a>
-
-#### D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT
-
-Query: `D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_TYPE_COUNT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT {
-  UINT NodeIndex;
-  UINT Count;
-} D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT;
-```
-
-##### Members
-
-`NodeIndex`
-
-[in] The index of the device node to query.
-
-`Count`
-
-[out] The number of protected resource session types supported by the driver.
-
-<a id="d3d12_feature_data_protected_resource_session_types"></a>
-
-#### D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES
-
-Query: `D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_TYPES` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-##### Declaration
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES {
-  UINT NodeIndex;
-  UINT Count;
-  GUID *pTypes;
-} D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES;
-```
-
-##### Members
-
-`NodeIndex`
-
-[in] The index of the device node to query.
-
-`Count`
-
-[in] The size of the *pTypes* array. This must match the count returned through the [D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_TYPE_COUNT](#d3d12_feature_data_protected_resource_session_type_count) query.
-
-`pTypes`
-
-[out] An array that receives the supported protected-resource session types. The caller supplies storage for `Count` GUIDs.
 
 <a id="d3d12_feature_data_d3d12_options14"></a>
 
@@ -2865,40 +2557,9 @@ When queried on an existing driver which does not provide the expanded dispatch 
 
 `DispatchMesh` also requires the [mesh shader capability and pipeline](amplification-and-mesh-shaders.md#availability).
 
-<a id="d3d12_feature_data_variable_groupshared_limits"></a>
+<a id="standalone-query-payloads"></a>
 
-#### D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS
-
-Query: `D3D12_FEATURE_VARIABLE_GROUPSHARED_LIMITS` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
-
-```cpp
-typedef struct D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS
-{
-    UINT MaxGroupSharedMemoryPerGroupCS;
-    UINT MaxGroupSharedMemoryPerGroupAS;
-    UINT MaxGroupSharedMemoryPerGroupMS;
-} D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS;
-```
-
-##### Members
-
-`MaxGroupSharedMemoryPerGroupCS`
-
-[out] Maximum `groupshared` memory in bytes per [compute shader thread group](compute.md#thread-group-shared-memory). The value is a multiple of four and is at least 32,768 bytes (`D3D12_CS_TGSM_BYTES_MINIMUM_SUPPORT`).
-
-`MaxGroupSharedMemoryPerGroupAS`
-
-[out] Maximum `groupshared` memory in bytes per [amplification shader thread group](amplification-and-mesh-shaders.md#amplification-interface). The value is a multiple of four and is at least 32,768 bytes (`D3D12_AS_TGSM_BYTES_MINIMUM_SUPPORT`).
-
-`MaxGroupSharedMemoryPerGroupMS`
-
-[out] Maximum `groupshared` memory in bytes per [mesh shader thread group](amplification-and-mesh-shaders.md#mesh-interface). The value is a multiple of four and is at least 28,672 bytes (`D3D12_MS_TGSM_BYTES_MINIMUM_SUPPORT`).
-
-##### Remarks
-
-The runtime reports all three limits even on devices without [mesh shader support](amplification-and-mesh-shaders.md#availability). [Pipeline creation](pipeline-state.md#groupshared-capacity) checks each shader against the limit for its stage.
-
-If the driver interface lacks this query or the driver query fails, the runtime uses the minimum for each stage. For each value the driver reports, the runtime first raises it to the stage minimum if necessary, then rounds it down to a multiple of four bytes.
+### Standalone query payloads
 
 <a id="d3d12_feature_data_predication"></a>
 
@@ -2982,100 +2643,287 @@ typedef struct D3D12_FEATURE_DATA_HARDWARE_COPY
 
 `Supported` must be `TRUE` on devices whose maximum supported feature level is [CORE](#compute-only-feature-level) or a graphics feature level. On devices whose maximum supported feature level is [GENERIC](#generic-feature-level), it reports optional accelerator-based copying and COPY command support; an accelerator with dedicated L1 memory must report `TRUE` so data can be transferred to and from system memory.
 
+<a id="d3d12_feature_data_existing_heaps"></a>
 
+#### D3D12_FEATURE_DATA_EXISTING_HEAPS
 
-<a id="d3d12_feature_data_application_specific_driver_state"></a>
-
-#### D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE
-
-Query: `D3D12_FEATURE_APPLICATION_SPECIFIC_DRIVER_STATE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+Query: `D3D12_FEATURE_EXISTING_HEAPS` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
 
 ##### Declaration
 
 ```cpp
-typedef struct D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE
-{
-    BOOL Supported;
-} D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE;
+typedef struct D3D12_FEATURE_DATA_EXISTING_HEAPS {
+  BOOL Supported;
+} D3D12_FEATURE_DATA_EXISTING_HEAPS;
 ```
 
 ##### Members
 
 `Supported`
 
-[out] Reports [application-specific driver state support](#application-specific-driver-state) on this device.
+[out] **TRUE** if the adapter can create a heap from existing system memory. Otherwise, **FALSE**.
 
-<a id="d3d12_feature_data_bytecode_bypass_hash_supported"></a>
+##### Context
 
-#### D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED
+For a variety of performance and compatibility reasons, applications should not make use of this feature except for diagnostic purposes. In particular, heaps created using this feature only support system-memory heaps with cross-adapter properties, which precludes many optimization opportunities that typical application scenarios could otherwise take advantage of.
 
-Query: `D3D12_FEATURE_BYTECODE_BYPASS_HASH_SUPPORTED` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+<a id="heap-serialization-capability"></a>
+<a id="d3d12_feature_data_serialization"></a>
 
-##### Declaration
+#### D3D12_FEATURE_DATA_SERIALIZATION
+
+Query: `D3D12_FEATURE_SERIALIZATION` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+<a id="d3d12-heap-serialization-tier"></a>
 
 ```cpp
-typedef struct D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED
+typedef enum D3D12_HEAP_SERIALIZATION_TIER
 {
-    BOOL Supported;
-} D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED;
+    D3D12_HEAP_SERIALIZATION_TIER_0 = 0,
+    D3D12_HEAP_SERIALIZATION_TIER_10 = 10,
+} D3D12_HEAP_SERIALIZATION_TIER;
+```
+
+##### Constants
+
+| Constant | Meaning |
+|---|---|
+| `D3D12_HEAP_SERIALIZATION_TIER_0` | Indicates that heap serialization is not supported. |
+| `D3D12_HEAP_SERIALIZATION_TIER_10` | Indicates that heap serialization is supported. Your application can serialize resource data in heaps through copying APIs such as [CopyResource](resource-operations.md#copyresource), without necessarily requiring an explicit [state transition](synchronization.md#legacy-promotion-and-decay) of resources on those heaps. |
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_SERIALIZATION
+{
+    UINT NodeIndex;
+    D3D12_HEAP_SERIALIZATION_TIER HeapSerializationTier;
+} D3D12_FEATURE_DATA_SERIALIZATION;
 ```
 
 ##### Members
 
-`Supported`
+`NodeIndex`
 
-[out] Reports support for [bytecode bypass hashes](https://github.com/microsoft/hlsl-specs/blob/main/proposals/infra/INF-0004-validator-hashing.md#d3d-runtime-behavior).
+[in] The index of the device node to query.
 
-<a id="d3d12_feature_data_shadercache_abi_support"></a>
+`HeapSerializationTier`
 
-#### D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT
+[out] See [D3D12_HEAP_SERIALIZATION_TIER](#d3d12-heap-serialization-tier).
 
-Query: `D3D12_FEATURE_SHADER_CACHE_ABI_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+<a id="d3d12_feature_data_cross_node"></a>
+
+#### D3D12_FEATURE_DATA_CROSS_NODE
+
+Query: `D3D12_FEATURE_CROSS_NODE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
 
 ##### Declaration
 
 ```cpp
-typedef struct D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT
-{
-    WCHAR szAdapterFamily[128];
-    UINT64 MinimumABISupportVersion;
-    UINT64 MaximumABISupportVersion;
-    D3D12_VERSION_NUMBER CompilerVersion;
-    D3D12_VERSION_NUMBER ApplicationProfileVersion;
-} D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT;
+typedef struct D3D12_FEATURE_DATA_CROSS_NODE {
+  D3D12_CROSS_NODE_SHARING_TIER SharingTier;
+  BOOL                          AtomicShaderInstructions;
+} D3D12_FEATURE_DATA_CROSS_NODE;
 ```
 
 ##### Members
 
-`szAdapterFamily`
+`SharingTier`
 
-[out] The IHV defined adapter family that this adapter belongs to.
+[out] See [D3D12_CROSS_NODE_SHARING_TIER](sharing-and-interoperability.md#cross-node-sharing-tier).
 
-`MinimumABISupportVersion`
+Indicates the tier of sharing across linked nodes of the adapter. Linked node sharing is distinct from unlinked cross-adapter sharing.
 
-[out] The lowest compiler ABI version supported by the driver.
+`AtomicShaderInstructions`
 
-`MinimumABISupportVersion` through `MaximumABISupportVersion` is an inclusive supported ABI range.
+[out] Indicates support for atomic shader instructions across linked nodes of the adapter.
 
-`MaximumABISupportVersion`
+<a id="d3d12_feature_data_displayable"></a>
 
-[out] The highest compiler ABI version supported by the driver.
+#### D3D12_FEATURE_DATA_DISPLAYABLE
 
-`CompilerVersion`
+Query: `D3D12_FEATURE_DISPLAYABLE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
 
-[out] The Compiler Version of the compiler used by the driver.
+##### Declaration
 
-`CompilerVersion` and `ApplicationProfileVersion` use [D3D12_VERSION_NUMBER](state-object-databases-and-identity.md#d3d12_version_number), whose `Version` member and four `VersionParts` elements are alternative representations of the same 64-bit value.
+```cpp
+typedef struct D3D12_FEATURE_DATA_DISPLAYABLE {
+  BOOL                                     DisplayableTexture;
+  D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER SharedResourceCompatibilityTier;
+} D3D12_FEATURE_DATA_DISPLAYABLE;
+```
 
-`ApplicationProfileVersion`
+##### Members
 
-[out] The version of the compiler profile that targets this application.
+`DisplayableTexture`
 
-##### Remarks
+[out] The flag for displayable-texture support.
 
-<ins><!-- d3d12-review-inline:begin:devices-and-capabilities:cache-abi:0:authored:unsupported -->If the driver does not support shader caching feature version `D3D12DDI_FEATURE_VERSION_SHADERCACHE_0114_0` or later, `ID3D12Device::CheckFeatureSupport` returns `E_FAIL` for an otherwise valid `D3D12_FEATURE_SHADER_CACHE_ABI_SUPPORT` query.<!-- d3d12-review-inline:end:devices-and-capabilities:cache-abi:0:authored:unsupported --></ins>
+`SharedResourceCompatibilityTier`
 
-See [compiler and driver version domains](offline-compilation.md#version-domains).
+[out] Uses [D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER](sharing-and-interoperability.md#cross-api-compatibility).
+
+<!-- d3d12-review-context:begin:devices-capabilities:displayable-fields:1:authored:migration-efc90209bfa9074d-0 -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+
+> **Draft qualification:** The precise resource/heap flags and shapes governed by `DisplayableTexture`, and the scope of `SharedResourceCompatibilityTier` within this query, remain unresolved pending feature owner follow-up. This query is not a presentability guarantee.
+
+<!-- d3d12-review-context:end:devices-capabilities:displayable-fields:1:authored:migration-efc90209bfa9074d-0 -->
+
+<a id="d3d12_feature_data_protected_resource_session_support"></a>
+
+#### D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT
+
+Query: `D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT {
+  UINT                                           NodeIndex;
+  D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS Support;
+} D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT;
+```
+
+##### Members
+
+`NodeIndex`
+
+[in] The index of the device node to query.
+
+`Support`
+
+[out] `Support` is an output mask of [D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS](resources.md#d3d12-protected-resource-session-support-flags): `NONE` reports no support, and `SUPPORTED` reports support on the selected node. See [protected resource contract](../ProtectedResources.md).
+
+<a id="d3d12_feature_data_protected_resource_session_type_count"></a>
+
+#### D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT
+
+Query: `D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_TYPE_COUNT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT {
+  UINT NodeIndex;
+  UINT Count;
+} D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT;
+```
+
+##### Members
+
+`NodeIndex`
+
+[in] The index of the device node to query.
+
+`Count`
+
+[out] The number of protected resource session types supported by the driver.
+
+<a id="d3d12_feature_data_protected_resource_session_types"></a>
+
+#### D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES
+
+Query: `D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_TYPES` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES {
+  UINT NodeIndex;
+  UINT Count;
+  GUID *pTypes;
+} D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES;
+```
+
+##### Members
+
+`NodeIndex`
+
+[in] The index of the device node to query.
+
+`Count`
+
+[in] The size of the *pTypes* array. This must match the count returned through the [D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_TYPE_COUNT](#d3d12_feature_data_protected_resource_session_type_count) query.
+
+`pTypes`
+
+[out] An array that receives the supported protected-resource session types. The caller supplies storage for `Count` GUIDs.
+
+<a id="d3d12_feature_data_command_queue_priority"></a>
+
+#### D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY
+
+Query: `D3D12_FEATURE_COMMAND_QUEUE_PRIORITY` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY {
+  D3D12_COMMAND_LIST_TYPE CommandListType;
+  UINT                    Priority;
+  BOOL                    PriorityForTypeIsSupported;
+} D3D12_FEATURE_DATA_COMMAND_QUEUE_PRIORITY;
+```
+
+##### Members
+
+`CommandListType`
+
+[in] The type of the command list you're interested in.
+
+`Priority`
+
+[in] The priority level you're interested in.
+
+`PriorityForTypeIsSupported`
+
+[out] On return, contains true if the specified command list type supports the specified priority level; otherwise, false.
+
+<a id="d3d12_feature_data_query_meta_command"></a>
+
+#### D3D12_FEATURE_DATA_QUERY_META_COMMAND
+
+Query: `D3D12_FEATURE_QUERY_META_COMMAND` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_QUERY_META_COMMAND {
+  GUID       CommandId;
+  UINT       NodeMask;
+  const void *pQueryInputData;
+  SIZE_T     QueryInputDataSizeInBytes;
+  void       *pQueryOutputData;
+  SIZE_T     QueryOutputDataSizeInBytes;
+} D3D12_FEATURE_DATA_QUERY_META_COMMAND;
+```
+
+##### Members
+
+`CommandId`
+
+[in] The fixed GUID that identifies the [metacommand](meta-commands.md#meta-commands) to query about.
+
+`NodeMask`
+
+[in] For single GPU operation, this is zero. If there are multiple GPU nodes, a bit is set to identify a node (the device's physical adapter). Each bit in the mask corresponds to a single node. Only 1 bit must be set. Refer to [adapter identity and linked nodes](#identity).
+
+`pQueryInputData`
+
+[in] A pointer to a buffer containing the query input data. Allocate *QueryInputDataSizeInBytes* bytes.
+
+`QueryInputDataSizeInBytes`
+
+[in] The size of the buffer pointed to by *pQueryInputData*, in bytes.
+
+`pQueryOutputData`
+
+[in] A caller-provided pointer to the buffer that receives the query output data.
+
+`QueryOutputDataSizeInBytes`
+
+[in] The size of the buffer pointed to by *pQueryOutputData*, in bytes.
 
 <a id="d3d12_feature_data_barrier_layout"></a>
 
@@ -3174,6 +3022,156 @@ typedef struct D3D12_FEATURE_DATA_FENCE_BARRIERS
 | [`CommandListType`](execution.md#command-list-types) | [in, out] Initialize to the command list type to query. `CheckFeatureSupport` returns `E_INVALIDARG` for `D3D12_COMMAND_LIST_TYPE_NONE` or a value outside the range from `D3D12_COMMAND_LIST_TYPE_DIRECT` through `D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE`. |
 | [`FenceBarriersTier`](#fence-barrier-availability) | [out] The fence barrier support tier for the selected node and command list type. |
 | [`SupportFlags`](#d3d12-fence-barriers-support-flags) | [out] The device’s fence barrier support flags. The runtime reports the same flags for every valid node and command list type, even when `FenceBarriersTier` is `D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED` for the selected pair. |
+
+<a id="d3d12_feature_data_application_specific_driver_state"></a>
+
+#### D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE
+
+Query: `D3D12_FEATURE_APPLICATION_SPECIFIC_DRIVER_STATE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE
+{
+    BOOL Supported;
+} D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE;
+```
+
+##### Members
+
+`Supported`
+
+[out] Reports [application-specific driver state support](#application-specific-driver-state) on this device.
+
+<a id="d3d12_feature_data_bytecode_bypass_hash_supported"></a>
+
+#### D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED
+
+Query: `D3D12_FEATURE_BYTECODE_BYPASS_HASH_SUPPORTED` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED
+{
+    BOOL Supported;
+} D3D12_FEATURE_DATA_BYTECODE_BYPASS_HASH_SUPPORTED;
+```
+
+##### Members
+
+`Supported`
+
+[out] Reports support for [bytecode bypass hashes](https://github.com/microsoft/hlsl-specs/blob/main/proposals/infra/INF-0004-validator-hashing.md#d3d-runtime-behavior).
+
+<a id="d3d12_feature_data_shader_cache"></a>
+
+#### D3D12_FEATURE_DATA_SHADER_CACHE
+
+Query: `D3D12_FEATURE_SHADER_CACHE` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_SHADER_CACHE {
+  D3D12_SHADER_CACHE_SUPPORT_FLAGS SupportFlags;
+} D3D12_FEATURE_DATA_SHADER_CACHE;
+```
+
+##### Members
+
+`SupportFlags`
+
+[out] See [D3D12_SHADER_CACHE_SUPPORT_FLAGS](shader-delivery-and-caching.md#d3d12-shader-cache-support-flags).
+
+Indicates the level of caching supported.
+
+<a id="d3d12_feature_data_shadercache_abi_support"></a>
+
+#### D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT
+
+Query: `D3D12_FEATURE_SHADER_CACHE_ABI_SUPPORT` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+##### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT
+{
+    WCHAR szAdapterFamily[128];
+    UINT64 MinimumABISupportVersion;
+    UINT64 MaximumABISupportVersion;
+    D3D12_VERSION_NUMBER CompilerVersion;
+    D3D12_VERSION_NUMBER ApplicationProfileVersion;
+} D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT;
+```
+
+##### Members
+
+`szAdapterFamily`
+
+[out] The IHV defined adapter family that this adapter belongs to.
+
+`MinimumABISupportVersion`
+
+[out] The lowest compiler ABI version supported by the driver.
+
+`MinimumABISupportVersion` through `MaximumABISupportVersion` is an inclusive supported ABI range.
+
+`MaximumABISupportVersion`
+
+[out] The highest compiler ABI version supported by the driver.
+
+`CompilerVersion`
+
+[out] The Compiler Version of the compiler used by the driver.
+
+`CompilerVersion` and `ApplicationProfileVersion` use [D3D12_VERSION_NUMBER](state-object-databases-and-identity.md#d3d12_version_number), whose `Version` member and four `VersionParts` elements are alternative representations of the same 64-bit value.
+
+`ApplicationProfileVersion`
+
+[out] The version of the compiler profile that targets this application.
+
+##### Remarks
+
+If the driver does not support shader caching feature version `D3D12DDI_FEATURE_VERSION_SHADERCACHE_0114_0` or later, `ID3D12Device::CheckFeatureSupport` returns `E_FAIL` for an otherwise valid `D3D12_FEATURE_SHADER_CACHE_ABI_SUPPORT` query.
+
+See [compiler and driver version domains](offline-compilation.md#version-domains).
+
+<a id="d3d12_feature_data_variable_groupshared_limits"></a>
+
+#### D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS
+
+Query: `D3D12_FEATURE_VARIABLE_GROUPSHARED_LIMITS` with [`ID3D12Device::CheckFeatureSupport`](#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS
+{
+    UINT MaxGroupSharedMemoryPerGroupCS;
+    UINT MaxGroupSharedMemoryPerGroupAS;
+    UINT MaxGroupSharedMemoryPerGroupMS;
+} D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS;
+```
+
+##### Members
+
+`MaxGroupSharedMemoryPerGroupCS`
+
+[out] Maximum `groupshared` memory in bytes per [compute shader thread group](compute.md#thread-group-shared-memory). The value is a multiple of four and is at least 32,768 bytes (`D3D12_CS_TGSM_BYTES_MINIMUM_SUPPORT`).
+
+`MaxGroupSharedMemoryPerGroupAS`
+
+[out] Maximum `groupshared` memory in bytes per [amplification shader thread group](amplification-and-mesh-shaders.md#amplification-interface). The value is a multiple of four and is at least 32,768 bytes (`D3D12_AS_TGSM_BYTES_MINIMUM_SUPPORT`).
+
+`MaxGroupSharedMemoryPerGroupMS`
+
+[out] Maximum `groupshared` memory in bytes per [mesh shader thread group](amplification-and-mesh-shaders.md#mesh-interface). The value is a multiple of four and is at least 28,672 bytes (`D3D12_MS_TGSM_BYTES_MINIMUM_SUPPORT`).
+
+##### Remarks
+
+The runtime reports all three limits even on devices without [mesh shader support](amplification-and-mesh-shaders.md#availability). Pipeline creation fails if a shader’s static allocation exceeds the limit for its stage. For SM6.10 shaders, the runtime checks the actual byte count in `PSVRuntimeInfo4::NumBytesGroupSharedMemory`, not the [declared limit](dxil.md#groupshared-limit).
+
+If the driver interface lacks this query or the driver query fails, the runtime uses the minimum for each stage. For each value the driver reports, the runtime first raises it to the stage minimum if necessary, then rounds it down to a multiple of four bytes.
 
 <a id="d3d12_feature_data_linear_algebra_support"></a>
 
@@ -3546,24 +3544,17 @@ on the supported path, or the applicable allocation/driver failure.
 Success transfers the blob reference, or the defined zero-size null result;
 callers release a returned blob through normal COM ownership.
 
-<a id="id3d12devicetools1-getapplicationspecificdriverblobstatus"></a>
+<a id="capability-and-blob-representation"></a>
 
-### ID3D12DeviceTools1::GetApplicationSpecificDriverBlobStatus
+### Blob representation
 
-#### Declaration
+The outputted blob will be a ```D3D12_SERIALIZED_DATA_DRIVER_MATCHING_IDENTIFIER``` header followed by a driver-specific opaque blob of bytes that represents its internal application specific state. Both the header and the opaque blob are generated by the driver.
 
-```cpp
-D3D12_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS GetApplicationSpecificDriverBlobStatus();
-```
+Please see [serialized data driver matching identifiers](acceleration-structures.md#d3d12_serialized_data_driver_matching_identifier).
 
-#### Behavior
+The size and layout of the opaque blob is determined by the driver.
 
-```GetApplicationSpecificDriverBlobStatus()``` is used to inquire whether a driver is using set application specific driver state or not. `D3D12_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS` provides information about whether the device is using application specific driver blob passed in `SetApplicationSpecificDriverState()`. However, it's important to note that this enum does not indicate anything about whether `GetApplicationSpecificDriverState()` can be called or not.
-
-#### Return values
-
-Reports `UNKNOWN`, `USED`, `IGNORED` or `NOT_SPECIFIED` (values 1 through 4).
-Unsupported reporting yields `UNKNOWN`.
+This allows an application to call ```ID3D12Device5::CheckDriverMatchingIdentifier()``` to validate that a blob previously retrieved via ```GetApplicationSpecificDriverState()``` is compatible with the current device/driver. This can be used to determine if the driver ignored the set application specific driver state blob due to incompatibility issues.
 
 <a id="id3d12tools2-setapplicationspecificdriverstate"></a>
 
@@ -3600,17 +3591,24 @@ Returns an HRESULT indicating success or failure, including failure when
 developer mode is not enabled. Supplying state does not guarantee that the
 driver used it; the blob-status query distinguishes that result.
 
-<a id="capability-and-blob-representation"></a>
+<a id="id3d12devicetools1-getapplicationspecificdriverblobstatus"></a>
 
-### Blob representation
+### ID3D12DeviceTools1::GetApplicationSpecificDriverBlobStatus
 
-The outputted blob will be a ```D3D12_SERIALIZED_DATA_DRIVER_MATCHING_IDENTIFIER``` header followed by a driver-specific opaque blob of bytes that represents its internal application specific state. Both the header and the opaque blob are generated by the driver.
+#### Declaration
 
-Please see [serialized data driver matching identifiers](acceleration-structures.md#d3d12_serialized_data_driver_matching_identifier).
+```cpp
+D3D12_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS GetApplicationSpecificDriverBlobStatus();
+```
 
-The size and layout of the opaque blob is determined by the driver.
+#### Behavior
 
-This allows an application to call ```ID3D12Device5::CheckDriverMatchingIdentifier()``` to validate that a blob previously retrieved via ```GetApplicationSpecificDriverState()``` is compatible with the current device/driver. This can be used to determine if the driver ignored the set application specific driver state blob due to incompatibility issues.
+```GetApplicationSpecificDriverBlobStatus()``` is used to inquire whether a driver is using set application specific driver state or not. `D3D12_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS` provides information about whether the device is using application specific driver blob passed in `SetApplicationSpecificDriverState()`. However, it's important to note that this enum does not indicate anything about whether `GetApplicationSpecificDriverState()` can be called or not.
+
+#### Return values
+
+Reports `UNKNOWN`, `USED`, `IGNORED` or `NOT_SPECIFIED` (values 1 through 4).
+Unsupported reporting yields `UNKNOWN`.
 
 <a id="capture-replay-address-control"></a>
 
@@ -3640,35 +3638,6 @@ typedef enum D3D12_RECREATE_AT_TIER
 ```
 
 `D3D12_RECREATE_AT_TIER_NOT_SUPPORTED` reports that fixed-address recreation is unsupported. `D3D12_RECREATE_AT_TIER_1` supports buffer and heap allocation-range capture and recreation at recorded GPU virtual addresses.
-
-<a id="api-id3d12devicetools-setnextallocationaddress"></a>
-
-### ID3D12DeviceTools::SetNextAllocationAddress
-
-#### Declaration
-
-```cpp
-void SetNextAllocationAddress(
-    D3D12_GPU_VIRTUAL_ADDRESS nextAllocationVirtualAddress);
-```
-
-#### Behavior
-
-Sets the next allocation's address request on the calling thread. The request
-is thread-local state read by the creation path on that thread. It is not
-device-wide state and does not reserve the address. The creation path consumes/clears the pending
-value when it reaches resource allocation, including an unsuccessful
-allocation attempt; earlier rejected calls need not have consumed it.
-
-#### Parameters
-
-`nextAllocationVirtualAddress`
-
-The desired GPU address. Zero selects ordinary address choice. Required ranges must already be reserved, and the consuming creation must be eligible and supported.
-
-#### Return values
-
-This setter does not allocate memory or report whether a later creation will succeed; failure is reported by that creation.
 
 <a id="api-id3d12tools1-reservegpuvarangesatcreate"></a>
 
@@ -3721,6 +3690,35 @@ void ClearReservedGPUVARangesList();
 Clears the factory configuration's accumulated startup range list. It does
 not release reservations belonging to devices already created from that
 configuration or destroy resources placed in those ranges.
+
+<a id="api-id3d12devicetools-setnextallocationaddress"></a>
+
+### ID3D12DeviceTools::SetNextAllocationAddress
+
+#### Declaration
+
+```cpp
+void SetNextAllocationAddress(
+    D3D12_GPU_VIRTUAL_ADDRESS nextAllocationVirtualAddress);
+```
+
+#### Behavior
+
+Sets the next allocation's address request on the calling thread. The request
+is thread-local state read by the creation path on that thread. It is not
+device-wide state and does not reserve the address. The creation path consumes/clears the pending
+value when it reaches resource allocation, including an unsuccessful
+allocation attempt; earlier rejected calls need not have consumed it.
+
+#### Parameters
+
+`nextAllocationVirtualAddress`
+
+The desired GPU address. Zero selects ordinary address choice. Required ranges must already be reserved, and the consuming creation must be eligible and supported.
+
+#### Return values
+
+This setter does not allocate memory or report whether a later creation will succeed; failure is reported by that creation.
 
 ## Driver interfaces and responsibilities
 
@@ -3786,27 +3784,6 @@ typedef struct D3D12DDI_ADAPTERFUNCS_0109
 
 [in, out] Runtime adapter inputs and driver adapter/function-table outputs.
 
-
-
-<a id="pfnd3d12ddi_closeadapter"></a>
-
-##### PFND3D12DDI_CLOSEADAPTER
-
-```cpp
-typedef HRESULT (APIENTRY *PFND3D12DDI_CLOSEADAPTER)(
-    D3D12DDI_HADAPTER hAdapter);
-```
-
-CloseAdapter releases the driver adapter and its allocations after its device is no longer in use.
-
-###### Parameters
-
-`hAdapter`
-
-Driver adapter receiving the call.
-
-
-
 <a id="interface-versions"></a>
 
 #### Supported interface versions
@@ -3843,156 +3820,6 @@ Driver adapter receiving the call.
 `pSupportedDDIInterfaceVersions`
 
 [out, optional] Receives the supported D3D12 user-mode DDI versions.
-
-
-
-<a id="device-storage"></a>
-
-#### Private device storage
-
-<a id="pfnd3d12ddi_calcprivatedevicesize"></a>
-
-##### PFND3D12DDI_CALCPRIVATEDEVICESIZE
-
-```cpp
-typedef SIZE_T (APIENTRY *PFND3D12DDI_CALCPRIVATEDEVICESIZE)(
-    D3D12DDI_HADAPTER hAdapter,
-    _In_ CONST D3D12DDIARG_CALCPRIVATEDEVICESIZE* pArgs);
-
-typedef struct D3D12DDIARG_CALCPRIVATEDEVICESIZE
-{
-    UINT Interface;
-    UINT Version;
-    D3D12DDI_CREATE_DEVICE_FLAGS Flags;
-} D3D12DDIARG_CALCPRIVATEDEVICESIZE;
-
-typedef enum D3D12DDI_CREATE_DEVICE_FLAGS
-{
-    D3D12DDI_CREATE_DEVICE_FLAG_NONE = 0x0,
-    D3D12DDI_CREATE_DEVICE_FLAG_DISABLE_IMPLICIT_MGPU = 0x1,
-} D3D12DDI_CREATE_DEVICE_FLAGS;
-```
-
-The CalcPrivateDeviceSize function determines the size of a memory region that the user-mode display driver requires from the Microsoft D3D12 runtime to store frequently-accessed data.
-
-The size query describes the selected DDI version and creation flags.
-
-<a id="disable-implicit-mgpu"></a>
-
-When `D3D12DDI_CREATE_DEVICE_FLAG_DISABLE_IMPLICIT_MGPU` is set, the driver must not hide any nodes and must allow the application to drive all linked GPUs. The runtime sets this bit according to externally supplied, per-application compatibility policy.
-
-The runtime allocates and frees the reported private device region. The driver initializes that storage through `hDrvDevice` and owns any auxiliary allocations it makes. The storage supplied for creation must satisfy the size requirement for the actual creation parameters.
-
-Private device storage is aligned to `MEMORY_ALLOCATION_ALIGNMENT`, which is 16 bytes on Win64 and 8 bytes on Win32.
-
-###### Parameters
-
-`hAdapter`
-
-Driver adapter receiving the call.
-
-`pArgs`
-
-[in] Device creation inputs used for private-storage sizing.
-
-
-
-<a id="device-creation"></a>
-
-#### Driver device creation and destruction
-
-<a id="pfnd3d12ddi_createdevice_0003-and-pfnd3d12ddi_createdevice_0109"></a>
-
-##### PFND3D12DDI_CREATEDEVICE_0109
-
-```cpp
-
-typedef HRESULT (APIENTRY *PFND3D12DDI_CREATEDEVICE_0109)(
-    D3D12DDI_HADAPTER hAdapter,
-    _In_ CONST D3D12DDIARG_CREATEDEVICE_0109* pArgs);
-
-typedef struct D3D12DDIARG_CREATEDEVICE_0109
-{
-    D3D12DDI_HRTDEVICE hRTDevice;
-    UINT Interface;
-    UINT Version;
-    CONST D3DDDI_DEVICECALLBACKS* pKTCallbacks;
-    D3D12DDI_HDEVICE hDrvDevice;
-    union
-    {
-        CONST D3D12DDI_CORELAYER_DEVICECALLBACKS_0003* p12UMCallbacks;
-        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0022* p12UMCallbacks_0022;
-        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0050* p12UMCallbacks_0050;
-        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0062* p12UMCallbacks_0062;
-        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0112* p12UMCallbacks_0112;
-        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0116* p12UMCallbacks_0116;
-    };
-    D3D12DDI_CREATE_DEVICE_FLAGS Flags;
-    D3D12DDI_GPU_VIRTUAL_ADDRESS_RANGE* pReserveRanges;
-    UINT NumReserveRanges;
-} D3D12DDIARG_CREATEDEVICE_0109;
-```
-
-`hRTDevice` identifies the runtime device for callbacks. `hDrvDevice` identifies the supplied driver-private storage.
-
-`pKTCallbacks` supplies runtime callbacks that access kernel services. The `p12UMCallbacks` union supplies the applicable versioned core user-mode callback table. The union members are alternative views of one callback table pointer, not independently supplied tables. The driver uses the layout applicable to the negotiated interface.
-
-The driver reports creation completion through the `HRESULT`. A failing creation must clean up the driver's partial work and auxiliary allocations. It cannot depend on `DestroyDevice` being called to finish a failed creation.
-
-<a id="creation-tail"></a>
-
-###### Creation tail availability and reserved GPUVAs
-
-The two fields after `Flags` are `pReserveRanges` and `NumReserveRanges`. Their presence is guaranteed only when the creation `Interface`/`Version` pair indicates `D3D12DDI_SUPPORTED_0111` or later. A driver must establish that field-availability guarantee before reading them, including before reading the count. Accessing absent fields is undefined behavior.
-
-**History:** The `_0109` type name predates the 0111 field presence guarantee. Earlier versions do not guarantee that the tail exists.
-
-```cpp
-typedef struct D3D12DDI_GPU_VIRTUAL_ADDRESS_RANGE
-{
-    D3D12DDI_GPU_VIRTUAL_ADDRESS StartAddress;
-    UINT64 SizeInBytes;
-} D3D12DDI_GPU_VIRTUAL_ADDRESS_RANGE;
-```
-
-For a creation payload that includes the tail, `pReserveRanges` supplies `NumReserveRanges` GPU virtual address ranges. `StartAddress` is a GPU virtual address and `SizeInBytes` is the extent in bytes. The driver must immediately reserve the supplied ranges during creation, before its initialization allocations can consume addresses needed for replay.
-
-Ranges provided to `CreateDevice` are not processed in any way and may or may not be aligned in offset or size and may or may not overlap, depending on driver behavior during record.
-
-###### Parameters
-
-`hAdapter`
-
-Driver adapter receiving the call.
-
-`pArgs`
-
-[in] Device creation description.
-
-
-
-<a id="pfnd3d12ddi_destroydevice"></a>
-
-##### PFND3D12DDI_DESTROYDEVICE
-
-```cpp
-typedef VOID (APIENTRY *PFND3D12DDI_DESTROYDEVICE)(
-    D3D12DDI_HDEVICE hDevice);
-```
-
-Destroys the successfully created driver device and releases its driver-owned auxiliary allocations. The runtime retains ownership of the supplied private device region and frees that region after its use ends.
-
-Successful DDI device creation establishes a destruction obligation even if the application device is not yet complete. If a subsequent initialization DDI fails and initial creation is abandoned, the runtime calls `DestroyDevice` before closing the adapter. This does not make a later failure of a delay-loaded feature a device creation failure.
-
-DestroyDevice is an adapter table entry, so cleanup does not require successful device table initialization.
-
-###### Parameters
-
-`hDevice`
-
-Driver device receiving the call.
-
-
 
 <a id="capability-queries"></a>
 
@@ -4108,6 +3935,61 @@ The table lists the latest query payload layouts. `DataSize` is `sizeof` the lis
 | `OPTIONS_0122` | 1105 | — | [`D3D12DDI_OPTIONS_DATA_0122`](#d3d12ddi_options_data_0122) |
 | `0126_FENCE_BARRIERS_SUPPORT` | 1113 | — | `D3D12DDICAPS_FENCE_BARRIERS_SUPPORT_DATA_0126` |
 
+<a id="driver-responsibilities"></a>
+
+<a id="driver-and-runtime-responsibilities"></a>
+
+##### Feature level reporting
+
+To find out which feature levels a driver supports, the runtime calls PFND3D12DDI_GETCAPS with
+* D3D12DDICAPS_TYPE_3DPIPELINESUPPORT, or
+* D3D12DDICAPS_TYPE_3DPIPELINESUPPORT1
+
+
+
+> [!WARNING]
+> **Modified source - human review pending.**
+>
+> ```cpp
+> typedef enum D3D12DDI_3DPIPELINELEVEL
+> {
+>     D3D12DDI_3DPIPELINELEVEL_1_0_GENERIC = 1,
+>     D3D12DDI_3DPIPELINELEVEL_1_0_CORE = 2,
+>     D3D12DDI_3DPIPELINELEVEL_11_0 = 10,
+>     D3D12DDI_3DPIPELINELEVEL_11_1 = 11,
+>     D3D12DDI_3DPIPELINELEVEL_12_0 = 12,
+>     D3D12DDI_3DPIPELINELEVEL_12_1 = 13,
+>     D3D12DDI_3DPIPELINELEVEL_12_2 = 14,
+> } D3D12DDI_3DPIPELINELEVEL;
+> ```
+
+
+
+The difference between these two usages of GetCaps is as follows
+
+| Selector            | Data interpretation                                                              | Valid returnable feature levels
+| :--- | --- | --- |
+|3DPIPELINESUPPORT    | D3D12DDI_3DPIPELINELEVEL, simple output value                                    | 12_1 and earlier
+|3DPIPELINESUPPORT1   | D3D12DDI_3DPIPELINESUPPORT1_DATA_0081, structure with an input and output field  | any, including 12_2 and later
+
+The definition of D3D12DDI_3DPIPELINESUPPORT1_DATA_0081 is as follows
+
+```cpp
+typedef struct D3D12DDI_3DPIPELINESUPPORT1_DATA_0081
+{
+    D3D12DDI_3DPIPELINELEVEL HighestRuntimeSupportedFeatureLevel; // input
+    D3D12DDI_3DPIPELINELEVEL MaximumDriverSupportedFeatureLevel;  // output
+} D3D12DDI_3DPIPELINESUPPORT1_DATA_0081;
+```
+
+For 3DPIPELINESUPPORT1, the runtime sets the value of HighestRuntimeSupportedFeatureLevel.
+The driver returns a value for MaximumDriverSupportedFeatureLevel which does not exceed HighestRuntimeSupportedFeatureLevel.
+
+>###### Remark
+> In practice:
+> * Versions of Direct3D built into the operating system at or before Manganese (20H2) use 3DPIPELINESUPPORT.
+> * Versions of Direct3D built into Iron operating system, or organized as a re-distributable use 3DPIPELINESUPPORT1, and fall back to 3DPIPELINESUPPORT if it fails.
+
 <a id="shared-driver-options"></a>
 
 ##### Common driver options payloads
@@ -4189,6 +4071,14 @@ typedef struct D3D12DDI_D3D12_OPTIONS_DATA_0089
 | `MSPrimitivesPipelineStatisticIncludesCulledPrimitives` | Boolean driver report for [culled mesh primitive counting](counters-queries-and-predication.md#culled-primitives) |
 | `EnhancedBarriersSupported` | [Enhanced barrier support](synchronization.md#enhanced-barriers) |
 
+<a id="write-buffer-immediate-capability-mapping"></a>
+
+<a id="api-level-and-ddi-level-reported-capabilities"></a>
+
+###### WriteBufferImmediate support flags
+
+The WriteBufferImmediateSupportFlags capability D3D12_COMMAND_LIST_SUPPORT_FLAG_BUNDLE is switched on at the API level for drivers which report D3D12DDI_COMMAND_QUEUE_FLAG_3D at the DDI level.
+
 <a id="d3d12ddi_options_data_0122"></a>
 
 ###### D3D12DDI_OPTIONS_DATA_0122
@@ -4207,6 +4097,133 @@ typedef struct D3D12DDI_OPTIONS_DATA_0122
 | `Max1DDispatchSize` | [Compute dispatch X limit](#d3d12_feature_data_d3d12_options22) |
 | `Max1DDispatchMeshSize` | [Mesh dispatch X limit](#d3d12_feature_data_d3d12_options22) |
 | `ViewCreationByteOffsetSupported` | [Byte-offset view support](binding.md#byte-offset-view-support), including the [DDI dimension and SRV/UAV representations](binding.md#driver-byte-offset-views). The runtime maps this report to `CreateByteOffsetViewsSupported`. Support requires negotiated DDI revision 122 or later. |
+
+<a id="device-storage"></a>
+
+#### Private device storage
+
+<a id="pfnd3d12ddi_calcprivatedevicesize"></a>
+
+##### PFND3D12DDI_CALCPRIVATEDEVICESIZE
+
+```cpp
+typedef SIZE_T (APIENTRY *PFND3D12DDI_CALCPRIVATEDEVICESIZE)(
+    D3D12DDI_HADAPTER hAdapter,
+    _In_ CONST D3D12DDIARG_CALCPRIVATEDEVICESIZE* pArgs);
+
+typedef struct D3D12DDIARG_CALCPRIVATEDEVICESIZE
+{
+    UINT Interface;
+    UINT Version;
+    D3D12DDI_CREATE_DEVICE_FLAGS Flags;
+} D3D12DDIARG_CALCPRIVATEDEVICESIZE;
+
+typedef enum D3D12DDI_CREATE_DEVICE_FLAGS
+{
+    D3D12DDI_CREATE_DEVICE_FLAG_NONE = 0x0,
+    D3D12DDI_CREATE_DEVICE_FLAG_DISABLE_IMPLICIT_MGPU = 0x1,
+} D3D12DDI_CREATE_DEVICE_FLAGS;
+```
+
+The CalcPrivateDeviceSize function determines the size of a memory region that the user-mode display driver requires from the Microsoft D3D12 runtime to store frequently-accessed data.
+
+The size query describes the selected DDI version and creation flags.
+
+<a id="disable-implicit-mgpu"></a>
+
+When `D3D12DDI_CREATE_DEVICE_FLAG_DISABLE_IMPLICIT_MGPU` is set, the driver must not hide any nodes and must allow the application to drive all linked GPUs. The runtime sets this bit according to externally supplied, per-application compatibility policy.
+
+The runtime allocates and frees the reported private device region. The driver initializes that storage through `hDrvDevice` and owns any auxiliary allocations it makes. The storage supplied for creation must satisfy the size requirement for the actual creation parameters.
+
+Private device storage is aligned to `MEMORY_ALLOCATION_ALIGNMENT`, which is 16 bytes on Win64 and 8 bytes on Win32.
+
+###### Parameters
+
+`hAdapter`
+
+Driver adapter receiving the call.
+
+`pArgs`
+
+[in] Device creation inputs used for private-storage sizing.
+
+
+
+<a id="device-creation"></a>
+
+<a id="driver-device-creation-and-destruction"></a>
+
+#### Driver device creation
+
+<a id="pfnd3d12ddi_createdevice_0003-and-pfnd3d12ddi_createdevice_0109"></a>
+
+##### PFND3D12DDI_CREATEDEVICE_0109
+
+```cpp
+
+typedef HRESULT (APIENTRY *PFND3D12DDI_CREATEDEVICE_0109)(
+    D3D12DDI_HADAPTER hAdapter,
+    _In_ CONST D3D12DDIARG_CREATEDEVICE_0109* pArgs);
+
+typedef struct D3D12DDIARG_CREATEDEVICE_0109
+{
+    D3D12DDI_HRTDEVICE hRTDevice;
+    UINT Interface;
+    UINT Version;
+    CONST D3DDDI_DEVICECALLBACKS* pKTCallbacks;
+    D3D12DDI_HDEVICE hDrvDevice;
+    union
+    {
+        CONST D3D12DDI_CORELAYER_DEVICECALLBACKS_0003* p12UMCallbacks;
+        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0022* p12UMCallbacks_0022;
+        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0050* p12UMCallbacks_0050;
+        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0062* p12UMCallbacks_0062;
+        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0112* p12UMCallbacks_0112;
+        CONST struct D3D12DDI_CORELAYER_DEVICECALLBACKS_0116* p12UMCallbacks_0116;
+    };
+    D3D12DDI_CREATE_DEVICE_FLAGS Flags;
+    D3D12DDI_GPU_VIRTUAL_ADDRESS_RANGE* pReserveRanges;
+    UINT NumReserveRanges;
+} D3D12DDIARG_CREATEDEVICE_0109;
+```
+
+`hRTDevice` identifies the runtime device for callbacks. `hDrvDevice` identifies the supplied driver-private storage.
+
+`pKTCallbacks` supplies runtime callbacks that access kernel services. The `p12UMCallbacks` union supplies the applicable versioned core user-mode callback table. The union members are alternative views of one callback table pointer, not independently supplied tables. The driver uses the layout applicable to the negotiated interface.
+
+The driver reports creation completion through the `HRESULT`. A failing creation must clean up the driver's partial work and auxiliary allocations. It cannot depend on `DestroyDevice` being called to finish a failed creation.
+
+Successful DDI device creation establishes a destruction obligation even if the application device is not yet complete. If a subsequent initialization DDI fails and initial creation is abandoned, the runtime calls `DestroyDevice` before closing the adapter. This does not make a later failure of a delay-loaded feature a device creation failure.
+
+<a id="creation-tail"></a>
+
+###### Creation tail availability and reserved GPUVAs
+
+The two fields after `Flags` are `pReserveRanges` and `NumReserveRanges`. Their presence is guaranteed only when the creation `Interface`/`Version` pair indicates `D3D12DDI_SUPPORTED_0111` or later. A driver must establish that field-availability guarantee before reading them, including before reading the count. Accessing absent fields is undefined behavior.
+
+**History:** The `_0109` type name predates the 0111 field presence guarantee. Earlier versions do not guarantee that the tail exists.
+
+```cpp
+typedef struct D3D12DDI_GPU_VIRTUAL_ADDRESS_RANGE
+{
+    D3D12DDI_GPU_VIRTUAL_ADDRESS StartAddress;
+    UINT64 SizeInBytes;
+} D3D12DDI_GPU_VIRTUAL_ADDRESS_RANGE;
+```
+
+For a creation payload that includes the tail, `pReserveRanges` supplies `NumReserveRanges` GPU virtual address ranges. `StartAddress` is a GPU virtual address and `SizeInBytes` is the extent in bytes. The driver must immediately reserve the supplied ranges during creation, before its initialization allocations can consume addresses needed for replay.
+
+Ranges provided to `CreateDevice` are not processed in any way and may or may not be aligned in offset or size and may or may not overlap, depending on driver behavior during record.
+
+###### Parameters
+
+`hAdapter`
+
+Driver adapter receiving the call.
+
+`pArgs`
+
+[in] Device creation description.
 
 <a id="table-discovery"></a>
 
@@ -4543,69 +4560,11 @@ Runtime device callback context.
 
 Failure code reported to the runtime.
 
-<a id="driver-responsibilities"></a>
-
-### Driver and runtime responsibilities
-
-To find out which feature levels a driver supports, the runtime calls PFND3D12DDI_GETCAPS with
-* D3D12DDICAPS_TYPE_3DPIPELINESUPPORT, or
-* D3D12DDICAPS_TYPE_3DPIPELINESUPPORT1
-
-
-
-> [!WARNING]
-> **Modified source - human review pending.**
->
-> ```cpp
-> typedef enum D3D12DDI_3DPIPELINELEVEL
-> {
->     D3D12DDI_3DPIPELINELEVEL_1_0_GENERIC = 1,
->     D3D12DDI_3DPIPELINELEVEL_1_0_CORE = 2,
->     D3D12DDI_3DPIPELINELEVEL_11_0 = 10,
->     D3D12DDI_3DPIPELINELEVEL_11_1 = 11,
->     D3D12DDI_3DPIPELINELEVEL_12_0 = 12,
->     D3D12DDI_3DPIPELINELEVEL_12_1 = 13,
->     D3D12DDI_3DPIPELINELEVEL_12_2 = 14,
-> } D3D12DDI_3DPIPELINELEVEL;
-> ```
-
-
-
-The difference between these two usages of GetCaps is as follows
-
-| Selector            | Data interpretation                                                              | Valid returnable feature levels
-| :--- | --- | --- |
-|3DPIPELINESUPPORT    | D3D12DDI_3DPIPELINELEVEL, simple output value                                    | 12_1 and earlier
-|3DPIPELINESUPPORT1   | D3D12DDI_3DPIPELINESUPPORT1_DATA_0081, structure with an input and output field  | any, including 12_2 and later
-
-The definition of D3D12DDI_3DPIPELINESUPPORT1_DATA_0081 is as follows
-
-```cpp
-typedef struct D3D12DDI_3DPIPELINESUPPORT1_DATA_0081
-{
-    D3D12DDI_3DPIPELINELEVEL HighestRuntimeSupportedFeatureLevel; // input
-    D3D12DDI_3DPIPELINELEVEL MaximumDriverSupportedFeatureLevel;  // output
-} D3D12DDI_3DPIPELINESUPPORT1_DATA_0081;
-```
-
-For 3DPIPELINESUPPORT1, the runtime sets the value of HighestRuntimeSupportedFeatureLevel.
-The driver returns a value for MaximumDriverSupportedFeatureLevel which does not exceed HighestRuntimeSupportedFeatureLevel.
-
->#### Remark
-> In practice:
-> * Versions of Direct3D built into the operating system at or before Manganese (20H2) use 3DPIPELINESUPPORT.
-> * Versions of Direct3D built into Iron operating system, or organized as a re-distributable use 3DPIPELINESUPPORT1, and fall back to 3DPIPELINESUPPORT if it fails.
-
-<a id="write-buffer-immediate-capability-mapping"></a>
-
-#### API level and DDI level reported capabilities
-The WriteBufferImmediateSupportFlags capability D3D12_COMMAND_LIST_SUPPORT_FLAG_BUNDLE is switched on at the API level for drivers which report D3D12DDI_COMMAND_QUEUE_FLAG_3D at the DDI level.
-
 <a id="driver-node-application-state"></a>
 
-### Driver node mapping and application-specific state
+<a id="driver-node-mapping-and-application-specific-state"></a>
 
-#### Driver node mapping
+### Driver node mapping
 
 ```cpp
 #define D3D12DDI_NODE_MAP_HIDE_NODE 0xffffffff
@@ -4654,11 +4613,9 @@ Number of physical adapters represented by `pMap`.
 
 Driver device receiving the call.
 
-
-
 <a id="driver-state-callbacks"></a>
 
-#### Driver state DDIs
+### Driver state DDIs
 
 ```cpp
 typedef enum D3D12DDI_APPLICATION_SPECIFIC_DRIVER_BLOB_STATUS
@@ -4727,3 +4684,40 @@ Capacity of `pApplicationSpecificDriverBlob`, in bytes.
 
 Driver device receiving the call.
 
+### Driver device and adapter teardown
+
+<a id="pfnd3d12ddi_destroydevice"></a>
+
+#### PFND3D12DDI_DESTROYDEVICE
+
+```cpp
+typedef VOID (APIENTRY *PFND3D12DDI_DESTROYDEVICE)(
+    D3D12DDI_HDEVICE hDevice);
+```
+
+Destroys the successfully created driver device and releases its driver-owned auxiliary allocations. The runtime retains ownership of the supplied private device region and frees that region after its use ends.
+
+DestroyDevice is an adapter table entry, so cleanup does not require successful device table initialization.
+
+##### Parameters
+
+`hDevice`
+
+Driver device receiving the call.
+
+<a id="pfnd3d12ddi_closeadapter"></a>
+
+#### PFND3D12DDI_CLOSEADAPTER
+
+```cpp
+typedef HRESULT (APIENTRY *PFND3D12DDI_CLOSEADAPTER)(
+    D3D12DDI_HADAPTER hAdapter);
+```
+
+CloseAdapter releases the driver adapter and its allocations after its device is no longer in use.
+
+##### Parameters
+
+`hAdapter`
+
+Driver adapter receiving the call.

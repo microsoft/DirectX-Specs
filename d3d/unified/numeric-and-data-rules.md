@@ -109,13 +109,7 @@ Fixed-function FP32 arithmetic flushes denormal inputs and results to zero of th
 
 ##### Signed zero and arithmetic identities
 
-- An IEEE 754R rule is that min(-0,+0) == min(+0,-0) == -0,
-  and max(-0,+0) == max(+0,-0) == +0, which honor the sign, in contrast
-  to the comparison rules for signed zero (stated in [FP32 rules and IEEE-754](#numeric-3-1-3-1)). Direct3D recommends the
-  IEEE 754R behavior here, but it will not be enforced. It is permissible
-  for the result of comparing zeros to be dependent on the order of parameters,
-  using a comparison that ignores the signs.
-- Apply the [FP32 denormal rules](#shader-denorm-mode) to the inputs and results of `x * 1.0f`, `x / 1.0f`, `x + 0.0f` and `x - 0.0f`. Subject to those rules, each operation returns `x`, except that `-0 + 0` returns `+0`.
+Apply the [FP32 denormal rules](#shader-denorm-mode) to the inputs and results of `x * 1.0f`, `x / 1.0f`, `x + 0.0f` and `x - 0.0f`. Subject to those rules, each operation returns `x`, except that `-0 + 0` returns `+0`.
 
 <a id="compound-arithmetic"></a>
 
@@ -128,12 +122,6 @@ For an instruction such as multiply-add or a dot product ([`dp3`](dxbc.md#inst_D
 If an intermediate result overflows or underflows, the implementation may saturate it to the appropriate extreme representable value of the output format or retain extra intermediate precision. With extra precision, the final result can fall back within the representable range.
 
 NaN behavior must match a permitted serial evaluation of the component operations.
-
-<a id="fp32-division-accuracy"></a>
-
-##### Division accuracy
-
-An implementation may compute `x / y` in two steps as `x * (1 / y)`. The reciprocal step must be accurate to 1 ULP and the multiplication to 0.5 ULP. A direct division must be at least as accurate as this two-step calculation. The [standalone shader reciprocal instruction](#fp32-roots-reciprocals) has a separate relative error bound.
 
 <a id="fp32-results"></a>
 
@@ -196,6 +184,12 @@ Division may use `a / b` or `a * (1 / b)` subject to the [division accuracy requ
 | **+F** | -0 | -F | -src0 | -inf | -inf | +inf | +inf | src0 | +F | +0 | NaN |
 | **+inf** | NaN | -inf | -inf | -inf | -inf | +inf | +inf | +inf | +inf | NaN | NaN |
 | **NaN** | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+<a id="fp32-division-accuracy"></a>
+
+###### Division accuracy
+
+An implementation may compute `x / y` in two steps as `x * (1 / y)`. The reciprocal step must be accurate to 1 ULP and the multiplication to 0.5 ULP. A direct division must be at least as accurate as this two-step calculation. The [standalone shader reciprocal instruction](#fp32-roots-reciprocals) has a separate relative error bound.
 
 <a id="fp32-functions"></a>
 
@@ -282,7 +276,16 @@ The fractional part of `x` is `x - floor(x)`.
 
 ##### Minimum and maximum
 
-For non-NaN operands, the minimum selects `a` if `a < b` and `b` otherwise. The maximum selects `a` if `a >= b` and `b` otherwise. The two comparisons select different operands on a tie, subject to the [signed-zero rules](#numeric-3-1-3-2).
+For non-NaN operands, the minimum selects `a` if `a < b` and `b` otherwise. The maximum selects `a` if `a >= b` and `b` otherwise. The two comparisons select different operands on a tie, subject to the [signed-zero rules](#fp32-selection-signed-zero).
+
+<a id="fp32-selection-signed-zero"></a>
+
+An IEEE 754R rule is that min(-0,+0) == min(+0,-0) == -0,
+and max(-0,+0) == max(+0,-0) == +0, which honor the sign, in contrast
+to the comparison rules for signed zero (stated in [FP32 rules and IEEE-754](#numeric-3-1-3-1)). Direct3D recommends the
+IEEE 754R behavior here, but it will not be enforced. It is permissible
+for the result of comparing zeros to be dependent on the order of parameters,
+using a comparison that ignores the signs.
 
 If one operand is NaN, the result is the other operand. If both are NaN, the result is any NaN. With `preserve`, minimum and maximum compare denormals at their actual values and preserve a selected denormal. With `ftz` or before Shader Model 6.2, the comparison flushes denormals to signed zero, but the result may retain the selected operand’s original bits or flush it to signed zero.
 
@@ -464,6 +467,23 @@ Conversions: [RGBE to FLOAT](#numeric-19-3-2-1) and [FLOAT to RGBE](#numeric-19-
 
 Format conversions and shader instructions have distinct conversion rules. For example, integer `trunc` discards high-order bits, `zext` zero-extends and `sext` sign-extends in [DXIL core operations](dxil.md#operations-via-instructions), whereas the [integer format width conversions](#numeric-3-2-3-9) through [narrowing and signedness conversions](#numeric-3-2-3-13) specify their own extension and clamping.
 
+<a id="numeric-3-2-3-1"></a>
+
+### Terminology
+
+The following set of terms is used to characterize various integer format conversions.
+
+| Term | Definition |
+| --- | --- |
+| SNORM | Signed normalized integer, meaning that for an n-bit 2's complement number, the maximum value means 1.0f (e.g. the 5-bit value 01111 maps to 1.0f), and the minimum value means -1.0f (e.g. the 5-bit value 10000 maps to -1.0f). In addition, the second-minimum number maps to -1.0f (e.g. the 5-bit value 10001 maps to -1.0f). There are thus two integer representations for -1.0f. There is a single representation for 0.0f, and a single representation for 1.0f. This results in a set of integer representations for evenly spaced floating point values in the range (-1.0f...0.0f), and also a complementary set of representations for numbers in the range (0.0f...1.0f) |
+| UNORM | Unsigned normalized integer, meaning that for an n-bit number, all 0's means 0.0f, and all 1's means 1.0f. A sequence of evenly spaced floating point values from 0.0f to 1.0f are represented. e.g. a 2-bit UNORM represents 0.0f, 1/3, 2/3, and 1.0f. |
+| SINT | Signed integer. 2's complement integer. e.g. a 3-bit SINT represents the integral values -4, -3, -2, -1, 0, 1, 2, 3. |
+| UINT | Unsigned integer. e.g. a 3-bit UINT represents the integral values 0, 1, 2, 3, 4, 5, 6, 7 |
+| FLOAT | A floating-point value in any of the representations defined by Direct3D. |
+| SRGB | Similar to UNORM, in that for an n-bit number, all 0's means 0.0f and all 1's means 1.0f. However unlike UNORM, with SRGB the sequence of unsigned integer encodings between all 0's to all 1's represent a nonlinear progression in the floating point interpretation of the numbers, between 0.0f to 1.0f. Roughly, if this nonlinear progression, SRGB, is displayed as a sequence of colors, it would appear as a linear ramp of luminosity levels to an "average" observer, under "average" viewing conditions, on an "average" display. For complete detail, refer to the SRGB color standard, IEC 61966-2-1, at IEC (International Electrotechnical Commission) |
+
+As [format name modifiers](formats.md#modifiers), these terms describe both the [layout of data in memory](formats.md#interpretation) and the conversion to perform in the transport path (potentially including filtering) between memory and a pipeline unit such as a shader.
+
 <a id="numeric-19-1-2"></a>
 
 <a id="data-invertability"></a>
@@ -616,23 +636,6 @@ The following algorithm is used to convert from floating point to [RGBE](#numeri
 <a id="numeric-3-2-3"></a>
 
 ### Integer Conversion
-
-<a id="numeric-3-2-3-1"></a>
-
-#### Terminology
-
-The following set of terms is used to characterize various integer format conversions.
-
-| Term | Definition |
-| --- | --- |
-| SNORM | Signed normalized integer, meaning that for an n-bit 2's complement number, the maximum value means 1.0f (e.g. the 5-bit value 01111 maps to 1.0f), and the minimum value means -1.0f (e.g. the 5-bit value 10000 maps to -1.0f). In addition, the second-minimum number maps to -1.0f (e.g. the 5-bit value 10001 maps to -1.0f). There are thus two integer representations for -1.0f. There is a single representation for 0.0f, and a single representation for 1.0f. This results in a set of integer representations for evenly spaced floating point values in the range (-1.0f...0.0f), and also a complementary set of representations for numbers in the range (0.0f...1.0f) |
-| UNORM | Unsigned normalized integer, meaning that for an n-bit number, all 0's means 0.0f, and all 1's means 1.0f. A sequence of evenly spaced floating point values from 0.0f to 1.0f are represented. e.g. a 2-bit UNORM represents 0.0f, 1/3, 2/3, and 1.0f. |
-| SINT | Signed integer. 2's complement integer. e.g. a 3-bit SINT represents the integral values -4, -3, -2, -1, 0, 1, 2, 3. |
-| UINT | Unsigned integer. e.g. a 3-bit UINT represents the integral values 0, 1, 2, 3, 4, 5, 6, 7 |
-| FLOAT | A floating-point value in any of the representations defined by Direct3D. |
-| SRGB | Similar to UNORM, in that for an n-bit number, all 0's means 0.0f and all 1's means 1.0f. However unlike UNORM, with SRGB the sequence of unsigned integer encodings between all 0's to all 1's represent a nonlinear progression in the floating point interpretation of the numbers, between 0.0f to 1.0f. Roughly, if this nonlinear progression, SRGB, is displayed as a sequence of colors, it would appear as a linear ramp of luminosity levels to an "average" observer, under "average" viewing conditions, on an "average" display. For complete detail, refer to the SRGB color standard, IEC 61966-2-1, at IEC (International Electrotechnical Commission) |
-
-As [format name modifiers](formats.md#modifiers), these terms describe both the [layout of data in memory](formats.md#interpretation) and the conversion to perform in the transport path (potentially including filtering) between memory and a pipeline unit such as a shader.
 
 <a id="numeric-3-2-3-2"></a>
 

@@ -10,21 +10,6 @@
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:availability:0:authored:migration-6fef5ba54f8d1ad4-0 -->The registration API is part of the released DirectX Agility SDK 1.619.5 package and its non-prerelease DirectX-Headers release. See [global interface retrieval](devices-and-capabilities.md#d3d12getinterface). The catalog, listener and service-trigger operations also depend on the corresponding Windows facilities and caller permissions.<!-- d3d12-review-inline:end:cache-registration:availability:0:authored:migration-6fef5ba54f8d1ad4-0 --></ins>
 
-<a id="installation-and-updates"></a>
-
-## Installation and updates
-
-![Diagram representing the workflow of how the Shader Cache registration API should be used for the game store Install/Update scenario](../images/AdvancedShaderDelivery/D3DShaderCacheRegistrationAPI_Install.png "Install / Update Scenario")
-
-This diagram demonstrates the interactions between the Game Store/Installer and the D3DSCR API during the game install and update process. A typical process is as follows:
-
-1. The game's files are installed to the end user's machine. The SODBs are included with that step as they should be considered part of the game's content.
-2. <ins><!-- d3d12-review-inline:begin:cache-registration:install-workflow:2:modified:section-pass-application -->The installer will instantiate the D3DSCR API and proceed to register the game that was just installed, providing its executable path on disk and application description to [`RegisterApplication`](#id3dshadercacheinstaller-registerapplication), then registering each SODB and its component with [`RegisterComponent`](#id3dshadercacheapplication-registercomponent).<!-- d3d12-review-inline:end:cache-registration:install-workflow:2:modified:section-pass-application --></ins>
-3. <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:0:modified:revision -->The installer uses [target discovery](#target-discovery) to determine which graphics adapter families and compiler ABI versions the installed game should target. The [example](#registration-example) calls the application's [`GetPrecompileTargetCount`](#id3dshadercacheapplication-getprecompiletargetcount) and [`GetPrecompileTargets`](#id3dshadercacheapplication-getprecompiletargets).<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:0:modified:revision --></ins>
-4. With the adapter and compiler information in hand the installer will fetch a PSDB which matches the application and compiler combination from a compilation service.
-5. The PSDB is installed by the installer to a disk location of its choice.
-6. <ins><!-- d3d12-review-inline:begin:cache-registration:install-workflow:2:modified:section-pass-psdb -->The installer will use D3DSCR to register the newly installed PSDB for the game's component with [`RegisterComponent`](#id3dshadercacheapplication-registercomponent).<!-- d3d12-review-inline:end:cache-registration:install-workflow:2:modified:section-pass-psdb --></ins>
-
 <a id="catalog-identity"></a>
 
 ## Catalog identity and persistence
@@ -49,6 +34,21 @@ A shader component represents the pairing of one State Object Database (SODB) to
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:5:modified:revision -->Registration updates do not replace a device's [already-open default cache session](runtime-cache-discovery.md#failure-and-lifetime).<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:5:modified:revision --></ins>
 
+<a id="installation-and-updates"></a>
+
+## Installation and updates
+
+![Diagram representing the workflow of how the Shader Cache registration API should be used for the game store Install/Update scenario](../images/AdvancedShaderDelivery/D3DShaderCacheRegistrationAPI_Install.png "Install / Update Scenario")
+
+This diagram demonstrates the interactions between the Game Store/Installer and the D3DSCR API during the game install and update process. A typical process is as follows:
+
+1. The game's files are installed to the end user's machine. The SODBs are included with that step as they should be considered part of the game's content.
+2. <ins><!-- d3d12-review-inline:begin:cache-registration:install-workflow:2:modified:section-pass-application -->The installer will instantiate the D3DSCR API and proceed to register the game that was just installed, providing its executable path on disk and application description to [`RegisterApplication`](#id3dshadercacheinstaller-registerapplication), then registering each SODB and its component with [`RegisterComponent`](#id3dshadercacheapplication-registercomponent).<!-- d3d12-review-inline:end:cache-registration:install-workflow:2:modified:section-pass-application --></ins>
+3. <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:0:modified:revision -->The installer uses [target discovery](#target-discovery) to determine which graphics adapter families and compiler ABI versions the installed game should target. The [example](#registration-example) calls the application's [`GetPrecompileTargetCount`](#id3dshadercacheapplication-getprecompiletargetcount) and [`GetPrecompileTargets`](#id3dshadercacheapplication-getprecompiletargets).<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:0:modified:revision --></ins>
+4. With the adapter and compiler information in hand the installer will fetch <ins><!-- d3d12-review-inline:begin:shader-cache-registration:architecture:0:modified:link -->a [PSDB](#preference-and-reporting)<!-- d3d12-review-inline:end:shader-cache-registration:architecture:0:modified:link --></ins> which matches the application and compiler combination from a compilation service.
+5. The PSDB is installed by the installer to a disk location of its choice.
+6. <ins><!-- d3d12-review-inline:begin:cache-registration:install-workflow:2:modified:section-pass-psdb -->The installer will use D3DSCR to register the newly installed PSDB for the game's component with [`RegisterComponent`](#id3dshadercacheapplication-registercomponent).<!-- d3d12-review-inline:end:cache-registration:install-workflow:2:modified:section-pass-psdb --></ins>
+
 <a id="target-discovery"></a>
 
 ## Target discovery
@@ -69,7 +69,34 @@ A shader component represents the pairing of one State Object Database (SODB) to
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:11:modified:revision -->`CompilerVersion` is provided for informational purposes. It identifies the compiler version, which may not change when application profiles do.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:11:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:13:modified:revision -->Target discovery does not determine [runtime PSDB eligibility](runtime-cache-discovery.md#compatibility). [Compatible-output recommendations](runtime-cache-discovery.md#preference-and-reporting) are distinct from the runtime's [single-path lookup](runtime-cache-discovery.md#default-discovery) and from application preference filtering.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:13:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:13:modified:revision -->Target discovery does not determine [runtime PSDB eligibility](runtime-cache-discovery.md#compatibility). [Compatible-output recommendations](#preference-and-reporting) are distinct from the runtime's [single-path lookup](runtime-cache-discovery.md#default-discovery) and from application preference filtering.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:13:modified:revision --></ins>
+
+<a id="delivery-selection-and-reporting"></a>
+
+## Delivery selection and updates
+
+<a id="delivery-selection-and-reporting-reference"></a>
+
+<a id="preference-and-reporting"></a>
+
+### Selection recommendations
+
+<a id="selection-recommendations-and-driver-reporting"></a>
+
+<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:13:modified:revision -->An installer or service uses the preference below when it chooses among compatible outputs to register.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:13:modified:revision --></ins>
+
+Within the supported range of compatible version numbers, a larger ABI version should be preferred, followed by a larger application profile version.
+
+<a id="cache-update-flow"></a>
+
+### Example cache update flow
+
+Below is an example of how a client could check for updates to precompiled caches.   Besides checking cache/driver compatibility on the client, the driver ABI version range is used to check for compiler updates:
+
+- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:14:modified:revision -->The client constructs a URL to request the compiler version of the latest cache for ABI version X and adapter family Y.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:14:modified:revision --></ins>
+- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:15:modified:revision -->The server returns compiler version Z in a cached file.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:15:modified:revision --></ins>
+- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:16:modified:revision -->The client checks whether its cache is older than Z.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:16:modified:revision --></ins>
+- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:17:modified:revision -->If so, the client constructs a URL to request cache version Z for adapter family Y. The server returns a cached file, which the client registers with the [Shader Cache Registration API](#installation-and-updates).<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:17:modified:revision --></ins>
 
 <a id="registration-abi"></a>
 <a id="d3d_shader_cache_psdb_properties"></a>
@@ -533,7 +560,7 @@ HRESULT RegisterDriverUpdateListener();
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:44:modified:revision -->Subscribes the installer to graphics driver installation and update notifications through [`HandleDriverUpdate`](#id3dshadercacheinstallerclient-handledriverupdate).<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:44:modified:revision --></ins>
 
-When a new driver is available on the system the installer will need to review applications it has registered to determine if the PSDBs associated with the device have been invalidated.
+When a new driver is available on the system the installer will need to review applications it has registered to determine if the PSDBs associated with the device have been <ins><!-- d3d12-review-inline:begin:shader-cache-registration:architecture:3:modified:link -->[invalidated](runtime-cache-discovery.md#compatibility)<!-- d3d12-review-inline:end:shader-cache-registration:architecture:3:modified:link --></ins>.
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-registerdriverupdatelistener-behavior:0:authored:migration-b89991e8d1dcd002-0 -->There is one active listener subscription per installer object.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-registerdriverupdatelistener-behavior:0:authored:migration-b89991e8d1dcd002-0 --></ins>
 
@@ -612,6 +639,42 @@ HRESULT UnregisterServiceDriverUpdateTrigger(SC_HANDLE hServiceHandle);
 #### Return values
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:STYLE-D1:0:modified:UnregisterServiceTrigger -->Returns `S_OK` on success. If no matching trigger is present, the method returns `DXGI_ERROR_NOT_FOUND`. Denied access returns `E_ACCESSDENIED`. An invalid service handle detected during query returns `E_INVALIDARG`. Other query or change failures return `E_FAIL`.<!-- d3d12-review-inline:end:cache-registration:STYLE-D1:0:modified:UnregisterServiceTrigger --></ins>
+
+<a id="id3dshadercacheexplorer"></a>
+
+## ID3DShaderCacheExplorer
+
+<a id="id3dshadercacheexplorer-getapplicationfromexepath"></a>
+
+### ID3DShaderCacheExplorer::GetApplicationFromExePath
+
+#### Declaration
+
+```cpp
+HRESULT GetApplicationFromExePath( const wchar_t* pFullExePath, REFIID riid, void** ppvApp);
+```
+
+#### Behavior
+
+<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:63:modified:revision -->Searches system and current-user registrations by full executable path and returns a read-only application object.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:63:modified:revision --></ins>
+
+#### Parameters
+
+`pFullExePath`
+
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:103:modified:revision -->Required. The NUL-terminated full executable path, not the application's `pExeFilename` metadata.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:103:modified:revision --></ins>
+
+`riid`
+
+[in] <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:34:modified:revision -->The requested interface identifier, normally `IID_ID3DShaderCacheApplication`.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:34:modified:revision --></ins>
+
+`ppvApp`
+
+[out] <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:35:modified:revision -->Required. Receives the application interface on success.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:35:modified:revision --></ins>
+
+#### Return values
+
+<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:104:modified:revision -->`S_OK` on success; `E_INVALIDARG` for a null path or output; `E_NOINTERFACE` for an unsupported requested interface. A catalog search that completes without a matching application returns `E_FAIL`. Catalog/allocation/context-dependent discovery errors can propagate.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:104:modified:revision --></ins>
 
 <a id="id3dshadercacheapplication"></a>
 
@@ -849,7 +912,7 @@ HRESULT GetPrecompileTargets( UINT ArraySize, D3D_SHADER_CACHE_COMPILER_PROPERTI
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getprecompiletargets-behavior:0:authored:migration-b74ef36bc1234825-0 -->Copies the prefix of this application's retained target records that fits `ArraySize`. A short array is not an installer-style count query and does not report the number omitted. Capacity larger than the count does not define values for the unused tail.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getprecompiletargets-behavior:0:authored:migration-b74ef36bc1234825-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getprecompiletargets-behavior:0:authored:migration-b74ef36bc1234825-0 -->Copies the prefix of this application's retained target records that fits `ArraySize`. A short array is not an [installer-style count query](#id3dshadercacheinstaller-getprecompiletargets) and does not report the number omitted. Capacity larger than the count does not define values for the unused tail.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getprecompiletargets-behavior:0:authored:migration-b74ef36bc1234825-0 --></ins>
 
 #### Parameters
 
@@ -997,47 +1060,13 @@ HRESULT GetPrecompiledShaderDatabases( UINT ArraySize, D3D_SHADER_CACHE_PSDB_PRO
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getprecompiledshaderdatabases-returns:0:authored:migration-addf015b2ee23885-0 -->`S_OK` when the array size exactly matches and the output is non-null; `E_INVALIDARG` for mismatched size or null array, including a null array with zero size; `DXGI_ERROR_NOT_CURRENT` after explicit invalidation. Failure does not promise to initialize the array.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getprecompiledshaderdatabases-returns:0:authored:migration-addf015b2ee23885-0 --></ins>
 
-<a id="id3dshadercacheexplorer"></a>
-
-## ID3DShaderCacheExplorer
-
-<a id="id3dshadercacheexplorer-getapplicationfromexepath"></a>
-
-### ID3DShaderCacheExplorer::GetApplicationFromExePath
-
-#### Declaration
-
-```cpp
-HRESULT GetApplicationFromExePath( const wchar_t* pFullExePath, REFIID riid, void** ppvApp);
-```
-
-#### Behavior
-
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:63:modified:revision -->Searches system and current-user registrations by full executable path and returns a read-only application object.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:63:modified:revision --></ins>
-
-#### Parameters
-
-`pFullExePath`
-
-[in] <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:103:modified:revision -->Required. The NUL-terminated full executable path, not the application's `pExeFilename` metadata.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:103:modified:revision --></ins>
-
-`riid`
-
-[in] <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:34:modified:revision -->The requested interface identifier, normally `IID_ID3DShaderCacheApplication`.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:34:modified:revision --></ins>
-
-`ppvApp`
-
-[out] <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:35:modified:revision -->Required. Receives the application interface on success.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:35:modified:revision --></ins>
-
-#### Return values
-
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:104:modified:revision -->`S_OK` on success; `E_INVALIDARG` for a null path or output; `E_NOINTERFACE` for an unsupported requested interface. A catalog search that completes without a matching application returns `E_FAIL`. Catalog/allocation/context-dependent discovery errors can propagate.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:104:modified:revision --></ins>
-
 <a id="registration-example"></a>
 
 ## Example
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:105:modified:revision -->The example uses an isolated installer catalog because [`ClearAllState`](#id3dshadercacheinstaller-clearallstate) clears all of that installer's registrations in the selected scope. The single placeholder path stands for the PSDB selected for each registered family. Adapters in the same family share a mapping. The example assumes the catalog and target families remain unchanged between registration and readback. It uses store-owned paths, skips PSDB content verification and allows zero targets. It assumes `VERIFY_SUCCEEDED`, a COM smart pointer and standard C++ library types.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:105:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:shader-cache-registration:architecture:5:authored:named-component -->The example reads back the named component `PsoLib`. [Automatic discovery](runtime-cache-discovery.md#default-discovery) looks for `default`.<!-- d3d12-review-inline:end:shader-cache-registration:architecture:5:authored:named-component --></ins>
 
 ```cpp
     struct BasicClient : public ID3DShaderCacheInstallerClient

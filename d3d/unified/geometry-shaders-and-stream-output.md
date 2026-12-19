@@ -289,6 +289,55 @@ For each output slot, stream output lays out the fields consecutively in declara
 
 When the application supplies explicit strides, `NumStrides` must not exceed four and the array must cover every used output slot. Each used stride must be a multiple of four bytes, at least the size of the declared structure including gaps, and at most 2048 bytes. Strides may leave untouched trailing padding. When `NumStrides` is zero and `pBufferStrides` is `NULL`, the runtime derives a tightly packed stride for each slot from the declaration.
 
+<a id="so-example"></a>
+
+### DXBC multi-stream output budget example
+
+This example compares [output data limits](#gs-output) for two point streams. It shows the output layout rather than a complete shader or PSO.
+
+#### Shader outputs
+
+Suppose the GS needs to output:
+
+```hlsl
+float2 A;
+int4 B;
+float3 C;
+float3 D;
+```
+
+The shader needs {A, B} to be output at one frequency as a point list.
+
+{C, D} are to be output at another frequency as a point list.
+
+A needs to go to buffer 0.
+
+B needs to go to buffer 1.
+
+C and D need to go to buffer 2.
+
+The shader needs to output up to 100 of {A,B} and up to 70 of {C,D}, worst case 170 (100+70) emits total.
+
+#### Stream declarations
+
+The Geometry Shader declares A and B into one stream (say stream 0), so emits of the data to stream 0 are done via emit(0). HLSL declares in the shader IL that A goes to o0.xy, B goes to o1.xyzw.
+
+C and D are declared into another stream (stream 1), so emits to stream 1 are done via emit(1). HLSL declares in the shader IL that C goes to o0.xyz and D goes to o1.xyz.
+
+The graphics PSO sets [`RasterizedStream`](#stream-output-desc) to `D3D12_SO_NO_RASTERIZED_STREAM`.
+
+Stream 0 and Stream 1 are declared as a point list topology (in fact whenever producing multiple streams, the only available topology is point list for each of them).
+
+Vertices can be emitted to either stream in any order.
+
+The PSO’s stream output declaration maps A and B from stream 0 to separate buffers. C and D from stream 1 share a third buffer. The shader does not specify the buffer layout. PSO creation rejects a mapping that sends different streams to the same buffer.
+
+#### Output record size
+
+The GS output declaration declares the max output vertex count as 170. **As a result, shader compilation fails for this example!** The reason is that the output vertex record size, based on the output declarations for the 2 streams, is the union of the declarations of each. Since stream 0 defines o0.xy and o1.xyzw, and stream 1 defines o0.xyz and o1.xyz, the union is {o0.xyz,o1.xyzw} = 7 scalars. `7 * 170 vertices = 1190`, which is greater than 1024. If stream 1 instead declared `float2 C` in `o0.xy` and `float4 D` in `o1.xyzw`, both streams would use the same six scalar locations. The product `6 * 170 = 1020` would fit the DXBC output budget.
+
+For the same two six-component streams, DXIL counts all 12 components, regardless of register overlap. The product is `12 * 170 = 2040`, which exceeds the [1024-value limit](#gs-output).
+
 <a id="so-target-view"></a>
 
 <a id="target-view"></a>
@@ -394,55 +443,6 @@ The NumPrimitivesWritten and PrimitivesStorageNeeded results will not be equal i
 If an output buffer slot (0..3) has data streamed out to it (as indicated by the stream output declaration), but no buffer is attached, then that output buffer slot is treated as if a full buffer is attached, resulting in the overflow behavior described in [Overflow and statistics](#overflow-and-statistics).
 
 If an output buffer slot does not have data being streamed out to it, and a buffer is attached, then that buffer is fully ignored, including having no impact on overflow and output tracking.
-
-<a id="so-example"></a>
-
-### DXBC multi-stream output budget example
-
-This example compares [output data limits](#gs-output) for two point streams. It shows the output layout rather than a complete shader or PSO.
-
-#### Shader outputs
-
-Suppose the GS needs to output:
-
-```hlsl
-float2 A;
-int4 B;
-float3 C;
-float3 D;
-```
-
-The shader needs {A, B} to be output at one frequency as a point list.
-
-{C, D} are to be output at another frequency as a point list.
-
-A needs to go to buffer 0.
-
-B needs to go to buffer 1.
-
-C and D need to go to buffer 2.
-
-The shader needs to output up to 100 of {A,B} and up to 70 of {C,D}, worst case 170 (100+70) emits total.
-
-#### Stream declarations
-
-The Geometry Shader declares A and B into one stream (say stream 0), so emits of the data to stream 0 are done via emit(0). HLSL declares in the shader IL that A goes to o0.xy, B goes to o1.xyzw.
-
-C and D are declared into another stream (stream 1), so emits to stream 1 are done via emit(1). HLSL declares in the shader IL that C goes to o0.xyz and D goes to o1.xyz.
-
-The graphics PSO sets [`RasterizedStream`](#stream-output-desc) to `D3D12_SO_NO_RASTERIZED_STREAM`.
-
-Stream 0 and Stream 1 are declared as a point list topology (in fact whenever producing multiple streams, the only available topology is point list for each of them).
-
-Vertices can be emitted to either stream in any order.
-
-The PSO’s stream output declaration maps A and B from stream 0 to separate buffers. C and D from stream 1 share a third buffer. The shader does not specify the buffer layout. PSO creation rejects a mapping that sends different streams to the same buffer.
-
-#### Output record size
-
-The GS output declaration declares the max output vertex count as 170. **As a result, shader compilation fails for this example!** The reason is that the output vertex record size, based on the output declarations for the 2 streams, is the union of the declarations of each. Since stream 0 defines o0.xy and o1.xyzw, and stream 1 defines o0.xyz and o1.xyz, the union is {o0.xyz,o1.xyzw} = 7 scalars. `7 * 170 vertices = 1190`, which is greater than 1024. If stream 1 instead declared `float2 C` in `o0.xy` and `float4 D` in `o1.xyzw`, both streams would use the same six scalar locations. The product `6 * 170 = 1020` would fit the DXBC output budget.
-
-For the same two six-component streams, DXIL counts all 12 components, regardless of register overlap. The product is `12 * 170 = 2040`, which exceeds the [1024-value limit](#gs-output).
 
 <a id="gs-so-driver"></a>
 
