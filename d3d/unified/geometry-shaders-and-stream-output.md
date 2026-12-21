@@ -61,7 +61,7 @@ The GS emits vertices one at a time to an output stream. The declared output top
 
 A cut ends the current strip at the last emitted vertex. The next vertex begins a new strip. An emit-and-cut operation emits one vertex before ending the strip, so that vertex belongs to the strip being terminated. For point lists, a cut has no effect and an emit-and-cut operation simply emits a point.
 
-For line and triangle strips, each invocation starts a new strip and can use cuts to produce multiple strips. The outputs of different invocations are independent but retain their [primitive order](../archive/D3D11_3_FunctionalSpec.htm#FixedOrder).
+For line and triangle strips, each invocation starts a new strip and can use cuts to produce multiple strips. The outputs of different invocations are independent but retain their [primitive order](vertex-processing.md#geometry-view-ordering).
 
 
 ![GS output primitive ordering](../archive/images/d3d11/D3D11_3_GSOutputs.png)
@@ -108,7 +108,7 @@ For each output signature element, multiply its row count by its column count. S
 
 ### Output attributes
 
-When a Geometry Shader output is identified as a [System Interpreted Value](../archive/D3D11_3_FunctionalSpec.htm#SystemInterpretedValues) (e.g. "renderTargetArrayIndex" or "position"), hardware looks at this data and performs some behavior dependent on the value, in addition to being able to pass the data itself to the next Shader stage for input. When such data output from the Geometry Shader has meaning to the hardware on a per-primitive basis (such as "renderTargetArrayIndex" or "ViewportArrayIndex"), rather than on a per-vertex basis (such as "clipDistance" or "position"), the per-primitive data is taken from the [Leading Vertex](vertex-processing.md#leading-vertex) emitted for the primitive.
+When a Geometry Shader output is identified as a [System Interpreted Value](common-shader-internals.md#system-interpreted-values) (e.g. "renderTargetArrayIndex" or "position"), hardware looks at this data and performs some behavior dependent on the value, in addition to being able to pass the data itself to the next Shader stage for input. When such data output from the Geometry Shader has meaning to the hardware on a per-primitive basis (such as "renderTargetArrayIndex" or "ViewportArrayIndex"), rather than on a per-vertex basis (such as "clipDistance" or "position"), the per-primitive data is taken from the [Leading Vertex](vertex-processing.md#leading-vertex) emitted for the primitive.
 
 <a id="gs-attribute-initialization"></a>
 
@@ -178,14 +178,22 @@ In DXBC, all the declarations of the GS output registers appear multiple times i
 If output register indexing is [declared](dxbc.md#inst_indexRange), specifying a range of output registers that can be dynamically indexed, the register space that can be declared for indexing is the union of all stream output register declarations.
 
 <a id="gs-dxil-model"></a>
+<a id="dxil-geometry-shader-processing"></a>
 
-### DXIL geometry shader processing
+### DXIL logical interface
 
 A DXIL geometry shader has an entry function with input and output signatures. Its [geometry shader properties](dxil.md#geometry-shader-properties) specify the input primitive, maximum output vertex count, active stream mask, output topology and GS instance count.
 
-[`LoadInput`](dxil.md#loadinput) addresses a vertex input by input element, row, component and vertex within the declared primitive. DXIL supplies [`SV_PrimitiveID`](dxil.md#primitiveid) and [`SV_GSInstanceID`](dxil.md#gsinstanceid) through operations rather than ordinary input signature elements. See [Invocation and primitive inputs](#gs-invocation).
+| Interface | Representation | Access |
+| --- | --- | --- |
+| [Input vertices](#gs-invocation) | Input signature (`GSVIn`) for one vertex | [`LoadInput`](dxil.md#loadinput) selects the element, row, component and vertex within the primitive |
+| `SV_PrimitiveID` | System value with a [shadow signature element](dxil.md#signatures) | [`PrimitiveID`](dxil.md#primitiveid) |
+| `SV_GSInstanceID` | Instance index outside the signature | [`GSInstanceID`](dxil.md#gsinstanceid) |
+| `SV_ViewID` | View index outside the signature | [`ViewID`](dxil.md#viewid) |
+| Vertex attributes | Output signature (`GSOut`) with a stream number for each element | [`StoreOutput`](dxil.md#storeoutput) |
+| Vertex emission and strip termination | Output stream number | [`EmitStream`](dxil.md#emitstream), [`CutStream`](dxil.md#cutstream), [`EmitThenCutStream`](dxil.md#emitthencutstream) |
 
-Output signature elements identify their output stream. Before [emitting a vertex](#gs-output), the function must use [`StoreOutput`](dxil.md#storeoutput) to define the components later consumed for that vertex. Attributes stored for a previous vertex are not guaranteed to initialize a later vertex.
+Before [emitting a vertex](#gs-output), the function must use [`StoreOutput`](dxil.md#storeoutput) to define the components later consumed for that vertex. Attributes stored for a previous vertex are not guaranteed to initialize a later vertex.
 
 <a id="stream-output"></a>
 
@@ -360,7 +368,7 @@ typedef struct D3D12_STREAM_OUTPUT_BUFFER_VIEW
 | Member | Description |
 | --- | --- |
 | `BufferLocation` | A `D3D12_GPU_VIRTUAL_ADDRESS` (a UINT64) that points to the stream output buffer. If `SizeInBytes` is 0, this member isn't used and can be any value. |
-| `SizeInBytes` | The size of the stream output buffer in bytes. |
+| `SizeInBytes` | The size of the stream output buffer in bytes. If `SizeInBytes` is zero, [`SOSetTargets`](#sosettargets) unbinds the buffer at the corresponding slot. |
 | `BufferFilledSizeLocation` | The location of the value of how much data has been filled into the buffer, as a `D3D12_GPU_VIRTUAL_ADDRESS` (a UINT64). This member can't be NULL; a filled size location must be supplied (which the hardware will increment as data is output). If `SizeInBytes` is 0, this member isn't used and can be any value. |
 
 #### Address ranges

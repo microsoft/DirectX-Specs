@@ -353,7 +353,7 @@ attribute                     | required | description
 
 ### Node output declaration
 
-Node output can be in one of the following forms.  See [Node output](#node-output).  A shader <ins><!-- d3d12-review-inline:begin:work-graphs:H-output:2:modified:source-212b351ddb452cdd-0-0 -->declares<!-- d3d12-review-inline:end:work-graphs:H-output:2:modified:source-212b351ddb452cdd-0-0 --></ins> 0 or more outputs.
+Node output can be in one of the following forms.  See [Node output](#node-output).  A shader declares 0 or more outputs.
 
 - *attribute-list* `NodeOutput<`*recordType*`>` *nameInShader*
 - *attribute-list* `NodeOutputArray<`*recordType*`>` *nameInShader*
@@ -723,7 +723,7 @@ If nodes share an input, this incurs an extra cost on the producing node's [node
 
 The number of nodes in a graph is limited only to simplify the system's tracking of nodes.  From the programming model, nodes have [Node IDs](#node-id), which have two components: name and array index.  The limit is defined such that implementations can map each node ID in a graph into a `24` bit value.  Thus there can be at most `0xffffff` nodes in a graph.
 
-Furthermore, the array index value that a Node's ID uses counts against this limit.  It is valid to have sparsely populated arrays of nodes, and so gaps count against the limit.  Finally, for any node that is recursive, <ins><!-- d3d12-review-inline:begin:work-graphs:W-node-count-grammar:0:modified:possessive -->its<!-- d3d12-review-inline:end:work-graphs:W-node-count-grammar:0:modified:possessive --></ins> [NodeMaxRecursionDepth()](#shader-function-attributes) also counts against the limit, as implementations may internally unroll recursive nodes.
+Furthermore, the array index value that a Node's ID uses counts against this limit.  It is valid to have sparsely populated arrays of nodes, and so gaps count against the limit.  Finally, for any node that is recursive, its [NodeMaxRecursionDepth()](#shader-function-attributes) also counts against the limit, as implementations may internally unroll recursive nodes.
 
 Putting that all together, the limit on nodes in the graph is enforced with the following calculation:
 
@@ -835,7 +835,7 @@ Wave operations in shaders exhibit the following rules for thread visibility:
 
 #### Support for WaveSize shader function attribute
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:migration-ad2a4f683e4d1dd3-0 -->For HLSL shaders in general there is a `WaveSize(N)`<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:migration-ad2a4f683e4d1dd3-0 --></ins> shader function attribute for forcing a wave size for a shader out of the options a given device supports.  <ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:node-wave-support-route -->This is also supported for node shaders of all launch types. See [Wave size](compute.md#wave-size).<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:node-wave-support-route --></ins>
+For HLSL shaders in general there is a `WaveSize(N)` shader function attribute for forcing a wave size for a shader out of the options a given device supports.  <ins><!-- d3d12-review-inline:begin:work-graphs:C-wave:6:modified:node-wave-support-route -->This is also supported for node shaders of all launch types. See [Wave size](compute.md#wave-size).<!-- d3d12-review-inline:end:work-graphs:C-wave:6:modified:node-wave-support-route --></ins>
 
 <a id="quad-and-derivative-operation-semantics"></a>
 
@@ -866,7 +866,7 @@ Should an implementation pack threads from multiple thread groups (not from thre
 
 The system keeps an input record alive for all invocations of a shader consuming that input from a node.  For a coalescing launch node this would be all the threads in a thread group.  For a broadcasting launch node, this would be all threads in all thread groups across the dispatch grid of thread groups.
 
-Only when the system knows all invocations of these shaders have finished reading the input can <ins><!-- d3d12-review-inline:begin:work-graphs:C-scratch:3:modified:source-91ad1013a2883d1f-0-0 -->its<!-- d3d12-review-inline:end:work-graphs:C-scratch:3:modified:source-91ad1013a2883d1f-0-0 --></ins> storage be released.  Basic ways for the system to track when inputs are finished are tracking that all spawned shaders that use the input have completed execution, or implementing reference counting on the allocation.
+Only when the system knows all invocations of these shaders have finished reading the input can its storage be released.  Basic ways for the system to track when inputs are finished are tracking that all spawned shaders that use the input have completed execution, or implementing reference counting on the allocation.
 
 The application can take advantage of this input lifetime to use the input as scratch storage that it wants shared across the dispatched threads.  The scope is all threads in the dispatch grid if applicable, not just a given thread group.  Shaders are allowed read + write access (including atomics) to their input record.  If the shader writes to its input record, the guarantee is the system can't duplicate that record for any reason for different shader launches.
 
@@ -878,7 +878,7 @@ Memory synchronization for read+write input records is supported by the [`Barrie
 
 Write access to input records is accomplished by using `RW{Dispatch|Thread}NodeInputRecord` or `RWGroupNodeInputRecords` to declare the input (as opposed to `{Dispatch|Thread}NodeInputRecord` or `GroupNodeInputRecords`).
 
-For broadcasting launch nodes, where multiple thread groups can be launched for a given input record, [FinishedCrossGroupSharing()](#finishedcrossgroupsharing) can be optionally called on node input.  The shader can make this call when a given thread group <ins><!-- d3d12-review-inline:begin:work-graphs:W-input-grammar:0:modified:finished-access -->has finished reads and writes to it<!-- d3d12-review-inline:end:work-graphs:W-input-grammar:0:modified:finished-access --></ins> for the purpose of coordination across thread groups. Either every thread group has to call this uniformly within each thread group, or none of them can call it.  The system returns `false` for thread groups that are not the last to finish, and these thread groups are no longer allowed to read or write to the input.  The system returns `true` if the current thread group is the last to access the input.  This thread group can continue reading/writing to the input as much as it wants, likely to take some action on the final contents of the input.
+For broadcasting launch nodes, where multiple thread groups can be launched for a given input record, [FinishedCrossGroupSharing()](#finishedcrossgroupsharing) can be optionally called on node input.  The shader can make this call when a given thread group has finished reads and writes to it for the purpose of coordination across thread groups. Either every thread group has to call this uniformly within each thread group, or none of them can call it.  The system returns `false` for thread groups that are not the last to finish, and these thread groups are no longer allowed to read or write to the input.  The system returns `true` if the current thread group is the last to access the input.  This thread group can continue reading/writing to the input as much as it wants, likely to take some action on the final contents of the input.
 
 ```hlsl
     bool RWDispatchNodeInputRecord<recordType>::FinishedCrossGroupSharing();
@@ -965,7 +965,7 @@ Record access example:
 
 #### Array records access
 
-Record objects that may hold more than one record (`{RW}GroupNodeInputRecords`, <ins><!-- d3d12-review-inline:begin:work-graphs:H-access:7:modified:source-576f99c622f4a3b9-0-0 -->`ThreadNodeOutputRecords` and `GroupNodeOutputRecords`<!-- d3d12-review-inline:end:work-graphs:H-access:7:modified:source-576f99c622f4a3b9-0-0 --></ins>) have a `Get(int index=0)` method and an `operator[]` to access a contained record.  The `index` parameter for the `Get` method <ins><!-- d3d12-review-inline:begin:work-graphs:H-access:7:modified:source-576f99c622f4a3b9-0-1 -->defaults<!-- d3d12-review-inline:end:work-graphs:H-access:7:modified:source-576f99c622f4a3b9-0-1 --></ins> to `0`, so it can be used the same way as for single-record access when only accessing the first record.
+Record objects that may hold more than one record (`{RW}GroupNodeInputRecords`, <ins><!-- d3d12-review-inline:begin:work-graphs:H-access:7:modified:source-576f99c622f4a3b9-0-0 -->`ThreadNodeOutputRecords` and `GroupNodeOutputRecords`<!-- d3d12-review-inline:end:work-graphs:H-access:7:modified:source-576f99c622f4a3b9-0-0 --></ins>) have a `Get(int index=0)` method and an `operator[]` to access a contained record.  The `index` parameter for the `Get` method defaults to `0`, so it can be used the same way as for single-record access when only accessing the first record.
 
 Record access examples:
 
@@ -1207,15 +1207,24 @@ DXIL: [GetRemainingRecursionLevels](dxil.md#getremainingrecursionlevels).
 
 ### Node and record object semantics in shaders
 
-This section discusses how the various node and record objects behave as if represented as a handle or pointer.
+#### DXIL logical interface
 
-The relevant object types are:
+<!-- d3d12-review-alert:begin:work-graphs:interfaces:0:authored:node -->
 
-- `{RW}{Dispatch|Thread}NodeInputRecord`, `{RW}GroupNodeInputRecords` (see [Node input declaration](#node-input-declaration))
-- `{Group|Thread}NodeOutputRecords` (see [GetThreadNodeOutputRecords](#getthreadnodeoutputrecords) and [GetGroupNodeOutputRecords](#getgroupnodeoutputrecords))
-- `{Empty}NodeOutput{Array}` (see [Node output declaration](#node-output-declaration))
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Interface | Representation | Access |
+> | --- | --- | --- |
+> | [Input records](#node-input-declaration) (`{RW}DispatchNodeInputRecord`, `{RW}ThreadNodeInputRecord`, `{RW}GroupNodeInputRecords`) | Input record handle | [`CreateNodeInputRecordHandle`](dxil.md#createnodeinputrecordhandle) |
+> | [Output nodes](#node-output-declaration) (`{Empty}NodeOutput{Array}`) | Node handle | [`CreateNodeOutputHandle`](dxil.md#createnodeoutputhandle), [`IndexNodeHandle`](dxil.md#indexnodehandle) for an array element |
+> | [`GroupNodeOutputRecords`](#getgroupnodeoutputrecords), [`ThreadNodeOutputRecords`](#getthreadnodeoutputrecords) | Output record handle | [`AllocateNodeOutputRecords`](dxil.md#allocatenodeoutputrecords) allocates the records. [`OutputComplete`](dxil.md#outputcomplete) completes them. |
+> | Record contents | Pointer to a record selected by index | [`GetNodeRecordPtr`](dxil.md#getnoderecordptr) |
+> | Empty output records | Count without record storage | [`IncrementOutputCount`](dxil.md#incrementoutputcount) |
 
-Also see [Node and record object semantics in DXIL](#node-and-record-object-semantics-in-dxil).
+<!-- d3d12-review-alert:end:work-graphs:interfaces:0:authored:node -->
+
+<ins><!-- d3d12-review-inline:begin:work-graphs:interfaces:1:modified:handles -->The [compiler and driver handle constraints](#node-and-record-object-semantics-in-dxil) define when a handle is live and which operations can use it.<!-- d3d12-review-inline:end:work-graphs:interfaces:1:modified:handles --></ins>
 
 #### Common group-uniform object semantics
 
@@ -1243,7 +1252,7 @@ This means extra [OutputComplete()](#outputcomplete) calls on the same object th
 
 ## Barrier
 
-The following `Barrier()` intrinsic is available in all shader stages (not just in work graphs).  It can express everything that `AllMemoryBarrier{WithGroupSync}()`, `GroupMemoryBarrier{WithGroupSync}()` and `DeviceMemoryBarrier{WithGroupSync}()` do. Those intrinsics are also available.
+<ins><!-- d3d12-review-inline:begin:work-graphs:behavior-ownership:1:modified:overloads -->SM6.8 introduces `Barrier` overloads for memory types, individual UAVs and node records. The first two are available in all shader stages subject to the [flag restrictions](#barrier-rules). Only node shaders can use the node record overload. `Barrier` can express the operations of `AllMemoryBarrier{WithGroupSync}()`, `GroupMemoryBarrier{WithGroupSync}()` and `DeviceMemoryBarrier{WithGroupSync}()`, which remain available.<!-- d3d12-review-inline:end:work-graphs:behavior-ownership:1:modified:overloads --></ins>
 
 `Barrier()` takes flags to control its behavior and is extensible.  The flags selections must be static / resolvable at compile time.
 
@@ -1275,7 +1284,7 @@ void Barrier(uint MemoryTypeFlags, uint SemanticFlags)
 
 // Request a barrier for just the memory referred to by a UAV object
 // UAVResource can be any UAV resource object.
-// Requires SM 6.8 and shader stage with visible group.
+// Requires SM 6.8.
 template<typename UAVResource>
 void Barrier(UAVResource o, uint SemanticFlags)
 
@@ -1348,7 +1357,7 @@ When calling `Barrier()` overload with a node record object:
 
 ### Barrier mapping from earlier intrinsics
 
-Here are the equivalents of earlier barrier intrinsics expressed with [Barrier()](#barrier).
+<ins><!-- d3d12-review-inline:begin:work-graphs:barrier-mapping:0:modified:eligibility -->The following mappings express earlier intrinsics in terms of [`Barrier`](#barrier) where the earlier intrinsic is supported. `GroupMemoryBarrier()` and `AllMemoryBarrier()` require access to thread group shared memory. The `WithGroupSync` variants require a visible thread group. In contrast, `Barrier(ALL_MEMORY, DEVICE_SCOPE)` masks out memory types unavailable to the shader stage.<!-- d3d12-review-inline:end:work-graphs:barrier-mapping:0:modified:eligibility --></ins>
 
 ```hlsl
 AllMemoryBarrier() ->
@@ -1509,7 +1518,7 @@ The first workaround is to break up a graph.  The first task from the command li
 
 The second workaround gets the job done with one work graph. First suppose there are 10 thread groups of work for C to do and 20 thread groups of work for D, that all need to finish before E can launch.  So 30 total thread groups of work across the two nodes.  The application can make each thread group of C and each thread group of D atomically increment a common counter in a UAV upon completion (totally application managed).  Whichever thread group sees that the count has reached 30 knows it is last to finish.  This thread group requests an invocation at E.  As far as passing data from C and D to E, that could be done through UAV memory, possibly [EmptyNodeOutput](#output-node-objects) if there doesn't need to be a dedicated payload sent to E.
 
-If the volume of contention on a counter would be too high, the shader could layer multiple counters, such as <ins><!-- d3d12-review-inline:begin:work-graphs:W-join-grammar:0:modified:spelling -->independent<!-- d3d12-review-inline:end:work-graphs:W-join-grammar:0:modified:spelling --></ins> progress counters per node.  When a thread group sees from <ins><!-- d3d12-review-inline:begin:work-graphs:W-join-grammar:1:modified:possessive -->its<!-- d3d12-review-inline:end:work-graphs:W-join-grammar:1:modified:possessive --></ins> node counter it is last in the node to finish, it could then increment a count of completed cross-node results.  The thread group that sees the final tally is complete then notifies the consumer (E) to run.
+If the volume of contention on a counter would be too high, the shader could layer multiple counters, such as independent progress counters per node.  When a thread group sees from its node counter it is last in the node to finish, it could then increment a count of completed cross-node results.  The thread group that sees the final tally is complete then notifies the consumer (E) to run.
 
 In this fashion, application shader code can accomplish arbitrarily complex synchronization of sets of work flowing through a graph, potentially while other parts of the graph operate in parallel, all without the system having to understand any of the synchronization that is happening.  The system just has to handle scheduling tasks once they have been requested, that's it.
 
@@ -2324,7 +2333,7 @@ UINT GetEntrypointRecordSizeInBytes(UINT WorkGraphIndex, UINT EntrypointIndex);
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointRecordSizeInBytes:0 -->Returns the record size of entry point index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointRecordSizeInBytes:0 --></ins>
 
-This includes any padding <ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointRecordSizeInBytes:1:modified:source-16e6178490a5c602-0-0 -->necessary<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointRecordSizeInBytes:1:modified:source-16e6178490a5c602-0-0 --></ins> to meet the input record size requirements described in [D3D12_NODE_CPU_INPUT](#d3d12_node_cpu_input) and equivalently in [D3D12_NODE_GPU_INPUT](#d3d12_node_gpu_input).  For instance a record that just contains a uint16 (which appears to be 2 bytes) actually counts as 4 bytes due to the minimum granularity specified in those sections.
+This includes any padding necessary to meet the input record size requirements described in [D3D12_NODE_CPU_INPUT](#d3d12_node_cpu_input) and equivalently in [D3D12_NODE_GPU_INPUT](#d3d12_node_gpu_input).  For instance a record that just contains a uint16 (which appears to be 2 bytes) actually counts as 4 bytes due to the minimum granularity specified in those sections.
 
 #### Return values
 
@@ -2346,7 +2355,7 @@ UINT GetEntrypointRecordAlignmentInBytes(UINT WorkGraphIndex, UINT EntrypointInd
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointRecordAlignmentInBytes:0 -->Returns the record alignment of entry point index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointRecordAlignmentInBytes:0 --></ins>
 
-This includes any padding <ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointRecordAlignmentInBytes:1:modified:source-702566a7055ddc3b-0-0 -->necessary<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointRecordAlignmentInBytes:1:modified:source-702566a7055ddc3b-0-0 --></ins> to meet the input record alignment requirements described in [D3D12_NODE_CPU_INPUT](#d3d12_node_cpu_input) and equivalently in [D3D12_NODE_GPU_INPUT](#d3d12_node_gpu_input).  For instance a record that just contains a uint16 (which appears to be 2 bytes) actually counts as requiring a 4 byte alignment due to the minimum granularity specified in those sections.
+This includes any padding necessary to meet the input record alignment requirements described in [D3D12_NODE_CPU_INPUT](#d3d12_node_cpu_input) and equivalently in [D3D12_NODE_GPU_INPUT](#d3d12_node_gpu_input).  For instance a record that just contains a uint16 (which appears to be 2 bytes) actually counts as requiring a 4 byte alignment due to the minimum granularity specified in those sections.
 
 #### Return values
 
@@ -3298,7 +3307,7 @@ If a node outputs to multiple other nodes, a way that an implementation can mini
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:destination-20261218:32:modified:revision -->One strategy for guaranteeing progress assigns isolated record budgets to phases in the graph. In this example, the number of independent record pools equals the maximum chain length in the graph.<!-- d3d12-review-inline:end:work-graphs:destination-20261218:32:modified:revision --></ins>
 
-Suppose instead that a producer node and consumer node *share* a pool for records.  The producer <ins><!-- d3d12-review-inline:begin:work-graphs:W-pool-grammar:0 -->might eat<!-- d3d12-review-inline:end:work-graphs:W-pool-grammar:0 --></ins> up the last output space available in this pool when it launches some shader threads.  When the threads finish execution, the output space still remains reserved until the consumer shaders launch and finish referencing the data.  The consumer node can't make <ins><!-- d3d12-review-inline:begin:work-graphs:W-pool-grammar:1 -->its<!-- d3d12-review-inline:end:work-graphs:W-pool-grammar:1 --></ins> output reservation, however, because all the space was taken by the producer's output, so deadlock results.  If the consumer instead gets its records from a different memory budget, deadlock will not happen.
+Suppose instead that a producer node and consumer node *share* a pool for records.  The producer might eat up the last output space available in this pool when it launches some shader threads.  When the threads finish execution, the output space still remains reserved until the consumer shaders launch and finish referencing the data.  The consumer node can't make its output reservation, however, because all the space was taken by the producer's output, so deadlock results.  If the consumer instead gets its records from a different memory budget, deadlock will not happen.
 
 In areas where a graph has branches, nodes of a similar depth in the graph from a graph entry point could share a pool without sacrificing the ability to make progress.  Having separate pools would work too of course, just not strictly necessary.  <ins><!-- d3d12-review-inline:begin:work-graphs:destination-20261218:33:modified:revision -->In this example, the implementation duplicates recursive nodes so each level of recursion uses a different pool.<!-- d3d12-review-inline:end:work-graphs:destination-20261218:33:modified:revision --></ins>
 

@@ -582,7 +582,7 @@ when a hit is committed <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inli
 
 \[4\] While in `CANDIDATE_PROCEDURAL_PRIMITIVE` state it is ok to call [RayQuery::CommitProceduralPrimitiveHit()](#rayquery-commitproceduralprimitivehit) zero or more times for a given candidate, as long as each time called, the shader has manually ensured that the latest hit being committed is within the current [ray extents](#ray-extents).  The system does not do this work for procedural primitives.  So new committed hits will update TMax multiple times as they are encountered.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.  Alternatively the shader could enumerate all procedural hits for the current candidate and just call `CommitProceduralPrimitiveHit()` once for the closest hit found that the shader has calculated will be the new TMax.
 
-\[5\] While in `CANDIDATE_NON_OPAQUE_TRIANGLE` state, the system has already determined that the candidate would be the closest hit so far in the [ray extents](#ray-extents) (e.g. would be new TMax if committed).  It is ok for the shader to call [RayQuery::CommitNonOpaqueTriangleHit()](#rayquery-commitnonopaquetrianglehit) zero or more times for a given candidate.  If called more than once, subsequent calls simply have <ins><!-- d3d12-review-inline:begin:ray-traversal:R-inline-flow:6:modified:source-054f2746a626b7de-0-0 -->no<!-- d3d12-review-inline:end:ray-traversal:R-inline-flow:6:modified:source-054f2746a626b7de-0-0 --></ins> effect as the hit has already been committed.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.
+\[5\] While in `CANDIDATE_NON_OPAQUE_TRIANGLE` state, the system has already determined that the candidate would be the closest hit so far in the [ray extents](#ray-extents) (e.g. would be new TMax if committed).  It is ok for the shader to call [RayQuery::CommitNonOpaqueTriangleHit()](#rayquery-commitnonopaquetrianglehit) zero or more times for a given candidate.  If called more than once, subsequent calls simply have no effect as the hit has already been committed.  For simplicity, the flow diagram doesn't visually depict the situation of multiple commits per candidate.
 
 \[6\] The search for hits is ended at this point if the
 `RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH` [ray flag](#ray-flags) is set.
@@ -882,7 +882,7 @@ void RayQuery::CommitNonOpaqueTriangleHit();
 
 When [RayQuery::CandidateType()](#rayquery-candidatetype) has returned `CANDIDATE_NON_OPAQUE_TRIANGLE` and the shader determines this hit location is actually opaque, it needs to call `RayQuery::CommitNonOpaqueTriangleHit()`.  `RayQuery::CommitNonOpaqueTriangleHit()` can be called multiple times per non opaque triangle candidate - after the first call, subsequent calls simply have no effect for the current candidate.
 
-The system will have already determined this candidate hit T would <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommitNonOpaqueTriangleHit:1:modified:source-f65e0520f9d2bc5d-0-0 -->be <!-- d3d12-review-inline:end:ray-traversal:B-CommitNonOpaqueTriangleHit:1:modified:source-f65e0520f9d2bc5d-0-0 --></ins>\> the ray's TMin and \< TMax ([RayQuery::CommittedRayT()](#rayquery-committedrayt)), so the shader need not manually verify these conditions.
+The system will have already determined this candidate hit T would be \> the ray's TMin and \< TMax ([RayQuery::CommittedRayT()](#rayquery-committedrayt)), so the shader need not manually verify these conditions.
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:committed -->The [committed hit methods](#rayquery-intrinsics) return the properties of this triangle while it remains the closest committed hit.<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:committed --></ins>
 
@@ -900,7 +900,7 @@ void RayQuery::CommitProceduralPrimitiveHit(float tHit);
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:procedural -->For a [procedural candidate](#candidate_type), the shader is responsible for finding all intersections and can accumulate transparency itself.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:procedural --></ins>
 
-The shader must manually store (e.g. in local variables) any hit information that it might want later.  The exception is data that the system tracks, such as the t value, or acceleration structure node information such as InstanceIndex, which can be retrieved via methods like [RayQuery::CommittedInstanceIndex()](#rayquery-committedinstanceindex) for whatever the current closest <ins><!-- d3d12-review-inline:begin:ray-traversal:B-CommitProceduralPrimitiveHit:1:modified:source-57c21932111b9b57-0-0 -->committed<!-- d3d12-review-inline:end:ray-traversal:B-CommitProceduralPrimitiveHit:1:modified:source-57c21932111b9b57-0-0 --></ins> hit is.
+The shader must manually store (e.g. in local variables) any hit information that it might want later.  The exception is data that the system tracks, such as the t value, or acceleration structure node information such as InstanceIndex, which can be retrieved via methods like [RayQuery::CommittedInstanceIndex()](#rayquery-committedinstanceindex) for whatever the current closest committed hit is.
 
 <ins><!-- d3d12-review-inline:begin:ray-traversal:editorial-20261218:0:modified:multi -->The shader can commit multiple hits for a single candidate or determine the closest hit in range and commit only that hit.<!-- d3d12-review-inline:end:ray-traversal:editorial-20261218:0:modified:multi --></ins>
 
@@ -1552,7 +1552,7 @@ float4 MyPixelShader(float2 uv : TEXCOORD) : SV_Target0
 
 More general case, handling all the possible states.
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:R-query-examples:9:modified:migration-321dd639bcb55b58-0 -->This diagram illustrates<!-- d3d12-review-inline:end:ray-traversal:R-query-examples:9:modified:migration-321dd639bcb55b58-0 --></ins> the full control flow to support this type of scenario: [TraceRayInline control flow](#tracerayinline-control-flow).
+This diagram illustrates the full control flow to support this type of scenario: [TraceRayInline control flow](#tracerayinline-control-flow).
 
 ```hlsl
 RaytracingAccelerationStructure myAccelerationStructure : register(t3);

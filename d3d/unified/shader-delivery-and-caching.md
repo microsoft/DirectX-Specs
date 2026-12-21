@@ -203,6 +203,8 @@ typedef struct D3D12_SHADER_CACHE_SESSION_DESC
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:requirements-20261218:0:modified:cache-fields -->`Identifier` must be a non-null, non-reserved GUID. `Mode` must be [memory or disk](#d3d12-shader-cache-mode). `Flags` must be `NONE` or a combination of the [shader cache flags](#d3d12-shader-cache-flags) `DRIVER_VERSIONED` and `USE_WORKING_DIR`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:requirements-20261218:0:modified:cache-fields --></ins>
 
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:delivery-fixes:0:authored:identifier-test -->To test a non-null `Identifier` for reservation, call [`CreateShaderCacheSession`](#id3d12device9-createshadercachesession) with `Mode` set to `MEMORY`, `Flags` set to `NONE` and `ppvSession` set to null. With application-managed caching enabled, the method returns `E_INVALIDARG` for a reserved identifier and `S_FALSE` for a valid identifier. This test does not open the cache or check its version.<!-- d3d12-review-inline:end:shader-delivery-and-caching:delivery-fixes:0:authored:identifier-test --></ins>
+
 <ins><!-- d3d12-review-inline:begin:shader-cache:semantics-D3D12_SHADER_CACHE_SESSION_DESC:1 -->No fixed default limits are specified. The applicable cache policy can
 reinterpret descriptor inputs, including zero-valued size fields, when it
 resolves the session's configuration. A zero field does not promise a particular

@@ -360,7 +360,7 @@ None
 
 When developers enable automatic naming, the runtime generates a descriptive name for every nameable D3D12 object for use in debug and DRED output. The debug layer reports the generated name only if the object is still unnamed when it produces the output.
 
-The runtime uses the locally unique identifier (LUID) assigned to each `ID3D12DeviceChild` at creation to generate a unique name. Developers can retrieve this identifier with `ID3D12Object::GetPrivateData` using `WKPDID_D3D12UniqueObjectId`.
+Generated names need not be unique. The runtime can include the locally unique identifier (LUID) assigned to each `ID3D12DeviceChild` at creation in the generated name. Developers can retrieve this identifier with `ID3D12Object::GetPrivateData` using `WKPDID_D3D12UniqueObjectId`.
 
 Developers should still assign meaningful names with [ID3D12Object::SetName](#id3d12object-setname).
 

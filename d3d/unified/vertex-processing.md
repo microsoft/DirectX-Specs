@@ -898,8 +898,9 @@ See [Hull shader (HS)](tessellation.md#hull-shader) and [Domain shader (DS)](tes
 <ins><!-- d3d12-review-inline:begin:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 -->These are logical slot/storage budgets. The DXBC tables' 32-bit notation does not prohibit supported minimum-precision or native lower-precision component types, and narrower types do not by themselves double these capacities. See [View-dependent interface storage](#geometry-view-storage).<!-- d3d12-review-inline:end:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 --></ins>
 
 <a id="vertex-logical-interfaces"></a>
+<a id="dxbc-vertex-stage-interfaces"></a>
 
-### DXBC vertex stage interfaces
+### DXBC logical interface
 
 <ins><!-- d3d12-review-inline:begin:geometry:STAGES-9.1:0 -->The DXBC Vertex Shader instruction set is listed in the [instruction reference](dxbc.md#instruction-reference).<!-- d3d12-review-inline:end:geometry:STAGES-9.1:0 --></ins>
 
@@ -921,6 +922,25 @@ The primary inputs to a Vertex Shader invocation are 32 32-bit*4-component regis
 #### Vertex Shader Output
 
 The output of a Vertex Shader is up to 32 32-bit*4 component registers (o#). The o# registers to be written by the Shader must be declared (i.e. `dcl_output o[3].xyz`).
+
+<a id="vs-dxil-interface"></a>
+
+### DXIL logical interface
+
+<!-- d3d12-review-alert:begin:vertex-processing:interfaces:0:authored:vs -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Interface | Representation | Access |
+> | --- | --- | --- |
+> | Vertex attributes from the input assembler | Input signature (`VSIn`) | [`LoadInput`](dxil.md#loadinput) |
+> | `SV_VertexID`, `SV_InstanceID` | [Generated identifiers](#vertex-id) in `VSIn` | `LoadInput` |
+> | `SV_StartVertexLocation`, `SV_StartInstanceLocation` (SM6.8 or later) | Draw offsets outside the signature | [`StartVertexLocation`](dxil.md#startvertexlocation), [`StartInstanceLocation`](dxil.md#startinstancelocation) |
+> | `SV_ViewID` | View index outside the signature | [`ViewID`](dxil.md#viewid) |
+> | Vertex attributes passed to the next stage | Output signature (`VSOut`) | [`StoreOutput`](dxil.md#storeoutput) |
+
+<!-- d3d12-review-alert:end:vertex-processing:interfaces:0:authored:vs -->
 
 <a id="geometry-view-instancing"></a>
 

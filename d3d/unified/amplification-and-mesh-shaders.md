@@ -84,9 +84,9 @@ in the Mesh shader to Pixel shader pipeline,
 signature elements are not aligned between stages by packing location.
 Instead, Pixel shader input elements must be matched to output elements
 from the mesh shader by the semantic name, system value type and semantic index.
-Attributes that are uniform for a primitive,
-including system value attributes such as:
-`SV_RenderTargetArrayIndex`, `SV_ViewportArrayIndex`, and [`SV_CullPrimitive`](#sv_cullprimitive),
+`SV_RenderTargetArrayIndex`, `SV_ViewportArrayIndex` and [`SV_CullPrimitive`](#sv_cullprimitive)
+must be [per-primitive attributes](#primitive-attributes).
+Other attributes that are uniform for a primitive
 should be placed in the attribute structure for [`primitives`](#primitive-attributes),
 rather than the attribute structure for [`vertices`](#vertex-attributes).
 Attributes used with `GetAttributeAtVertex`
@@ -186,11 +186,21 @@ The size of these two combined must not exceed 47k bytes.
 
 <a id="dxil-stage-model"></a>
 
-## DXIL stage model
+## DXIL logical interface
 
-AS and MS have DXIL entry functions with thread-group dimensions in their stage properties. AS produces a payload and dispatches child MS groups, with no I/O signatures. MS has separate per-vertex and per-primitive output signatures, maximum vertex/primitive counts, output topology and payload size properties. System-generated values are obtained through DXIL operations rather than ordinary I/O elements, as in CS.
+The [stage properties](dxil.md#group-stage-properties) of both shaders specify the thread group dimensions and payload size. The mesh shader also declares its maximum vertex and primitive counts and output topology. Both stages use the same [thread and group identifiers](compute.md#generated-identifiers) as compute shaders.
 
-`DispatchMesh` and `GetMeshPayload` are used to produce and consume payloads. `SetMeshOutputCounts`, `EmitIndices`, `StoreVertexOutput` and `StorePrimitiveOutput` are used to output data from MS. The stage and HLSL rules in this chapter describe how they work together.
+The amplification shader has no input or output signature. It passes a payload to the mesh shader groups it dispatches. The mesh shader writes vertex and primitive attributes through separate output signatures.
+
+| Interface | Representation | Access |
+| --- | --- | --- |
+| AS output | Child dispatch dimensions and [payload](#mesh-payload) | [`DispatchMesh`](dxil.md#dispatchmesh) |
+| MS payload input | Pointer to the payload from the parent AS group | [`GetMeshPayload`](dxil.md#getmeshpayload) |
+| MS [`SV_ViewID`](#sv_viewid) | View index outside the signature | [`ViewID`](dxil.md#viewid) |
+| MS output counts | Actual vertex and primitive counts for the group | [`SetMeshOutputCounts`](dxil.md#setmeshoutputcounts) |
+| MS primitive connectivity | Vertex indices for each primitive | [`EmitIndices`](dxil.md#emitindices) |
+| MS vertex attributes | Per-vertex output signature (`MSOut`) | [`StoreVertexOutput`](dxil.md#storevertexoutput) |
+| MS primitive attributes | Per-primitive output signature (`MSPOut`) | [`StorePrimitiveOutput`](dxil.md#storeprimitiveoutput) |
 
 <a id="dispatchmesh"></a>
 
@@ -718,7 +728,7 @@ defines the maximum number of vertices this mesh shader can produce.
 The maximum size for this array is 256 elements.
 This array is write-only, so the compiler will issue an error if you attempt to read from the array.
 
-You can write individual attributes, and leave others unwritten if they will not be used in the Pixel shader.
+You can write individual attributes, and leave others unwritten if no later pipeline stage uses them.
 If you write to the same attribute at the same vertex index,
 the last value written will be the value exported from the Mesh shader.
 
@@ -753,13 +763,12 @@ defines the maximum number of primitives this mesh shader can produce,
 and must match the size of the vertex [`indices`](#vertex-indices) array.
 The maximum size for this array is 256 elements.
 
-You can write individual attributes, and leave others unwritten if they will not be used in the Pixel shader.
+You can write individual attributes, and leave others unwritten if no later pipeline stage uses them.
 If you write to the same attribute at the same primitive index,
 the last value written will be the value exported from the Mesh shader.
 
 This structure must have system-value or user-defined semantics defined for all elements.
-`SV_RenderTargetArrayIndex` and `SV_ViewportArrayIndex` and [`SV_CullPrimitive`](#sv_cullprimitive)
-can only be per-primitive attributes in a mesh shader.
+`SV_RenderTargetArrayIndex`, `SV_ViewportArrayIndex` and [`SV_CullPrimitive`](#sv_cullprimitive) can only be per-primitive attributes in a mesh shader. Unless [`MeshShaderSupportsFullRangeRenderTargetArrayIndex`](#render-target-array-index) is `TRUE`, writing a render target array index greater than 7 produces undefined results. This limit also applies when the `OPTIONS9` query is unavailable. With full range support, the index can use all 11 bits.
 
 `SV_ShadingRate` is subject to the mesh-specific capability below and the [per-primitive VRS rules](pixel-shaders.md#vrs-primitive), including their viewport-indexing and combiner restrictions. When set from a mesh shader, `SV_ShadingRate` functions as an actual per-primitive attribute-- not, say, a per-provoking-vertex attribute as in other geometry stages.
 

@@ -284,6 +284,23 @@ Certain features supported in graphics or compute shader types are not
 supported in raytracing shader types. See
 [Shader limitations resulting from independence](#shader-limitations-resulting-from-independence).
 
+### DXIL logical interface
+
+<!-- d3d12-review-alert:begin:raytracing-pipelines:interfaces:0:authored:ray -->
+
+> [!WARNING]
+> **Authored synthesis - human review pending.**
+>
+> | Interface | Representation | Access |
+> | --- | --- | --- |
+> | Ray generation dispatch | Three-dimensional index and dispatch dimensions | [`DispatchRaysIndex`](dxil.md#dispatchraysindex), [`DispatchRaysDimensions`](dxil.md#dispatchraysdimensions) |
+> | Ray payload | Payload argument to any hit, closest hit and miss shaders | [`TraceRay`](dxil.md#traceray) combines traversal and shader invocation. With a hit object, [`HitObject_TraceRay`](dxil.md#hitobject_traceray) and [`HitObject_Invoke`](dxil.md#hitobject_invoke) take separate payload arguments. |
+> | Intersection attributes | Attribute argument to any hit and closest hit shaders | Triangle traversal supplies barycentrics. A procedural intersection shader supplies attributes to [`ReportHit`](dxil.md#reporthit). |
+> | Hit acceptance | Any hit shader control flow | Return to accept the hit, [`IgnoreHit`](dxil.md#ignorehit) to reject it, or [`AcceptHitAndEndSearch`](dxil.md#accepthitandendsearch) to accept it and terminate the search. |
+> | Callable shader data | Argument to the callable shader | The caller supplies the data to [`CallShader`](dxil.md#callshader). |
+
+<!-- d3d12-review-alert:end:raytracing-pipelines:interfaces:0:authored:ray -->
+
 <a id="ray-generation-shader"></a>
 
 ### Ray generation shader
@@ -1212,7 +1229,30 @@ The following rules are enforced by the compiler at the payload declaration:
 1. Any `read` stage must be preceded by a `write` stage
 2. Any `write` stage must be succeeded by a `read` stage
 
-For a [HitObject](#hitobject) (part of the [Shader Execution Reordering](#shader-execution-reordering) feature) the semantics are described here: [HitObject Interaction With Payload Access Qualifiers](#hitobject-interaction-with-payload-access-qualifiers).
+<a id="hitobject-interaction-with-payload-access-qualifiers"></a>
+
+#### Separate traversal and shading calls
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:sequence -->In the ordinary [payload stage sequence](#shader-stage-sequence), anyhit precedes closesthit or miss. Splitting traversal and shading returns control to the caller between them.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:sequence --></ins>
+
+The flow for [HitObject::TraceRay](#hitobject-traceray) is:
+
+```text
+caller -> anyhit -> caller
+           ^  |
+           |__|
+```
+
+The flow for [HitObject::Invoke](#hitobject-invoke) is:
+
+```text
+caller -> (closesthit|miss) -> caller
+```
+
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules -->For payload types used with [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke), the following additional [payload access qualifier](#payload-access-qualifiers) rules apply:<!-- d3d12-review-inline:end:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules --></ins>
+
+- At the call to [HitObject::TraceRay](#hitobject-traceray), any field declared as `read(miss)`  or `read(closesthit)` is treated as `read(caller)`
+- At the call to [HitObject::Invoke](#hitobject-invoke), any field declared as `write(anyhit)`  is treated as `write(caller)`
 
 <a id="example"></a>
 
@@ -1625,7 +1665,7 @@ but basically the process starts at [DispatchRays()](#id3d12graphicscommandlist4
 base addresses and record strides for shader tables. Then each
 geometry and each geometry instance definition in a raytracing
 acceleration structure contribute values to the indexing. And the final
-contributions are provided <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-indexing-into-shader-tables:1:modified:migration-fd6180b2a91033fa-0 -->by [TraceRay()](#traceray) calls within shaders, allowing<!-- d3d12-review-inline:end:raytracing-pipelines:R-indexing-into-shader-tables:1:modified:migration-fd6180b2a91033fa-0 --></ins>
+contributions are provided by [TraceRay()](#traceray) calls within shaders, allowing
 further differentiation of which shaders and arguments (bindings) to
 use with a given geometry instance, without having to change the geometries /
 instances or acceleration structures themselves.
@@ -1772,7 +1812,7 @@ as closest hit or miss shaders can call [TraceRay()](#traceray) any
 number of times. At the maximum recursion depth, [TraceRay()](#traceray)
 calls result in the device going into removed state.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:architecture:11:authored:recursion -->For the recursion limits on separate traversal and shading calls, see [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke).<!-- d3d12-review-inline:end:raytracing-pipelines:architecture:11:authored:recursion --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:behavior-ownership:1:modified:split-recursion -->[HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke) must not be called when the maximum trace recursion depth has been reached. `HitObject::Invoke` counts toward the trace recursion depth.<!-- d3d12-review-inline:end:raytracing-pipelines:behavior-ownership:1:modified:split-recursion --></ins>
 
 The current level of recursion cannot be retrieved from the system, due
 to the overhead that might be required to be able to report it to
@@ -1835,7 +1875,7 @@ set for a pipeline state.
 ### Default pipeline stack size
 
 The system initializes raytracing pipeline state objects with a default
-pipeline stack size computed as follows. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-default-pipeline-stack-size:0:modified:migration-e1d2b7d1f2178756-0 -->This calculation is<!-- d3d12-review-inline:end:raytracing-pipelines:R-default-pipeline-stack-size:0:modified:migration-e1d2b7d1f2178756-0 --></ins>
+pipeline stack size computed as follows. This calculation is
 intentionally simplified because it cannot account for what combination
 of shaders might actually execute (as that depends on application
 content and shader table layout, which are both unknown from the
@@ -1862,7 +1902,7 @@ callable shader on top of maxing out all other shaders.
 - **MSMax** (miss shader)
 - **CSMax** (callable shader)
 
-The other relevant <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-default-pipeline-stack-size:5:modified:migration-afbbec49c6da8b36-0 -->input comes from<!-- d3d12-review-inline:end:raytracing-pipelines:R-default-pipeline-stack-size:5:modified:migration-afbbec49c6da8b36-0 --></ins> the
+The other relevant input comes from the
 [D3D12_RAYTRACING_PIPELINE_CONFIG](state-objects.md#d3d12_raytracing_pipeline_config)
 subobject in the pipeline state: **MaxTraceRecursionDepth**.
 
@@ -2308,36 +2348,11 @@ A `HitObject` is default-initialized to encode a NOP-HitObject (see [HitObject::
 |[HitObject::SetShaderTableIndex](#hitobject-setshadertableindex)|
 |[HitObject::LoadLocalRootTableConstant](#hitobject-loadlocalroottableconstant)|
 
-<a id="hitobject-interaction-with-payload-access-qualifiers"></a>
-
-### HitObject Interaction with Payload Access Qualifiers
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:sequence -->In the ordinary [payload stage sequence](#shader-stage-sequence), anyhit precedes closesthit or miss. Splitting traversal and shading returns control to the caller between them.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:sequence --></ins>
-
-The flow for [HitObject::TraceRay](#hitobject-traceray) is:
-
-```text
-caller -> anyhit -> caller
-           ^  |
-           |__|
-```
-
-The flow for [HitObject::Invoke](#hitobject-invoke) is:
-
-```text
-caller -> (closesthit|miss) -> caller
-```
-
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules -->For payload types used with [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke), the following additional [payload access qualifier](#payload-access-qualifiers) rules apply:<!-- d3d12-review-inline:end:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules --></ins>
-
-- At the call to [HitObject::TraceRay](#hitobject-traceray), any field declared as `read(miss)`  or `read(closesthit)` is treated as `read(caller)`
-- At the call to [HitObject::Invoke](#hitobject-invoke), any field declared as `write(anyhit)`  is treated as `write(caller)`
-
 <a id="hitobject-traceray"></a>
 
 ### HitObject TraceRay
 
-Executes traversal (including anyhit and intersection shaders) and returns the resulting hit or miss information as a [HitObject](#hitobject). Unlike [TraceRay](#traceray), this does not execute closesthit or miss shaders. The resulting payload is not part of the [HitObject](#hitobject). See [HitObject Interaction with Payload Access Qualifiers](#hitobject-interaction-with-payload-access-qualifiers).
+Executes traversal (including anyhit and intersection shaders) and returns the resulting hit or miss information as a [HitObject](#hitobject). Unlike [TraceRay](#traceray), this does not execute closesthit or miss shaders. The resulting payload is not part of the [HitObject](#hitobject). See [payload access for separate traversal and shading calls](#hitobject-interaction-with-payload-access-qualifiers).
 
 ```hlsl
 template<payload_t>
@@ -2356,7 +2371,7 @@ See [TraceRay](#traceray).
 
 The returned [HitObject](#hitobject) will always encode a hit or a miss, i.e. it will never be a NOP-HitObject.
 
-`HitObject::TraceRay` must not be invoked if the maximum trace recursion depth has been reached.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:behavior-ownership:2:modified:trace-limit -->The [ray recursion limit](#ray-recursion-limit) applies to this call.<!-- d3d12-review-inline:end:raytracing-pipelines:behavior-ownership:2:modified:trace-limit --></ins>
 
 This function introduces a [reorder point](#reorder-points).
 
@@ -2437,7 +2452,7 @@ static dx::HitObject dx::HitObject::MakeNop();
 
 Execute closesthit or miss shading for the hit or miss encapsulated in a [HitObject](#hitobject). The [HitObject](#hitobject) fully determines the system values accessible from the closesthit or miss shader. A NOP-HitObject or a `HitObject` constructed from a [RayQuery](ray-traversal.md#rayquery) without setting a shader table index will not invoke a shader and is effectively ignored.
 
-The `HitObject::Invoke` call counts towards the trace recursion depth. It must not be invoked if the maximum trace recursion depth has already been reached. It is legal to call `Invoke` with the same `HitObject` multiple times. The `HitObject` is not modified by `Invoke`.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:behavior-ownership:3:modified:invoke-limit -->Each `HitObject::Invoke` counts toward the [ray recursion limit](#ray-recursion-limit). The call leaves the `HitObject` unchanged, so the same object can be invoked multiple times.<!-- d3d12-review-inline:end:raytracing-pipelines:behavior-ownership:3:modified:invoke-limit --></ins>
 
 This function introduces a [reorder point](#reorder-points).
 
@@ -2456,7 +2471,7 @@ static void dx::HitObject::Invoke(
 
 [`Payload`](#ray-payload-structure)
 
-[inout] The ray payload. `payload_t` must match the type expected by the shader being invoked. See [HitObject Interaction With Payload Access Qualifiers](#hitobject-interaction-with-payload-access-qualifiers).
+[inout] The ray payload. `payload_t` must match the type expected by the shader being invoked. See [payload access for separate traversal and shading calls](#hitobject-interaction-with-payload-access-qualifiers).
 
 #### Payload compatibility
 
@@ -2819,7 +2834,7 @@ to order threads with respect to their hit group index, hit locations in
 acceleration structure as well as the shader record at the shader table
 offset contained in the [HitObject](#hitobject). The respective fields in the `HitObject`
 must therefore represent valid instances and shader table offsets.
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-maybereorderthread-with-hitobject:2:modified:migration-b16128d384badb0a-0 -->NOP-HitObjects are an exception; they do<!-- d3d12-review-inline:end:raytracing-pipelines:R-maybereorderthread-with-hitobject:2:modified:migration-b16128d384badb0a-0 --></ins> not contain information about a hit
+NOP-HitObjects are an exception; they do not contain information about a hit
 or a miss, but are still legal inputs to `MaybeReorderThread`. Similarly, a
 `HitObject` constructed from a [RayQuery](ray-traversal.md#rayquery) without setting a shader table
 index is exempt from having a valid shader table record.

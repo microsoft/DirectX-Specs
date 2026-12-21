@@ -441,13 +441,14 @@ UINT GetPow2DownscaleFactor();
 queues. See [Queue/list compatibility](execution.md#command-list-types).
 See [Encode list lifecycle](video.md#encode-list-lifecycle).<!-- d3d12-review-inline:end:video-encoding:recording:0:authored:migration-f41683ac5859cd4a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:recording:2:authored:migration-12674feaf48f438e-0 -->The application must serialize [recording](execution.md#threading) and [submission](execution.md#submission-threading) for each encoder and
-each heap and record commands in GPU execution order. For `EncodeFrame`, the
-application may use multiple command lists, but each encoder and each heap
-may be associated with only one command list at a time. Multiple compatible
-reconfiguration requests may be in flight against one heap. Reconfiguration
+<ins><!-- d3d12-review-inline:begin:video-encoding:encode-fixes:0:modified:execution -->For `EncodeFrame`, only one execution flow at a time may use a given encoder or encoder heap. The application must serialize [recording](execution.md#threading) and [submission](execution.md#submission-threading) for each object and record commands in GPU execution order. The application may use multiple command lists, but each encoder and each heap may be associated with only one command list at a time. Multiple compatible reconfiguration requests may be in flight against one heap.<!-- d3d12-review-inline:end:video-encoding:encode-fixes:0:modified:execution --></ins>
+
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:video-encoding:encode-fixes:1:authored:scope -->**Pending confirmation:** Which execution, serialization and command list association restrictions apply to `EncodeFrame1` is unresolved.<!-- d3d12-review-inline:end:video-encoding:encode-fixes:1:authored:scope --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:encode-fixes:2:authored:reconfiguration -->Reconfiguration
 does not change immutable creation properties, codec headers or the DPB
-automatically.<!-- d3d12-review-inline:end:video-encoding:recording:2:authored:migration-12674feaf48f438e-0 --></ins>
+automatically.<!-- d3d12-review-inline:end:video-encoding:encode-fixes:2:authored:reconfiguration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:recording:6:authored:migration-be577232b75046bc-0 -->For each frame the application supplies the [sequence and picture controls](video-encoding-controls.md#encoding-picture-sequence-controls)
 and a DPB snapshot. The application manages DPB allocation, lifetime and reference

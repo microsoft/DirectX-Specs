@@ -145,7 +145,7 @@ Data in channels appearing to the left of `_FLOAT` in the format name are interp
 
 #### `_SRGB`
 
-R, G and B channels in format store sRGB-encoded nonlinear data.  Conversion to/from linear values is required (pre-filtering) when reading/writing data to those channels.  Conversions are defined here: [SRGB -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-7) and [FLOAT -> SRGB](numeric-and-data-rules.md#numeric-3-2-3-8). If a format with `_SRGB` has an A channel, the A channel is linear. This modifier is ignored for display scan-out (see [SRGB Display Scan-Out](../archive/D3D11_3_FunctionalSpec.htm#SRGBDisplayScanOut)).
+R, G and B channels in format store sRGB-encoded nonlinear data.  Conversion to/from linear values is required (pre-filtering) when reading/writing data to those channels.  Conversions are defined here: [SRGB -> FLOAT](numeric-and-data-rules.md#numeric-3-2-3-7) and [FLOAT -> SRGB](numeric-and-data-rules.md#numeric-3-2-3-8). If a format with `_SRGB` has an A channel, the A channel is linear. This modifier is ignored for display scan-out.
 
 #### `_TYPELESS`
 
@@ -890,7 +890,7 @@ The UAV atomic flags in [`Support2`](#d3d12-format-support2) report which atomic
 
 Render target and UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is optional. [`D3D12_FEATURE_FORMAT_SUPPORT`](#d3d12-feature-data-format-support) reports the supported operations.
 
-Relevant bits from [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1) and [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2):
+The following bits in [`D3D12_FORMAT_SUPPORT1`](#d3d12-format-support1) and [`D3D12_FORMAT_SUPPORT2`](#d3d12-format-support2) are either all set or all clear. Applications need only check one of them:
 
 - `D3D12_FORMAT_SUPPORT1_RENDER_TARGET`
 - `D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RENDERTARGET`
@@ -1994,7 +1994,9 @@ The table omits the prefixes `D3D12DDI_FORMAT_SUPPORT_`, `D3D12_FORMAT_SUPPORT1_
 
 The runtime derives `Support2.SAMPLER_FEEDBACK` from the format and device requirements. There is no separate optional driver bit for sampler feedback.
 
-For `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`, the driver must report all or none of `RENDERTARGET`, `BLENDABLE`, `MULTISAMPLE_RENDERTARGET`, `MULTISAMPLE_LOAD`, `UAV_READS` and `UAV_WRITES` in the `D3D12DDI_FORMAT_SUPPORT_*` mask. These six driver bits are distinct from the [eight API support bits](#shared-exponent-support). `UAV_WRITES` contributes both typed view and store support. Multisample resolve has no separate driver bit.
+For `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`, the driver must report all or none of `RENDERTARGET`, `BLENDABLE`, `MULTISAMPLE_RENDERTARGET`, `MULTISAMPLE_LOAD`, `UAV_READS` and `UAV_WRITES` in the `D3D12DDI_FORMAT_SUPPORT_*` mask. These six driver bits are distinct from the [eight API support bits](#shared-exponent-support). `UAV_WRITES` contributes both typed view and store support. The runtime sets `Support1.MULTISAMPLE_RESOLVE` for this format when `Support1.BUFFER` is set. There is no separate driver bit for multisample resolve.
+
+For `DXGI_FORMAT_R9G9B9E5_SHAREDEXP`, the driver must report both `DISPLAY` and `MULTIPLANE_OVERLAY` or neither. A driver that reports both should also report the six render target and UAV bits.
 
 Below DDI revision `_0107`, optional render target/UAV support for `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` is not reported regardless of the driver bits. Its shader resource support is unchanged. For eligible drivers, see [R9G9B9E5 optional view support](#shared-exponent-support).
 

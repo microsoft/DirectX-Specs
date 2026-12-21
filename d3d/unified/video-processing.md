@@ -2259,11 +2259,15 @@ None
 
 <ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:20:authored:frames -->On an enabled stream, color space conversion (CSC), a 1D LUT and a 3D LUT replace the ordinary degamma and color conversion stages. The processor applies all three stages together, in that order. Other processing operations, such as rotation, scaling and blending, keep their order relative to the replaced stages.<!-- d3d12-review-inline:end:video-processing:retailvideo621:20:authored:frames --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:21:authored:frames -->`DXGI_FORMAT` specifies channel packing. The color space determines the meaning of the values. The processor upsamples subsampled chroma to 4:4:4 before CSC. It clamps the CSC output and the 1D LUT output to `[0, 1]` before the next lookup. For input values outside `[0, 1]`, the application must use the CSC matrix to scale them into that range to avoid clipping.<!-- d3d12-review-inline:end:video-processing:retailvideo621:21:authored:frames --></ins>
+<ins><!-- d3d12-review-inline:begin:video-processing:source-first-video-core-fixes:0:modified:channels -->`DXGI_FORMAT` specifies channel packing. The color space determines the meaning of the values. Before CSC, the processor upsamples subsampled inputs to 4:4:4 at the channel precision of `Format1DLUT`. For 4:4:4 inputs and subsampled inputs with a single view, the [DXGI_FORMAT shader view rules](https://learn.microsoft.com/en-us/windows/win32/api/dxgiformat/ne-dxgiformat-dxgi_format) determine the channel mapping. For subsampled YUV inputs with multiple views, the processor maps the upsampled values to a single RGBA view with V in R, U in G and Y in B. The CSC matrix takes R, G and B in that order and ignores alpha.<!-- d3d12-review-inline:end:video-processing:source-first-video-core-fixes:0:modified:channels --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-processing:destination-20261218:22:authored:revision -->The 1D LUT maps the three color channels independently. The 3D LUT transforms them together, using `Interpolation3DLUT` between cube entries. The lookup operations ignore alpha.<!-- d3d12-review-inline:end:video-processing:destination-20261218:22:authored:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-processing:source-first-video-core-fixes:1:modified:clipping -->The processor clamps the CSC output and the 1D LUT output to `[0, 1]` before the next lookup. For input values outside `[0, 1]`, the application must use the CSC matrix to scale them into that range to avoid clipping.<!-- d3d12-review-inline:end:video-processing:source-first-video-core-fixes:1:modified:clipping --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:22:authored:frames -->The 3D LUT produces values in `ColorSpace3DLUTOutput`. The processor blends streams in linear light, converting to linear light first if necessary. With or without blending, it converts the result to the output stream’s color space and format.<!-- d3d12-review-inline:end:video-processing:retailvideo621:22:authored:frames --></ins>
+<ins><!-- d3d12-review-inline:begin:video-processing:source-first-video-core-fixes:2:modified:interpolation -->The 1D LUT maps the three color channels independently. When `Native1DLUTSize` is smaller than the `2^bitdepth` entries of a full table, the hardware interpolates between entries for intermediate input values. `Format1DLUT` specifies the output format of this stage and the input format of the 3D LUT.<!-- d3d12-review-inline:end:video-processing:source-first-video-core-fixes:2:modified:interpolation --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:source-first-video-core-fixes:3:modified:precision -->The 3D LUT transforms the three channels together, using `Interpolation3DLUT` between cube entries. Both lookups ignore alpha. For a floating-point `Format3DLUT`, the hardware may use reduced precision or range internally. It must support the range needed for typical display output, including HDR displays, and maintain acceptable visual quality for the target use cases.<!-- d3d12-review-inline:end:video-processing:source-first-video-core-fixes:3:modified:precision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:source-first-video-core-fixes:4:modified:output -->The 3D LUT produces values in `ColorSpace3DLUTOutput`. When this color space is YUV and `Format3DLUT` is RGB, the table stores V in R, U in G and Y in B. The processor blends streams in linear light, converting to linear light first if necessary. With or without blending, it converts the result to the output stream’s color space and format.<!-- d3d12-review-inline:end:video-processing:source-first-video-core-fixes:4:modified:output --></ins>
 
 <a id="process-driver"></a>
 
@@ -2301,7 +2305,9 @@ For LUT support the runtime uses `D3D12DDICAPS_TYPE_VIDEO_0106_PROCESS_SUPPORT1`
 `D3D12DDICAPS_TYPE_VIDEO_0020_PROCESS_REFERENCE_INFO` uses [D3D12DDI_VIDEO_PROCESS_REFERENCE_INFO_DATA_0020](#d3d12ddi-video-process-reference-info-data-0020).
 `D3D12DDICAPS_TYPE_VIDEO_0020_PROCESS_MAX_INPUT_STREAMS` uses [D3D12DDI_VIDEO_PROCESS_MAX_INPUT_STREAMS_DATA_0020](#d3d12ddi-video-process-max-input-streams-data-0020).<!-- d3d12-review-inline:end:video-process:N-ddi-table:1:authored:migration-9434527b82b2ce92-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-processing:destination-20261218:59:authored:revision -->The runtime uses `D3D12DDICAPS_TYPE_VIDEO_0032_PROCESSOR_SIZE` for `PROCESSOR_SIZE` and `PROCESSOR_SIZE1`, passing the protection setting for `PROCESSOR_SIZE1`. The `_0032` and `_0043` size layouts below lack that setting. For `PROCESSOR_SIZE2` it uses `D3D12DDICAPS_TYPE_VIDEO_0106_PROCESSOR_SIZE2` with `D3D12DDI_VIDEO_PROCESSOR_SIZE2_DATA_0106`.<!-- d3d12-review-inline:end:video-processing:destination-20261218:59:authored:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-processing:protection-fixes:0:authored:transport -->The runtime uses `D3D12DDICAPS_TYPE_VIDEO_0032_PROCESSOR_SIZE` for [`PROCESSOR_SIZE`](#d3d12-feature-data-video-processor-size) and [`PROCESSOR_SIZE1`](#d3d12-feature-data-video-processor-size1). Starting with `D3D12DDI_FEATURE_VERSION_VIDEO_0072_0`, it uses [`D3D12DDI_VIDEO_PROCESSOR_SIZE_DATA_0072`](#d3d12ddi-video-processor-size-data-0072) and sets `Protected` to `FALSE` for `PROCESSOR_SIZE` or to the application's value for `PROCESSOR_SIZE1`. Earlier layouts omit `Protected`: the runtime uses `_0043` starting with `D3D12DDI_FEATURE_VERSION_VIDEO_0043_0` and `_0032` before that.<!-- d3d12-review-inline:end:video-processing:protection-fixes:0:authored:transport --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-processing:protection-fixes:1:authored:size2 -->For [`PROCESSOR_SIZE2`](#d3d12-feature-data-video-processor-size2), the runtime passes `Protected` and the converted input stream descriptions in [`D3D12DDI_VIDEO_PROCESSOR_SIZE2_DATA_0106`](#d3d12ddi-video-processor-size2-data-0106) with `D3D12DDICAPS_TYPE_VIDEO_0106_PROCESSOR_SIZE2`. For all three queries, `pInfo` is null and `DataSize` is the size in bytes of the selected payload.<!-- d3d12-review-inline:end:video-processing:protection-fixes:1:authored:size2 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-process:N-ddi-shared:0:authored:migration-01c75846824167a7-0 -->DDI stereo uses `MONO = 0`, whereas the API distinguishes `NONE = 0` and `MONO = 1`. The DDI automatic-processing `CUSTOM` bit is `0x100`, not API `0x80000000`. DDI orientation names the value-5 180-degree/horizontal-flip alias. `D3D12DDI_VIDEO_PROCESS_MAX_FILTERS_0020` is 32.<!-- d3d12-review-inline:end:video-process:N-ddi-shared:0:authored:migration-01c75846824167a7-0 --></ins>
 
@@ -2658,6 +2664,40 @@ typedef struct D3D12DDI_VIDEO_PROCESSOR_SIZE_DATA_0043
     UINT64 MemoryPoolL0Size;                                            // output
     UINT64 MemoryPoolL1Size;                                            // output
 } D3D12DDI_VIDEO_PROCESSOR_SIZE_DATA_0043;
+```
+
+<a id="d3d12ddi-video-processor-size-data-0072"></a>
+
+#### D3D12DDI_VIDEO_PROCESSOR_SIZE_DATA_0072
+
+```cpp
+typedef struct D3D12DDI_VIDEO_PROCESSOR_SIZE_DATA_0072
+{
+    UINT NodeMask;                                                   // input
+    D3D12DDI_VIDEO_PROCESS_OUTPUT_STREAM_DESC_0032 OutputStream;     // input
+    D3D12DDI_VIDEO_PROCESSOR_INPUT_STREAM_DESC_0043* pInputStreams;  // input
+    UINT NumInputStreams;                                            // input
+    BOOL Protected;                                                  // input
+    UINT64 MemoryPoolL0Size;                                         // output
+    UINT64 MemoryPoolL1Size;                                         // output
+} D3D12DDI_VIDEO_PROCESSOR_SIZE_DATA_0072;
+```
+
+<a id="d3d12ddi-video-processor-size2-data-0106"></a>
+
+#### D3D12DDI_VIDEO_PROCESSOR_SIZE2_DATA_0106
+
+```cpp
+typedef struct D3D12DDI_VIDEO_PROCESSOR_SIZE2_DATA_0106
+{
+    UINT NodeMask;                                                   // input
+    D3D12DDI_VIDEO_PROCESS_OUTPUT_STREAM_DESC_0032 OutputStream;     // input
+    D3D12DDI_VIDEO_PROCESSOR_INPUT_STREAM_DESC_0106* pInputStreams;  // input
+    UINT NumInputStreams;                                            // input
+    BOOL Protected;                                                  // input
+    UINT64 MemoryPoolL0Size;                                         // output
+    UINT64 MemoryPoolL1Size;                                         // output
+} D3D12DDI_VIDEO_PROCESSOR_SIZE2_DATA_0106;
 ```
 
 <a id="current-processor-abi"></a>

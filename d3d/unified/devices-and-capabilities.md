@@ -2793,7 +2793,9 @@ typedef struct D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_SUPPORT {
 
 `Support`
 
-[out] `Support` is an output mask of [D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS](resources.md#d3d12-protected-resource-session-support-flags): `NONE` reports no support, and `SUPPORTED` reports support on the selected node. See [protected resource contract](../ProtectedResources.md).
+[out] `Support` is an output mask of [D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS](resources.md#d3d12-protected-resource-session-support-flags). `NONE` means that no operation on the selected node supports protected resources. `SUPPORTED` indicates support for graphics, compute and copy operations, subject to the [protected resource restrictions](resources.md#protected-resource-sessions). [Work graphs](work-graphs.md#work-graph-execution) cannot access protected content. [Video support](video.md#protected-video-support) is optional and queried separately for each operation.
+
+Starting with WDDM 2.4, a driver must report protected resource support in both D3D11 and D3D12 and support [cross-API sharing of protected resources](sharing-and-interoperability.md#cross-api-compatibility), or support protected resources in neither API.
 
 <a id="d3d12_feature_data_protected_resource_session_type_count"></a>
 
@@ -3499,6 +3501,8 @@ For a positive `MinThreadGroupSize`, the entry covers each multiple of that mini
 ## Application-specific driver state
 
 Application-specific driver state captures driver application detection workarounds in an opaque adapter/driver-specific blob for replay tools.
+
+The driver should consider identity supplied through [`ID3D12ApplicationIdentity::SetApplicationIdentity`](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity) when identifying the application. Capture and replay tools should use the application-specific driver state API to capture and reapply that identity or the settings derived from it, overriding application detection at replay time.
 
 [`D3D12_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE`](#d3d12_feature_data_application_specific_driver_state)
 reports support for the application-specific driver state operations.

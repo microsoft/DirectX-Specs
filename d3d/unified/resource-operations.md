@@ -450,7 +450,7 @@ The following table lists the allowable source and destination formats that you 
 
 ### Self-copy, overlap and alias initialization
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:self-copy-route:0:authored:migration-12b92c63bb0b08c5-0 -->See [non-overlapping self copy](synchronization.md#self-copy). Buffers have no transitionable texture layout. Enhanced same-buffer copies use that non-intersection rule rather than legacy read/write state exclusivity.<!-- d3d12-review-inline:end:resource-operations:self-copy-route:0:authored:migration-12b92c63bb0b08c5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:behavior-ownership:1:modified:self -->With enhanced barriers, [`CopyBufferRegion`](#copybufferregion) can copy within one buffer. Buffers have no texture layout. [`CopyTextureRegion`](#copytextureregion) can copy within one texture subresource if it is in a [common layout](synchronization.md#barrier-free-access). For both operations, intersecting source and destination memory regions produce undefined results. The debug layer must check for intersection.<!-- d3d12-review-inline:end:resource-operations:behavior-ownership:1:modified:self --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:self-copy-route:1:authored:migration-04c518730cf0bc74-0 -->The [legacy state model](synchronization.md#legacy-states) cannot combine `COPY_SOURCE` and `COPY_DEST` on the same subresource, including by implicit promotion. `CopyResource` separately requires different resources.<!-- d3d12-review-inline:end:resource-operations:self-copy-route:1:authored:migration-04c518730cf0bc74-0 --></ins>
 
@@ -1708,7 +1708,7 @@ conversion to linear prior to filtering and blending arithmetic operations.
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:destination-20261218:25:modified:revision -->The [regional modes](#d3d12-resolve-mode) specify minimum, maximum, average or metadata decompression explicitly. They do not perform arbitrary color format conversion. [Sampler feedback transcoding](#feedback-transcoding) operates on feedback maps instead of multisampled data.<!-- d3d12-review-inline:end:resource-operations:destination-20261218:25:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:resolve-patterns:1:authored:migration-0f673902e3cc4809-0 -->[Color resolves](rasterization.md#sample-resolve-rendertarget) ignore sample positions and operate on stored samples. [Depth resolves](rasterization.md#sample-resolve-depthstencil) require the currently set positions to match the source contents; stencil resolves ignore positions. [Depth decompression/transitions](rasterization.md#sample-transitioning-out-of-depth_read-or-depth_write-state) retain that same pattern association.<!-- d3d12-review-inline:end:resource-operations:resolve-patterns:1:authored:migration-0f673902e3cc4809-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:resolve-patterns:1:authored:migration-0f673902e3cc4809-0 -->[Color resolves](rasterization.md#sample-resolve-rendertarget) ignore sample positions and operate on stored samples. [Depth resolves](rasterization.md#sample-resolve-depthstencil) require the currently set positions to match the source contents; stencil resolves ignore positions. [Depth decompression/transitions](synchronization.md#transition-sample-positions) retain that same pattern association.<!-- d3d12-review-inline:end:resource-operations:resolve-patterns:1:authored:migration-0f673902e3cc4809-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:resolve-patterns:2:authored:migration-bab2773b65b3d744-0 -->Format support is per operation: multisample rendering or load support does not by itself imply resolve support. See [`D3D12_FORMAT_SUPPORT1_MULTISAMPLE_RESOLVE` and multisample quality support](formats.md#support) and [resolve modes](#resolve-modes). [`ResolveSubresource`](#resolvesubresource) gives the ordinary typed/typeless format cases. The [fully typed casting restrictions](formats.md#casting), including the FLOAT/non-FLOAT and SNORM/UNORM exclusions, are separate from raw copy reinterpretation.<!-- d3d12-review-inline:end:resource-operations:resolve-patterns:2:authored:migration-bab2773b65b3d744-0 --></ins>
 
@@ -1736,7 +1736,7 @@ void ResolveSubresource(
 
 `pDstResource`
 
-Destination resource. <ins><!-- d3d12-review-inline:begin:resource-operations:ResolveSubresource-parameters:3 -->Must be created on<!-- d3d12-review-inline:end:resource-operations:ResolveSubresource-parameters:3 --></ins> a [D3D12_HEAP_TYPE_DEFAULT](resources.md#d3d12-heap-type) heap and be single-sampled. See [ID3D12Resource](resources.md#resource-storage).
+Destination resource. Must be created on a [D3D12_HEAP_TYPE_DEFAULT](resources.md#d3d12-heap-type) heap and be single-sampled. See [ID3D12Resource](resources.md#resource-storage).
 
 `DstSubresource`
 
@@ -2034,7 +2034,7 @@ When transcoding an opaque feedback resource to or from a non-opaque one, the no
 The following properties are free to be decided by the application for its purposes:
 * alignment
 * flags
-* allocation type (e.g., <ins><!-- d3d12-review-inline:begin:resource-operations:feedback-copy-transcode:11:modified:source-f6feb01727eab2e6-0-0 -->committed<!-- d3d12-review-inline:end:resource-operations:feedback-copy-transcode:11:modified:source-f6feb01727eab2e6-0-0 --></ins>, placed or reserved).
+* allocation type (e.g., committed, placed or reserved).
 
 ###### Additional semantics for encoding and decoding MinMip feedback maps
 
@@ -2614,7 +2614,7 @@ A pointer to the [ID3D12Resource](resources.md#resource-storage) interface that 
 
 `Values`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewUint-parameters:13 -->A 4-component array containing the values<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewUint-parameters:13 --></ins> to fill the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-uint:3:preserved-repair:values-view-name -->unordered access view<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-uint:3:preserved-repair:values-view-name --></ins> resource with.
+A 4-component array containing the values to fill the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-uint:3:preserved-repair:values-view-name -->unordered access view<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-uint:3:preserved-repair:values-view-name --></ins> resource with.
 
 `NumRects`
 
@@ -2665,7 +2665,7 @@ A pointer to the [ID3D12Resource](resources.md#resource-storage) interface that 
 
 `Values`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ClearUnorderedAccessViewFloat-parameters:13 -->A 4-component array containing the values<!-- d3d12-review-inline:end:resource-operations:ClearUnorderedAccessViewFloat-parameters:13 --></ins> to fill the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-float:4:preserved-repair:values-view-name -->unordered access view<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-float:4:preserved-repair:values-view-name --></ins> resource with.
+A 4-component array containing the values to fill the <ins><!-- d3d12-review-inline:begin:resource-operations:STYLE-O1-float:4:preserved-repair:values-view-name -->unordered access view<!-- d3d12-review-inline:end:resource-operations:STYLE-O1-float:4:preserved-repair:values-view-name --></ins> resource with.
 
 If you want to clear the UAV to a specific bit pattern, consider using [ID3D12GraphicsCommandList::ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint).
 
@@ -3042,7 +3042,7 @@ typedef struct D3D12_FILL_BUFFER_DESC
 
 `RepeatCount`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:async621:126:authored:d3d12_fill_buffer_desc-RepeatCount -->[in] The number of times to repeat the fill pattern contiguously, starting at `Offset`. The debug layer reports `D3D12_MESSAGE_ID_FILLBUFFERS_INVALID_FILL_RANGE` if the requested range extends beyond the buffer.<!-- d3d12-review-inline:end:resource-operations:async621:126:authored:d3d12_fill_buffer_desc-RepeatCount --></ins>
+<ins><!-- d3d12-review-inline:begin:resource-operations:async621:126:authored:d3d12_fill_buffer_desc-RepeatCount -->[in] The number of times to repeat the fill pattern contiguously, starting at `Offset`. The debug layer reports `D3D12_MESSAGE_ID_FILLBUFFERS_INVALID_FILL_RANGE` if the requested range extends beyond the buffer.<!-- d3d12-review-inline:end:resource-operations:async621:126:authored:d3d12_fill_buffer_desc-RepeatCount --></ins> <ins><!-- d3d12-review-inline:begin:resource-operations:source-first-resources:1:modified:whole-patterns -->If a repetition would not fully fit within the buffer, it is omitted and the remaining buffer contents are left unchanged.<!-- d3d12-review-inline:end:resource-operations:source-first-resources:1:modified:whole-patterns --></ins>
 
 <a id="fillbuffers"></a>
 

@@ -138,7 +138,7 @@ No Flags.
 
 `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_USE_CONSTRAINED_INTRAPREDICTION`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:10:modified:revision -->Enables constrained intra prediction.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:10:modified:revision --></ins> Please check for support in <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-056:6:modified:source-556c42bcd08b2392-0-0 -->D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_H264_FLAG_CONSTRAINED_INTRAPREDICTION_SUPPORT<!-- d3d12-review-inline:end:video-encoding-controls:S01-056:6:modified:source-556c42bcd08b2392-0-0 --></ins>. This refers to constrained_intra_pred_flag in the PPS.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:encode-fixes:0:modified:h264 -->Enables constrained intra prediction. For the restriction on using inter-coded neighbors for intra prediction, see `constrained_intra_pred_flag` in the picture parameter set semantics of [ITU-T H.264](https://www.itu.int/rec/T-REC-H.264), clause 7.4.2.2.<!-- d3d12-review-inline:end:video-encoding-codecs:encode-fixes:0:modified:h264 --></ins> Please check for support in <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-056:6:modified:source-556c42bcd08b2392-0-0 -->D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_H264_FLAG_CONSTRAINED_INTRAPREDICTION_SUPPORT<!-- d3d12-review-inline:end:video-encoding-controls:S01-056:6:modified:source-556c42bcd08b2392-0-0 --></ins>.
 
 `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_H264_FLAG_USE_ADAPTIVE_8x8_TRANSFORM`
 
@@ -916,7 +916,7 @@ If set, enables transform skipping.
 
 `D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_HEVC_FLAG_USE_CONSTRAINED_INTRAPREDICTION`
 
-If set, enables constrained intra prediction. This refers to constrained_intra_pred_flag in the PPS.
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:encode-fixes:1:modified:hevc -->If set, enables constrained intra prediction. For the restriction on using inter-coded neighbors for intra prediction, see `constrained_intra_pred_flag` in the picture parameter set semantics of [ITU-T H.265](https://www.itu.int/rec/T-REC-H.265), clause 7.4.3.3.<!-- d3d12-review-inline:end:video-encoding-codecs:encode-fixes:1:modified:hevc --></ins>
 
 <a id="source-s01-059"></a>
 
@@ -1235,11 +1235,11 @@ The QP map dimensions can be calculated using the current resolution and D3D12_F
 
 4. `pList0RefPicModifications`/`pList1RefPicModifications`/`List0RefPicModificationsCount`/`List1RefPicModificationsCount` do not change.
 
-5. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4:modified:opus-compact-46e06bd31c23 -->The parameter `num_ref_idx_l0_active_minus1` (+1 on the minus1) corresponds to the final `RefPicList0` (as per HEVC codec standard) length. For HEVC2, `num_ref_idx_l0_active_minus1 + 1` and `num_ref_idx_lx_default_active_minus1 + 1` are given by this explicit parameter, not by `List0ReferenceFramesCount`.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4:modified:opus-compact-46e06bd31c23 --></ins>
+5. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:encode-fixes:2:modified:list0 -->`num_ref_idx_l0_active_minus1 + 1` gives the final length of `RefPicList0`. When constructing the PPS for these active counts, the application uses `num_ref_idx_l0_active_minus1` for `num_ref_idx_l0_default_active_minus1`, not the length of the temporary list.<!-- d3d12-review-inline:end:video-encoding-codecs:encode-fixes:2:modified:list0 --></ins>
 
-6. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4:modified:opus-compact-f674e5a6f2eb -->The parameter `num_ref_idx_l1_active_minus1` (+1 on the minus1) corresponds to the final `RefPicList1` (as per HEVC codec standard) length. For HEVC2, `num_ref_idx_l1_active_minus1 + 1` and `num_ref_idx_lx_default_active_minus1 + 1` are given by this explicit parameter, not by `List1ReferenceFramesCount`.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4:modified:opus-compact-f674e5a6f2eb --></ins>
+6. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:encode-fixes:3:modified:list1 -->`num_ref_idx_l1_active_minus1 + 1` gives the final length of `RefPicList1`. When constructing the PPS for these active counts, the application uses `num_ref_idx_l1_active_minus1` for `num_ref_idx_l1_default_active_minus1`, not the length of the temporary list.<!-- d3d12-review-inline:end:video-encoding-codecs:encode-fixes:3:modified:list1 --></ins>
 
-7. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S09-004:4 -->Using `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_REQUEST_NUM_REF_IDX_ACTIVE_OVERRIDE_FLAG_SLICE` uses the `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` params instead of `List0ReferenceFramesCount`/`List1ReferenceFramesCount` respectively.<!-- d3d12-review-inline:end:video-encoding-codecs:S09-004:4 --></ins>
+7. <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:encode-fixes:4:modified:override -->When the application sets `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC_FLAG_REQUEST_NUM_REF_IDX_ACTIVE_OVERRIDE_FLAG_SLICE`, the driver should use `num_ref_idx_l0_active_minus1` and `num_ref_idx_l1_active_minus1` for the slice override instead of `List0ReferenceFramesCount` and `List1ReferenceFramesCount`, respectively. The [slice override](#source-s01-119) allows the application to reuse a PPS with different defaults.<!-- d3d12-review-inline:end:video-encoding-codecs:encode-fixes:4:modified:override --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:36:modified:revision -->The other members of `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC2` are defined as in [HEVC picture controls](#source-s01-120) and [HEVC1 picture controls](#source-s03-011).<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:36:modified:revision --></ins>
 

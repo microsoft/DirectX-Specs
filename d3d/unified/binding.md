@@ -433,6 +433,8 @@ deleted.
 
 Applications query the descriptor handle increment for a given device instance and descriptor heap type using `GetDescriptorHandleIncrementSize()`. The heap start handle comes from `GetCPUDescriptorHandleForHeapStart()` or `GetGPUDescriptorHandleForHeapStart()`. To obtain a descriptor's handle, add the increment size multiplied by its zero-based index to the heap start handle. Applications must never hardcode descriptor handle increment sizes, otherwise behavior is undefined.
 
+The driver must ensure that GPU descriptor handles are globally unique across all descriptor heaps, regardless of descriptor heap type.
+
 The increment describes handle arithmetic, not the descriptor memory layout. Applications must not use increment sizes and handles to examine or manipulate descriptor heap data, otherwise behavior is undefined. Handles may be proxies rather than pointers. Descriptor memory layout is not standardized and can vary even for a given device.
 
 GetCPUDescriptorHandleForHeapStart() returns a CPU handle for CPU manipulation of

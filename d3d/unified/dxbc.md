@@ -492,7 +492,9 @@ OpcodeToken0 is followed by 2 operands on Shader Model 5.1 and later:
 
 <a id="encoding-input-register-declaration-see-separate-declarations-for-pixel-shaders"></a>
 
-### Input Register Declaration (see separate declarations for Pixel Shaders)
+### Input Register Declaration
+
+The following form declares an ordinary input register. The same opcode also declares dedicated operands, including [pixel shader coverage inputs](#coverage-inputs). For interpolated pixel shader attributes, see [Pixel Shader Input Register Declaration](#encoding-pixel-shader-input-register-declaration).
 
 ```text
 OpcodeToken0:
@@ -1778,7 +1780,7 @@ typedef enum D3D10_SB_PRIMITIVE_TOPOLOGY
     D3D10_SB_PRIMITIVE_TOPOLOGY_TRIANGLELIST = 4,
     D3D10_SB_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP = 5,
     // 6 is reserved for legacy triangle fans
-    // Adjacency values should be equal to (0x8 & non-adjacency):
+    // Adjacency values should be equal to (0x8 | non-adjacency):
     D3D10_SB_PRIMITIVE_TOPOLOGY_LINELIST_ADJ = 10,
     D3D10_SB_PRIMITIVE_TOPOLOGY_LINESTRIP_ADJ = 11,
     D3D10_SB_PRIMITIVE_TOPOLOGY_TRIANGLELIST_ADJ = 12,
@@ -1797,7 +1799,7 @@ typedef enum D3D10_SB_PRIMITIVE
     D3D10_SB_PRIMITIVE_POINT = 1,
     D3D10_SB_PRIMITIVE_LINE = 2,
     D3D10_SB_PRIMITIVE_TRIANGLE = 3,
-    // Adjacency values should be equal to (0x4 & non-adjacency):
+    // Adjacency values should be equal to (0x4 | non-adjacency):
     D3D10_SB_PRIMITIVE_LINE_ADJ = 6,
     D3D10_SB_PRIMITIVE_TRIANGLE_ADJ = 7,
     D3D11_SB_PRIMITIVE_1_CONTROL_POINT_PATCH = 8,
@@ -2032,15 +2034,15 @@ The input/output declaration identifies the system value and its assigned regist
 | `vertexID` | Signature system value | [vertexID](vertex-processing.md#vertex-id) |
 | `primitiveID` | `vPrim` in HS/DS/GS, signature input in PS | [primitiveID](vertex-processing.md#primitive-id) |
 | `instanceID` | Signature system value | [instanceID](vertex-processing.md#instance-id) |
-| `inputCoverage` | `vCoverage` | [inputCoverage](pixel-shaders.md#input-coverage) |
+| `SV_Coverage` input | [`vCoverage`](#coverage-inputs), dedicated scalar operand | [Input coverage](pixel-shaders.md#input-coverage) |
 | `SV_Coverage` output | `oMask` | [Coverage output](pixel-shaders.md#output-coverage) |
-| `SV_InnerCoverage` | `D3D11_SB_OPERAND_TYPE_INNER_COVERAGE`, scalar with constant interpolation | [Inner coverage](rasterization.md#conservative-innercoverage) requires `ps_5_0` or later and conservative rasterization Tier 3. Mutually exclusive with `SV_Coverage`. |
+| `SV_InnerCoverage` | [`vInnerCoverage`](#coverage-inputs), dedicated scalar operand | [Inner coverage](rasterization.md#conservative-innercoverage) requires `ps_5_0` or later and conservative rasterization Tier 3. Mutually exclusive with `SV_Coverage` input. |
 | `SV_StencilRef` | `D3D11_SB_OPERAND_TYPE_OUTPUT_STENCIL_REF` | [Stencil-reference output](pixel-shaders.md#stencil-reference) |
 | `isFrontFace` | Signature system value, constant interpolation | [isFrontFace](rasterization.md#front-face) |
 | `sampleIndex` | Signature system value, sample-frequency input | [sampleIndex](pixel-shaders.md#sample-frequency) |
 | `OutputControlPointID` | `vOutputControlPointID` | [OutputControlPointID](tessellation.md#hull-control-system-values) |
-| `ForkInstanceID` | `vForkInstanceID` | [ForkInstanceID](tessellation.md#hull-fork-system-values) |
-| `JoinInstanceID` | `vJoinInstanceID` | [JoinInstanceID](tessellation.md#hull-join-system-values) |
+| `ForkInstanceID` | `vForkInstanceID` | [ForkInstanceID](tessellation.md#hull-fork-instances) |
+| `JoinInstanceID` | `vJoinInstanceID` | [JoinInstanceID](tessellation.md#hull-join-instances) |
 | `Domain` | `vDomain` | [Domain](tessellation.md#domain-system-values) |
 | `ThreadID` | `vThreadID.xyz` | [ThreadID](compute.md#generated-identifiers) |
 | `ThreadGroupID` | `vThreadGroupID.xyz` | [ThreadGroupID](compute.md#generated-identifiers) |
@@ -2048,7 +2050,7 @@ The input/output declaration identifies the system value and its assigned regist
 | `ThreadIDInGroupFlattened` | `vThreadIDInGroupFlattened` | [ThreadIDInGroupFlattened](compute.md#generated-identifiers) |
 | `clipDistance` | Output/input system-value component declarations | [clipDistance](rasterization.md#clip-distances) |
 | `cullDistance` | Output/input system-value component declarations | [cullDistance](rasterization.md#cull-distances) |
-| `position` | System-value signature entry | [position](rasterization.md#clip-volume) |
+| `position` | System-value signature entry | [Rasterizer input](rasterization.md#clip-volume) and [pixel shader input](pixel-shaders.md#input-position) |
 | `renderTargetArrayIndex` | System-value signature entry | [renderTargetArrayIndex](rasterization.md#render-target-selection) |
 | `viewportArrayIndex` | System-value signature entry | [viewportArrayIndex](rasterization.md#viewport-selection) |
 | `SV_Depth` | `oDepth` | [Pixel depth](pixel-shaders.md#depth-output) |
@@ -2204,239 +2206,243 @@ read will not produce “foo”.
 
 The index gives the opcode token value and its reference. The version family records introduction, not a device capability guarantee.
 
-| Token | Opcode enum | Introduced in | Instruction reference |
-|---|---|---|---|
-| 0 | `D3D10_SB_OPCODE_ADD` | 4.0 | [add](#inst_ADD) |
-| 1 | `D3D10_SB_OPCODE_AND` | 4.0 | [and](#inst_AND) |
-| 2 | `D3D10_SB_OPCODE_BREAK` | 4.0 | [break](#inst_BREAK) |
-| 3 | `D3D10_SB_OPCODE_BREAKC` | 4.0 | [breakc](#inst_BREAK_CONDITION) |
-| 4 | `D3D10_SB_OPCODE_CALL` | 4.0 | [call](#inst_CALL) |
-| 5 | `D3D10_SB_OPCODE_CALLC` | 4.0 | [callc](#inst_CALL_CONDITION) |
-| 6 | `D3D10_SB_OPCODE_CASE` | 4.0 | [case](#inst_CASE) |
-| 7 | `D3D10_SB_OPCODE_CONTINUE` | 4.0 | [continue](#inst_CONTINUE) |
-| 8 | `D3D10_SB_OPCODE_CONTINUEC` | 4.0 | [continuec](#inst_CONTINUE_CONDITION) |
-| 9 | `D3D10_SB_OPCODE_CUT` | 4.0 | [cut](#inst_CUT) |
-| 10 | `D3D10_SB_OPCODE_DEFAULT` | 4.0 | [default](#inst_DEFAULT) |
-| 11 | `D3D10_SB_OPCODE_DERIV_RTX` | 4.0 | [deriv_rtx](#legacy-derivatives) |
-| 12 | `D3D10_SB_OPCODE_DERIV_RTY` | 4.0 | [deriv_rty](#legacy-derivatives) |
-| 13 | `D3D10_SB_OPCODE_DISCARD` | 4.0 | [discard](#inst_DISCARD) |
-| 14 | `D3D10_SB_OPCODE_DIV` | 4.0 | [div](#inst_DIV) |
-| 15 | `D3D10_SB_OPCODE_DP2` | 4.0 | [dp2](#inst_DP2) |
-| 16 | `D3D10_SB_OPCODE_DP3` | 4.0 | [dp3](#inst_DP3) |
-| 17 | `D3D10_SB_OPCODE_DP4` | 4.0 | [dp4](#inst_DP4) |
-| 18 | `D3D10_SB_OPCODE_ELSE` | 4.0 | [else](#inst_ELSE) |
-| 19 | `D3D10_SB_OPCODE_EMIT` | 4.0 | [emit](#inst_EMIT) |
-| 20 | `D3D10_SB_OPCODE_EMITTHENCUT` | 4.0 | [emitthencut](#inst_EMITTHENCUT) |
-| 21 | `D3D10_SB_OPCODE_ENDIF` | 4.0 | [endif](#inst_ENDIF) |
-| 22 | `D3D10_SB_OPCODE_ENDLOOP` | 4.0 | [endloop](#inst_ENDLOOP) |
-| 23 | `D3D10_SB_OPCODE_ENDSWITCH` | 4.0 | [endswitch](#inst_ENDSWITCH) |
-| 24 | `D3D10_SB_OPCODE_EQ` | 4.0 | [eq](#inst_EQ) |
-| 25 | `D3D10_SB_OPCODE_EXP` | 4.0 | [exp](#inst_EXP) |
-| 26 | `D3D10_SB_OPCODE_FRC` | 4.0 | [frc](#inst_FRC) |
-| 27 | `D3D10_SB_OPCODE_FTOI` | 4.0 | [ftoi](#inst_FTOI) |
-| 28 | `D3D10_SB_OPCODE_FTOU` | 4.0 | [ftou](#inst_FTOU) |
-| 29 | `D3D10_SB_OPCODE_GE` | 4.0 | [ge](#inst_GE) |
-| 30 | `D3D10_SB_OPCODE_IADD` | 4.0 | [iadd](#inst_IADD) |
-| 31 | `D3D10_SB_OPCODE_IF` | 4.0 | [if](#inst_IF_CONDITION) |
-| 32 | `D3D10_SB_OPCODE_IEQ` | 4.0 | [ieq](#inst_IEQ) |
-| 33 | `D3D10_SB_OPCODE_IGE` | 4.0 | [ige](#inst_IGE) |
-| 34 | `D3D10_SB_OPCODE_ILT` | 4.0 | [ilt](#inst_ILT) |
-| 35 | `D3D10_SB_OPCODE_IMAD` | 4.0 | [imad](#inst_IMAD) |
-| 36 | `D3D10_SB_OPCODE_IMAX` | 4.0 | [imax](#inst_IMAX) |
-| 37 | `D3D10_SB_OPCODE_IMIN` | 4.0 | [imin](#inst_IMIN) |
-| 38 | `D3D10_SB_OPCODE_IMUL` | 4.0 | [imul](#inst_IMUL) |
-| 39 | `D3D10_SB_OPCODE_INE` | 4.0 | [ine](#inst_INE) |
-| 40 | `D3D10_SB_OPCODE_INEG` | 4.0 | [ineg](#inst_INEG) |
-| 41 | `D3D10_SB_OPCODE_ISHL` | 4.0 | [ishl](#inst_ISHL) |
-| 42 | `D3D10_SB_OPCODE_ISHR` | 4.0 | [ishr](#inst_ISHR) |
-| 43 | `D3D10_SB_OPCODE_ITOF` | 4.0 | [itof](#inst_ITOF) |
-| 44 | `D3D10_SB_OPCODE_LABEL` | 4.0 | [label](#inst_LABEL) |
-| 45 | `D3D10_SB_OPCODE_LD` | 4.0 | [ld](#inst_LD) |
-| 46 | `D3D10_SB_OPCODE_LD_MS` | 4.0 | [ld_ms](#inst_LD2DMS) |
-| 47 | `D3D10_SB_OPCODE_LOG` | 4.0 | [log](#inst_LOG) |
-| 48 | `D3D10_SB_OPCODE_LOOP` | 4.0 | [loop](#inst_LOOP) |
-| 49 | `D3D10_SB_OPCODE_LT` | 4.0 | [lt](#inst_LT) |
-| 50 | `D3D10_SB_OPCODE_MAD` | 4.0 | [mad](#inst_MAD) |
-| 51 | `D3D10_SB_OPCODE_MIN` | 4.0 | [min](#inst_MIN) |
-| 52 | `D3D10_SB_OPCODE_MAX` | 4.0 | [max](#inst_MAX) |
-| 53 | `D3D10_SB_OPCODE_CUSTOMDATA` | 4.0 | [customdata](#encoding-custom-data-block-format) |
-| 54 | `D3D10_SB_OPCODE_MOV` | 4.0 | [mov](#inst_MOV) |
-| 55 | `D3D10_SB_OPCODE_MOVC` | 4.0 | [movc](#inst_MOVC) |
-| 56 | `D3D10_SB_OPCODE_MUL` | 4.0 | [mul](#inst_MUL) |
-| 57 | `D3D10_SB_OPCODE_NE` | 4.0 | [ne](#inst_NE) |
-| 58 | `D3D10_SB_OPCODE_NOP` | 4.0 | [nop](#inst_NOP) |
-| 59 | `D3D10_SB_OPCODE_NOT` | 4.0 | [not](#inst_NOT) |
-| 60 | `D3D10_SB_OPCODE_OR` | 4.0 | [or](#inst_OR) |
-| 61 | `D3D10_SB_OPCODE_RESINFO` | 4.0 | [resinfo](#inst_RESINFO) |
-| 62 | `D3D10_SB_OPCODE_RET` | 4.0 | [ret](#inst_RET) |
-| 63 | `D3D10_SB_OPCODE_RETC` | 4.0 | [retc](#inst_RET_CONDITION) |
-| 64 | `D3D10_SB_OPCODE_ROUND_NE` | 4.0 | [round_ne](#inst_ROUND_NE) |
-| 65 | `D3D10_SB_OPCODE_ROUND_NI` | 4.0 | [round_ni](#inst_ROUND_NI) |
-| 66 | `D3D10_SB_OPCODE_ROUND_PI` | 4.0 | [round_pi](#inst_ROUND_PI) |
-| 67 | `D3D10_SB_OPCODE_ROUND_Z` | 4.0 | [round_z](#inst_ROUND_Z) |
-| 68 | `D3D10_SB_OPCODE_RSQ` | 4.0 | [rsq](#inst_RSQ) |
-| 69 | `D3D10_SB_OPCODE_SAMPLE` | 4.0 | [sample](#inst_SAMPLE) |
-| 70 | `D3D10_SB_OPCODE_SAMPLE_C` | 4.0 | [sample_c](#inst_SAMPLE_C) |
-| 71 | `D3D10_SB_OPCODE_SAMPLE_C_LZ` | 4.0 | [sample_c_lz](#inst_SAMPLE_C_LZ) |
-| 72 | `D3D10_SB_OPCODE_SAMPLE_L` | 4.0 | [sample_l](#inst_SAMPLE_L) |
-| 73 | `D3D10_SB_OPCODE_SAMPLE_D` | 4.0 | [sample_d](#inst_SAMPLE_D) |
-| 74 | `D3D10_SB_OPCODE_SAMPLE_B` | 4.0 | [sample_b](#inst_SAMPLE_B) |
-| 75 | `D3D10_SB_OPCODE_SQRT` | 4.0 | [sqrt](#inst_SQRT) |
-| 76 | `D3D10_SB_OPCODE_SWITCH` | 4.0 | [switch](#inst_SWITCH) |
-| 77 | `D3D10_SB_OPCODE_SINCOS` | 4.0 | [sincos](#inst_SINCOS) |
-| 78 | `D3D10_SB_OPCODE_UDIV` | 4.0 | [udiv](#inst_UDIV) |
-| 79 | `D3D10_SB_OPCODE_ULT` | 4.0 | [ult](#inst_ULT) |
-| 80 | `D3D10_SB_OPCODE_UGE` | 4.0 | [uge](#inst_UGE) |
-| 81 | `D3D10_SB_OPCODE_UMUL` | 4.0 | [umul](#inst_UMUL) |
-| 82 | `D3D10_SB_OPCODE_UMAD` | 4.0 | [umad](#inst_UMAD) |
-| 83 | `D3D10_SB_OPCODE_UMAX` | 4.0 | [umax](#inst_UMAX) |
-| 84 | `D3D10_SB_OPCODE_UMIN` | 4.0 | [umin](#inst_UMIN) |
-| 85 | `D3D10_SB_OPCODE_USHR` | 4.0 | [ushr](#inst_USHR) |
-| 86 | `D3D10_SB_OPCODE_UTOF` | 4.0 | [utof](#inst_UTOF) |
-| 87 | `D3D10_SB_OPCODE_XOR` | 4.0 | [xor](#inst_XOR) |
-| 88 | `D3D10_SB_OPCODE_DCL_RESOURCE` | 4.0 | [dcl_resource](#inst_tDCL) |
-| 89 | `D3D10_SB_OPCODE_DCL_CONSTANT_BUFFER` | 4.0 | [dcl_constant_buffer](#inst_cbDCL) |
-| 90 | `D3D10_SB_OPCODE_DCL_SAMPLER` | 4.0 | [dcl_sampler](#inst_sDCL) |
-| 91 | `D3D10_SB_OPCODE_DCL_INDEX_RANGE` | 4.0 | [dcl_index_range](#inst_indexRange) |
-| 92 | `D3D10_SB_OPCODE_DCL_GS_OUTPUT_PRIMITIVE_TOPOLOGY` | 4.0 | [dcl_gs_output_primitive_topology](#inst_outputTopologyDCL) |
-| 93 | `D3D10_SB_OPCODE_DCL_GS_INPUT_PRIMITIVE` | 4.0 | [dcl_gs_input_primitive](#inst_inputPrimitiveDCL) |
-| 94 | `D3D10_SB_OPCODE_DCL_MAX_OUTPUT_VERTEX_COUNT` | 4.0 | [dcl_max_output_vertex_count](#inst_maxOutputVertexCount) |
-| 95 | `D3D10_SB_OPCODE_DCL_INPUT` | 4.0 | [dcl_input](#inst_vDCL) |
-| 96 | `D3D10_SB_OPCODE_DCL_INPUT_SGV` | 4.0 | [dcl_input_sgv](#inst_vDCL_SV) |
-| 97 | `D3D10_SB_OPCODE_DCL_INPUT_SIV` | 4.0 | [dcl_input_siv](#inst_vDCL_SV) |
-| 98 | `D3D10_SB_OPCODE_DCL_INPUT_PS` | 4.0 | [dcl_input_ps](#inst_vDCL) |
-| 99 | `D3D10_SB_OPCODE_DCL_INPUT_PS_SGV` | 4.0 | [dcl_input_ps_sgv](#inst_vDCL_SV) |
-| 100 | `D3D10_SB_OPCODE_DCL_INPUT_PS_SIV` | 4.0 | [dcl_input_ps_siv](#inst_vDCL_SV) |
-| 101 | `D3D10_SB_OPCODE_DCL_OUTPUT` | 4.0 | [dcl_output](#inst_oDCL) |
-| 102 | `D3D10_SB_OPCODE_DCL_OUTPUT_SGV` | 4.0 | [dcl_output_sgv](#inst_oDCL_SGV) |
-| 103 | `D3D10_SB_OPCODE_DCL_OUTPUT_SIV` | 4.0 | [dcl_output_siv](#inst_oDCL_SIV) |
-| 104 | `D3D10_SB_OPCODE_DCL_TEMPS` | 4.0 | [dcl_temps](#inst_tempDCL) |
-| 105 | `D3D10_SB_OPCODE_DCL_INDEXABLE_TEMP` | 4.0 | [dcl_indexable_temp](#inst_indexableTempDCL) |
-| 106 | `D3D10_SB_OPCODE_DCL_GLOBAL_FLAGS` | 4.0 | [dcl_global_flags](#inst_globalFlagsDCL) |
-| 108 | `D3D10_1_SB_OPCODE_LOD` | 4.1 | [lod](#inst_LOD) |
-| 109 | `D3D10_1_SB_OPCODE_GATHER4` | 4.1 | [gather4](#inst_GATHER4) |
-| 110 | `D3D10_1_SB_OPCODE_SAMPLE_POS` | 4.1 | [sample_pos](#inst_SAMPLEPOS) |
-| 111 | `D3D10_1_SB_OPCODE_SAMPLE_INFO` | 4.1 | [sample_info](#inst_SAMPLEINFO) |
-| 113 | `D3D11_SB_OPCODE_HS_DECLS` | 5.0 | [hs_decls](#inst_HS_DECLS) |
-| 114 | `D3D11_SB_OPCODE_HS_CONTROL_POINT_PHASE` | 5.0 | [hs_control_point_phase](#inst_HS_CONTROL_POINT_PHASE) |
-| 115 | `D3D11_SB_OPCODE_HS_FORK_PHASE` | 5.0 | [hs_fork_phase](#inst_HS_FORK_PHASE) |
-| 116 | `D3D11_SB_OPCODE_HS_JOIN_PHASE` | 5.0 | [hs_join_phase](#inst_HS_JOIN_PHASE) |
-| 117 | `D3D11_SB_OPCODE_EMIT_STREAM` | 5.0 | [emit_stream](#inst_EMIT_STREAM) |
-| 118 | `D3D11_SB_OPCODE_CUT_STREAM` | 5.0 | [cut_stream](#inst_CUT_STREAM) |
-| 119 | `D3D11_SB_OPCODE_EMITTHENCUT_STREAM` | 5.0 | [emitthencut_stream](#inst_EMITTHENCUT_STREAM) |
-| 120 | `D3D11_SB_OPCODE_INTERFACE_CALL` | 5.0 | [interface_call](#inst_FCALL) |
-| 121 | `D3D11_SB_OPCODE_BUFINFO` | 5.0 | [bufinfo](#inst_BUFINFO) |
-| 122 | `D3D11_SB_OPCODE_DERIV_RTX_COARSE` | 5.0 | [deriv_rtx_coarse](#inst_DERIV_RTX_COARSE) |
-| 123 | `D3D11_SB_OPCODE_DERIV_RTX_FINE` | 5.0 | [deriv_rtx_fine](#inst_DERIV_RTX_FINE) |
-| 124 | `D3D11_SB_OPCODE_DERIV_RTY_COARSE` | 5.0 | [deriv_rty_coarse](#inst_DERIV_RTY_COARSE) |
-| 125 | `D3D11_SB_OPCODE_DERIV_RTY_FINE` | 5.0 | [deriv_rty_fine](#inst_DERIV_RTY_FINE) |
-| 126 | `D3D11_SB_OPCODE_GATHER4_C` | 5.0 | [gather4_c](#inst_GATHER4_C) |
-| 127 | `D3D11_SB_OPCODE_GATHER4_PO` | 5.0 | [gather4_po](#inst_GATHER4_PO) |
-| 128 | `D3D11_SB_OPCODE_GATHER4_PO_C` | 5.0 | [gather4_po_c](#inst_GATHER4_PO_C) |
-| 129 | `D3D11_SB_OPCODE_RCP` | 5.0 | [rcp](#inst_RCP) |
-| 130 | `D3D11_SB_OPCODE_F32TOF16` | 5.0 | [f32tof16](#inst_F32TOF16) |
-| 131 | `D3D11_SB_OPCODE_F16TOF32` | 5.0 | [f16tof32](#inst_F16TOF32) |
-| 132 | `D3D11_SB_OPCODE_UADDC` | 5.0 | [uaddc](#inst_UADDC) |
-| 133 | `D3D11_SB_OPCODE_USUBB` | 5.0 | [usubb](#inst_USUBB) |
-| 134 | `D3D11_SB_OPCODE_COUNTBITS` | 5.0 | [countbits](#inst_COUNTBITS) |
-| 135 | `D3D11_SB_OPCODE_FIRSTBIT_HI` | 5.0 | [firstbit_hi](#inst_FIRSTBIT) |
-| 136 | `D3D11_SB_OPCODE_FIRSTBIT_LO` | 5.0 | [firstbit_lo](#inst_FIRSTBIT) |
-| 137 | `D3D11_SB_OPCODE_FIRSTBIT_SHI` | 5.0 | [firstbit_shi](#inst_FIRSTBIT) |
-| 138 | `D3D11_SB_OPCODE_UBFE` | 5.0 | [ubfe](#inst_UBFE) |
-| 139 | `D3D11_SB_OPCODE_IBFE` | 5.0 | [ibfe](#inst_IBFE) |
-| 140 | `D3D11_SB_OPCODE_BFI` | 5.0 | [bfi](#inst_BFI) |
-| 141 | `D3D11_SB_OPCODE_BFREV` | 5.0 | [bfrev](#inst_BFREV) |
-| 142 | `D3D11_SB_OPCODE_SWAPC` | 5.0 | [swapc](#inst_SWAPC) |
-| 143 | `D3D11_SB_OPCODE_DCL_STREAM` | 5.0 | [dcl_stream](#inst_DCL_STREAM) |
-| 144 | `D3D11_SB_OPCODE_DCL_FUNCTION_BODY` | 5.0 | [dcl_function_body](#inst_DCL_FUNCTION_BODY) |
-| 145 | `D3D11_SB_OPCODE_DCL_FUNCTION_TABLE` | 5.0 | [dcl_function_table](#inst_DCL_FUNCTION_TABLE) |
-| 146 | `D3D11_SB_OPCODE_DCL_INTERFACE` | 5.0 | [dcl_interface](#inst_DCL_INTERFACE) |
-| 147 | `D3D11_SB_OPCODE_DCL_INPUT_CONTROL_POINT_COUNT` | 5.0 | [dcl_input_control_point_count](#inst_DCL_INPUT_CONTROL_POINT_COUNT) |
-| 148 | `D3D11_SB_OPCODE_DCL_OUTPUT_CONTROL_POINT_COUNT` | 5.0 | [dcl_output_control_point_count](#inst_DCL_OUTPUT_CONTROL_POINT_COUNT) |
-| 149 | `D3D11_SB_OPCODE_DCL_TESS_DOMAIN` | 5.0 | [dcl_tess_domain](#inst_DCL_TESSELLATOR_DOMAIN) |
-| 150 | `D3D11_SB_OPCODE_DCL_TESS_PARTITIONING` | 5.0 | [dcl_tess_partitioning](#inst_DCL_TESSELLATOR_PARTITIONING) |
-| 151 | `D3D11_SB_OPCODE_DCL_TESS_OUTPUT_PRIMITIVE` | 5.0 | [dcl_tess_output_primitive](#inst_DCL_TESSELLATOR_OUTPUT_PRIMITIVE) |
-| 152 | `D3D11_SB_OPCODE_DCL_HS_MAX_TESSFACTOR` | 5.0 | [dcl_hs_max_tessfactor](#inst_DCL_MAX_TESSFACTOR) |
-| 153 | `D3D11_SB_OPCODE_DCL_HS_FORK_PHASE_INSTANCE_COUNT` | 5.0 | [dcl_hs_fork_phase_instance_count](#inst_DCL_HS_FORK_PHASE_INSTANCE_COUNT) |
-| 154 | `D3D11_SB_OPCODE_DCL_HS_JOIN_PHASE_INSTANCE_COUNT` | 5.0 | [dcl_hs_join_phase_instance_count](#inst_DCL_HS_JOIN_PHASE_INSTANCE_COUNT) |
-| 155 | `D3D11_SB_OPCODE_DCL_THREAD_GROUP` | 5.0 | [dcl_thread_group](#inst_threadGroupDCL) |
-| 156 | `D3D11_SB_OPCODE_DCL_UNORDERED_ACCESS_VIEW_TYPED` | 5.0 | [dcl_unordered_access_view_typed](#inst_uDCLTyped) |
-| 157 | `D3D11_SB_OPCODE_DCL_UNORDERED_ACCESS_VIEW_RAW` | 5.0 | [dcl_unordered_access_view_raw](#inst_uDCLRaw) |
-| 158 | `D3D11_SB_OPCODE_DCL_UNORDERED_ACCESS_VIEW_STRUCTURED` | 5.0 | [dcl_unordered_access_view_structured](#inst_uDCLStructured) |
-| 159 | `D3D11_SB_OPCODE_DCL_THREAD_GROUP_SHARED_MEMORY_RAW` | 5.0 | [dcl_thread_group_shared_memory_raw](#inst_gDCLRaw) |
-| 160 | `D3D11_SB_OPCODE_DCL_THREAD_GROUP_SHARED_MEMORY_STRUCTURED` | 5.0 | [dcl_thread_group_shared_memory_structured](#inst_gDCLStructured) |
-| 161 | `D3D11_SB_OPCODE_DCL_RESOURCE_RAW` | 5.0 | [dcl_resource_raw](#inst_tDCLRaw) |
-| 162 | `D3D11_SB_OPCODE_DCL_RESOURCE_STRUCTURED` | 5.0 | [dcl_resource_structured](#inst_tDCLStructured) |
-| 163 | `D3D11_SB_OPCODE_LD_UAV_TYPED` | 5.0 | [ld_uav_typed](#inst_LD_UAV_TYPED) |
-| 164 | `D3D11_SB_OPCODE_STORE_UAV_TYPED` | 5.0 | [store_uav_typed](#inst_STORE_UAV_TYPED) |
-| 165 | `D3D11_SB_OPCODE_LD_RAW` | 5.0 | [ld_raw](#inst_LD_RAW) |
-| 166 | `D3D11_SB_OPCODE_STORE_RAW` | 5.0 | [store_raw](#inst_STORE_RAW) |
-| 167 | `D3D11_SB_OPCODE_LD_STRUCTURED` | 5.0 | [ld_structured](#inst_LD_STRUCTURED) |
-| 168 | `D3D11_SB_OPCODE_STORE_STRUCTURED` | 5.0 | [store_structured](#inst_STORE_STRUCTURED) |
-| 169 | `D3D11_SB_OPCODE_ATOMIC_AND` | 5.0 | [atomic_and](#inst_ATOMIC_AND) |
-| 170 | `D3D11_SB_OPCODE_ATOMIC_OR` | 5.0 | [atomic_or](#inst_ATOMIC_OR) |
-| 171 | `D3D11_SB_OPCODE_ATOMIC_XOR` | 5.0 | [atomic_xor](#inst_ATOMIC_XOR) |
-| 172 | `D3D11_SB_OPCODE_ATOMIC_CMP_STORE` | 5.0 | [atomic_cmp_store](#inst_ATOMIC_CMP_STORE) |
-| 173 | `D3D11_SB_OPCODE_ATOMIC_IADD` | 5.0 | [atomic_iadd](#inst_ATOMIC_IADD) |
-| 174 | `D3D11_SB_OPCODE_ATOMIC_IMAX` | 5.0 | [atomic_imax](#inst_ATOMIC_IMAX) |
-| 175 | `D3D11_SB_OPCODE_ATOMIC_IMIN` | 5.0 | [atomic_imin](#inst_ATOMIC_IMIN) |
-| 176 | `D3D11_SB_OPCODE_ATOMIC_UMAX` | 5.0 | [atomic_umax](#inst_ATOMIC_UMAX) |
-| 177 | `D3D11_SB_OPCODE_ATOMIC_UMIN` | 5.0 | [atomic_umin](#inst_ATOMIC_UMIN) |
-| 178 | `D3D11_SB_OPCODE_IMM_ATOMIC_ALLOC` | 5.0 | [imm_atomic_alloc](#inst_IMM_ATOMIC_ALLOC) |
-| 179 | `D3D11_SB_OPCODE_IMM_ATOMIC_CONSUME` | 5.0 | [imm_atomic_consume](#inst_IMM_ATOMIC_CONSUME) |
-| 180 | `D3D11_SB_OPCODE_IMM_ATOMIC_IADD` | 5.0 | [imm_atomic_iadd](#inst_IMM_ATOMIC_IADD) |
-| 181 | `D3D11_SB_OPCODE_IMM_ATOMIC_AND` | 5.0 | [imm_atomic_and](#inst_IMM_ATOMIC_AND) |
-| 182 | `D3D11_SB_OPCODE_IMM_ATOMIC_OR` | 5.0 | [imm_atomic_or](#inst_IMM_ATOMIC_OR) |
-| 183 | `D3D11_SB_OPCODE_IMM_ATOMIC_XOR` | 5.0 | [imm_atomic_xor](#inst_IMM_ATOMIC_XOR) |
-| 184 | `D3D11_SB_OPCODE_IMM_ATOMIC_EXCH` | 5.0 | [imm_atomic_exch](#inst_IMM_ATOMIC_EXCH) |
-| 185 | `D3D11_SB_OPCODE_IMM_ATOMIC_CMP_EXCH` | 5.0 | [imm_atomic_cmp_exch](#inst_IMM_ATOMIC_CMP_EXCH) |
-| 186 | `D3D11_SB_OPCODE_IMM_ATOMIC_IMAX` | 5.0 | [imm_atomic_imax](#inst_IMM_ATOMIC_IMAX) |
-| 187 | `D3D11_SB_OPCODE_IMM_ATOMIC_IMIN` | 5.0 | [imm_atomic_imin](#inst_IMM_ATOMIC_IMIN) |
-| 188 | `D3D11_SB_OPCODE_IMM_ATOMIC_UMAX` | 5.0 | [imm_atomic_umax](#inst_IMM_ATOMIC_UMAX) |
-| 189 | `D3D11_SB_OPCODE_IMM_ATOMIC_UMIN` | 5.0 | [imm_atomic_umin](#inst_IMM_ATOMIC_UMIN) |
-| 190 | `D3D11_SB_OPCODE_SYNC` | 5.0 | [sync](#inst_SYNC) |
-| 191 | `D3D11_SB_OPCODE_DADD` | 5.0 | [dadd](#inst_DADD) |
-| 192 | `D3D11_SB_OPCODE_DMAX` | 5.0 | [dmax](#inst_DMAX) |
-| 193 | `D3D11_SB_OPCODE_DMIN` | 5.0 | [dmin](#inst_DMIN) |
-| 194 | `D3D11_SB_OPCODE_DMUL` | 5.0 | [dmul](#inst_DMUL) |
-| 195 | `D3D11_SB_OPCODE_DEQ` | 5.0 | [deq](#inst_DEQ) |
-| 196 | `D3D11_SB_OPCODE_DGE` | 5.0 | [dge](#inst_DGE) |
-| 197 | `D3D11_SB_OPCODE_DLT` | 5.0 | [dlt](#inst_DLT) |
-| 198 | `D3D11_SB_OPCODE_DNE` | 5.0 | [dne](#inst_DNE) |
-| 199 | `D3D11_SB_OPCODE_DMOV` | 5.0 | [dmov](#inst_DMOV) |
-| 200 | `D3D11_SB_OPCODE_DMOVC` | 5.0 | [dmovc](#inst_DMOVC) |
-| 201 | `D3D11_SB_OPCODE_DTOF` | 5.0 | [dtof](#inst_DTOF) |
-| 202 | `D3D11_SB_OPCODE_FTOD` | 5.0 | [ftod](#inst_FTOD) |
-| 203 | `D3D11_SB_OPCODE_EVAL_SNAPPED` | 5.0 | [eval_snapped](#inst_EVAL_SNAPPED) |
-| 204 | `D3D11_SB_OPCODE_EVAL_SAMPLE_INDEX` | 5.0 | [eval_sample_index](#inst_EVAL_SAMPLE_INDEX) |
-| 205 | `D3D11_SB_OPCODE_EVAL_CENTROID` | 5.0 | [eval_centroid](#inst_EVAL_CENTROID) |
-| 206 | `D3D11_SB_OPCODE_DCL_GS_INSTANCE_COUNT` | 5.0 | [dcl_gs_instance_count](#inst_vGSInstanceIDDCL) |
-| 207 | `D3D11_SB_OPCODE_ABORT` | 5.0 | [abort](#debug-instructions) |
-| 208 | `D3D11_SB_OPCODE_DEBUG_BREAK` | 5.0 | [debug_break](#debug-instructions) |
-| 210 | `D3D11_1_SB_OPCODE_DDIV` | 5.0 (double/extended numeric) | [ddiv](#inst_DDIV) |
-| 211 | `D3D11_1_SB_OPCODE_DFMA` | 5.0 (double/extended numeric) | [dfma](#inst_DFMA) |
-| 212 | `D3D11_1_SB_OPCODE_DRCP` | 5.0 (double/extended numeric) | [drcp](#inst_DRCP) |
-| 213 | `D3D11_1_SB_OPCODE_MSAD` | 5.0 (double/extended numeric) | [msad](#inst_MSAD) |
-| 214 | `D3D11_1_SB_OPCODE_DTOI` | 5.0 (double/extended numeric) | [dtoi](#inst_DTOI) |
-| 215 | `D3D11_1_SB_OPCODE_DTOU` | 5.0 (double/extended numeric) | [dtou](#inst_DTOU) |
-| 216 | `D3D11_1_SB_OPCODE_ITOD` | 5.0 (double/extended numeric) | [itod](#inst_ITOD) |
-| 217 | `D3D11_1_SB_OPCODE_UTOD` | 5.0 (double/extended numeric) | [utod](#inst_UTOD) |
-| 219 | `D3DWDDM1_3_SB_OPCODE_GATHER4_FEEDBACK` | 5.0 (mapping status/clamp) | [gather4_feedback](#inst_GATHER4) |
-| 220 | `D3DWDDM1_3_SB_OPCODE_GATHER4_C_FEEDBACK` | 5.0 (mapping status/clamp) | [gather4_c_feedback](#inst_GATHER4_C) |
-| 221 | `D3DWDDM1_3_SB_OPCODE_GATHER4_PO_FEEDBACK` | 5.0 (mapping status/clamp) | [gather4_po_feedback](#inst_GATHER4_PO) |
-| 222 | `D3DWDDM1_3_SB_OPCODE_GATHER4_PO_C_FEEDBACK` | 5.0 (mapping status/clamp) | [gather4_po_c_feedback](#inst_GATHER4_PO_C) |
-| 223 | `D3DWDDM1_3_SB_OPCODE_LD_FEEDBACK` | 5.0 (mapping status/clamp) | [ld_feedback](#inst_LD) |
-| 224 | `D3DWDDM1_3_SB_OPCODE_LD_MS_FEEDBACK` | 5.0 (mapping status/clamp) | [ld_ms_feedback](#inst_LD2DMS) |
-| 225 | `D3DWDDM1_3_SB_OPCODE_LD_UAV_TYPED_FEEDBACK` | 5.0 (mapping status/clamp) | [ld_uav_typed_feedback](#inst_LD_UAV_TYPED) |
-| 226 | `D3DWDDM1_3_SB_OPCODE_LD_RAW_FEEDBACK` | 5.0 (mapping status/clamp) | [ld_raw_feedback](#inst_LD_RAW) |
-| 227 | `D3DWDDM1_3_SB_OPCODE_LD_STRUCTURED_FEEDBACK` | 5.0 (mapping status/clamp) | [ld_structured_feedback](#inst_LD_STRUCTURED) |
-| 228 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_L_FEEDBACK` | 5.0 (mapping status/clamp) | [sample_l_feedback](#inst_SAMPLE_L) |
-| 229 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_C_LZ_FEEDBACK` | 5.0 (mapping status/clamp) | [sample_c_lz_feedback](#inst_SAMPLE_C_LZ) |
-| 230 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | [sample_clamp_feedback](#inst_SAMPLE) |
-| 231 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_B_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | [sample_b_clamp_feedback](#inst_SAMPLE_B) |
-| 232 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_D_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | [sample_d_clamp_feedback](#inst_SAMPLE_D) |
-| 233 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_C_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | [sample_c_clamp_feedback](#inst_SAMPLE_C) |
-| 234 | `D3DWDDM1_3_SB_OPCODE_CHECK_ACCESS_FULLY_MAPPED` | 5.0 (mapping status/clamp) | [check_access_fully_mapped](#inst_CHECKACCESSMAPPED) |
+The Stages column identifies the D3D12 stages that use each opcode. **All** includes VS, HS, DS, GS, PS and CS. **Graphics** excludes CS. A dash marks historical opcodes unsupported in D3D12. The [shader profile](#profile-stage-availability), operands and instruction modifiers can further restrict use. For example, graphics shaders support only the `sync_uglobal` form of [`sync`](#inst_SYNC).
+
+In a [hull shader](tessellation.md#dxbc-hull-processing), executable instructions run in the control point, fork or join phases. The [declarations section](tessellation.md#hull-state) contains no executable instructions. Some restrictions depend on the operand rather than the opcode. For example, `dcl_input` can declare [`vOutputControlPointID`](#inst_DCL_INPUT_OUTPUTCONTROLPOINTID) only in the control point phase, [`vForkInstanceID`](#inst_DCL_INPUT_FORKINSTANCEID) only in a fork phase and [`vJoinInstanceID`](#inst_DCL_INPUT_JOININSTANCEID) only in a join phase.
+
+| Token | Opcode enum | Introduced in | Stages | Instruction reference |
+|---|---|---|---|---|
+| 0 | `D3D10_SB_OPCODE_ADD` | 4.0 | All | [add](#inst_ADD) |
+| 1 | `D3D10_SB_OPCODE_AND` | 4.0 | All | [and](#inst_AND) |
+| 2 | `D3D10_SB_OPCODE_BREAK` | 4.0 | All | [break](#inst_BREAK) |
+| 3 | `D3D10_SB_OPCODE_BREAKC` | 4.0 | All | [breakc](#inst_BREAK_CONDITION) |
+| 4 | `D3D10_SB_OPCODE_CALL` | 4.0 | All | [call](#inst_CALL) |
+| 5 | `D3D10_SB_OPCODE_CALLC` | 4.0 | All | [callc](#inst_CALL_CONDITION) |
+| 6 | `D3D10_SB_OPCODE_CASE` | 4.0 | All | [case](#inst_CASE) |
+| 7 | `D3D10_SB_OPCODE_CONTINUE` | 4.0 | All | [continue](#inst_CONTINUE) |
+| 8 | `D3D10_SB_OPCODE_CONTINUEC` | 4.0 | All | [continuec](#inst_CONTINUE_CONDITION) |
+| 9 | `D3D10_SB_OPCODE_CUT` | 4.0 | GS | [cut](#inst_CUT) |
+| 10 | `D3D10_SB_OPCODE_DEFAULT` | 4.0 | All | [default](#inst_DEFAULT) |
+| 11 | `D3D10_SB_OPCODE_DERIV_RTX` | 4.0 | PS | [deriv_rtx](#legacy-derivatives) |
+| 12 | `D3D10_SB_OPCODE_DERIV_RTY` | 4.0 | PS | [deriv_rty](#legacy-derivatives) |
+| 13 | `D3D10_SB_OPCODE_DISCARD` | 4.0 | PS | [discard](#inst_DISCARD) |
+| 14 | `D3D10_SB_OPCODE_DIV` | 4.0 | All | [div](#inst_DIV) |
+| 15 | `D3D10_SB_OPCODE_DP2` | 4.0 | All | [dp2](#inst_DP2) |
+| 16 | `D3D10_SB_OPCODE_DP3` | 4.0 | All | [dp3](#inst_DP3) |
+| 17 | `D3D10_SB_OPCODE_DP4` | 4.0 | All | [dp4](#inst_DP4) |
+| 18 | `D3D10_SB_OPCODE_ELSE` | 4.0 | All | [else](#inst_ELSE) |
+| 19 | `D3D10_SB_OPCODE_EMIT` | 4.0 | GS | [emit](#inst_EMIT) |
+| 20 | `D3D10_SB_OPCODE_EMITTHENCUT` | 4.0 | GS | [emitthencut](#inst_EMITTHENCUT) |
+| 21 | `D3D10_SB_OPCODE_ENDIF` | 4.0 | All | [endif](#inst_ENDIF) |
+| 22 | `D3D10_SB_OPCODE_ENDLOOP` | 4.0 | All | [endloop](#inst_ENDLOOP) |
+| 23 | `D3D10_SB_OPCODE_ENDSWITCH` | 4.0 | All | [endswitch](#inst_ENDSWITCH) |
+| 24 | `D3D10_SB_OPCODE_EQ` | 4.0 | All | [eq](#inst_EQ) |
+| 25 | `D3D10_SB_OPCODE_EXP` | 4.0 | All | [exp](#inst_EXP) |
+| 26 | `D3D10_SB_OPCODE_FRC` | 4.0 | All | [frc](#inst_FRC) |
+| 27 | `D3D10_SB_OPCODE_FTOI` | 4.0 | All | [ftoi](#inst_FTOI) |
+| 28 | `D3D10_SB_OPCODE_FTOU` | 4.0 | All | [ftou](#inst_FTOU) |
+| 29 | `D3D10_SB_OPCODE_GE` | 4.0 | All | [ge](#inst_GE) |
+| 30 | `D3D10_SB_OPCODE_IADD` | 4.0 | All | [iadd](#inst_IADD) |
+| 31 | `D3D10_SB_OPCODE_IF` | 4.0 | All | [if](#inst_IF_CONDITION) |
+| 32 | `D3D10_SB_OPCODE_IEQ` | 4.0 | All | [ieq](#inst_IEQ) |
+| 33 | `D3D10_SB_OPCODE_IGE` | 4.0 | All | [ige](#inst_IGE) |
+| 34 | `D3D10_SB_OPCODE_ILT` | 4.0 | All | [ilt](#inst_ILT) |
+| 35 | `D3D10_SB_OPCODE_IMAD` | 4.0 | All | [imad](#inst_IMAD) |
+| 36 | `D3D10_SB_OPCODE_IMAX` | 4.0 | All | [imax](#inst_IMAX) |
+| 37 | `D3D10_SB_OPCODE_IMIN` | 4.0 | All | [imin](#inst_IMIN) |
+| 38 | `D3D10_SB_OPCODE_IMUL` | 4.0 | All | [imul](#inst_IMUL) |
+| 39 | `D3D10_SB_OPCODE_INE` | 4.0 | All | [ine](#inst_INE) |
+| 40 | `D3D10_SB_OPCODE_INEG` | 4.0 | All | [ineg](#inst_INEG) |
+| 41 | `D3D10_SB_OPCODE_ISHL` | 4.0 | All | [ishl](#inst_ISHL) |
+| 42 | `D3D10_SB_OPCODE_ISHR` | 4.0 | All | [ishr](#inst_ISHR) |
+| 43 | `D3D10_SB_OPCODE_ITOF` | 4.0 | All | [itof](#inst_ITOF) |
+| 44 | `D3D10_SB_OPCODE_LABEL` | 4.0 | All | [label](#inst_LABEL) |
+| 45 | `D3D10_SB_OPCODE_LD` | 4.0 | All | [ld](#inst_LD) |
+| 46 | `D3D10_SB_OPCODE_LD_MS` | 4.0 | All | [ld_ms](#inst_LD2DMS) |
+| 47 | `D3D10_SB_OPCODE_LOG` | 4.0 | All | [log](#inst_LOG) |
+| 48 | `D3D10_SB_OPCODE_LOOP` | 4.0 | All | [loop](#inst_LOOP) |
+| 49 | `D3D10_SB_OPCODE_LT` | 4.0 | All | [lt](#inst_LT) |
+| 50 | `D3D10_SB_OPCODE_MAD` | 4.0 | All | [mad](#inst_MAD) |
+| 51 | `D3D10_SB_OPCODE_MIN` | 4.0 | All | [min](#inst_MIN) |
+| 52 | `D3D10_SB_OPCODE_MAX` | 4.0 | All | [max](#inst_MAX) |
+| 53 | `D3D10_SB_OPCODE_CUSTOMDATA` | 4.0 | All | [customdata](#encoding-custom-data-block-format) |
+| 54 | `D3D10_SB_OPCODE_MOV` | 4.0 | All | [mov](#inst_MOV) |
+| 55 | `D3D10_SB_OPCODE_MOVC` | 4.0 | All | [movc](#inst_MOVC) |
+| 56 | `D3D10_SB_OPCODE_MUL` | 4.0 | All | [mul](#inst_MUL) |
+| 57 | `D3D10_SB_OPCODE_NE` | 4.0 | All | [ne](#inst_NE) |
+| 58 | `D3D10_SB_OPCODE_NOP` | 4.0 | All | [nop](#inst_NOP) |
+| 59 | `D3D10_SB_OPCODE_NOT` | 4.0 | All | [not](#inst_NOT) |
+| 60 | `D3D10_SB_OPCODE_OR` | 4.0 | All | [or](#inst_OR) |
+| 61 | `D3D10_SB_OPCODE_RESINFO` | 4.0 | All | [resinfo](#inst_RESINFO) |
+| 62 | `D3D10_SB_OPCODE_RET` | 4.0 | All | [ret](#inst_RET) |
+| 63 | `D3D10_SB_OPCODE_RETC` | 4.0 | All | [retc](#inst_RET_CONDITION) |
+| 64 | `D3D10_SB_OPCODE_ROUND_NE` | 4.0 | All | [round_ne](#inst_ROUND_NE) |
+| 65 | `D3D10_SB_OPCODE_ROUND_NI` | 4.0 | All | [round_ni](#inst_ROUND_NI) |
+| 66 | `D3D10_SB_OPCODE_ROUND_PI` | 4.0 | All | [round_pi](#inst_ROUND_PI) |
+| 67 | `D3D10_SB_OPCODE_ROUND_Z` | 4.0 | All | [round_z](#inst_ROUND_Z) |
+| 68 | `D3D10_SB_OPCODE_RSQ` | 4.0 | All | [rsq](#inst_RSQ) |
+| 69 | `D3D10_SB_OPCODE_SAMPLE` | 4.0 | PS | [sample](#inst_SAMPLE) |
+| 70 | `D3D10_SB_OPCODE_SAMPLE_C` | 4.0 | PS | [sample_c](#inst_SAMPLE_C) |
+| 71 | `D3D10_SB_OPCODE_SAMPLE_C_LZ` | 4.0 | All | [sample_c_lz](#inst_SAMPLE_C_LZ) |
+| 72 | `D3D10_SB_OPCODE_SAMPLE_L` | 4.0 | All | [sample_l](#inst_SAMPLE_L) |
+| 73 | `D3D10_SB_OPCODE_SAMPLE_D` | 4.0 | All | [sample_d](#inst_SAMPLE_D) |
+| 74 | `D3D10_SB_OPCODE_SAMPLE_B` | 4.0 | PS | [sample_b](#inst_SAMPLE_B) |
+| 75 | `D3D10_SB_OPCODE_SQRT` | 4.0 | All | [sqrt](#inst_SQRT) |
+| 76 | `D3D10_SB_OPCODE_SWITCH` | 4.0 | All | [switch](#inst_SWITCH) |
+| 77 | `D3D10_SB_OPCODE_SINCOS` | 4.0 | All | [sincos](#inst_SINCOS) |
+| 78 | `D3D10_SB_OPCODE_UDIV` | 4.0 | All | [udiv](#inst_UDIV) |
+| 79 | `D3D10_SB_OPCODE_ULT` | 4.0 | All | [ult](#inst_ULT) |
+| 80 | `D3D10_SB_OPCODE_UGE` | 4.0 | All | [uge](#inst_UGE) |
+| 81 | `D3D10_SB_OPCODE_UMUL` | 4.0 | All | [umul](#inst_UMUL) |
+| 82 | `D3D10_SB_OPCODE_UMAD` | 4.0 | All | [umad](#inst_UMAD) |
+| 83 | `D3D10_SB_OPCODE_UMAX` | 4.0 | All | [umax](#inst_UMAX) |
+| 84 | `D3D10_SB_OPCODE_UMIN` | 4.0 | All | [umin](#inst_UMIN) |
+| 85 | `D3D10_SB_OPCODE_USHR` | 4.0 | All | [ushr](#inst_USHR) |
+| 86 | `D3D10_SB_OPCODE_UTOF` | 4.0 | All | [utof](#inst_UTOF) |
+| 87 | `D3D10_SB_OPCODE_XOR` | 4.0 | All | [xor](#inst_XOR) |
+| 88 | `D3D10_SB_OPCODE_DCL_RESOURCE` | 4.0 | All | [dcl_resource](#inst_tDCL) |
+| 89 | `D3D10_SB_OPCODE_DCL_CONSTANT_BUFFER` | 4.0 | All | [dcl_constant_buffer](#inst_cbDCL) |
+| 90 | `D3D10_SB_OPCODE_DCL_SAMPLER` | 4.0 | All | [dcl_sampler](#inst_sDCL) |
+| 91 | `D3D10_SB_OPCODE_DCL_INDEX_RANGE` | 4.0 | Graphics | [dcl_index_range](#inst_indexRange) |
+| 92 | `D3D10_SB_OPCODE_DCL_GS_OUTPUT_PRIMITIVE_TOPOLOGY` | 4.0 | GS | [dcl_gs_output_primitive_topology](#inst_outputTopologyDCL) |
+| 93 | `D3D10_SB_OPCODE_DCL_GS_INPUT_PRIMITIVE` | 4.0 | GS | [dcl_gs_input_primitive](#inst_inputPrimitiveDCL) |
+| 94 | `D3D10_SB_OPCODE_DCL_MAX_OUTPUT_VERTEX_COUNT` | 4.0 | GS | [dcl_max_output_vertex_count](#inst_maxOutputVertexCount) |
+| 95 | `D3D10_SB_OPCODE_DCL_INPUT` | 4.0 | All | [dcl_input](#inst_vDCL) |
+| 96 | `D3D10_SB_OPCODE_DCL_INPUT_SGV` | 4.0 | All | [dcl_input_sgv](#inst_vDCL_SV) |
+| 97 | `D3D10_SB_OPCODE_DCL_INPUT_SIV` | 4.0 | VS, HS, DS, GS | [dcl_input_siv](#inst_vDCL_SV) |
+| 98 | `D3D10_SB_OPCODE_DCL_INPUT_PS` | 4.0 | PS | [dcl_input_ps](#inst_vDCL) |
+| 99 | `D3D10_SB_OPCODE_DCL_INPUT_PS_SGV` | 4.0 | PS | [dcl_input_ps_sgv](#inst_vDCL_SV) |
+| 100 | `D3D10_SB_OPCODE_DCL_INPUT_PS_SIV` | 4.0 | PS | [dcl_input_ps_siv](#inst_vDCL_SV) |
+| 101 | `D3D10_SB_OPCODE_DCL_OUTPUT` | 4.0 | Graphics | [dcl_output](#inst_oDCL) |
+| 102 | `D3D10_SB_OPCODE_DCL_OUTPUT_SGV` | 4.0 | GS | [dcl_output_sgv](#inst_oDCL_SGV) |
+| 103 | `D3D10_SB_OPCODE_DCL_OUTPUT_SIV` | 4.0 | VS, HS, DS, GS | [dcl_output_siv](#inst_oDCL_SIV) |
+| 104 | `D3D10_SB_OPCODE_DCL_TEMPS` | 4.0 | All | [dcl_temps](#inst_tempDCL) |
+| 105 | `D3D10_SB_OPCODE_DCL_INDEXABLE_TEMP` | 4.0 | All | [dcl_indexable_temp](#inst_indexableTempDCL) |
+| 106 | `D3D10_SB_OPCODE_DCL_GLOBAL_FLAGS` | 4.0 | All | [dcl_global_flags](#inst_globalFlagsDCL) |
+| 108 | `D3D10_1_SB_OPCODE_LOD` | 4.1 | PS | [lod](#inst_LOD) |
+| 109 | `D3D10_1_SB_OPCODE_GATHER4` | 4.1 | All | [gather4](#inst_GATHER4) |
+| 110 | `D3D10_1_SB_OPCODE_SAMPLE_POS` | 4.1 | All | [sample_pos](#inst_SAMPLEPOS) |
+| 111 | `D3D10_1_SB_OPCODE_SAMPLE_INFO` | 4.1 | All | [sample_info](#inst_SAMPLEINFO) |
+| 113 | `D3D11_SB_OPCODE_HS_DECLS` | 5.0 | HS declarations | [hs_decls](#inst_HS_DECLS) |
+| 114 | `D3D11_SB_OPCODE_HS_CONTROL_POINT_PHASE` | 5.0 | HS control point | [hs_control_point_phase](#inst_HS_CONTROL_POINT_PHASE) |
+| 115 | `D3D11_SB_OPCODE_HS_FORK_PHASE` | 5.0 | HS fork | [hs_fork_phase](#inst_HS_FORK_PHASE) |
+| 116 | `D3D11_SB_OPCODE_HS_JOIN_PHASE` | 5.0 | HS join | [hs_join_phase](#inst_HS_JOIN_PHASE) |
+| 117 | `D3D11_SB_OPCODE_EMIT_STREAM` | 5.0 | GS | [emit_stream](#inst_EMIT_STREAM) |
+| 118 | `D3D11_SB_OPCODE_CUT_STREAM` | 5.0 | GS | [cut_stream](#inst_CUT_STREAM) |
+| 119 | `D3D11_SB_OPCODE_EMITTHENCUT_STREAM` | 5.0 | GS | [emitthencut_stream](#inst_EMITTHENCUT_STREAM) |
+| 120 | `D3D11_SB_OPCODE_INTERFACE_CALL` | 5.0 | - | [interface_call](#inst_FCALL) |
+| 121 | `D3D11_SB_OPCODE_BUFINFO` | 5.0 | All | [bufinfo](#inst_BUFINFO) |
+| 122 | `D3D11_SB_OPCODE_DERIV_RTX_COARSE` | 5.0 | PS | [deriv_rtx_coarse](#inst_DERIV_RTX_COARSE) |
+| 123 | `D3D11_SB_OPCODE_DERIV_RTX_FINE` | 5.0 | PS | [deriv_rtx_fine](#inst_DERIV_RTX_FINE) |
+| 124 | `D3D11_SB_OPCODE_DERIV_RTY_COARSE` | 5.0 | PS | [deriv_rty_coarse](#inst_DERIV_RTY_COARSE) |
+| 125 | `D3D11_SB_OPCODE_DERIV_RTY_FINE` | 5.0 | PS | [deriv_rty_fine](#inst_DERIV_RTY_FINE) |
+| 126 | `D3D11_SB_OPCODE_GATHER4_C` | 5.0 | All | [gather4_c](#inst_GATHER4_C) |
+| 127 | `D3D11_SB_OPCODE_GATHER4_PO` | 5.0 | All | [gather4_po](#inst_GATHER4_PO) |
+| 128 | `D3D11_SB_OPCODE_GATHER4_PO_C` | 5.0 | All | [gather4_po_c](#inst_GATHER4_PO_C) |
+| 129 | `D3D11_SB_OPCODE_RCP` | 5.0 | All | [rcp](#inst_RCP) |
+| 130 | `D3D11_SB_OPCODE_F32TOF16` | 5.0 | All | [f32tof16](#inst_F32TOF16) |
+| 131 | `D3D11_SB_OPCODE_F16TOF32` | 5.0 | All | [f16tof32](#inst_F16TOF32) |
+| 132 | `D3D11_SB_OPCODE_UADDC` | 5.0 | All | [uaddc](#inst_UADDC) |
+| 133 | `D3D11_SB_OPCODE_USUBB` | 5.0 | All | [usubb](#inst_USUBB) |
+| 134 | `D3D11_SB_OPCODE_COUNTBITS` | 5.0 | All | [countbits](#inst_COUNTBITS) |
+| 135 | `D3D11_SB_OPCODE_FIRSTBIT_HI` | 5.0 | All | [firstbit_hi](#inst_FIRSTBIT) |
+| 136 | `D3D11_SB_OPCODE_FIRSTBIT_LO` | 5.0 | All | [firstbit_lo](#inst_FIRSTBIT) |
+| 137 | `D3D11_SB_OPCODE_FIRSTBIT_SHI` | 5.0 | All | [firstbit_shi](#inst_FIRSTBIT) |
+| 138 | `D3D11_SB_OPCODE_UBFE` | 5.0 | All | [ubfe](#inst_UBFE) |
+| 139 | `D3D11_SB_OPCODE_IBFE` | 5.0 | All | [ibfe](#inst_IBFE) |
+| 140 | `D3D11_SB_OPCODE_BFI` | 5.0 | All | [bfi](#inst_BFI) |
+| 141 | `D3D11_SB_OPCODE_BFREV` | 5.0 | All | [bfrev](#inst_BFREV) |
+| 142 | `D3D11_SB_OPCODE_SWAPC` | 5.0 | All | [swapc](#inst_SWAPC) |
+| 143 | `D3D11_SB_OPCODE_DCL_STREAM` | 5.0 | GS | [dcl_stream](#inst_DCL_STREAM) |
+| 144 | `D3D11_SB_OPCODE_DCL_FUNCTION_BODY` | 5.0 | - | [dcl_function_body](#inst_DCL_FUNCTION_BODY) |
+| 145 | `D3D11_SB_OPCODE_DCL_FUNCTION_TABLE` | 5.0 | - | [dcl_function_table](#inst_DCL_FUNCTION_TABLE) |
+| 146 | `D3D11_SB_OPCODE_DCL_INTERFACE` | 5.0 | - | [dcl_interface](#inst_DCL_INTERFACE) |
+| 147 | `D3D11_SB_OPCODE_DCL_INPUT_CONTROL_POINT_COUNT` | 5.0 | HS declarations, DS | [dcl_input_control_point_count](#inst_DCL_INPUT_CONTROL_POINT_COUNT) |
+| 148 | `D3D11_SB_OPCODE_DCL_OUTPUT_CONTROL_POINT_COUNT` | 5.0 | HS declarations | [dcl_output_control_point_count](#inst_DCL_OUTPUT_CONTROL_POINT_COUNT) |
+| 149 | `D3D11_SB_OPCODE_DCL_TESS_DOMAIN` | 5.0 | HS declarations, DS | [dcl_tess_domain](#inst_DCL_TESSELLATOR_DOMAIN) |
+| 150 | `D3D11_SB_OPCODE_DCL_TESS_PARTITIONING` | 5.0 | HS declarations | [dcl_tess_partitioning](#inst_DCL_TESSELLATOR_PARTITIONING) |
+| 151 | `D3D11_SB_OPCODE_DCL_TESS_OUTPUT_PRIMITIVE` | 5.0 | HS declarations | [dcl_tess_output_primitive](#inst_DCL_TESSELLATOR_OUTPUT_PRIMITIVE) |
+| 152 | `D3D11_SB_OPCODE_DCL_HS_MAX_TESSFACTOR` | 5.0 | HS declarations | [dcl_hs_max_tessfactor](#inst_DCL_MAX_TESSFACTOR) |
+| 153 | `D3D11_SB_OPCODE_DCL_HS_FORK_PHASE_INSTANCE_COUNT` | 5.0 | HS fork | [dcl_hs_fork_phase_instance_count](#inst_DCL_HS_FORK_PHASE_INSTANCE_COUNT) |
+| 154 | `D3D11_SB_OPCODE_DCL_HS_JOIN_PHASE_INSTANCE_COUNT` | 5.0 | HS join | [dcl_hs_join_phase_instance_count](#inst_DCL_HS_JOIN_PHASE_INSTANCE_COUNT) |
+| 155 | `D3D11_SB_OPCODE_DCL_THREAD_GROUP` | 5.0 | CS | [dcl_thread_group](#inst_threadGroupDCL) |
+| 156 | `D3D11_SB_OPCODE_DCL_UNORDERED_ACCESS_VIEW_TYPED` | 5.0 | All | [dcl_unordered_access_view_typed](#inst_uDCLTyped) |
+| 157 | `D3D11_SB_OPCODE_DCL_UNORDERED_ACCESS_VIEW_RAW` | 5.0 | All | [dcl_unordered_access_view_raw](#inst_uDCLRaw) |
+| 158 | `D3D11_SB_OPCODE_DCL_UNORDERED_ACCESS_VIEW_STRUCTURED` | 5.0 | All | [dcl_unordered_access_view_structured](#inst_uDCLStructured) |
+| 159 | `D3D11_SB_OPCODE_DCL_THREAD_GROUP_SHARED_MEMORY_RAW` | 5.0 | CS | [dcl_thread_group_shared_memory_raw](#inst_gDCLRaw) |
+| 160 | `D3D11_SB_OPCODE_DCL_THREAD_GROUP_SHARED_MEMORY_STRUCTURED` | 5.0 | CS | [dcl_thread_group_shared_memory_structured](#inst_gDCLStructured) |
+| 161 | `D3D11_SB_OPCODE_DCL_RESOURCE_RAW` | 5.0 | All | [dcl_resource_raw](#inst_tDCLRaw) |
+| 162 | `D3D11_SB_OPCODE_DCL_RESOURCE_STRUCTURED` | 5.0 | All | [dcl_resource_structured](#inst_tDCLStructured) |
+| 163 | `D3D11_SB_OPCODE_LD_UAV_TYPED` | 5.0 | All | [ld_uav_typed](#inst_LD_UAV_TYPED) |
+| 164 | `D3D11_SB_OPCODE_STORE_UAV_TYPED` | 5.0 | All | [store_uav_typed](#inst_STORE_UAV_TYPED) |
+| 165 | `D3D11_SB_OPCODE_LD_RAW` | 5.0 | All | [ld_raw](#inst_LD_RAW) |
+| 166 | `D3D11_SB_OPCODE_STORE_RAW` | 5.0 | All | [store_raw](#inst_STORE_RAW) |
+| 167 | `D3D11_SB_OPCODE_LD_STRUCTURED` | 5.0 | All | [ld_structured](#inst_LD_STRUCTURED) |
+| 168 | `D3D11_SB_OPCODE_STORE_STRUCTURED` | 5.0 | All | [store_structured](#inst_STORE_STRUCTURED) |
+| 169 | `D3D11_SB_OPCODE_ATOMIC_AND` | 5.0 | All | [atomic_and](#inst_ATOMIC_AND) |
+| 170 | `D3D11_SB_OPCODE_ATOMIC_OR` | 5.0 | All | [atomic_or](#inst_ATOMIC_OR) |
+| 171 | `D3D11_SB_OPCODE_ATOMIC_XOR` | 5.0 | All | [atomic_xor](#inst_ATOMIC_XOR) |
+| 172 | `D3D11_SB_OPCODE_ATOMIC_CMP_STORE` | 5.0 | All | [atomic_cmp_store](#inst_ATOMIC_CMP_STORE) |
+| 173 | `D3D11_SB_OPCODE_ATOMIC_IADD` | 5.0 | All | [atomic_iadd](#inst_ATOMIC_IADD) |
+| 174 | `D3D11_SB_OPCODE_ATOMIC_IMAX` | 5.0 | All | [atomic_imax](#inst_ATOMIC_IMAX) |
+| 175 | `D3D11_SB_OPCODE_ATOMIC_IMIN` | 5.0 | All | [atomic_imin](#inst_ATOMIC_IMIN) |
+| 176 | `D3D11_SB_OPCODE_ATOMIC_UMAX` | 5.0 | All | [atomic_umax](#inst_ATOMIC_UMAX) |
+| 177 | `D3D11_SB_OPCODE_ATOMIC_UMIN` | 5.0 | All | [atomic_umin](#inst_ATOMIC_UMIN) |
+| 178 | `D3D11_SB_OPCODE_IMM_ATOMIC_ALLOC` | 5.0 | All | [imm_atomic_alloc](#inst_IMM_ATOMIC_ALLOC) |
+| 179 | `D3D11_SB_OPCODE_IMM_ATOMIC_CONSUME` | 5.0 | All | [imm_atomic_consume](#inst_IMM_ATOMIC_CONSUME) |
+| 180 | `D3D11_SB_OPCODE_IMM_ATOMIC_IADD` | 5.0 | All | [imm_atomic_iadd](#inst_IMM_ATOMIC_IADD) |
+| 181 | `D3D11_SB_OPCODE_IMM_ATOMIC_AND` | 5.0 | All | [imm_atomic_and](#inst_IMM_ATOMIC_AND) |
+| 182 | `D3D11_SB_OPCODE_IMM_ATOMIC_OR` | 5.0 | All | [imm_atomic_or](#inst_IMM_ATOMIC_OR) |
+| 183 | `D3D11_SB_OPCODE_IMM_ATOMIC_XOR` | 5.0 | All | [imm_atomic_xor](#inst_IMM_ATOMIC_XOR) |
+| 184 | `D3D11_SB_OPCODE_IMM_ATOMIC_EXCH` | 5.0 | All | [imm_atomic_exch](#inst_IMM_ATOMIC_EXCH) |
+| 185 | `D3D11_SB_OPCODE_IMM_ATOMIC_CMP_EXCH` | 5.0 | All | [imm_atomic_cmp_exch](#inst_IMM_ATOMIC_CMP_EXCH) |
+| 186 | `D3D11_SB_OPCODE_IMM_ATOMIC_IMAX` | 5.0 | All | [imm_atomic_imax](#inst_IMM_ATOMIC_IMAX) |
+| 187 | `D3D11_SB_OPCODE_IMM_ATOMIC_IMIN` | 5.0 | All | [imm_atomic_imin](#inst_IMM_ATOMIC_IMIN) |
+| 188 | `D3D11_SB_OPCODE_IMM_ATOMIC_UMAX` | 5.0 | All | [imm_atomic_umax](#inst_IMM_ATOMIC_UMAX) |
+| 189 | `D3D11_SB_OPCODE_IMM_ATOMIC_UMIN` | 5.0 | All | [imm_atomic_umin](#inst_IMM_ATOMIC_UMIN) |
+| 190 | `D3D11_SB_OPCODE_SYNC` | 5.0 | All | [sync](#inst_SYNC) |
+| 191 | `D3D11_SB_OPCODE_DADD` | 5.0 | All | [dadd](#inst_DADD) |
+| 192 | `D3D11_SB_OPCODE_DMAX` | 5.0 | All | [dmax](#inst_DMAX) |
+| 193 | `D3D11_SB_OPCODE_DMIN` | 5.0 | All | [dmin](#inst_DMIN) |
+| 194 | `D3D11_SB_OPCODE_DMUL` | 5.0 | All | [dmul](#inst_DMUL) |
+| 195 | `D3D11_SB_OPCODE_DEQ` | 5.0 | All | [deq](#inst_DEQ) |
+| 196 | `D3D11_SB_OPCODE_DGE` | 5.0 | All | [dge](#inst_DGE) |
+| 197 | `D3D11_SB_OPCODE_DLT` | 5.0 | All | [dlt](#inst_DLT) |
+| 198 | `D3D11_SB_OPCODE_DNE` | 5.0 | All | [dne](#inst_DNE) |
+| 199 | `D3D11_SB_OPCODE_DMOV` | 5.0 | All | [dmov](#inst_DMOV) |
+| 200 | `D3D11_SB_OPCODE_DMOVC` | 5.0 | All | [dmovc](#inst_DMOVC) |
+| 201 | `D3D11_SB_OPCODE_DTOF` | 5.0 | All | [dtof](#inst_DTOF) |
+| 202 | `D3D11_SB_OPCODE_FTOD` | 5.0 | All | [ftod](#inst_FTOD) |
+| 203 | `D3D11_SB_OPCODE_EVAL_SNAPPED` | 5.0 | PS | [eval_snapped](#inst_EVAL_SNAPPED) |
+| 204 | `D3D11_SB_OPCODE_EVAL_SAMPLE_INDEX` | 5.0 | PS | [eval_sample_index](#inst_EVAL_SAMPLE_INDEX) |
+| 205 | `D3D11_SB_OPCODE_EVAL_CENTROID` | 5.0 | PS | [eval_centroid](#inst_EVAL_CENTROID) |
+| 206 | `D3D11_SB_OPCODE_DCL_GS_INSTANCE_COUNT` | 5.0 | GS | [dcl_gs_instance_count](#inst_vGSInstanceIDDCL) |
+| 207 | `D3D11_SB_OPCODE_ABORT` | 5.0 | - | [abort](#debug-instructions) |
+| 208 | `D3D11_SB_OPCODE_DEBUG_BREAK` | 5.0 | - | [debug_break](#debug-instructions) |
+| 210 | `D3D11_1_SB_OPCODE_DDIV` | 5.0 (double/extended numeric) | All | [ddiv](#inst_DDIV) |
+| 211 | `D3D11_1_SB_OPCODE_DFMA` | 5.0 (double/extended numeric) | All | [dfma](#inst_DFMA) |
+| 212 | `D3D11_1_SB_OPCODE_DRCP` | 5.0 (double/extended numeric) | All | [drcp](#inst_DRCP) |
+| 213 | `D3D11_1_SB_OPCODE_MSAD` | 5.0 (double/extended numeric) | All | [msad](#inst_MSAD) |
+| 214 | `D3D11_1_SB_OPCODE_DTOI` | 5.0 (double/extended numeric) | All | [dtoi](#inst_DTOI) |
+| 215 | `D3D11_1_SB_OPCODE_DTOU` | 5.0 (double/extended numeric) | All | [dtou](#inst_DTOU) |
+| 216 | `D3D11_1_SB_OPCODE_ITOD` | 5.0 (double/extended numeric) | All | [itod](#inst_ITOD) |
+| 217 | `D3D11_1_SB_OPCODE_UTOD` | 5.0 (double/extended numeric) | All | [utod](#inst_UTOD) |
+| 219 | `D3DWDDM1_3_SB_OPCODE_GATHER4_FEEDBACK` | 5.0 (mapping status/clamp) | All | [gather4_feedback](#inst_GATHER4) |
+| 220 | `D3DWDDM1_3_SB_OPCODE_GATHER4_C_FEEDBACK` | 5.0 (mapping status/clamp) | All | [gather4_c_feedback](#inst_GATHER4_C) |
+| 221 | `D3DWDDM1_3_SB_OPCODE_GATHER4_PO_FEEDBACK` | 5.0 (mapping status/clamp) | All | [gather4_po_feedback](#inst_GATHER4_PO) |
+| 222 | `D3DWDDM1_3_SB_OPCODE_GATHER4_PO_C_FEEDBACK` | 5.0 (mapping status/clamp) | All | [gather4_po_c_feedback](#inst_GATHER4_PO_C) |
+| 223 | `D3DWDDM1_3_SB_OPCODE_LD_FEEDBACK` | 5.0 (mapping status/clamp) | All | [ld_feedback](#inst_LD) |
+| 224 | `D3DWDDM1_3_SB_OPCODE_LD_MS_FEEDBACK` | 5.0 (mapping status/clamp) | All | [ld_ms_feedback](#inst_LD2DMS) |
+| 225 | `D3DWDDM1_3_SB_OPCODE_LD_UAV_TYPED_FEEDBACK` | 5.0 (mapping status/clamp) | All | [ld_uav_typed_feedback](#inst_LD_UAV_TYPED) |
+| 226 | `D3DWDDM1_3_SB_OPCODE_LD_RAW_FEEDBACK` | 5.0 (mapping status/clamp) | All | [ld_raw_feedback](#inst_LD_RAW) |
+| 227 | `D3DWDDM1_3_SB_OPCODE_LD_STRUCTURED_FEEDBACK` | 5.0 (mapping status/clamp) | All | [ld_structured_feedback](#inst_LD_STRUCTURED) |
+| 228 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_L_FEEDBACK` | 5.0 (mapping status/clamp) | All | [sample_l_feedback](#inst_SAMPLE_L) |
+| 229 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_C_LZ_FEEDBACK` | 5.0 (mapping status/clamp) | All | [sample_c_lz_feedback](#inst_SAMPLE_C_LZ) |
+| 230 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | PS | [sample_clamp_feedback](#inst_SAMPLE) |
+| 231 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_B_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | PS | [sample_b_clamp_feedback](#inst_SAMPLE_B) |
+| 232 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_D_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | All | [sample_d_clamp_feedback](#inst_SAMPLE_D) |
+| 233 | `D3DWDDM1_3_SB_OPCODE_SAMPLE_C_CLAMP_FEEDBACK` | 5.0 (mapping status/clamp) | PS | [sample_c_clamp_feedback](#inst_SAMPLE_C) |
+| 234 | `D3DWDDM1_3_SB_OPCODE_CHECK_ACCESS_FULLY_MAPPED` | 5.0 (mapping status/clamp) | All | [check_access_fully_mapped](#inst_CHECKACCESSMAPPED) |
 
 <a id="instruction-reference"></a>
 
@@ -2811,12 +2817,13 @@ detail.
 #### Input Attribute Declaration Statement
 
 ```text
-dcl_input v#[.mask][, interpolationMode]
+dcl_input v#[.mask]
+dcl_input_ps interpolationMode, v#[.mask]
 ```
 
 Stages: [All](#profile-stage-availability).
 
-Declare an input register to be used by a Shader.
+The `dcl_input_ps` form declares a pixel shader `v#` input with an [interpolation mode](pixel-shaders.md#interpolation). Pixel shaders use `dcl_input` for [coverage inputs](#coverage-inputs).
 
 ##### Semantics
 
@@ -2825,12 +2832,10 @@ Example:
 dcl_input v[3].xyz
 ```
 
-The interpolationMode is only applicable to
-Pixel Shaders.  See [Rasterizer / Pixel Shader Attribute Interpolation Modes](pixel-shaders.md#interpolation)
-for a description of all of the modes available.
-e.g:
+For example, a pixel shader can request centroid interpolation for the first component of `v[0]`:
+
 ```text
-dcl_input v[0].x, linearCentroid
+dcl_input_ps linearCentroid, v[0].x
 ```
 
 In the [Hull Shader](tessellation.md#dxbc-hull-processing)
@@ -2873,6 +2878,14 @@ Patch Constants output by the Hull Shader, vpc[#].
    v3.z is invalid, but v3.x or v3.y or v3.xy
    would be valid).
 
+<a id="coverage-inputs"></a>
+
+##### Pixel shader coverage inputs
+
+In `ps_5_0` and `ps_5_1`, `dcl_input vCoverage` declares [`SV_Coverage`](pixel-shaders.md#input-coverage) with operand type `D3D11_SB_OPERAND_TYPE_INPUT_COVERAGE_MASK`. Alternatively, `dcl_input vInnerCoverage` declares [`SV_InnerCoverage`](rasterization.md#conservative-innercoverage) with operand type `D3D11_SB_OPERAND_TYPE_INNER_COVERAGE`.
+
+Both declarations use `D3D10_SB_OPCODE_DCL_INPUT` followed by one scalar operand with no register index. The operand type identifies the input. Neither declaration encodes an interpolation mode or a system value name token.
+
 <a id="inst_vDCL_SV"></a>
 
 #### Input Attribute Declaration Statement w/System Interpreted or System Generated Value
@@ -2885,10 +2898,9 @@ dcl_input_ps_siv interpolationMode, v#[.mask], systemValueName
 dcl_input_ps_sgv v#[.mask], systemValueName
 ```
 
-Stages: [All](#profile-stage-availability).
+Stages: See the [instruction index](#opcode-index) for the individual forms. The `_ps` forms declare pixel shader inputs. The stage must support the [specified system value](#system-values) in a `v#` register. For example, the vertex shader can declare `SV_VertexID` with `dcl_input_sgv`, but the geometry shader declares its primitive ID with [`dcl_input vPrim`](#inst_vPrimDCL).
 
-Declare an input register that expects a [System Interpreted Value](#system-values)
-or [System Generated Value](#system-values) to be provided from the upstream Stage.
+Declare an input register component for a [system interpreted value](common-shader-internals.md#system-interpreted-values) or a [system generated value](common-shader-internals.md#system-generated-values).
 
 ##### Semantics
 
@@ -2925,22 +2937,22 @@ System Interpreted/Generated Value being declared.
 
 i.e. This is valid:
 ```text
-dcl_input v[0].y, linear
-dcl_input_siv v[0].w, clipDistance
-dcl_input_siv v[0].z, cullDistance
+dcl_input_ps linear, v[0].y
+dcl_input_ps_siv linear, v[0].w, clipDistance
+dcl_input_ps_siv linear, v[0].z, cullDistance
 ```
 
 But this is invalid:
 ```text
-dcl_input v[0].y, linear
-dcl_input_siv v[0].x, clipDistance  // must be to right!
+dcl_input_ps linear, v[0].y
+dcl_input_ps_siv linear, v[0].x, clipDistance  // must be to right!
 ```
 
 This is invalid because of mismatched interpolation mode
 (in Pixel Shader):
 ```text
-dcl_input v[0].y, linearNoPerspective
-dcl_input_siv v[0].z, renderTargetArrayIndex, constant
+dcl_input_ps linearNoPerspective, v[0].y
+dcl_input_ps_siv constant, v[0].z, renderTargetArrayIndex
 ```
 
 3. For the [Domain Shader](tessellation.md#domain-logical-interfaces),
@@ -3272,7 +3284,7 @@ dcl_input vForkInstanceID
 Stages: [Hull Shader](tessellation.md#dxbc-hull-processing), Fork Phase.
 
 In a [Hull Shader](tessellation.md#dxbc-hull-processing) Fork Phase, declare
-the [vForkInstanceID](tessellation.md#hull-fork-system-values) input.
+the [vForkInstanceID](tessellation.md#hull-fork-instances) input.
 
 ##### Semantics
 
@@ -3324,7 +3336,7 @@ dcl_input vJoinInstanceID
 Stages: [Hull Shader](tessellation.md#dxbc-hull-processing), Join Phase.
 
 In a [Hull Shader](tessellation.md#dxbc-hull-processing) Join Phase, declare
-the [vJoinInstanceID](tessellation.md#hull-join-system-values) input.
+the [vJoinInstanceID](tessellation.md#hull-join-instances) input.
 
 ##### Semantics
 
@@ -3411,7 +3423,7 @@ This register can only be used as the source to a mov instruction, e.g. mov r0.w
 dcl_indexRange minReg, count
 ```
 
-Stages: [All](#profile-stage-availability).
+Stages: Graphics shaders.
 
 Declare a range of input or output registers that
 are to be indexed in the Shader code. The declaration specifies the first register, `minReg`, and the number of registers, `count`. The last register is `minReg + count - 1`.
@@ -4180,7 +4192,7 @@ picks [offset within struct, multiple of 32-bits].
 dcl_function_body fb#
 ```
 
-Stages: [All](#profile-stage-availability).
+Stages: All stages supporting [historical interface linkage](#historical-interface-linkage). Unsupported in D3D12.
 
 Declare a function body.
 
@@ -4214,7 +4226,7 @@ function bodies can be present.
 dcl_function_table ft# = {fb#, fb#, ...}
 ```
 
-Stages: [All](#profile-stage-availability).
+Stages: All stages supporting [historical interface linkage](#historical-interface-linkage). Unsupported in D3D12.
 
 Declare a function table.
 
@@ -4253,7 +4265,7 @@ dcl_interface_dynamicindexed
      fp#[arraySize][numCallSites] = {ft#, ft#, ...}
 ```
 
-Stages: [All](#profile-stage-availability).
+Stages: All stages supporting [historical interface linkage](#historical-interface-linkage). Unsupported in D3D12.
 
 Declare function table pointers (interfaces).
 
@@ -5959,7 +5971,7 @@ scenarios from being able to change things behind the scenes.
 
 #### eval_sample_index
 
-[Common operation](pixel-shaders.md#pull-model).
+[Sample locations and index bounds](pixel-shaders.md#pull-bounds).
 
 ```text
 eval_sample_index     dest[.mask],
@@ -6030,11 +6042,11 @@ eval_snapped    dest[.mask],
 
 Stages: [Pixel Shader](pixel-shaders.md).
 
-Evaluate resource at (fractional) pixel offset from pixel center, given a 16x16 offset grid within the pixel.
+Evaluate an attribute at an offset from the center of the fine or coarse pixel in units of 1/16 of a fine pixel.
 
 ##### Semantics
 
-Evaluate resource at (fractional) pixel offset from pixel center, given a 16x16 offset grid within the pixel.
+For each axis independently, an extent of 1, 2 or 4 fine pixels selects the low 4, 5 or 6 bits of the corresponding offset component. Interpret these bits as a signed integer. See [snapped evaluation offsets](pixel-shaders.md#pull-offsets) for the ranges and conversion tables.
 
 srcResource cannot be position.
 
@@ -6048,7 +6060,7 @@ to references to input registers by pull-model eval* operations. All existing re
 One restriction in particular is that the interpolation mode on all elements in the range being declared is identical.
 
 ```text
-Only the least significant 4 bits of the first two components (U, V) of pixelOffset are used. The conversion from the 4-bit fixed point to
+For 1x1 shading, only the least significant 4 bits of each component (U, V) of pixelOffset are used. The conversion from the 4-bit fixed point to
 float is as follows (MSB...LSB), where the MSB is both a part of the fraction and determines the sign:
 •    1000 = -0.5f    (-8 / 16)
 •    1001 = -0.4375f (-7 / 16)
@@ -6070,7 +6082,7 @@ float is as follows (MSB...LSB), where the MSB is both a part of the fraction an
 
 Note that the left and top edges of a pixel are included, but the bottom and right edges are not.
 
-All other bits in the 32-bit integer U and V offset values are ignored.
+Bits above the selected width are ignored. The following example uses a four-bit offset.
 
 As an example, an implementation can take this shader provided offset and obtain a full 32-bit fixed point value (28.4) spanning the valid range by performing:
 
@@ -7175,7 +7187,7 @@ endswitch
 fcall fp#[arrayIndex][callSite]
 ```
 
-Stages: [All](#profile-stage-availability).
+Stages: All stages supporting [historical interface linkage](#historical-interface-linkage). Unsupported in D3D12.
 
 Interface function call.
 

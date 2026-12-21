@@ -65,7 +65,7 @@ authoring to do offline (DXIL libraries) vs at runtime (state objects).
 
 <ins><!-- d3d12-review-inline:begin:state-objects:C-program:0:modified:source-1ae2828551210777-0-0 -->A "program" encapsulates pipeline state, such as a VS+PS pipeline (along with other relevant state like rasterizer state), or<!-- d3d12-review-inline:end:state-objects:C-program:0:modified:source-1ae2828551210777-0-0 --></ins> a standalone compute shader.  The list of program types can be seen [here](#d3d12_program_type).
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-program:1 -->A state object can contain<!-- d3d12-review-inline:end:state-objects:C-program:1 --></ins> multiple programs, such as multiple permutations of VS+PS graphics pipelines defined in one state object.  <ins><!-- d3d12-review-inline:begin:state-objects:C-program:1:modified:raytracing-exception -->The exception<!-- d3d12-review-inline:end:state-objects:C-program:1:modified:raytracing-exception --></ins> is raytracing pipelines, which must be standalone, not mixed with other programs in one state object, for simplicity.  Each individual program is something that can be bound as a unit on the GPU for execution.
+<ins><!-- d3d12-review-inline:begin:state-objects:C-program:1 -->A state object can contain<!-- d3d12-review-inline:end:state-objects:C-program:1 --></ins> multiple programs, such as multiple permutations of VS+PS graphics pipelines defined in one state object.  The exception is raytracing pipelines, which must be standalone, not mixed with other programs in one state object, for simplicity.  Each individual program is something that can be bound as a unit on the GPU for execution.
 
 <!-- d3d12-review-alert:begin:state-objects:E-programs-pipeline-state-objects:0:modified:editorial-pass -->
 
@@ -1209,7 +1209,7 @@ The default value is `D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED`.
 
 #### Missing PRIMITIVE_TOPOLOGY
 
-For programs with a vertex shader, the default value is `D3D12_PRIMITIVE_TOPOLOGY_TYPE_UNDEFINED`. An unspecified <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-defaults:18:modified:source-ed5ccb859d40f4ef-0-0 -->primitive<!-- d3d12-review-inline:end:state-objects:C-generic-defaults:18:modified:source-ed5ccb859d40f4ef-0-0 --></ins> topology will fail state object creation.
+For programs with a vertex shader, the default value is `D3D12_PRIMITIVE_TOPOLOGY_TYPE_UNDEFINED`. An unspecified primitive topology will fail state object creation.
 
 For programs with a mesh shader, the mesh shader itself declares an output topology, so a primitive topology subobject isn't needed.  If a primitive topology subobject happens to be present, the runtime enforces that it matches what the mesh shader declared.
 

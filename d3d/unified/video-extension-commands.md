@@ -624,7 +624,7 @@ The globally unique identifier (GUID) for the `ID3D12ProtectedResourceSession` i
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:25:modified:revision -->The `HRESULT` and output value when no protected session is associated with the command are unresolved.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:25:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:protection-fixes:0:authored:session -->If the command has no associated session, the method returns `DXGI_ERROR_NOT_FOUND` and writes null to the supplied output. Otherwise it returns the result of querying the session for `riid`, including `E_NOINTERFACE` for an unsupported interface.<!-- d3d12-review-inline:end:video-extension-commands:protection-fixes:0:authored:session --></ins>
 
 <a id="videodevice2-executeextensioncommand"></a>
 
@@ -1377,7 +1377,7 @@ Input and output structures are defined by the particular video command extensio
 
 [out] Output data for the capability query allocated by the caller with a size of `OutputDataSizeInBytes`. This struct is enumerable as the `D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063_CAPS_OUTPUT` parameter stage of the [D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_STAGE_0063](#d3d12ddi-video-extension-command-parameter-stage-0063) enumeration.
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:12:modified:source-cdc5a61cc29aa1d2-0-0 -->`OutputDataSizeInBytes`<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_caps_data_0063:12:modified:source-cdc5a61cc29aa1d2-0-0 --></ins>
+`OutputDataSizeInBytes`
 
 [in] The byte size of the output data allocation.
 

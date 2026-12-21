@@ -28,7 +28,7 @@ The graphics PSO selects the [blend](pipeline-state.md#blend-state) and [depth/s
 
 ## Depth and stencil tests and updates
 
-For each covered sample, the depth test compares the incoming depth with the depth stored at that sample. The stencil test compares a reference value with the stored stencil value. A read mask selects which bits participate in the stencil comparison.
+For each covered sample, the depth test compares the incoming depth with the depth stored at that sample. The stencil test compares a reference value with the stored stencil value. A read mask selects which bits participate in the stencil comparison. These tests remain per sample even when several fine pixels share a pixel shader invocation. With [conservative rasterization](rasterization.md#conservative-depthstencil-test-interaction), all samples of a rasterized fine pixel are geometrically covered. Extrapolated depth is subject to the usual [depth clamp](#depth-clamp).
 
 If either test fails, the output merger leaves the sample’s depth and render target values unchanged. The test results also select the [stencil operation](#stencil), which can update the stencil value even when a test fails. See [early and late depth/stencil testing](pixel-shaders.md#execution-control) for the timing of these updates relative to pixel shader execution.
 
@@ -456,7 +456,7 @@ For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `RenderTarge
 
 ### Sample mask
 
-[`SampleMask`](pipeline-state.md#d3d12-graphics-pipeline-state-desc) is a 32-bit mask common to all render targets. For a supported output sample count `n` from 1 to 32, the low `n` bits select which covered samples can be updated. Bit 0 applies even for single-sample rendering. The mask applies to the output samples, not to the [forced rasterization pattern](rasterization.md#forced-pattern-behavior). With [UAV-only forced-count rasterization](rasterization.md#uav-only), the mask does not affect rasterization.
+[`SampleMask`](pipeline-state.md#d3d12-graphics-pipeline-state-desc) is a 32-bit mask common to all render targets. For a supported output sample count `n` from 1 to 32, the low `n` bits select which covered samples can be updated. Bit 0 applies even for single-sample rendering. The same bits apply to each fine pixel within a coarse pixel. In contrast, [shader output coverage](pixel-shaders.md#output-coverage) assigns a separate group of bits to each fine pixel. A non-full `SampleMask` disables coarse shading on VRS Tier 1. The mask applies to the output samples, not to the [forced rasterization pattern](rasterization.md#forced-pattern-behavior). With [UAV-only forced-count rasterization](rasterization.md#uav-only), the mask does not affect rasterization.
 
 <a id="alpha-to-coverage"></a>
 
@@ -465,7 +465,7 @@ For a `DXGI_FORMAT_R9G9B9E5_SHAREDEXP` render target, the effective `RenderTarge
 The [blend state](pipeline-state.md#blend-state) field `AlphaToCoverageEnable` toggles whether the .a component of output register o0 from the Pixel Shader
 is converted to an n-step coverage mask (given an n-sample RenderTarget).  This mask is ANDed with the
 usual sample coverage for the pixel in the primitive (in addition to SampleMask) to determine which samples get updated in all the active
-RenderTarget(s).
+RenderTarget(s). With coarse shading, the same shader alpha supplies this conversion for each fine pixel. The sample count `n` is the count per fine pixel, not the total number of samples shaded by the invocation.
 
 If the Pixel Shader outputs [oMask (output coverage)](pixel-shaders.md#output-coverage), Alpha-to-Coverage is disabled.
 

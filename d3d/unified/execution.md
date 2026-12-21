@@ -805,6 +805,9 @@ Command List Scoped fences are fences created with the `D3D12_FENCE_FLAG_ALLOW_C
 
 `WaitBarrier` values using Command List Scoped fences must already be satisfied either by the most recent preceding `SignalBarrier` operation in the same command queue or by `ID3D12Fence::Signal` called prior to GPU timeline execution of the submitted command list containing the `WaitBarrier`.
 
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:execution:source-first:0:authored:producer -->**Provisional interpretation.** The rule above excludes a `SignalBarrier` on another queue. Whether such a signal can satisfy the wait if it has already completed before GPU execution of the wait is unresolved.<!-- d3d12-review-inline:end:execution:source-first:0:authored:producer --></ins>
+
 `ID3D12Fence::GetCompletedValue` always returns UINT64_MAX for Command List Scoped fences. Signaling a Command List Scoped fence currently in use in an in-execution command list by other command list, CPU or queue is invalid.
 
 Unlike Monitored fences, Command List Scoped fences are not internally signaled to UINT64_MAX upon device removal. However, `ID3D12Fence::GetCompletedValue` for Command List Scoped fences still returns UINT64_MAX while a device is in a removed state.
@@ -882,7 +885,7 @@ The D3D12 protected resource session has a status fence whose fence value is inc
 
 [`ID3D12ProtectedSession::GetStatusFence`](#api-id3d12protectedsession-getstatusfence) returns this read-only fence.
 
-Read-only status fences must not be signaled through `ID3D12Fence::Signal`, `ID3D12CommandQueue::Signal`, or `ID3D12Device3::EnqueueMakeResident`. Their value changes indicate protected content invalidation, not completion of submitted application work.
+Read-only status fences must not be signaled through `ID3D12Fence::Signal`, `ID3D12CommandQueue::Signal`, or `ID3D12Device3::EnqueueMakeResident`. <ins><!-- d3d12-review-inline:begin:execution:protection-fixes:0:modified:status -->Their values track protected content validity, not completion of submitted application work.<!-- d3d12-review-inline:end:execution:protection-fixes:0:modified:status --></ins>
 
 <a id="api-id3d12protectedsession-getstatusfence"></a>
 
@@ -1209,11 +1212,13 @@ HRESULT SetBackgroundProcessingMode(
 
 `Mode` controls future profiling and shader recompilation. `MeasurementsAction` selects what the driver should do with the measurements already collected.
 
-[`D3D12_FEATURE_DATA_D3D12_OPTIONS6::BackgroundProcessingSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options6) reports driver support. Without support, a valid call signals the supplied event, if any, and writes `FALSE` to `pbFurtherMeasurementsDesired` if supplied, even when no event was requested. Applications that require an idle GPU must synchronize separately.
+[`D3D12_FEATURE_DATA_D3D12_OPTIONS6::BackgroundProcessingSupported`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options6) reports driver support. Without support, a valid call signals the supplied event, if any, and writes `FALSE` to `pbFurtherMeasurementsDesired` if supplied, even when no event was requested.
+
+<ins><!-- d3d12-review-inline:begin:execution:source-first:1:modified:drain -->For a deterministic mode change, the application must drain all GPU queues and wait for the GPU to become idle before calling `SetBackgroundProcessingMode`.<!-- d3d12-review-inline:end:execution:source-first:1:modified:drain --></ins>
 
 #### Background processing modes
 
-`D3D12_BACKGROUND_PROCESSING_MODE_ALLOWED` is the default state, in which drivers may instrument workloads in any manner of their choosing, and may submit CPU tasks (typically PSO recompiles) to the D3D12 runtime for low priority execution.  The goal of this mode is to enable dynamic optimizations, but without impacting foreground rendering performance.
+`D3D12_BACKGROUND_PROCESSING_MODE_ALLOWED` is the default state, in which drivers may instrument workloads in any manner of their choosing, and may submit CPU tasks (typically PSO recompiles) to the D3D12 runtime for <ins><!-- d3d12-review-inline:begin:execution:source-first:2:modified:priority -->execution at idle priority by default<!-- d3d12-review-inline:end:execution:source-first:2:modified:priority --></ins>.  The goal of this mode is to enable dynamic optimizations, but without impacting foreground rendering performance.
 
 `D3D12_BACKGROUND_PROCESSING_MODE_ALLOW_INTRUSIVE_MEASUREMENTS` hints that the driver should prioritize richness and completeness of instrumentation over avoiding glitches, because the rendering currently taking place is being done specifically for training purposes and does not need to execute with usual smooth performance.  This kind of heavy-weight profiling will be used by analysis tools such as PIX.  It could also be used by benchmarks to warm the optimization state before taking their actual performance measurements, or directly by games at appropriate times (eg. pre-training the driver by rendering invisible content behind a menu).
 
@@ -1623,6 +1628,8 @@ inline D3D12DDI_HCOMMANDLIST GetDriverCommandListHandle(D3D12DDI_API_HCOMMANDLIS
 ```
 
 In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, the draw and dispatch entries below receive `D3D12DDI_API_HCOMMANDLIST` for runtime bypass. `pfnExecuteBundle` receives `D3D12DDI_HCOMMANDLIST` for both command lists.
+
+<ins><!-- d3d12-review-inline:begin:execution:source-first:0:modified:bypass-routing -->Enabling the debug layer disables runtime bypass. The driver receives the same handle type whether the application calls the driver directly or through the runtime.<!-- d3d12-review-inline:end:execution:source-first:0:modified:bypass-routing --></ins>
 
 The API handle identifies the application-side object/header, not the driver's ordinary command list storage. The published `GetDriverCommandListHandle` helper obtains `pDriverObject` from that header. The driver must not treat the API handle itself as its ordinary private object pointer.
 
@@ -2462,9 +2469,11 @@ typedef void (APIENTRY* PFND3D12DDI_SET_BACKGROUND_PROCESSING_MODE_0063)(
 
 For [`SetBackgroundProcessingMode`](#id3d12device6-setbackgroundprocessingmode), `hRTDevice` is a driver device handle despite its name. API `DISABLE_PROFILING_BY_SYSTEM` maps to DDI `DISABLE_ALL_PROFILING` (3). The driver must write `pbFurtherMeasurementsDesired`. The runtime supplies temporary storage when the application omits that output.
 
-The UMD calls `QueueProcessingWorkCb` with the runtime device handle, work callback, optional cancellation callback and context. The runtime serializes concurrent submissions and selects the worker threads. A successful enqueue makes the context available to the selected callback. Tasks running in parallel can finish out of submission order.
+<ins><!-- d3d12-review-inline:begin:execution:source-first:3:modified:optimization -->The driver must use background processing work only for optimization. Functional correctness must not depend on this work. The driver must tolerate mode changes at any time, including while GPU work is in flight. It need not base optimization decisions on unfinished GPU work.<!-- d3d12-review-inline:end:execution:source-first:3:modified:optimization --></ins>
 
-While background work is disabled, the runtime cancels a submitted task before `QueueProcessingWorkCb` returns and calls `pfnCancel` if supplied. The driver must manage the lifetime of the context and referenced objects, including the case where a PSO is destroyed while its optimization is pending. Enqueuing work does not retain application objects. Mode changes and commit events do not synchronize GPU execution.
+The UMD calls `QueueProcessingWorkCb` with the runtime device handle, work callback, optional cancellation callback and context. The runtime serializes concurrent submissions and selects the worker threads. A successful enqueue makes the context available to the selected callback. <ins><!-- d3d12-review-inline:begin:execution:source-first:4:modified:selection -->The runtime takes tasks from the queue in the order it received them.<!-- d3d12-review-inline:end:execution:source-first:4:modified:selection --></ins> Tasks running in parallel can finish out of submission order.
+
+<ins><!-- d3d12-review-inline:begin:execution:source-first:5:modified:cancellation -->While background work is disabled, the runtime cancels a submitted task and invokes `pfnCancel`, if supplied, on the calling thread before `QueueProcessingWorkCb` returns.<!-- d3d12-review-inline:end:execution:source-first:5:modified:cancellation --></ins> The driver must manage the lifetime of the context and referenced objects, including the case where a PSO is destroyed while its optimization is pending. Enqueuing work does not retain application objects. Mode changes and commit events do not synchronize GPU execution.
 
 During device destruction the runtime cleans up the worker threads. It may execute or cancel queued work. If a queued work item is canceled (i.e. pfnCallback is skipped), its pfnCancel method will be called instead if one was supplied.  Execution and cancellation are mutually exclusive for each successfully queued work item.
 

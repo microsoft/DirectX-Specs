@@ -1061,11 +1061,11 @@ HRESULT FindPipelineStateDesc( const void* pKey, UINT KeySize, D3D12PipelineStat
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:FindPipelineStateDesc-parameters:0 -->`pKey`<!-- d3d12-review-inline:end:sodb-input:FindPipelineStateDesc-parameters:0 --></ins>
+`pKey`
 
 Input. <ins><!-- d3d12-review-inline:begin:sodb-input:FindPipelineStateDesc-parameters:1 -->A required nonnull pointer to the group key bytes, readable for `KeySize` bytes during the call.<!-- d3d12-review-inline:end:sodb-input:FindPipelineStateDesc-parameters:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:FindPipelineStateDesc-parameters:2 -->`KeySize`<!-- d3d12-review-inline:end:sodb-input:FindPipelineStateDesc-parameters:2 --></ins>
+`KeySize`
 
 Input. <ins><!-- d3d12-review-inline:begin:sodb-input:FindPipelineStateDesc-parameters:3 -->The nonzero size in bytes of `pKey`.<!-- d3d12-review-inline:end:sodb-input:FindPipelineStateDesc-parameters:3 --></ins>
 

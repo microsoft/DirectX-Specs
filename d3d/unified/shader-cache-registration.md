@@ -296,7 +296,7 @@ HRESULT GetInstallerName( SIZE_T* pNameLength, wchar_t* pName);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:36:modified:revision -->The runtime calls this method twice to identify the installer: first to query the character count, then to retrieve the name. Unlike [`ID3DShaderCacheApplication::GetInstallerName`](#id3dshadercacheapplication-getinstallername), this method fills a buffer supplied by the runtime.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:36:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache-registration:delivery-fixes:0:modified:name-query -->The runtime first queries the character count. If the query fails, installer creation fails without a second call. After allocating the buffer, the runtime calls the method again to retrieve the name. Unlike [`ID3DShaderCacheApplication::GetInstallerName`](#id3dshadercacheapplication-getinstallername), this method fills a buffer supplied by the runtime.<!-- d3d12-review-inline:end:shader-cache-registration:delivery-fixes:0:modified:name-query --></ins>
 
 #### Parameters
 

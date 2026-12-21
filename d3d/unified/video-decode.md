@@ -10,9 +10,9 @@
 
 ## Decoders, decoder heaps and frame decoding
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 -->A D3D12 video decoder<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-1beb11135b15fe9d-1 -->contains<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-1beb11135b15fe9d-1 --></ins> resolution-independent resources and state for performing the decode operation.
+<ins><!-- d3d12-review-inline:begin:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 -->A D3D12 video decoder<!-- d3d12-review-inline:end:video-foundation:P-decoder-role:0:modified:migration-99e971bdcb7b3b08-0 --></ins> contains resolution-independent resources and state for performing the decode operation.
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 -->A D3D12 video decoder heap<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-dddea14732078a71-1 -->contains<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-dddea14732078a71-1 --></ins> resolution-dependent resources and state for performing the decode operation.
+<ins><!-- d3d12-review-inline:begin:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 -->A D3D12 video decoder heap<!-- d3d12-review-inline:end:video-foundation:P-heap-role:0:modified:migration-6a23a29f23d415e6-0 --></ins> contains resolution-dependent resources and state for performing the decode operation.
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:section-20261117-decode-objects -->Decoder and decoder heap objects derive from `ID3D12Pageable`.<!-- d3d12-review-inline:end:video-foundation:N-discovery:0:authored:section-20261117-decode-objects --></ins>
 
@@ -71,6 +71,7 @@ guaranteed by device feature level.<!-- d3d12-review-inline:end:video-decode:N-c
 | `D3D12_FEATURE_VIDEO_DECODE_SUPPORT` | 0 | [`D3D12_FEATURE_DATA_VIDEO_DECODE_SUPPORT`](#d3d12-feature-data-video-decode-support) | `NodeIndex`, `Configuration`, `Width`, `Height`, `DecodeFormat`, `FrameRate`, `BitRate` | `SupportFlags`, `ConfigurationFlags`, `DecodeTier` |
 | `D3D12_FEATURE_VIDEO_DECODE_CONVERSION_SUPPORT` | 3 | [`D3D12_FEATURE_DATA_VIDEO_DECODE_CONVERSION_SUPPORT`](#d3d12-feature-data-video-decode-conversion-support) | `NodeIndex`, `Configuration`, `DecodeSample`, `OutputFormat`, `FrameRate`, `BitRate` | `SupportFlags`, `ScaleSupport` |
 | `D3D12_FEATURE_VIDEO_DECODER_HEAP_SIZE` | 8 | [`D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE`](#d3d12-feature-data-video-decoder-heap-size) | `VideoDecoderHeapDesc` | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
+| `D3D12_FEATURE_VIDEO_DECODER_HEAP_SIZE1` | 31 | [`D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE1`](#d3d12-feature-data-video-decoder-heap-size1) | `VideoDecoderHeapDesc`, `Protected` | `MemoryPoolL0Size`, `MemoryPoolL1Size` |
 | `D3D12_FEATURE_VIDEO_DECODE_HISTOGRAM` | 18 | [`D3D12_FEATURE_DATA_VIDEO_DECODE_HISTOGRAM`](#d3d12-feature-data-video-decode-histogram) | `NodeIndex`, `DecodeProfile`, `Width`, `Height`, `DecodeFormat` | `Components`, `BinCount`, `CounterBitDepth` |
 
 See also [protected decode support](video.md#d3d12-feature-data-video-decode-protected-resources).
@@ -176,7 +177,7 @@ A member of the [D3D12_BITSTREAM_ENCRYPTION_TYPE](#d3d12-bitstream-encryption-ty
 
 `InterlaceType`
 
-A member of the [D3D12_VIDEO_FRAME_CODED_INTERLACE_TYPE](#d3d12-video-frame-coded-interlace-type) <ins><!-- d3d12-review-inline:begin:video-decode:P-video_decode_configuration-members:6 -->enumeration specifying the desired interlace type<!-- d3d12-review-inline:end:video-decode:P-video_decode_configuration-members:6 --></ins> used by the coded frames.
+A member of the [D3D12_VIDEO_FRAME_CODED_INTERLACE_TYPE](#d3d12-video-frame-coded-interlace-type) enumeration specifying the desired interlace type used by the coded frames.
 
 <a id="d3d12-bitstream-encryption-type"></a>
 
@@ -442,7 +443,7 @@ The driver supports post processing. If this flag is set, the host decoder can s
 
 ##### `D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`
 
-Reference resources must be allocated with the [D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY](resources.md#d3d12-resource-flags) resource flag. <ins><!-- d3d12-review-inline:begin:video-decode:P-video_decode_configuration_flags-members:8:modified:migration-b41a1e5c23b91c2a-0 -->Reference textures<!-- d3d12-review-inline:end:video-decode:P-video_decode_configuration_flags-members:8:modified:migration-b41a1e5c23b91c2a-0 --></ins> must be separate from output textures, similar to performing a format conversion or downscale. This flag must not be set for [D3D12_VIDEO_DECODE_TIER_3](#d3d12-video-decode-tier) or greater.
+Reference resources must be allocated with the [D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY](resources.md#d3d12-resource-flags) resource flag. Reference textures must be separate from output textures, similar to performing a format conversion or downscale. This flag must not be set for [D3D12_VIDEO_DECODE_TIER_3](#d3d12-video-decode-tier) or greater.
 
 ##### `D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_ALLOW_RESOLUTION_CHANGE_ON_NON_KEY_FRAME`
 
@@ -479,7 +480,7 @@ In tier 1, the hardware decoder requires that the application allocate reference
 ##### Tier 1 requirements for compressed input buffers
 
 -  <ins><!-- d3d12-review-inline:begin:video-decode:P-tier-1:3 -->All slices for a given frame must be placed in order and must be contiguous, i.e. there must be no gaps between slices. Slice control buffers must specify offset and size parameters that meet this requirement.<!-- d3d12-review-inline:end:video-decode:P-tier-1:3 --></ins>
-- The first slice must begin on a 128 Byte boundary. The offset set in the [D3D12_VIDEO_DECODE_COMPRESSED_BITSTREAM](#d3d12-video-decode-compressed-bitstream) structure must be a multiple of 128 Bytes.
+- The first slice must begin on a 128-byte boundary. <ins><!-- d3d12-review-inline:begin:video-decode:source-first-video-core-fixes:0:modified:tier -->The runtime applies a stricter [alignment check](#decode-frame-resources) to `D3D12_VIDEO_DECODE_COMPRESSED_BITSTREAM::Offset`.<!-- d3d12-review-inline:end:video-decode:source-first-video-core-fixes:0:modified:tier --></ins>
 - Decoding is supported from buffers allocated with [D3D12_MEMORY_POOL_L0](resources.md#d3d12-memory-pool). This is always system memory, but still a D3D12 buffer.
 - Decoding is supported from buffers allocated with <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:default-pool -->[`D3D12_MEMORY_POOL_L1`](resources.md#d3d12-memory-pool) where available<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:default-pool --></ins>, including those allocated with D3D12\_CPU\_PAGE\_PROPERTY\_NOT\_AVAILABLE.
 
@@ -745,7 +746,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE
 } D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE;
 ```
 
-Describes the allocation size of a video decoder heap.
+<ins><!-- d3d12-review-inline:begin:video-decode:protection-fixes:4:modified:base -->Describes the allocation size of an unprotected video decoder heap. For a protected heap, use [`D3D12_FEATURE_VIDEO_DECODER_HEAP_SIZE1`](#d3d12-feature-data-video-decoder-heap-size1).<!-- d3d12-review-inline:end:video-decode:protection-fixes:4:modified:base --></ins>
 
 #### Members
 
@@ -760,6 +761,30 @@ Describes the allocation size of a video decoder heap.
 `MemoryPoolL1Size`
 
 [out] The allocation size of the video decoder heap in the L1 memory pool. L1 is typically known as the physical video memory pool. <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:l1 -->On discrete/NUMA adapters, [L1](resources.md#d3d12-memory-pool) has greater bandwidth for the GPU.<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:l1 --></ins> When the adapter is UMA, this pool is not available. For more information, see [Residency](resources.md#residency).
+
+<a id="d3d12-feature-data-video-decoder-heap-size1"></a>
+
+### D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE1
+
+<ins><!-- d3d12-review-inline:begin:video-decode:protection-fixes:0:authored:query -->Query: `D3D12_FEATURE_VIDEO_DECODER_HEAP_SIZE1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support). The common members have the meanings and directions defined by [D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE](#d3d12-feature-data-video-decoder-heap-size).<!-- d3d12-review-inline:end:video-decode:protection-fixes:0:authored:query --></ins>
+
+#### Declaration
+
+```cpp
+typedef struct D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE1
+{
+    D3D12_VIDEO_DECODER_HEAP_DESC VideoDecoderHeapDesc;         // input
+    BOOL Protected;                                             // input
+    UINT64 MemoryPoolL0Size;                                    // output
+    UINT64 MemoryPoolL1Size;                                    // output
+} D3D12_FEATURE_DATA_VIDEO_DECODER_HEAP_SIZE1;
+```
+
+#### Members
+
+`Protected`
+
+<ins><!-- d3d12-review-inline:begin:video-decode:protection-fixes:1:authored:protected -->[in] Set to `TRUE` to query the allocation size for a heap created with a non-null `pProtectedResourceSession` in [`CreateVideoDecoderHeap1`](#api-id3d12videodevice2-createvideodecoderheap1). Set to `FALSE` for an unprotected heap.<!-- d3d12-review-inline:end:video-decode:protection-fixes:1:authored:protected --></ins>
 
 <a id="create-video-decoder-heap"></a>
 
@@ -1047,13 +1072,13 @@ bindings. See [Protected video](video.md#protected-video-support), [Protection s
 
 ### Frame arguments and resources
 
-<!-- d3d12-review-context:begin:video-decode:requirements-20261218:0:modified:decode-inputs -->
+<!-- d3d12-review-context:begin:video-decode:source-first-video-core-fixes:1:modified:decode-inputs -->
 The decoder and current heap configurations must match. The runtime rejects reserved resources for the compressed bitstream, reference pictures, output pictures and histogram buffers.
 
-The compressed bitstream must occupy a nonempty buffer range. `Offset` must be a multiple of 128 bytes. `Offset + Size` must fit in the buffer without overflow.
+The compressed bitstream must occupy a nonempty buffer range. The runtime rejects an `Offset` that is not a multiple of `D3D12_VIDEO_DECODE_MIN_BITSTREAM_OFFSET_ALIGNMENT` (256 bytes). `Offset + Size` must fit in the buffer without overflow.
 
 Reference and output pictures must be 2D textures with one mip level. Each subresource index must select plane 0 of the chosen array slice. Reference formats must match their respective heaps, and the native decode picture format must match the current heap’s `Format`. When conversion is enabled, the application must supply a native reference destination.
-<!-- d3d12-review-context:end:video-decode:requirements-20261218:0:modified:decode-inputs -->
+<!-- d3d12-review-context:end:video-decode:source-first-video-core-fixes:1:modified:decode-inputs -->
 
 <ins><!-- d3d12-review-inline:begin:video-decode:N-resource-validation:1:authored:migration-4f05cf25c5402cb2-0 -->The normal output texture must not be reference-only. When separate
 reference-only allocations are required, output conversion supplies the native
@@ -1965,7 +1990,7 @@ typedef struct D3D12DDI_VIDEO_DECODE_CONFIGURATION_0020
 DEFINE_GUID(D3D12DDI_VIDEO_DECODE_BITSTREAM_ENCRYPTION_NONE, 0x1b81beD0, 0xa0c7, 0x11d3, 0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5);
 ```
 
-<ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:heap-query -->The [decoder heap size capability](#ddi-capability-payloads) uses the following description. For private object sizing and heap creation, see the [creation arguments](#current-driver-declarations-and-table-members).<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:heap-query --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:protection-fixes:5:authored:legacy -->The earlier `_0033` size payload embeds the heap description and has no protection input. The [current size payload](#ddi-capability-payloads) takes `Protected` rather than the session handle used for [private object sizing and heap creation](#current-driver-declarations-and-table-members).<!-- d3d12-review-inline:end:video-decode:protection-fixes:5:authored:legacy --></ins>
 
 ```cpp
 typedef struct D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0033
@@ -1981,6 +2006,15 @@ typedef struct D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0033
 } D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0033;
 ```
 
+```cpp
+typedef struct D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0033
+{
+    D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0033 VideoDecoderHeapDesc;    // input
+    UINT64 MemoryPoolL0Size;                                            // output
+    UINT64 MemoryPoolL1Size;                                            // output
+} D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0033;
+```
+
 <a id="ddi-capability-payloads"></a>
 
 ### Decode capability payloads
@@ -1993,7 +2027,7 @@ typedef struct D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0033
 | `D3D12DDICAPS_TYPE_VIDEO_0020_DECODE_PROFILES` | 1 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODE_PROFILES_DATA_0020 -->`D3D12DDI_VIDEO_DECODE_PROFILES_DATA_0020`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODE_PROFILES_DATA_0020 --></ins> |
 | `D3D12DDICAPS_TYPE_VIDEO_0020_DECODE_FORMATS` | 2 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODE_FORMATS_DATA_0020 -->`D3D12DDI_VIDEO_DECODE_FORMATS_DATA_0020`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODE_FORMATS_DATA_0020 --></ins> |
 | `D3D12DDICAPS_TYPE_VIDEO_0020_DECODE_CONVERSION_SUPPORT` | 3 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODE_CONVERSION_SUPPORT_DATA_0032 -->`D3D12DDI_VIDEO_DECODE_CONVERSION_SUPPORT_DATA_0032`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODE_CONVERSION_SUPPORT_DATA_0032 --></ins> |
-| `D3D12DDICAPS_TYPE_VIDEO_0032_DECODER_HEAP_SIZE` | 8 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODER_HEAP_SIZE_DATA_0033 -->`D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0033`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODER_HEAP_SIZE_DATA_0033 --></ins> |
+| `D3D12DDICAPS_TYPE_VIDEO_0032_DECODER_HEAP_SIZE` | 8 | <ins><!-- d3d12-review-inline:begin:video-decode:protection-fixes:2:authored:payload -->`D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0072`<!-- d3d12-review-inline:end:video-decode:protection-fixes:2:authored:payload --></ins> |
 | `D3D12DDICAPS_TYPE_VIDEO_0032_DECODE_PROFILE_COUNT` | 10 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODE_PROFILE_COUNT_DATA_0032 -->`D3D12DDI_VIDEO_DECODE_PROFILE_COUNT_DATA_0032`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODE_PROFILE_COUNT_DATA_0032 --></ins> |
 | `D3D12DDICAPS_TYPE_VIDEO_0032_DECODE_FORMAT_COUNT` | 11 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODE_FORMAT_COUNT_DATA_0032 -->`D3D12DDI_VIDEO_DECODE_FORMAT_COUNT_DATA_0032`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODE_FORMAT_COUNT_DATA_0032 --></ins> |
 | `D3D12DDICAPS_TYPE_VIDEO_0040_DECODE_HISTOGRAM` | 18 | <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:authored:payload-DECODE_HISTOGRAM_DATA_0041 -->`D3D12DDI_VIDEO_DECODE_HISTOGRAM_DATA_0041`<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:authored:payload-DECODE_HISTOGRAM_DATA_0041 --></ins> |
@@ -2064,13 +2098,23 @@ typedef struct D3D12DDI_VIDEO_DECODE_CONVERSION_SUPPORT_DATA_0032
 } D3D12DDI_VIDEO_DECODE_CONVERSION_SUPPORT_DATA_0032;
 ```
 
+<ins><!-- d3d12-review-inline:begin:video-decode:protection-fixes:3:authored:transport -->For both [decoder heap size](#d3d12-feature-data-video-decoder-heap-size) queries, the runtime translates the node mask and decode configuration and passes the heap description fields directly in `D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0072`. It sets `Protected` to `FALSE` for `DECODER_HEAP_SIZE` and passes the application's `Protected` value for [`DECODER_HEAP_SIZE1`](#d3d12-feature-data-video-decoder-heap-size1). `pInfo` is null and `DataSize` is `sizeof(D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0072)`.<!-- d3d12-review-inline:end:video-decode:protection-fixes:3:authored:transport --></ins>
+
 ```cpp
-typedef struct D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0033
+typedef struct D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0072
 {
-    D3D12DDIARG_CREATE_VIDEO_DECODER_HEAP_0033 VideoDecoderHeapDesc;    // input
-    UINT64 MemoryPoolL0Size;                                            // output
-    UINT64 MemoryPoolL1Size;                                            // output
-} D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0033;
+    UINT NodeMask;                                            // input
+    D3D12DDI_VIDEO_DECODE_CONFIGURATION_0020 Configuration;    // input
+    UINT DecodeWidth;                                         // input
+    UINT DecodeHeight;                                        // input
+    DXGI_FORMAT Format;                                       // input
+    DXGI_RATIONAL FrameRate;                                  // input
+    UINT BitRate;                                             // input
+    UINT MaxDecodePictureBufferCount;                         // input
+    BOOL Protected;                                           // input
+    UINT64 MemoryPoolL0Size;                                  // output
+    UINT64 MemoryPoolL1Size;                                  // output
+} D3D12DDI_VIDEO_DECODER_HEAP_SIZE_DATA_0072;
 ```
 
 ```cpp

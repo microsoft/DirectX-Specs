@@ -74,7 +74,7 @@ When the pipeline has an amplification shader, API DispatchMesh dimensions launc
 <a id="dispatch-validation"></a>
 <a id="validation-and-driver-responsibilities"></a>
 
-During ordinary command list recording, the runtime passes oversized dispatch dimensions to the driver unchanged. The debug layer reports an error when it detects an oversized grid.
+Behavior is undefined if a compute or mesh dispatch exceeds the applicable grid limits. During ordinary command list recording, the runtime passes oversized dispatch dimensions to the driver unchanged. The debug layer reports an error when it detects an oversized grid.
 
 <a id="work-graph-grids"></a>
 
@@ -115,14 +115,17 @@ The resource rows are logical shader declarations, subject to the shader profile
 In practice, hardware implementations may spill temp register storage to slower memory behind the scenes if the combination of number of temps per thread and number of threads in the group goes too high. Functionally, however, it will always appear to the DXBC shader as if storage for 4096 temp registers is available per Compute Shader thread independent of how many threads are in a group.
 
 <a id="dxil-compute"></a>
+<a id="dxil-entry-point-properties-and-operations"></a>
 
-### DXIL entry point, properties and operations
+### DXIL logical interface
 
-A DXIL compute shader has a compute entry point identified by `dx.entryPoints` and the `cs` shader model declaration. The entry point properties include the three `numthreads` dimensions (`kDxilNumThreadsTag`, tag 4), applicable shader requirement flags and any requested [wave size property](#wave-size).
+The compute entry point specifies the [thread group dimensions](dxil.md#group-stage-properties) (`numthreads`), applicable shader requirement flags and any requested [wave size](#wave-size). A compute shader reads generated identifiers and writes results to resources instead of using graphics input and output signatures.
 
-Compute system values are not packed into a graphics input signature. Ordinary compute has no graphics output signature: results are stored to resources. DXIL expresses private/thread-local values through typed static single assignment (SSA) values and private allocations rather than a fixed bank of DXBC `r#`/`x#` registers. The DXBC register count table is not a DXIL private allocation limit.
-
-TGSM is represented by typed global variables in address space 3 and accessed through the corresponding loads, stores and atomic operations. Resource operations use handles and their typed/raw/structured access instructions.
+| Interface | Representation | Access |
+| --- | --- | --- |
+| [Group and thread coordinates](#generated-identifiers) | Three components, selected by axis | [`GroupId`](dxil.md#groupid), [`ThreadIdInGroup`](dxil.md#threadidingroup), [`ThreadId`](dxil.md#threadid) |
+| `SV_GroupIndex` | Flattened thread index in the group | [`FlattenedThreadIdInGroup`](dxil.md#flattenedthreadidingroup) |
+| [Thread group shared memory](#thread-group-shared-memory) | Typed global variables in [address space 3](dxil.md#groupshared-memory) | Loads, stores and atomic operations |
 
 <a id="thread-group-shared-memory"></a>
 
@@ -162,7 +165,7 @@ In other words, the set: `[4, 8, 16, 32, 64, 128]`.
 
 The argument is a compile-time integer from the allowed set. When shader-selected wave size is supported, the shader must execute at the requested size, and pipeline creation fails if that size is unsupported. The group may contain multiple waves or a partially filled wave.
 
-A device that reports Shader Model 6.6 and `WaveOps` support must support shader-selected wave size. All powers of two in its reported wave size interval must be selectable, with wave operations supported at every such size. Sizes incompatible with compute wave intrinsics and shader selection must not be included in that interval.
+A device that reports Shader Model 6.6 and `WaveOps` support must support shader-selected wave size. All powers of two in its reported wave size interval must be selectable, with wave operations supported at every such size. Sizes incompatible with compute wave intrinsics and shader selection should not be included in that interval.
 
 Wave-size selection is optional for Shader Model 6.6 devices without `WaveOps` support. A shader's `WaveSize` property specifies its minimum and maximum lane requirements, even when the shader uses no wave intrinsics. The property alone does not set the shader's `WaveOps` feature requirement.
 
@@ -339,7 +342,8 @@ None
 - Drivers must correctly handle Compute dispatches with X dimension up to the reported `Max1DDispatchSize`
 - Drivers must correctly handle Mesh dispatches with X dimension up to the reported `Max1DDispatchMeshSize`
 - For valid expanded 1D grids, Y = 1 and Z = 1.
-- Drivers must not rely on the runtime to reject dispatches with invalid dimensions. See [Common grid limits](#shared-grid-limits).
+
+See [Common grid limits](#shared-grid-limits).
 
 <a id="driver-dispatch"></a>
 

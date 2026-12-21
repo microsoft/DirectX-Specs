@@ -901,7 +901,7 @@ property is absent, the validation limit is 32,768 bytes for compute and
 amplification shaders, and 28,672 bytes for mesh shaders. The
 runtime checks the shader's actual allocation against device capacity.
 
-The attribute's byte count is a positive compile-time constant and a
+The attribute's byte count is a positive compile-time `uint` constant and a
 multiple of four. The attribute constrains static allocation rather than
 reserving that amount of memory.
 
@@ -5972,12 +5972,12 @@ declare T @dx.op.evalSnapped.TY(
 - `inputSigId`: input signature element ID
 - `inputRowIndex`: row index of an input attribute
 - `inputColIndex`: column index of an input attribute
-- `offsetX`: 2D offset from the pixel center using a 16x16 grid
-- `offsetY`: 2D offset from the pixel center using a 16x16 grid
+- `offsetX`: Horizontal offset from the fine or coarse pixel center in sixteenths of a fine pixel.
+- `offsetY`: Vertical offset from the fine or coarse pixel center in sixteenths of a fine pixel.
 
 ##### Result
 
-The selected input component [evaluated at the offset](pixel-shaders.md#pull-model) (`offsetX`, `offsetY`) from the pixel center. See [coarse pixel offsets](pixel-shaders.md#vrs-snapped).
+The selected input component evaluated at (`offsetX`, `offsetY`) on a grid of 16 steps per fine pixel along each axis. The [offset range](pixel-shaders.md#pull-offsets) grows with the extent of the shaded region on that axis.
 
 <a id="evalsampleindex"></a>
 
@@ -6001,7 +6001,7 @@ declare T @dx.op.evalSampleIndex.TY(
 
 ##### Result
 
-The selected input component [evaluated at the sample location](pixel-shaders.md#pull-model) specified by `sampleIndex`.
+The selected input component [evaluated at the sample location](pixel-shaders.md#pull-bounds) specified by `sampleIndex`.
 
 <a id="evalcentroid"></a>
 

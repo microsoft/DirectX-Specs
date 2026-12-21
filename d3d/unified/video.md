@@ -768,6 +768,8 @@ typedef struct D3D12DDI_VIDEO_SCALE_SUPPORT_0032
 
 ### Protected video driver support
 
+<ins><!-- d3d12-review-inline:begin:video:protection-fixes:0:authored:gate -->Protected decode, video processing and motion estimation are optional starting with `D3D12DDI_FEATURE_VERSION_VIDEO_0072_0` (WDDM 2.7). The runtime treats earlier video feature versions as not supporting protected resources for these operations, including motion estimation on WDDM 2.6 drivers.<!-- d3d12-review-inline:end:video:protection-fixes:0:authored:gate --></ins>
+
 <ins><!-- d3d12-review-inline:begin:video-foundation:AB-protected-video-discovery:3:authored:migration-b58997c474674913-0 -->The driver reports [protected video support](#protected-video-support) through `pfnGetCaps` with
 `D3D12DDICAPS_TYPE_VIDEO_0072_DECODE_PROTECTED_RESOURCES` (28),
 `D3D12DDICAPS_TYPE_VIDEO_0072_PROCESS_PROTECTED_RESOURCES` (29) or
@@ -809,6 +811,6 @@ typedef struct D3D12DDI_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES_DATA_0072
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:AB-primary-protected-video-requirements:1:modified:vi04-driver-creation -->For decode, video processing and motion estimation/vector resolution, the creation arguments include an optional `hDrvProtectedResourceSession` handle of type `D3D12DDI_HPROTECTEDRESOURCESESSION_0030`. The driver uses this handle for setup and allocations. A non-null handle indicates that the operation will write to protected resources.<!-- d3d12-review-inline:end:video-foundation:AB-primary-protected-video-requirements:1:modified:vi04-driver-creation --></ins>  To write to an unprotected resource, the operation object must be recreated.
 
-<ins><!-- d3d12-review-inline:begin:video:E-protected-budget:0:modified:opus-application -->Protection-aware memory budget checks indicate whether the operation will use protected resources.<!-- d3d12-review-inline:end:video:E-protected-budget:0:modified:opus-application --></ins>
+<ins><!-- d3d12-review-inline:begin:video:protection-fixes:1:authored:budget -->The `Protected` input specifies whether to budget for protected resources in the [decoder heap](video-decode.md#d3d12-feature-data-video-decoder-heap-size1), [processor](video-processing.md#d3d12-feature-data-video-processor-size1), [processor with LUT configuration](video-processing.md#d3d12-feature-data-video-processor-size2) and [motion estimator](video-motion-estimation.md#d3d12-feature-data-video-motion-estimator-size) size queries.<!-- d3d12-review-inline:end:video:protection-fixes:1:authored:budget --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:AB-primary-protected-video-requirements:3:modified:vi04-runtime-to-driver -->Before recording one or more operations that write to a protected resource, the runtime must call the driver through `PFND3D12DDI_SETPROTECTEDRESOURCESESSION_0030` with a non-null protected resource session. The runtime must call this DDI with `NULL` before recording one or more operations that write to non-protected resources.<!-- d3d12-review-inline:end:video-foundation:AB-primary-protected-video-requirements:3:modified:vi04-runtime-to-driver --></ins>

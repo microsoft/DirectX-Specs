@@ -296,6 +296,8 @@ protected resource session and the output must be protected.<!-- d3d12-review-in
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:creation-results -->The runtime checks the node, size range, block size, precision and protected session support at creation. The creation methods return an `HRESULT` for validation or creation failures. The runtime also accepts a null result pointer for a description check and returns `S_FALSE` on success without creating an object. The published declarations mark the output pointers as required.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:creation-results --></ins>
 
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:protection-fixes:0:authored:support -->For a non-null session, both creation methods return `E_INVALIDARG` if the [motion estimator protection query](#d3d12-feature-data-video-motion-estimator-protected-resources) fails or does not report `D3D12_VIDEO_PROTECTED_RESOURCE_SUPPORT_FLAG_SUPPORTED`.<!-- d3d12-review-inline:end:video-motion-estimation:protection-fixes:0:authored:support --></ins>
+
 <a id="d3d12-video-motion-estimator-desc"></a>
 
 ### D3D12_VIDEO_MOTION_ESTIMATOR_DESC
@@ -501,7 +503,7 @@ The globally unique identifier (GUID) for the `ID3D12ProtectedResourceSession` i
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:17:modified:revision -->See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:17:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:protection-fixes:1:authored:estimator -->If the estimator has no associated session, the method returns `DXGI_ERROR_NOT_FOUND` and writes null to the supplied output. Otherwise it returns the result of querying the session for `riid`, including `E_NOINTERFACE` for an unsupported interface.<!-- d3d12-review-inline:end:video-motion-estimation:protection-fixes:1:authored:estimator --></ins>
 
 <a id="motion-heap-get-desc"></a>
 
@@ -550,7 +552,7 @@ The globally unique identifier (GUID) for the `ID3D12ProtectedResourceSession` i
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:18:modified:revision -->See [D3D12 return codes](devices-and-capabilities.md#api-result-codes).<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:18:modified:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:protection-fixes:2:authored:heap -->If the vector heap has no associated session, the method returns `DXGI_ERROR_NOT_FOUND` and writes null to the supplied output. Otherwise it returns the result of querying the session for `riid`, including `E_NOINTERFACE` for an unsupported interface.<!-- d3d12-review-inline:end:video-motion-estimation:protection-fixes:2:authored:heap --></ins>
 
 ## Motion estimation and resolve
 
@@ -618,7 +620,7 @@ A [D3D12_VIDEO_MOTION_ESTIMATOR_INPUT](#d3d12-video-motion-estimator-input) stru
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:26:modified:revision -->The current and reference pictures must be non-reserved 2D textures with one mip level and the input format specified by the estimator and output heap. The subresource indices must select plane 0 of the chosen array slices. The pictures must have the same dimensions and fit the creation ranges of the estimator and output heap.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:26:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:27:authored:revision -->The runtime checks the input format, picture dimensions, output heap size range, subresources and video heap properties. It checks protected session compatibility for the estimator, output heap, both pictures and any hint heap.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:27:authored:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:protection-fixes:3:modified:estimate -->The runtime checks the input format, picture dimensions, output heap size range, subresources and video heap properties. It records `E_INVALIDARG` if the estimator, output heap, either picture or a supplied hint heap is protected while the command list has no protected session, or is unprotected while the command list has a protected session.<!-- d3d12-review-inline:end:video-motion-estimation:protection-fixes:3:modified:estimate --></ins>
 
 #### Return values
 
@@ -703,7 +705,7 @@ Translates the motion vector output of the [EstimateMotion](#motion-estimate) me
 
 A [D3D12_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT](#d3d12-resolve-video-motion-vector-heap-output) structure <ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:28:modified:revision -->identifying the destination texture and origin<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:28:modified:revision --></ins>.
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:requirements-20261218:0:modified:resolve-output -->The destination must be a non-reserved 2D texture with one mip level. The runtime checks the destination subresource and protected session compatibility of the heap and texture.<!-- d3d12-review-inline:end:video-motion-estimation:requirements-20261218:0:modified:resolve-output --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:protection-fixes:4:modified:resolve -->The destination must be a non-reserved 2D texture with one mip level. The runtime checks the destination subresource. If the command list has a protected session, both the source heap and the destination texture must be protected. Otherwise both must be unprotected. The runtime records `E_INVALIDARG` for a mismatch.<!-- d3d12-review-inline:end:video-motion-estimation:protection-fixes:4:modified:resolve --></ins>
 
 `pInputArguments`
 
@@ -1047,7 +1049,7 @@ Indicates the protected resource session to use for the motion estimator. This c
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEOMOTIONESTIMATORSIZE_0060 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_MOTION_ESTIMATOR_0060* pArgs);
 ```
 
-The D3D12 runtime allocates memory for storing the <ins><!-- d3d12-review-inline:begin:video-motion:R-325:0:modified:source-972a2c14126e86d4-0-0 -->driver's CPU<!-- d3d12-review-inline:end:video-motion:R-325:0:modified:source-972a2c14126e86d4-0-0 --></ins> object representing the motion estimator. This method is used to calculate the driver object size.
+The D3D12 runtime allocates memory for storing the driver's CPU object representing the motion estimator. This method is used to calculate the driver object size.
 
 ###### Parameters
 
@@ -1137,7 +1139,7 @@ Indicates the protected resource session to use for the motion vector heap. This
 typedef SIZE_T ( APIENTRY* PFND3D12DDI_CALCPRIVATEVIDEOMOTIONVECTORHEAPSIZE_0060 )( D3D12DDI_HDEVICE hDrvDevice, _In_ CONST D3D12DDIARG_CREATE_VIDEO_MOTION_VECTOR_HEAP_0060* pArgs);
 ```
 
-The D3D12 runtime allocates memory for storing the <ins><!-- d3d12-review-inline:begin:video-motion:R-418:0:modified:source-6ecf5036c73e12ff-0-0 -->driver's CPU<!-- d3d12-review-inline:end:video-motion:R-418:0:modified:source-6ecf5036c73e12ff-0-0 --></ins> object representing the motion vector heap. This method is used to calculate the driver object size.
+The D3D12 runtime allocates memory for storing the driver's CPU object representing the motion vector heap. This method is used to calculate the driver object size.
 
 ###### Parameters
 

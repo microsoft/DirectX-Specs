@@ -926,6 +926,11 @@ Indicates for the associated resolution, the size in pixels of the squared regio
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:1 --></ins>
 
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:0:authored:av1 -->For AV1 with the additional `SUPPORT2` inputs disabled, the [AV1 tile and superblock rules](#source-s02-047) apply to `MaxSubregionsNumber`, `SubregionBlockPixelsSize` and `QPMapRegionPixelsSize`. The driver must still report the first two values when it reports [an unsupported subregion layout](#source-s02-045). For `QPMapRegionPixelsSize`, see [CPU and GPU map reporting](#source-s07-027).<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:0:authored:av1 --></ins>
+
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:1:authored:av1-scope -->**Pending confirmation:** With additional inputs enabled, it is unresolved which AV1 superblock constraints apply and whether the driver must report both tile limits for an unsupported layout.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:1:authored:av1-scope --></ins>
+
 #### Members
 
 `MaxSubregionsNumber`
@@ -2723,7 +2728,10 @@ When `D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH.MapSource == D3D12_VIDEO_EN
 
 `D3D12_VIDEO_ENCODER_MOTION_SEARCH_SUPPORT_FLAG_GPU_TEXTURE_MULTIPLE_REFERENCES`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-015:9 -->Indicates that each GPU motion map can have motion vectors that point to different DPB indices. In other words, when supported, the `(!= 255)` values in the `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS.ppMotionVectorMapsMetadata[i]` texture can point to different reference indices in the DPB. If this flag is not supported, all the motion vectors in `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS.ppMotionVectorMaps[i]` must correspond to the same DPB index, meaning that there must be only one unique non-255 DPB index value in `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS.ppMotionVectorMapsMetadata[i]`, where `i` is in the range `[0, NumHintsPerPixel)`.<!-- d3d12-review-inline:end:video-encoding-controls:S07-015:9 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:2:modified:hints -->Indicates that each GPU motion map can have motion vectors that point to different DPB indices. Without this support, all values other than `255` in each `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS.ppMotionVectorMapsMetadata[i]` texture must identify the same DPB entry, where `i` is in the range `[0, NumHintsPerPixel)`.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:2:modified:hints --></ins>
+
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:3:authored:empty -->**Pending confirmation:** It is unresolved whether a supplied map may contain only `255` values.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:3:authored:empty --></ins>
 
 <a id="source-s07-016"></a>
 
@@ -3206,7 +3214,7 @@ Downscaled reference frame textures to perform two pass frame analysis. Downscal
 
 #### Remarks
 
-- <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:114:modified:revision -->The application records one `EncodeFrame1` command per frame, supplying the full-resolution and, when needed, downscaled textures. See [metadata resolution](video-encoding.md#encoding-metadata) for consuming the results.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:114:modified:revision --></ins>
+- <ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:4:modified:two-pass -->The application records one `EncodeFrame1` command per frame, supplying the full-resolution and, when needed, downscaled textures. If the application [resolves metadata on the GPU](video-encoding.md#encoding-metadata), it records one resolve per frame, not one per pass.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:4:modified:two-pass --></ins>
 
 - The following textures must have the same dimensions:
     - The lower resolution input frame
@@ -3641,6 +3649,9 @@ Indicates that subregions PSNR output stats are enabled.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:50:modified:revision -->The user must check `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGIONS_PSNR_METADATA_AVAILABLE` first before using this flag. When user sets `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR`, the driver will write the PSNR of Y (and optionally U and V in that order) components along with the rest of the metadata, for each frame subregion.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:50:modified:revision --></ins>
 
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:5:authored:psnr -->**Pending confirmation:** It is unresolved whether subregion PSNR can be enabled together with [subregion notification](video-encoding.md#source-s04-015). In that mode `WrittenSubregionsCount` must be zero even for a frame with multiple subregions. The number and order of [PSNR records](#subregion-psnr-output) for this combination are unresolved.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:5:authored:psnr --></ins>
+
 <a id="source-s06-005"></a>
 
 ### D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1
@@ -3818,13 +3829,15 @@ When present, must be a `D3D12_RESOURCE_DIMENSION_BUFFER`. The `Width` must be `
 
 The contents of the resolved buffer, must be interpreted as `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT`. The available components in the struct are given by `EncoderOutputMetadataFramePSNRComponentsNumber` indicating the presence of Y, U and V components, in that order. The unsupported components in the struct will be written as zero by driver.
 
+<a id="subregion-psnr-output"></a>
+
 `ResolvedSubregionsPSNRData`
 
 Corresponds to the metadata associated with `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR`. The associated `ID3D12Resource` can be `NULL` if `D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAG_SUBREGIONS_PSNR` is not set.
 
 When present, must be a `D3D12_RESOURCE_DIMENSION_BUFFER`. The `Width` must correspond with the value returned by the driver in `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1.EncoderOutputMetadataSubregionsPSNRResolvedMetadataBufferSize`.
 
-The contents of the resolved buffer, must be interpreted as a packed array of `WrittenSubregionsCount` elements of type `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT`. The available components in the struct are given by `EncoderOutputMetadataSubregionsPSNRComponentsNumber` indicating the presence of Y, U and V components, in that order. The unsupported components in the struct will be written as zero by driver.
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:6:modified:packed -->For full-frame notification, the resolved buffer contains a packed array of `WrittenSubregionsCount` elements of type `D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_PSNR_RESOLVED_LAYOUT`. For subregion notification, see the [unresolved record count](#source-s06-003).<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:6:modified:packed --></ins> The available components in the struct are given by `EncoderOutputMetadataSubregionsPSNRComponentsNumber` indicating the presence of Y, U and V components, in that order. The unsupported components in the struct will be written as zero by driver.
 
 <a id="cpu-statistics-destinations"></a>
 
@@ -3852,9 +3865,9 @@ The contents of the resolved buffer, must be interpreted as a packed array of `W
 
 #### Remarks
 
-Driver reports <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-003:2:modified:source-c6df35bd56fc59a1-0-0 -->`D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_*_AVAILABLE`<!-- d3d12-review-inline:end:video-encoding-controls:S04-003:2:modified:source-c6df35bd56fc59a1-0-0 --></ins> to report hardware capabilities that would allow user to wait for interrupt notifications using fences.
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:10:modified:buffer-modes -->The driver reports support for fence notifications separately for an array of buffers and a single buffer. The application checks `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_ARRAY_OF_BUFFERS_AVAILABLE` or `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_SINGLE_BUFFER_AVAILABLE` for the selected mode. [Sequential signaling](#source-s04-004) has a separate support flag.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:10:modified:buffer-modes --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-003:3 -->Please note that the runtime will require the published R8 core DDI build 111 ([`D3D12DDI_SUPPORTED_0111`](video-encoding.md#d3d12ddi-supported-0111)) or higher DDI version reported by the driver and also verify [`DXGK_VIDSCHCAPS.No64BitAtomics`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/ns-d3dkmddi-_dxgk_vidschcaps) is reported as `FALSE` by the driver in addition to `D3D12DDI_VIDEO_ENCODER_SUPPORT_FLAG_0104_SUBREGION_NOTIFICATION_*_AVAILABLE` to be reported by the driver, before reporting `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_*_AVAILABLE`. This is a synchronization requirement for the [`FenceValueGPUVirtualAddress`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dukmdt/ns-d3dukmdt-_d3dddi_synchronizationobjectinfo2) of the fences, to point to an underlying 64 bit fence value and the GPU to be able to atomically signal/update it.<!-- d3d12-review-inline:end:video-encoding-controls:S04-003:3 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:11:modified:buffer-support -->Before reporting support for either buffer mode, the runtime requires the corresponding `D3D12DDI_VIDEO_ENCODER_SUPPORT_FLAG_0104_SUBREGION_NOTIFICATION_*_AVAILABLE` bit, R8 core DDI build 111 ([`D3D12DDI_SUPPORTED_0111`](video-encoding.md#d3d12ddi-supported-0111)) or later, and [`DXGK_VIDSCHCAPS.No64BitAtomics`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmddi/ns-d3dkmddi-_dxgk_vidschcaps) set to `FALSE`. The GPU must be able to update the 64-bit fence value at [`FenceValueGPUVirtualAddress`](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dukmdt/ns-d3dukmdt-_d3dddi_synchronizationobjectinfo2) atomically.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:11:modified:buffer-support --></ins>
 
 <a id="source-s04-004"></a>
 
@@ -3869,6 +3882,11 @@ Please note that the driver must report variations (if any) in memory usage when
 Before using <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-004:3:modified:source-ad63ba82d73a21a0-0-0 -->these<!-- d3d12-review-inline:end:video-encoding-controls:S04-004:3:modified:source-ad63ba82d73a21a0-0-0 --></ins> flags in `D3D12_VIDEO_ENCODER_HEAP_DESC` for usages such as `CreateVideoEncoderHeap` or `D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE`, the app (and runtime will validate as well) must validate first the driver reported support for <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-004:3:modified:source-ad63ba82d73a21a0-0-1 -->`D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_*_AVAILABLE`<!-- d3d12-review-inline:end:video-encoding-controls:S04-004:3:modified:source-ad63ba82d73a21a0-0-1 --></ins> using the `ID3D12VideoDevice` object.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:121:authored:revision -->The heap flag for sequential signaling is `D3D12_VIDEO_ENCODER_HEAP_FLAG_ENABLE_SUBREGION_NOTIFICATION_SEQUENTIAL_SIGNALING`. The corresponding [support flag](video-encoding-types.md#d3d12-video-encoder-support-flags) is `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_NOTIFICATION_SEQUENTIAL_SIGNALING_AVAILABLE`.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:121:authored:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:7:authored:sequential -->To enable sequential signaling, the application must also set `D3D12_VIDEO_ENCODER_HEAP_FLAG_ALLOW_SUBREGION_NOTIFICATION_SINGLE_BUFFER`, `D3D12_VIDEO_ENCODER_HEAP_FLAG_ALLOW_SUBREGION_NOTIFICATION_ARRAY_OF_BUFFERS`, or both.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:7:authored:sequential --></ins>
+
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:8:authored:ordering -->**Pending confirmation:** With sequential signaling enabled, the order of writes and fence signals relative to subregion indices, restrictions on fence reuse and signal values, and whether a later signal covers earlier subregions are unresolved.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:8:authored:ordering --></ins>
 
 <a id="source-s04-005"></a>
 
@@ -3948,6 +3966,8 @@ Please note this is **not** an input parameter with offsets for the driver, but 
 `ppSubregionFences`
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:68:modified:revision -->Application-supplied fences that the driver signals when it completes the corresponding subregions in `ppSubregionBitstreams`.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:68:modified:revision --></ins>
+
+<ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:9:authored:fences -->Each fence must be a native fence or a monitored fence with GPU access. For a monitored fence, the application must not set `D3D12_FENCE_FLAG_SHARED`.<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:9:authored:fences --></ins>
 
 `pSubregionFenceValues`
 

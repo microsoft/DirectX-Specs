@@ -544,7 +544,7 @@ The following restrictions and interactions apply:
 
 ### D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY
 
-<ins><!-- d3d12-review-inline:begin:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:0:modified:migration-4ab3cf075e2386bc-0 -->Specifies<!-- d3d12-review-inline:end:resources:CONST-D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY:0:modified:migration-4ab3cf075e2386bc-0 --></ins> that this resource may be used only as a decode reference frame. It may be written to or read only by the video decode operation.
+Specifies that this resource may be used only as a decode reference frame. It may be written to or read only by the video decode operation.
 
 [`D3D12_VIDEO_DECODE_TIER_1`](video-decode.md#d3d12-video-decode-tier) and [`D3D12_VIDEO_DECODE_TIER_2`](video-decode.md#d3d12-video-decode-tier) may report [`D3D12_VIDEO_DECODE_CONFIGURATION_FLAG_REFERENCE_ONLY_ALLOCATIONS_REQUIRED`](video-decode.md#d3d12-video-decode-configuration-flags) in the [`D3D12_FEATURE_DATA_VIDEO_DECODE_SUPPORT`](video-decode.md#d3d12-feature-data-video-decode-support) structure configuration flag. If that happens, then your application must allocate reference frames with the `D3D12_RESOURCE_FLAGS::D3D12_RESOURCE_FLAG_VIDEO_DECODE_REFERENCE_ONLY` resource flag.
 
@@ -1155,7 +1155,9 @@ Specifies a custom heap. The application may specify the memory pool and CPU cac
 
 On discrete GPUs, Upload heaps have `D3D12_MEMORY_POOL_L0` as their memory pool while GPU upload heaps have `D3D12_MEMORY_POOL_L1` as their memory pool. And the page property for GPU upload heaps is the same as upload heaps, which is `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE`. <ins><!-- d3d12-review-inline:begin:resources:P-gpu-parameters:1 -->CPU reads of this memory are inefficient.<!-- d3d12-review-inline:end:resources:P-gpu-parameters:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2163:modified:prose -->GPU upload heap creation requires `D3D12_FEATURE_DATA_D3D12_OPTIONS16::GPUUploadHeapSupported` to be true. Otherwise creation fails.<!-- d3d12-review-inline:end:resources:editor-20261218:2163:modified:prose --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:2163:modified:prose -->GPU upload heap creation requires `D3D12_FEATURE_DATA_D3D12_OPTIONS16::GPUUploadHeapSupported` to be true. Otherwise creation fails.<!-- d3d12-review-inline:end:resources:editor-20261218:2163:modified:prose --></ins> <ins><!-- d3d12-review-inline:begin:resources:source-first-resources:1:modified:diagnostic -->The debug layer reports an error if the application tries to create a GPU upload heap without this support.<!-- d3d12-review-inline:end:resources:source-first-resources:1:modified:diagnostic --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:source-first-resources:2:modified:budget -->On discrete GPUs, use `DXGI_MEMORY_SEGMENT_GROUP_LOCAL` with `IDXGIAdapter3::QueryVideoMemoryInfo` to query the video memory budget for GPU upload heaps. If the application exceeds the budget, GPU upload heaps may fall back to system memory, which can reduce performance.<!-- d3d12-review-inline:end:resources:source-first-resources:2:modified:budget --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:destination-recheck-20261218:143:modified:equivalence -->On a discrete GPU that supports GPU upload heaps, a custom heap with `D3D12_CPU_PAGE_PROPERTY_WRITE_COMBINE` and `D3D12_MEMORY_POOL_L1` is equivalent to a GPU upload heap.<!-- d3d12-review-inline:end:resources:destination-recheck-20261218:143:modified:equivalence --></ins>
 
@@ -1318,7 +1320,7 @@ Applications may create displayable heaps outside of a swapchain; but cannot act
 
 Additional restrictions to the [`D3D12_RESOURCE_DESC`](resources.md#resource-description) apply to the resource created with displayable heaps.
 
-- <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:ce78e0f57fcd-0 -->The format must not only be supported by the device, but must be supported for scan-out. Refer to the use of the `D3D12_FORMAT_SUPPORT1_DISPLAY` member of [`D3D12_FORMAT_SUPPORT1`](formats.md#d3d12-format-support1).<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:ce78e0f57fcd-0 --></ins>
+- <ins><!-- d3d12-review-inline:begin:resources:source-first-resources:3:authored:scanout -->The device must support the format for scanout. [`D3D12_FORMAT_SUPPORT2_DISPLAYABLE`](formats.md#d3d12-format-support2) reports scanout support. [`D3D12_FORMAT_SUPPORT1_DISPLAY`](formats.md#d3d12-format-support1) reports swap chain support, which is possible without scanout.<!-- d3d12-review-inline:end:resources:source-first-resources:3:authored:scanout --></ins>
 - <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:391aa1c015ee-1 -->*Dimension* must be `D3D12_RESOURCE_DIMENSION_TEXTURE2D`.<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:391aa1c015ee-1 --></ins>
 - *Alignment* must be 0.
 - <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:2a013a74d7ac-2 -->*DepthOrArraySize* may be either 1 or 2.<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:2a013a74d7ac-2 --></ins>
@@ -1809,13 +1811,13 @@ D3D12_RESOURCE_ALLOCATION_INFO GetResourceAllocationInfo4(
 
 ## Protected resources and sessions
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-protection-model:0:authored:migration-0a8800fd16b763fb-0 -->A protected resource session identifies the protection domain used when
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:10:modified:reads -->A protected resource session identifies the protection domain used when
 creating protected heaps, resources and supported video objects. Hardware
-prevents CPU access to protected contents through protected or encrypted
+prevents CPU reads of protected contents through protected or encrypted
 storage. Reads can combine protected and unprotected inputs, but an operation
 reading protected content must write protected outputs.
 Protection must apply from creation independently of whether a DRM system
-was initialized.<!-- d3d12-review-inline:end:resources:AB-protection-model:0:authored:migration-0a8800fd16b763fb-0 --></ins>
+was initialized.<!-- d3d12-review-inline:end:resources:protection-fixes:10:modified:reads --></ins>
 
 <a id="d3d12-protected-resource-session-support-flags"></a>
 
@@ -1860,12 +1862,7 @@ enum D3D12_PROTECTED_RESOURCE_SESSION_SUPPORT_FLAGS
 [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPE_COUNT`](devices-and-capabilities.md#d3d12_feature_data_protected_resource_session_type_count)
 and [`D3D12_FEATURE_DATA_PROTECTED_RESOURCE_SESSION_TYPES`](devices-and-capabilities.md#d3d12_feature_data_protected_resource_session_types).<!-- d3d12-review-inline:end:resources:WEF-protected-query-ownership:0:authored:migration-9f73a77a92ee3ecf-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-protection-model:1:authored:migration-534bad95cd0e4759-0 -->The standard `D3D12_PROTECTED_RESOURCES_SESSION_HARDWARE_PROTECTED` type
-matches the legacy protected resource session descriptor. Session support
-and type enumeration are node-specific CheckFeatureSupport queries. A reported
-type does not make every optional video operation available. Retail extension
-types require the approved type allow-list; developer mode extension bring-up
-does not waive actual hardware support or protection requirements.<!-- d3d12-review-inline:end:resources:AB-protection-model:1:authored:migration-534bad95cd0e4759-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:0:authored:guid -->The standard `D3D12_PROTECTED_RESOURCES_SESSION_HARDWARE_PROTECTED` type (`62B0084E-C70E-4DAA-A109-30FF8D5A0482`) corresponds to `D3D12_PROTECTED_RESOURCE_SESSION_DESC`. Additional type GUIDs require Microsoft approval for retail use. Developer mode bypasses the GUID allow-list check for extension development. The device must still support the requested type and enforce its protection requirements.<!-- d3d12-review-inline:end:resources:protection-fixes:0:authored:guid --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-protection-model:2:authored:migration-cead3e7b01c76452-0 -->Protected content validity is observed through session status and its
 [read-only uniqueness fence](execution.md#status-fences). Invalid contents
@@ -1892,27 +1889,25 @@ HRESULT CreateProtectedResourceSession(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device4-createprotectedresourcesession-contract:0:authored:migration-1501b30904c69248-0 -->Creates the standard hardware-protected session described by `pDesc`.
-Repeated calls for a node can return the same session rather than a fresh
-independent hardware protection domain.<!-- d3d12-review-inline:end:resources:AB-id3d12device4-createprotectedresourcesession-contract:0:authored:migration-1501b30904c69248-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:1:authored:creation -->Creates a standard hardware-protected session for the node specified by `pDesc`.<!-- d3d12-review-inline:end:resources:protection-fixes:1:authored:creation --></ins>
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device4-createprotectedresourcesession-contract:2:authored:migration-706fc9c34bfba854-0 -->`pDesc`
+`pDesc`
 
-Supplies a single-node API NodeMask and the defined flags (`NONE`).
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:2:authored:node -->[in] A `D3D12_PROTECTED_RESOURCE_SESSION_DESC`. Set `Flags` to `D3D12_PROTECTED_RESOURCE_SESSION_FLAG_NONE`. For a single GPU, set `NodeMask` to zero. To select a node on a device with multiple nodes, set only the bit for that node. The runtime interprets a zero mask as selecting node 0.<!-- d3d12-review-inline:end:resources:protection-fixes:2:authored:node --></ins>
 
 `riid`
 
-Selects the session interface.
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:3:authored:iid -->[in] Selects the session interface.<!-- d3d12-review-inline:end:resources:protection-fixes:3:authored:iid --></ins>
 
 `ppSession`
 
-Receives the COM reference. The session can be used with the supported protected creation/sharing paths.<!-- d3d12-review-inline:end:resources:AB-id3d12device4-createprotectedresourcesession-contract:2:authored:migration-706fc9c34bfba854-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:4:authored:output -->[out] Receives a reference to the requested interface on success. The session can be used for [protected creation](#protected-creation) and [sharing](sharing-and-interoperability.md#shared-objects).<!-- d3d12-review-inline:end:resources:protection-fixes:4:authored:output --></ins>
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device4-createprotectedresourcesession-contract:4:authored:migration-b2728beaccbc0c66-0 -->Returns the creation/interface HRESULT, including unsupported device/type/node configurations and allocation/interface failures.<!-- d3d12-review-inline:end:resources:AB-id3d12device4-createprotectedresourcesession-contract:4:authored:migration-b2728beaccbc0c66-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:5:authored:result -->The method returns `S_OK` on success and `E_NOINTERFACE` if the session does not support `riid`. Creation can also fail for an unsupported device, protection type or node, or if allocation fails.<!-- d3d12-review-inline:end:resources:protection-fixes:5:authored:result --></ins>
 
 <a id="api-id3d12device7-createprotectedresourcesession1"></a>
 
@@ -1935,17 +1930,17 @@ Calling **ID3D12Device4::CreateProtectedResourceSession** is equivalent to calli
 
 #### Parameters
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 -->`pDesc`
+`pDesc`
 
-`D3D12_PROTECTED_RESOURCE_SESSION_DESC1` (NodeMask, Flags, ProtectionType). A zero API NodeMask denotes the single-node/default node convention. Otherwise exactly one applicable node bit is selected.
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:6:authored:node1 -->[in] A `D3D12_PROTECTED_RESOURCE_SESSION_DESC1`. Set `NodeMask` and `Flags` as for [`CreateProtectedResourceSession`](#api-id3d12device4-createprotectedresourcesession). `ProtectionType` must be a [session type supported on that node](devices-and-capabilities.md#d3d12_feature_data_protected_resource_session_types).<!-- d3d12-review-inline:end:resources:protection-fixes:6:authored:node1 --></ins>
 
 `riid`
 
-Requests the interface.
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:7:authored:iid1 -->[in] Selects the session interface.<!-- d3d12-review-inline:end:resources:protection-fixes:7:authored:iid1 --></ins>
 
 `ppSession`
 
-Receives its reference.<!-- d3d12-review-inline:end:resources:AB-id3d12device7-createprotectedresourcesession1-contract:2:authored:migration-44d5530c3ef56a72-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:8:authored:output1 -->[out] Receives a reference to the requested interface on success.<!-- d3d12-review-inline:end:resources:protection-fixes:8:authored:output1 --></ins>
 
 #### Return values
 
@@ -4467,7 +4462,7 @@ Applications can assign priority values other than the five values present in th
 
 #### D3D12_RESIDENCY_PRIORITY_HIGH
 
-<ins><!-- d3d12-review-inline:begin:resources:RM-priority-high:0:modified:migration-fa283653c0158ad7-0 -->Indicates a high priority. Applications are discouraged from using priorities greater than this. For more information see `ID3D12Device1::SetResidencyPriority`.<!-- d3d12-review-inline:end:resources:RM-priority-high:0:modified:migration-fa283653c0158ad7-0 --></ins>
+Indicates a high priority. Applications are discouraged from using priorities greater than this. For more information see `ID3D12Device1::SetResidencyPriority`.
 
 #### D3D12_RESIDENCY_PRIORITY_MAXIMUM
 
@@ -4790,9 +4785,7 @@ None
 application memory and a texture subresource. See [CPU access and mapping](#cpu-access).
 Buffers, reserved resources and heaps without CPU access are not supported.<!-- d3d12-review-inline:end:resources:RQ-N042:0:authored:migration-2c39b1073702b653-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:53:modified:resources -->CPU transfers exclude multisampled, depth/stencil, video-reference-only and
-sampler feedback resources. The format must support CPU layout conversion.
-For opaque layouts, the format must have a power-of-two element size and volume textures must have only one mip level.<!-- d3d12-review-inline:end:resources:destination-20261218:53:modified:resources --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:source-first-resources:4:authored:cpu-copy -->CPU transfers exclude multisampled resources, resources created with `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL`, video-reference-only resources and sampler feedback resources. The format must support CPU layout conversion and have a power-of-two element size. Volume textures with opaque layouts must have only one mip level.<!-- d3d12-review-inline:end:resources:source-first-resources:4:authored:cpu-copy --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:RQ-R03:0:authored:migration-9f686ea4c3a212c4-0 -->A texture in a custom, CPU-accessible `D3D12_MEMORY_POOL_L1` heap is also
 excluded on Resource Heap Tier 1 when GPU upload heaps are not supported.<!-- d3d12-review-inline:end:resources:RQ-R03:0:authored:migration-9f686ea4c3a212c4-0 --></ins>
@@ -5139,6 +5132,8 @@ void GetCopyableFootprints2(
 `_L0` is required to be in system memory segments.
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-pool-page:2:modified:migration-8f7037fca36efdce-0 -->`_L1` is required to be in video memory segments for discrete GPUs.<!-- d3d12-review-inline:end:resources:RH-ddi-pool-page:2:modified:migration-8f7037fca36efdce-0 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resources:source-first-resources:5:authored:upload-report -->For `D3D12DDICAPS_TYPE_OPTIONS_0098`, the driver reports `D3D12DDI_OPTIONS_DATA_0098::L1MemoryFullyCpuAccessible`. On discrete GPUs, the driver sets this field to true only if the entire frame buffer is CPU-visible. On integrated GPUs, the driver always sets it to true. The runtime also requires operating system support to report [GPU upload heap support](devices-and-capabilities.md#d3d12_feature_data_d3d12_options16).<!-- d3d12-review-inline:end:resources:source-first-resources:5:authored:upload-report --></ins>
 
 Creating a heap is equivalent to creating backing store, just like a section does. The driver is required to call `AllocateCB` <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-allocation-create:0:modified:source-b04e3411f18c5291-0-0 -->during heap creation, supplying `HRTRESOURCE` when associating the allocations with a runtime resource<!-- d3d12-review-inline:end:resources:RH-ddi-allocation-create:0:modified:source-b04e3411f18c5291-0-0 --></ins>.
 
@@ -5812,7 +5807,7 @@ retain their `_0030` declarations.
 The separate `D3D12DDI_CONTENT_PROTECTION_CALLBACKS_0030` table supplies
 `pfnCreateProtectedSessionCB` in the opposite direction.<!-- d3d12-review-inline:end:resources:AB-protected-driver-roles:0:authored:migration-24867d39d81819d8-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:AB-protected-driver-roles:1:authored:migration-d0e39b0e10a86bec-0 -->The adapter queries report node-specific session support, type count and type GUIDs. Protected resource support includes `D3D12DDI_PROTECTED_RESOURCES_SESSION_HARDWARE_PROTECTED` and requires the storage/CPU read/flow guarantees for graphics, compute and copy. Video support is reported separately.<!-- d3d12-review-inline:end:resources:AB-protected-driver-roles:1:authored:migration-d0e39b0e10a86bec-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:resources:protection-fixes:9:authored:enumeration -->The runtime queries [protected resource support](devices-and-capabilities.md#d3d12_feature_data_protected_resource_session_support) for each node. Starting with `D3D12DDI_FEATURE_VERSION_CONTENT_PROTECTION_RESOURCES_0074_0`, if the driver reports support on a node, the runtime queries `D3D12DDICAPS_TYPE_0074_PROTECTED_RESOURCE_SESSION_TYPE_COUNT` and then `D3D12DDICAPS_TYPE_0074_PROTECTED_RESOURCE_SESSION_TYPES` for that node. The driver must report at least one type. The runtime sets `Count` to the exact count returned by the first query. The driver must include `D3D12DDI_PROTECTED_RESOURCES_SESSION_HARDWARE_PROTECTED` in `pTypes`.<!-- d3d12-review-inline:end:resources:protection-fixes:9:authored:enumeration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resources:AB-protected-driver-lifetime:0:authored:migration-8e4ce25935b0586f-0 -->The runtime allocates the private storage reported by the size query. It translates API node conventions into the DDI NodeMask and supplies ProtectionType.<!-- d3d12-review-inline:end:resources:AB-protected-driver-lifetime:0:authored:migration-8e4ce25935b0586f-0 --></ins>
 

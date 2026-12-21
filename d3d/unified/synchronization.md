@@ -191,7 +191,7 @@ This is an aggregate scope for all Draw pipeline stages. A `SyncBefore` value of
 
 ##### D3D12_BARRIER_SYNC_RENDER_TARGET
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 --></ins> render target read/write operations. This <ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 -->includes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-1-0 --></ins> RTV writes during `Draw*` and `ClearRenderTargetView`. <ins><!-- d3d12-review-inline:begin:synchronization:async621:133:authored:RENDER_TARGET -->This scope covers [ClearBoundRenderTargetViews](resource-operations.md#clearboundrendertargetviews) writes to selected slots.<!-- d3d12-review-inline:end:synchronization:async621:133:authored:RENDER_TARGET --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 -->This scope synchronizes<!-- d3d12-review-inline:end:synchronization:S-purpose-D3D12_BARRIER_SYNC_RENDER_TARGET:0:modified:source-5665b4c03a441c5f-0-0 --></ins> render target read/write operations. This includes RTV writes during `Draw*` and `ClearRenderTargetView`. <ins><!-- d3d12-review-inline:begin:synchronization:async621:133:authored:RENDER_TARGET -->This scope covers [ClearBoundRenderTargetViews](resource-operations.md#clearboundrendertargetviews) writes to selected slots.<!-- d3d12-review-inline:end:synchronization:async621:133:authored:RENDER_TARGET --></ins>
 
 ##### D3D12_BARRIER_SYNC_COMPUTE_SHADING
 
@@ -303,7 +303,7 @@ enum D3D12_BARRIER_ACCESS
 };
 ```
 
-Since many GPU-write operations are cached, any Barrier from a write access to another write access or a read-only access may require a cache flush.  The enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:FB-access:0:modified:source-144e557e7cab7ea3-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:FB-access:0:modified:source-144e557e7cab7ea3-0-0 --></ins> use access transitions to indicate that a subresource's memory needs to be made visible for a specific new access type.  Like the layout transitions, some access transitions may not be needed if it is known that the memory of the associated subresource is already accessible for the desired use.
+Since many GPU-write operations are cached, any Barrier from a write access to another write access or a read-only access may require a cache flush.  The enhanced Barrier APIs use access transitions to indicate that a subresource's memory needs to be made visible for a specific new access type.  Like the layout transitions, some access transitions may not be needed if it is known that the memory of the associated subresource is already accessible for the desired use.
 
 Barrier `AccessBefore` and/or `AccessAfter` values may be a bitwise-or combination of `D3D12_BARRIER_ACCESS` bits when more than one access type applies before or after the barrier.
 
@@ -606,6 +606,14 @@ Both `LayoutBefore` and `LayoutAfter` must be compatible with the type of queue 
 
 <ins><!-- d3d12-review-inline:begin:synchronization:architecture:1:authored:fence-layouts -->See [texture transitions with fence barriers](#fence-barrier-layouts) for restrictions on consecutive signals or waits and the required wait layout.<!-- d3d12-review-inline:end:synchronization:architecture:1:authored:fence-layouts --></ins>
 
+<a id="transition-sample-positions"></a>
+
+#### Sample positions during transitions
+
+<ins><!-- d3d12-review-inline:begin:synchronization:behavior-ownership:1:modified:depth -->When transitioning a depth subresource out of a depth read or write layout, the application must set the [sample positions](rasterization.md#programmable-samples) used to generate its depth data. This applies even when transitioning to a copy or resolve source. The implementation may need to decompress the depth data. Each subsequent transition must use those same positions while the subresource retains that depth data.<!-- d3d12-review-inline:end:synchronization:behavior-ownership:1:modified:depth --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:behavior-ownership:2:modified:color -->These requirements also apply to [legacy state transitions](#legacy-barrier-types) out of `DEPTH_READ` or `DEPTH_WRITE`. In contrast, decompression of color data when leaving a render target layout or state is independent of the current sample positions.<!-- d3d12-review-inline:end:synchronization:behavior-ownership:2:modified:color --></ins>
+
 <a id="barrier-free-access"></a>
 
 ### Common layouts and initial access
@@ -653,9 +661,9 @@ D3D12 provides a `D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS` flag to declare
 
 Note that accessing simultaneous-access textures is generally much slower than standard texture accesses. Also note that simultaneous-access textures have some important usage limitations. For more information on this, see [`D3D12_RESOURCE_FLAGS`](resources.md#resource-flags).
 
-### Self copy
+<a id="self-copy"></a>
 
-<ins><!-- d3d12-review-inline:begin:synchronization:architecture:2:modified:copy-methods -->With enhanced barriers, [`CopyBufferRegion`](resource-operations.md#copybufferregion) can use the same buffer as source and destination. [`CopyTextureRegion`](resource-operations.md#copytextureregion) can use the same texture subresource as source and destination if it has a common layout. Copies between intersecting source and destination memory regions produce undefined results. The debug layer must validate against this.<!-- d3d12-review-inline:end:synchronization:architecture:2:modified:copy-methods --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:behavior-ownership:3:modified:copy -->For the common layout required when copying within a texture subresource, see [self-copy and overlap](resource-operations.md#copy-self-and-alias).<!-- d3d12-review-inline:end:synchronization:behavior-ownership:3:modified:copy --></ins>
 
 <a id="barrier-groups"></a>
 
@@ -825,7 +833,7 @@ typedef struct D3D12_BARRIER_GROUP
 
 <!-- d3d12-review-alert:end:synchronization:FB-group-rules:0:authored:oi4-buffer-synopsis -->
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-buffer-type-validity:0:authored:migration-002404b8192f6f39-0 -->For a nonzero barrier count, the selected group array must be valid. Zero group/barrier counts produce no barrier work and may generate a diagnostic. They are not by themselves an invalid-usage rejection.<!-- d3d12-review-inline:end:synchronization:S-buffer-type-validity:0:authored:migration-002404b8192f6f39-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:source-first:0:modified:counts -->For a nonzero barrier count, the selected group array must be valid. A zero group count is valid and specifies no barriers. A group with zero barriers contributes no barrier work.<!-- d3d12-review-inline:end:synchronization:source-first:0:modified:counts --></ins>
 
 ### Barrier ordering
 
@@ -856,6 +864,9 @@ Enhanced Barrier APIs allow SPLIT synchronization.  Split barriers are represent
 <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:917 -->Split barrier pairs must use identical `LayoutBefore`, `LayoutAfter`, `AccessBefore`, and `AccessAfter` values for both the initial and final barriers.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:917 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 -->The two halves identify the same resource and subresources. No intervening GPU access or unrelated barrier may use a subresource with a pending split transition.<!-- d3d12-review-inline:end:synchronization:S-pending-split-range:0:authored:migration-46dd8ea41f128929-0 --></ins>
+
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:synchronization:source-first:1:authored:intervening -->**Provisional interpretation.** The published restriction on intervening barriers covers the entire resource. Whether a barrier on a different subresource of the same texture is permitted between the two halves is unresolved.<!-- d3d12-review-inline:end:synchronization:source-first:1:authored:intervening --></ins>
 
 ```c++
 // BEGIN split from compute shader UAV to pixel shader SRV
@@ -2039,6 +2050,8 @@ There are three types of resource barriers:
 
 - <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:5ffdddba491b-0 -->**Transition barrier**. A transition barrier indicates that a set of subresources transition between different usages. A [`D3D12_RESOURCE_TRANSITION_BARRIER`](#legacy-barrier-types) structure is used to specify the subresource that is transitioning as well as the *before* and *after* states of the subresource.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:5ffdddba491b-0 --></ins>
 
+    <ins><!-- d3d12-review-inline:begin:synchronization:behavior-ownership:4:modified:legacy-pattern -->When leaving `DEPTH_READ` or `DEPTH_WRITE`, set the [sample positions used to generate the depth data](#transition-sample-positions) for that transition and subsequent transitions while the data remains. A transition out of `RENDER_TARGET` to a state other than `COPY_SOURCE` or `RESOLVE_SOURCE` may require color decompression, which ignores sample positions.<!-- d3d12-review-inline:end:synchronization:behavior-ownership:4:modified:legacy-pattern --></ins>
+
     The debug layer checks that subresource transitions in a command list are consistent with previous transitions in the same command list. The debug layer further tracks subresource state to find other errors however this validation is conservative and not exhaustive.
 
     Note that you can use the `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES` flag to specify that all subresources within a resource are being transitioned.
@@ -2372,7 +2385,13 @@ The debug layer validates the following during `Barrier` calls:
 - `SyncBefore`, `AccessBefore` and `LayoutBefore` are compatible.
 - `SyncAfter`, `AccessAfter` and `LayoutAfter` are compatible.
 - End-split barriers match preceding Begin-split barriers.
-- <ins><!-- d3d12-review-inline:begin:synchronization:D-barrier-validation:1 -->Buffer and simultaneous-access texture split barriers that cross submission boundaries. They are redundant for access and cache work and may produce a diagnostic, but are not forbidden.<!-- d3d12-review-inline:end:synchronization:D-barrier-validation:1 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:source-first:2:modified:warning -->The debug layer warns when `Barrier` is called with `NumBarrierGroups` equal to zero.<!-- d3d12-review-inline:end:synchronization:source-first:2:modified:warning --></ins>
+
+> [!NOTE]
+> <ins><!-- d3d12-review-inline:begin:synchronization:source-first:3:authored:empty-group -->**Provisional interpretation.** The published warning also covers a group with `NumBarriers` equal to zero. Whether the debug layer must warn for an empty group in a nonempty array is unresolved.<!-- d3d12-review-inline:end:synchronization:source-first:3:authored:empty-group --></ins>
+
+<ins><!-- d3d12-review-inline:begin:synchronization:source-first:4:modified:unmatched -->At `ExecuteCommandLists`, the debug layer warns about [unmatched split barriers](#enhanced-split-barriers) on buffers and simultaneous-access textures.<!-- d3d12-review-inline:end:synchronization:source-first:4:modified:unmatched --></ins>
 
 ### Assertion behavior
 
@@ -2410,7 +2429,7 @@ The debug layer validates the following during `Barrier` calls:
 
 ## Interoperation and driver translation
 
-Interop between enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:I-switching:0:modified:source-7ac594f0fdff3e83-0-0 -->APIs<!-- d3d12-review-inline:end:synchronization:I-switching:0:modified:source-7ac594f0fdff3e83-0-0 --></ins> and legacy `D3D12_RESOURCE_STATES` is supported.  However, mixing legacy and enhanced barriers on the same subresource can introduce extra performance overhead, especially when combined in the same `ExecuteCommandLists` scope. Therefore, it is strongly recommended that applications avoid mixing barrier types on the same subresource as much as possible.
+Interop between enhanced Barrier APIs and legacy `D3D12_RESOURCE_STATES` is supported.  However, mixing legacy and enhanced barriers on the same subresource can introduce extra performance overhead, especially when combined in the same `ExecuteCommandLists` scope. Therefore, it is strongly recommended that applications avoid mixing barrier types on the same subresource as much as possible.
 
 Buffers and texture subresources assigned any legacy state (either via state promotion or `ResourceBarrier`) other than `D3D12_RESOURCE_STATE_COMMON` must be transitioned to `D3D12_RESOURCE_STATE_COMMON` before being referenced using an enhanced Barrier. Conversely, texture subresources with an enhanced layout must be placed by barrier into `D3D12_BARRIER_LAYOUT_COMMON`, with all preceding accesses finished and flushed, before being referenced by a legacy `ResourceBarrier`. Although simultaneous-access texture subresources are already immutably in `D3D12_BARRIER_LAYOUT_COMMON`, any preceding accesses must still be finished and flushed using a barrier. Similarly, buffer resources that do not have an explicit legacy state must finish and flush all preceding accesses before using in a legacy barrier (effectively placing the buffer in `D3D12_RESOURCE_STATE_COMMON`). Note that at the start of any given `ExecuteCommandLists` scope, all buffer resources and simultaneous-access texture subresources are implicitly in `D3D12_RESOURCE_STATE_COMMON`.
 
@@ -2420,7 +2439,7 @@ Buffers and texture subresources assigned any legacy state (either via state pro
 
 ### Initial legacy state and enhanced layout
 
-Legacy D3D12 resource creation <ins><!-- d3d12-review-inline:begin:synchronization:I-initial:0 -->APIs<!-- d3d12-review-inline:end:synchronization:I-initial:0 --></ins> require an initial state.  For texture resources, this initial state implies an initial layout according to the table in [Equivalent `D3D12_BARRIER_LAYOUT` for each `D3D12_RESOURCE_STATES` bit](#driver-translation).
+Legacy D3D12 resource creation APIs require an initial state.  For texture resources, this initial state implies an initial layout according to the table in [Equivalent `D3D12_BARRIER_LAYOUT` for each `D3D12_RESOURCE_STATES` bit](#driver-translation).
 
 <ins><!-- d3d12-review-inline:begin:synchronization:I-initial:1 -->For enhanced barrier interpretation, although legacy resource creation APIs specify an Initial State, buffers do not have a layout, and thus are treated as though they have an initial state of `D3D12_RESOURCE_STATE_COMMON`.  This includes Upload Heap and Readback Heap buffers, despite being documented as requiring `D3D12_RESOURCE_STATE_GENERIC_READ` and `D3D12_RESOURCE_STATE_COPY_DEST` respectively.  The exception to this is buffers intended to be used as raytracing acceleration structures.  The `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` state is a hint to the runtime, driver and PIX that the resource may only be used as a raytracing acceleration structure.<!-- d3d12-review-inline:end:synchronization:I-initial:1 --></ins>
 
@@ -2428,7 +2447,7 @@ Swap Chain textures are initially created in `D3D12_BARRIER_LAYOUT_COMMON`.
 
 ### Equivalent legacy UAV barriers
 
-<ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:occurrence:378b79ad35ab-0 -->For ordinary shader UAV use, UAV barriers are synchronization barriers<!-- d3d12-review-inline:end:synchronization:I-uav:0:occurrence:378b79ad35ab-0 --></ins> between preceding and subsequent shader execution scopes, with possible UAV cache flush.  A UAV barrier can be achieved using enhanced Barrier <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:modified:migration-3c9eb05a91cd554c-1 -->APIs<!-- d3d12-review-inline:end:synchronization:I-uav:0:modified:migration-3c9eb05a91cd554c-1 --></ins> by setting `SyncBefore` to the scope where the preceding UAV access occurred, and a `SyncAfter` to the scope where the subsequent UAV access is to be made.  `AccessBefore` and `AccessAfter` must both be `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`.  <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:occurrence:7128efa111d5-1 -->For a texture, the before and after layouts remain unchanged and must support the UAV access; this includes compatible queue-specific UAV layouts or immutable COMMON for simultaneous access textures.<!-- d3d12-review-inline:end:synchronization:I-uav:0:occurrence:7128efa111d5-1 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:occurrence:378b79ad35ab-0 -->For ordinary shader UAV use, UAV barriers are synchronization barriers<!-- d3d12-review-inline:end:synchronization:I-uav:0:occurrence:378b79ad35ab-0 --></ins> between preceding and subsequent shader execution scopes, with possible UAV cache flush.  A UAV barrier can be achieved using enhanced Barrier APIs by setting `SyncBefore` to the scope where the preceding UAV access occurred, and a `SyncAfter` to the scope where the subsequent UAV access is to be made.  `AccessBefore` and `AccessAfter` must both be `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`.  <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:0:occurrence:7128efa111d5-1 -->For a texture, the before and after layouts remain unchanged and must support the UAV access; this includes compatible queue-specific UAV layouts or immutable COMMON for simultaneous access textures.<!-- d3d12-review-inline:end:synchronization:I-uav:0:occurrence:7128efa111d5-1 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:matrix621:50:authored:ordering -->UAV barriers synchronize shader UAV accesses, matrix conversion destination writes and raytracing acceleration structure accesses.<!-- d3d12-review-inline:end:synchronization:matrix621:50:authored:ordering --></ins>  <ins><!-- d3d12-review-inline:begin:synchronization:I-uav:1:modified:source-8c760d5e786a5cad-0-0 -->For a named buffer or NULL/global legacy UAV barrier in a graphics command list, the equivalent scopes and accesses are<!-- d3d12-review-inline:end:synchronization:I-uav:1:modified:source-8c760d5e786a5cad-0-0 --></ins>:
 
@@ -2473,7 +2492,7 @@ Legacy Resource Barriers support `NULL` UAV barriers.  These are equivalent to e
 - <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:slot-Barrier -->`pfnBarrier` uses [`PFND3D12DDI_BARRIER_0094`](#pfnd3d12ddi_barrier_0094) for [`Barrier`](#enhanced-commands).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:slot-Barrier --></ins>
 - <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:slot-ResourceBarrier -->`pfnResourceBarrier` uses [`PFND3D12DDI_RESOURCEBARRIER_0022`](#pfnd3d12ddi_resourcebarrier_0022) for [`ResourceBarrier`](#legacy-commands).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:slot-ResourceBarrier --></ins>
 
-<ins><!-- d3d12-review-inline:begin:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 -->On drivers that support enhanced barriers, the<!-- d3d12-review-inline:end:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 --></ins> D3D12 runtime internally translates all `ResourceBarrier` calls to equivalent Enhanced Barriers at the driver interface.  Legacy barrier <ins><!-- d3d12-review-inline:begin:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-1-0 -->DDIs<!-- d3d12-review-inline:end:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-1-0 --></ins> are never invoked on a driver supporting enhanced barriers.
+<ins><!-- d3d12-review-inline:begin:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 -->On drivers that support enhanced barriers, the<!-- d3d12-review-inline:end:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 --></ins> D3D12 runtime internally translates all `ResourceBarrier` calls to equivalent Enhanced Barriers at the driver interface.  Legacy barrier DDIs are never invoked on a driver supporting enhanced barriers.
 
 <ins><!-- d3d12-review-inline:begin:synchronization:D-legacy-path:0:authored:migration-fdc79d1b65a477d1-0 -->Drivers without enhanced barrier support retain the [legacy `PFND3D12DDI_RESOURCEBARRIER_0022` DDI](#pfnd3d12ddi_resourcebarrier_0022).<!-- d3d12-review-inline:end:synchronization:D-legacy-path:0:authored:migration-fdc79d1b65a477d1-0 --></ins>
 
