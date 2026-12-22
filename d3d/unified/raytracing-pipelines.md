@@ -429,7 +429,7 @@ intersection is used).
 
 The any hit shader may do the following kinds of things:
 
-- <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-any-hit-shader:4 -->Read and modify the ray payload: (inout payload_t rayPayload)<!-- d3d12-review-inline:end:raytracing-pipelines:R-any-hit-shader:4 --></ins>
+- Read and modify the ray payload: (inout payload_t rayPayload)
 
 - Read the intersection attributes: (in attr_t attributes)
 
@@ -983,9 +983,9 @@ bottom-level acceleration structure instance.
 uint PrimitiveIndex();
 ```
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-primitiveindex:2:modified:migration-6147c6affb4f3a40-0 -->For `D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES` and
-`D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`, this is the triangle
-index within the geometry object.<!-- d3d12-review-inline:end:raytracing-pipelines:R-primitiveindex:2:modified:migration-6147c6affb4f3a40-0 --></ins>
+For `D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES` <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:986:modified:part0 -->and
+`D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES`<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:986:modified:part0 --></ins>, this is the triangle
+index within the geometry object.
 
 For `D3D12_RAYTRACING_GEOMETRY_TYPE_PROCEDURAL_PRIMITIVE_AABBS`,
 this is the index into the AABB array defining the geometry object.
@@ -1107,7 +1107,7 @@ BuiltInTrianglePositions TriangleObjectPositions();
 
 ## Payload access qualifiers
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:E-paq-definition:0:modified:opus-application -->Payload access qualifiers (PAQs) are annotations on the [ray payload structure](#ray-payload-structure) which describe the read and write semantics of a payload field, that is, which shader stages read or write a given field.<!-- d3d12-review-inline:end:raytracing-pipelines:E-paq-definition:0:modified:opus-application --></ins> The added semantic information can help implementations reduce register pressure and can avoid spilling of payload state to memory. This incentivizes the use of the narrowest-possible qualifiers for each payload field.
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:1110:modified:part0 -->Payload access qualifiers (PAQs) are annotations on the [ray payload structure](#ray-payload-structure)<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:1110:modified:part0 --></ins> which describe the read and write semantics of a payload field, that is, which shader stages read or write a given field. The added semantic information can help implementations reduce register pressure and can avoid spilling of payload state to memory. This incentivizes the use of the narrowest-possible qualifiers for each payload field.
 
 <a id="availability"></a>
 
@@ -1143,7 +1143,7 @@ It is legal to mix annotated and unannotated payloads within the same library / 
 struct [raypayload] MyPayload{ ... };
 ```
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2993:modified:prose -->Use the marked structure for the payload argument to [TraceRay](#traceray) and the corresponding payload parameter in [closesthit](#closest-hit-shader), [anyhit](#any-hit-shader) or [miss](#miss-shader) shaders.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2993:modified:prose --></ins> The [payload access qualifier](#payload-access-qualifiers) (PAQ) syntax follows the syntax of resource bindings. A valid annotation follows this syntax:
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:1146:modified:part0 -->Use the marked structure for the payload argument<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:1146:modified:part0 --></ins> to [TraceRay](#traceray) and the corresponding payload parameter in [closesthit](#closest-hit-shader), [anyhit](#any-hit-shader) or [miss](#miss-shader) shaders. The [payload access qualifier](#payload-access-qualifiers) (PAQ) syntax follows the syntax of resource bindings. A valid annotation follows this syntax:
 
 ```hlsl
 Type Field : qualifier1([s0, s1, ...]) : qualifier2([s0, s1, ...]);
@@ -1151,7 +1151,7 @@ Type Field : qualifier1([s0, s1, ...]) : qualifier2([s0, s1, ...]);
 
 The two valid qualifiers are `read` and `write`. Each qualifier carries an argument list, containing the shader stages it applies to (`s0..sN` in the above definition). Valid shader stages are: `anyhit`, `closesthit`, `miss`, `caller`.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:destination-20261218:0:modified:nested -->PAQs can only be specified for scalar, array, struct, vector, or matrix types. If a member is itself a structure with PAQs, the qualifiers must be specified in that nested type and must not be applied directly to the member. Each other field must declare one `read` and one `write` qualifier. Qualifier argument lists can be empty.<!-- d3d12-review-inline:end:raytracing-pipelines:destination-20261218:0:modified:nested --></ins>
+PAQs can only be specified for scalar, array, struct, vector, or matrix types. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:1154:modified:part0 -->If a member is itself a structure with PAQs, the qualifiers must be specified in that nested type and must not be applied directly to the member. Each other field must declare one `read` and one `write` qualifier. Qualifier argument lists can be empty.<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:1154:modified:part0 --></ins>
 
 <a id="semantics"></a>
 
@@ -1249,7 +1249,7 @@ The flow for [HitObject::Invoke](#hitobject-invoke) is:
 caller -> (closesthit|miss) -> caller
 ```
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules -->For payload types used with [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke), the following additional [payload access qualifier](#payload-access-qualifiers) rules apply:<!-- d3d12-review-inline:end:raytracing-pipelines:W-HitObject-PAQs:0:modified:current-rules --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:1252:modified:part0 -->For payload types used with [HitObject::TraceRay](#hitobject-traceray) and [HitObject::Invoke](#hitobject-invoke)<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:1252:modified:part0 --></ins>, the following additional [payload access qualifier](#payload-access-qualifiers) rules apply:
 
 - At the call to [HitObject::TraceRay](#hitobject-traceray), any field declared as `read(miss)`  or `read(closesthit)` is treated as `read(caller)`
 - At the call to [HitObject::Invoke](#hitobject-invoke), any field declared as `write(anyhit)`  is treated as `write(caller)`
@@ -2029,12 +2029,12 @@ void SetPipelineStackSize(UINT64 PipelineStackSizeInBytes);
 Set the current pipeline stack size. See [Pipeline stack](#pipeline-stack). This method may optionally be called for a raytracing
 pipeline state.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-api-SetPipelineStackSize:1 -->This call is not re-entrant with [GetPipelineStackSize()](#id3d12stateobjectpropertiesgetpipelinestacksize) or any
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2032:modified:part0 -->This call is not re-entrant with [GetPipelineStackSize()](#id3d12stateobjectpropertiesgetpipelinestacksize) or any
 use of raytracing pipeline state objects, such as via
-[DispatchRays()](#id3d12graphicscommandlist4dispatchrays). This means if
+[DispatchRays()](#id3d12graphicscommandlist4dispatchrays).<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2032:modified:part0 --></ins> This means if
 calling any of these from separate threads, the app must synchronize
 on its own. At time of recording on command list, any given [DispatchRays()](#id3d12graphicscommandlist4dispatchrays) call or [ExecuteIndirect()](indirect-execution.md#id3d12graphicscommandlistexecuteindirect) call uses the most recent stack size setting. Similarly [GetPipelineStackSize()](#id3d12stateobjectpropertiesgetpipelinestacksize) call always returns the
-most recent stack size setting.<!-- d3d12-review-inline:end:raytracing-pipelines:R-api-SetPipelineStackSize:1 --></ins>
+most recent stack size setting.
 
 The runtime drops calls to state objects other than raytracing pipelines
 (such as collections).
@@ -2239,7 +2239,7 @@ Also see [Reorder points](#reorder-points) and [Reorder points - memory coherenc
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1771:modified:prose -->[TraceRay](#traceray) combines traversal, intersection testing and any hit shading with closest hit or miss shading. Implementations can schedule the work triggered by `TraceRay` and [CallShader](#callshader) dynamically, but neither intrinsic lets the application choose when to regroup threads.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1771:modified:prose --></ins>
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:1784:modified:prose -->Shader Execution Reordering (SER) provides the HLSL built-in intrinsic [MaybeReorderThread](#maybereorderthread) to request reordering of work across the GPU for improved execution and data coherence.<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:1784:modified:prose --></ins>
+Shader Execution Reordering (SER) <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2242:modified:part0 -->provides the HLSL built-in intrinsic [MaybeReorderThread](#maybereorderthread) to request<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2242:modified:part0 --></ins> reordering of work across the GPU for improved execution and data coherence.
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:W-SER-separation:0 -->[HitObject](#hitobject) allows separation of traversal,<!-- d3d12-review-inline:end:raytracing-pipelines:W-SER-separation:0 --></ins>
 anyhit shading and intersection testing from closesthit and miss shading.
 
@@ -2251,11 +2251,11 @@ maximize performance by considering coherence for both hit and miss shading as
 well as subsequent control flow and data access patterns inside the
 raygeneration shader.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:E-ser-flexibility:0:modified:opus-application -->First, common code, such as vertex fetch and interpolation, need not be
-duplicated in all closesthit shaders. Common code can simply be part of the
+First, common code, such as vertex fetch and interpolation, <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2254:modified:part0 -->need not be
+duplicated<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2254:modified:part0 --></ins> in all closesthit shaders. Common code can simply be part of the
 raygeneration shader and execute before closesthit shading. Second, simple
-visibility rays need not invoke hit shaders in order to access basic
-information about the hit, such as the distance to the closest hit.<!-- d3d12-review-inline:end:raytracing-pipelines:E-ser-flexibility:0:modified:opus-application --></ins>
+visibility rays <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2254:modified:part1 -->need not invoke<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2254:modified:part1 --></ins> hit shaders in order to access basic
+information about the hit, such as the distance to the closest hit.
 
 <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:architecture:12:modified:conversion -->Finally, a ray generation shader can use [HitObject::FromRayQuery](#hitobject-fromrayquery) to convert a committed [RayQuery](ray-traversal.md#rayquery) hit for [MaybeReorderThread](#maybereorderthread). To invoke closest hit shading, first bind the hit to a shader table entry with [SetShaderTableIndex](#hitobject-setshadertableindex). With no committed hit, `FromRayQuery` returns a NOP object. Use [HitObject::MakeMiss](#hitobject-makemiss) to construct a miss explicitly.<!-- d3d12-review-inline:end:raytracing-pipelines:architecture:12:modified:conversion --></ins>
 
@@ -2314,7 +2314,7 @@ The `HitObject` has value semantics, so modifying one `HitObject` will not impac
 
 A `HitObject` is default-initialized to encode a NOP-HitObject (see [HitObject::MakeNop](#hitobject-makenop)). A NOP-HitObject can be used with [HitObject::Invoke](#hitobject-invoke) and [MaybeReorderThread](#maybereorderthread) but does not call shaders or provide additional information for reordering. Most accessors will return zero-initialized values for a NOP-HitObject.
 
-<ins><!-- d3d12-review-inline:begin:ray-traversal:destination-20261218:0:modified:stages -->The `HitObject` type and related functions are available only in [shader stages that may call `TraceRay()`](#intrinsics).<!-- d3d12-review-inline:end:ray-traversal:destination-20261218:0:modified:stages --></ins>
+The `HitObject` type and related functions are available only in <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2317:modified:part0 -->[shader stages that may call `TraceRay()`](#intrinsics)<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2317:modified:part0 --></ins>.
 
 |`HitObject` methods:|
 |---------------------|
@@ -2475,7 +2475,7 @@ static void dx::HitObject::Invoke(
 
 #### Payload compatibility
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:editorial-20261218:2082:modified:prose -->It is legal to call [HitObject::TraceRay](#hitobject-traceray) with a different payload type than a subsequent [HitObject::Invoke](#hitobject-invoke). One use case for this is a pipeline with anyhit shaders that require only a small payload, combined with closesthit shaders that read inputs from a large payload. Payload Access Qualifiers can express this situation, but don't allow for as much optimization as using two different payloads with [HitObject](#hitobject) does. That is because anyhit would have to preserve the fields read by closesthit in the example above unnecessarily increasing register pressure on anyhit. Payload compatibility matters at runtime, not compile time. At runtime, the payload type passed to the calling [TraceRay](#traceray)/[HitObject::TraceRay](#hitobject-traceray)/[HitObject::Invoke](#hitobject-invoke) must match the payload type of the *invoked* shaders (only).<!-- d3d12-review-inline:end:raytracing-pipelines:editorial-20261218:2082:modified:prose --></ins>
+It is legal to call [HitObject::TraceRay](#hitobject-traceray) with a different payload type than a subsequent [HitObject::Invoke](#hitobject-invoke). One use case for this is a pipeline with anyhit shaders that require only a small payload, combined with closesthit shaders that read inputs from a large payload. Payload Access Qualifiers can express this situation, but don't allow for as much optimization as using two different payloads with [HitObject](#hitobject) does. That is because anyhit would have to preserve the fields read by closesthit in the example above unnecessarily increasing register pressure on anyhit. <ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2478:modified:part0 -->Payload compatibility matters at runtime, not compile time. At runtime, the payload type passed to the calling [TraceRay](#traceray)/[HitObject::TraceRay](#hitobject-traceray)/[HitObject::Invoke](#hitobject-invoke) must match the payload type of the *invoked* shaders (only).<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2478:modified:part0 --></ins>
 
 <a id="hitobject-ismiss"></a>
 
@@ -2978,13 +2978,13 @@ An implementation may only reorder threads whose control flow arrives at a
 reorder point. Threads that do not arrive at a reorder point are guaranteed to
 not migrate, even if neighboring threads in the same wave do migrate.
 
-<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:R-reorder-points:11 -->From the physical wave's point of view, an implementation may remove, replace,
+From the physical wave's point of view, an implementation may remove, replace,
 or do nothing with threads that arrive at a reorder point. It is also legal for
 an implementation to replace threads that were inactive at the start of the
 wave or those that exited the shader during execution, as long as any remaining
 thread reaches a reorder point. This may indirectly affect threads that
 conditionally did not invoke a reorder point, as illustrated in the following
-pseudocode (the scalar mask variables abbreviate the `uint4` result of `WaveActiveBallot`):<!-- d3d12-review-inline:end:raytracing-pipelines:R-reorder-points:11 --></ins>
+<ins><!-- d3d12-review-inline:begin:raytracing-pipelines:focused-review:2981:modified:part0 -->pseudocode (the scalar mask variables abbreviate the `uint4` result of `WaveActiveBallot`):<!-- d3d12-review-inline:end:raytracing-pipelines:focused-review:2981:modified:part0 --></ins>
 
 ```hlsl
 int MyFunc(int coherenceCoord)

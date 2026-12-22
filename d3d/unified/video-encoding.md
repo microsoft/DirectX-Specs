@@ -856,7 +856,7 @@ A host might follow the steps outlined below to use the low level D3D12 API in a
 7. *Video encoding loop;* Please see diagram below that depicts *an example* of how a sequence of execution might look like as a particular example.
     * Optional step in the encoding loop: Host might be able to reconfigure some aspects of the encoding session such as resolution/subregions layout/rate control/gop pattern in the command recording. User needs to take into account the codec restrictions such as an IDR frame requirement and hence the picture management buffers flushing on resolution change, etc.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-157:2 -->![API example usage diagram](../images/D3D12VideoEncoding/api-usage.png)<!-- d3d12-review-inline:end:video-encoding-controls:S01-157:2 --></ins>
+![API example usage diagram](../images/D3D12VideoEncoding/api-usage.png)
 
 8. Finish up the final compressed bitstream output with the remaining codec headers (eg. PPS).
 

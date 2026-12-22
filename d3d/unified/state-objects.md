@@ -16,7 +16,7 @@ State objects are built out of subobjects. A subobject has a
 [type](#d3d12_state_subobject_type) and corresponding data. A couple of
 examples of subobject types:
 `D3D12_STATE_SUBOBJECT_TYPE_DXIL_LIBRARY` and
-<ins><!-- d3d12-review-inline:begin:state-objects:C-subobjects:0:modified:migration-502112b91c21aadd-0 -->`D3D12_STATE_SUBOBJECT_TYPE_LOCAL_ROOT_SIGNATURE`<!-- d3d12-review-inline:end:state-objects:C-subobjects:0:modified:migration-502112b91c21aadd-0 --></ins>.
+`D3D12_STATE_SUBOBJECT_TYPE_LOCAL_ROOT_SIGNATURE`.
 
 Another notable subobject type is
 `D3D12_STATE_SUBOBJECT_TYPE_SUBOBJECT_TO_EXPORTS_ASSOCIATION`,
@@ -1194,7 +1194,7 @@ Default parameter values:
 The default is no input buffers, which might be used for:
 
 - a pipeline without the Input Assembler
-- <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-defaults:13 -->a pipeline with the Input Assembler, and the shader uses ID system values to identify vertices and manually fetch data.<!-- d3d12-review-inline:end:state-objects:C-generic-defaults:13 --></ins>
+- a pipeline with the Input Assembler, and the shader uses ID system values to identify vertices and manually fetch data.
 
 ```cpp
     pInputElementDescs = nullptr;
@@ -1265,14 +1265,7 @@ DEPTH_STENCIL_DESC2 default parameter values:
     DepthBoundsTestEnable = FALSE;
 ```
 
-<!-- d3d12-review-context:begin:state-objects:C-generic-defaults:35:modified:migration-41a789925eb07d01-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
 > If there is no DEPTH_STENCIL_DESC*, DEPTH_STENCIL_DESC2 is used as the default. If DESC or DESC1 is specified, the runtime upconverts to DESC2 for the driver, with missing entries filled with their individual defaults.
-
-<!-- d3d12-review-context:end:state-objects:C-generic-defaults:35:modified:migration-41a789925eb07d01-0 -->
 
 <a id="creation"></a>
 
@@ -1333,7 +1326,7 @@ collection.<!-- d3d12-review-inline:end:state-objects:psdb-621:1:authored:edit-4
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:state-objects:B-CreateStateObject:1:modified:return-value -->`S_OK` for success. `E_INVALIDARG`, `E_OUTOFMEMORY` on failure. The debug layer provides detailed status information.<!-- d3d12-review-inline:end:state-objects:B-CreateStateObject:1:modified:return-value --></ins>
+`S_OK` for success. `E_INVALIDARG`, `E_OUTOFMEMORY` on failure. The debug layer provides detailed status information.
 
 <a id="addtostateobject"></a>
 
@@ -1378,9 +1371,9 @@ addition's description. The base object's association remains unchanged.<!-- d3d
 
 - Global subobject definitions, such as [D3D12_RAYTRACING_PIPELINE_CONFIG](#d3d12_raytracing_pipeline_config), must be consistent with how they are defined in the existing state object (e.g. same MaxTraceRecursionDepth).
 
-- <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:9 -->Any exported shader entrypoints (i.e. that support [shader identifiers](raytracing-pipelines.md#shader-identifier)) must have unique names that do not conflict with exports from the existing state object.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:9 --></ins>
+- Any exported shader entrypoints (i.e. that support [shader identifiers](raytracing-pipelines.md#shader-identifier)) must have unique names that do not conflict with exports from the existing state object.
 
-- <ins><!-- d3d12-review-inline:begin:state-objects:B-AddToStateObject:9:modified:nonentry-redefinitions -->Non shader entrypoints, such as library functions, are allowed to be defined over again (reusing a name with same or different code definition) relative to what is already in the state object - necessary if they need to be visible locally.  The same is true for any of the various [subobjects](#object-model) that are defined.<!-- d3d12-review-inline:end:state-objects:B-AddToStateObject:9:modified:nonentry-redefinitions --></ins>
+- Non shader entrypoints, such as library functions, are allowed to be defined over again (reusing a name with same or different code definition) relative to what is already in the state object - necessary if they need to be visible locally.  The same is true for any of the various [subobjects](#object-model) that are defined.
 
 The runtime uses a shared mutex across all state objects within a family to enforce thread safety: The `AddToStateObject` API takes a writer lock on state objects within a family.  And APIs that retrieve shader export based information, [GetShaderIdentifier()](#getshaderidentifier) and [GetShaderStackSize()](raytracing-pipelines.md#id3d12stateobjectpropertiesgetshaderstacksize), take a shared reader lock on state objects in a family.
 
@@ -1397,7 +1390,7 @@ Behavior is undefined if shader identifiers are retrieved for new shaders from t
 Valid additions to state objects of type `D3D12_STATE_OBJECT_TYPE_EXECUTABLE`:
 
 - New shaders, generic [programs](#program), work graphs, subobjects like root signatures that shaders may need or building blocks of generic programs like blend state.
-- <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:7 -->New nodes of any [node type](work-graphs.md#d3d12_node_type) added to a new or existing work graph in the state object<!-- d3d12-review-inline:end:state-objects:B-executable-additions:7 --></ins>
+- New nodes of any [node type](work-graphs.md#d3d12_node_type) added to a new or existing work graph in the state object
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:1822:modified:edit-50 -->New generic programs and work graph nodes can reference new or existing shader exports by name. A generic program must list only subobjects specified in the addition itself.<!-- d3d12-review-inline:end:state-objects:destination:1822:modified:edit-50 --></ins>
 
@@ -1405,16 +1398,16 @@ Work graph specific rules:
 
 - Adding nodes to an existing work graph in a state object is accomplished by passing a new work graph definition to `AddToStateObject`, whose name matches the existing one, with just the new nodes listed in it.  If the program name is unique in the state object, that means an entirely new work graph is being added (perhaps reusing some existing/new shaders), and later additions can be done to that as well.
 - Ways additions can fit onto an existing graph
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9 -->Filling holes in output node array ranges of the graph, where `[`[AllowSparseNodes](work-graphs.md#node-output-attributes)`]` or `[UnboundedSparseNodes]` is specified on the output array.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9 --></ins>
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:entrypoint-index-stability -->Adding new entrypoint nodes.  The entrypoint indices of existing nodes, as reported by [GetEntrypointIndex()](work-graphs.md#getentrypointindex), remain unchanged. New entrypoints will have entrypoint index values that continue past existing entrypoints.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:entrypoint-index-stability --></ins>
+  - Filling holes in output node array ranges of the graph, where `[`[AllowSparseNodes](work-graphs.md#node-output-attributes)`]` or `[UnboundedSparseNodes]` is specified on the output array.
+  - Adding new entrypoint nodes.  The entrypoint indices of existing nodes, as reported by [GetEntrypointIndex()](work-graphs.md#getentrypointindex), remain unchanged. New entrypoints will have entrypoint index values that continue past existing entrypoints.
   - Any of the above additions can be a graph of nodes in itself, like adding a subgraph to the overall graph.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:existing-node-depth -->New nodes can output to existing nodes in the graph, as long as the graph addition doesn't cause the maximum depth from an entrypoint of any existing node to increase.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:existing-node-depth --></ins>
+  - New nodes can output to existing nodes in the graph, as long as the graph addition doesn't cause the maximum depth from an entrypoint of any existing node to increase.
   - NodeIDs of new nodes must not exist in any previous version of the graph.
   - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:combined-graph-limits -->The total graph with additions must fit within all rules about graph structure, such as those described in [Graph limits after node overrides](work-graphs.md#graph-validation).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:combined-graph-limits --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:1836:modified:edit-51 -->New nodes must not share the input of an existing node. Nodes in the addition may share input with one another.<!-- d3d12-review-inline:end:state-objects:destination:1836:modified:edit-51 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:5:modified:graph-identifier-backing -->Additions made to a work graph mean that a new program identifier must be [retrieved](#getprogramidentifier) for it.  Similarly work graph backing store memory requirements must be [retrieved](work-graphs.md#getworkgraphmemoryrequirements) for the updated work graph. To use the new work graph version, the new identifier must be [set](#setprogram) on the command list with backing memory that has been initialized at first use.  This backing store allocation and initialization is the one part of making an addition to a work graph whose CPU cost is proportional to the size of the overall work graph, as opposed to being proportional to the size of the addition.<!-- d3d12-review-inline:end:state-objects:B-executable-additions:5:modified:graph-identifier-backing --></ins>
+Additions made to a work graph mean that a new program identifier must be [retrieved](#getprogramidentifier) for it.  Similarly work graph backing store memory requirements must be [retrieved](work-graphs.md#getworkgraphmemoryrequirements) for the updated work graph. To use the new work graph version, the new identifier must be [set](#setprogram) on the command list with backing memory that has been initialized at first use.  This backing store allocation and initialization is the one part of making an addition to a work graph whose CPU cost is proportional to the size of the overall work graph, as opposed to being proportional to the size of the addition.
 
 #### Parameters
 
@@ -1438,7 +1431,7 @@ Returned state object.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:state-objects:W-addition-return:0:modified:organization -->`S_OK` for success. `E_INVALIDARG`, `E_OUTOFMEMORY` on failure. The debug layer provides detailed status information.<!-- d3d12-review-inline:end:state-objects:W-addition-return:0:modified:organization --></ins>
+`S_OK` for success. `E_INVALIDARG`, `E_OUTOFMEMORY` on failure. The debug layer provides detailed status information.
 
 <a id="properties"></a>
 
@@ -1473,7 +1466,7 @@ Entrypoint in the state object for which to retrieve an identifier.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:1885:modified:edit-52 -->Returns a pointer to the shader identifier. If the shader isn't fully resolved in the state object, the return value is `nullptr`.<!-- d3d12-review-inline:end:state-objects:destination:1885:modified:edit-52 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:focused-review:1476:authored:part0 -->Returns a pointer to the shader identifier.<!-- d3d12-review-inline:end:state-objects:focused-review:1476:authored:part0 --></ins> If the shader isn't fully resolved in the state object, the return value is `nullptr`.
 
 The pointer and data pointed to are valid as long as the state object it came from is valid. The size of the data returned is [D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES](raytracing-pipelines.md#constants). Applications should retain this result to avoid the cost of searching for it in the state object if it will need to be retrieved many times. The place the identifier actually gets used is in shader records within shader tables in GPU memory, which it is up to the app to populate.
 
@@ -1651,8 +1644,8 @@ void SetPipelineState1(
 
 Set a state object on the command list. See [Pipeline selection](command-list-state.md#pipeline-selection).
 
-<ins><!-- d3d12-review-inline:begin:state-objects:B-SetPipelineState1:1 -->This is an alternative to `SetPipelineState(ID3D12PipelineState*)`
-which is only defined for graphics and compute shaders. `SetPipelineState1` is only for setting raytracing pipeline state.<!-- d3d12-review-inline:end:state-objects:B-SetPipelineState1:1 --></ins>
+This is an alternative to `SetPipelineState(ID3D12PipelineState*)`
+which is only defined for graphics and compute shaders. <ins><!-- d3d12-review-inline:begin:state-objects:focused-review:1654:modified:part0 -->`SetPipelineState1` is only for setting raytracing pipeline state.<!-- d3d12-review-inline:end:state-objects:focused-review:1654:modified:part0 --></ins>
 
 #### Parameters
 
@@ -2207,14 +2200,7 @@ Consider a state object (call it `C`) that is a child of a parent state object (
 
 In the runtime, `C` holds a reference on `P`'s creation description DDI structures only.  So in the driver both `C` and `P` can freely keep references to the data structures describing the contents of `P` without having to copy them.
 
-<!-- d3d12-review-alert:begin:state-objects:E-addtostateobject-parent-destroy:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> However, in the runtime `C` does not hold a reference on the DDI object/handle for `P`.  So if the app destroys `P`, the driver is told to destroy `P`, even if `C` is still alive.  This means if the driver needs to keep any driver internal data related to `P` alive because `C` depends on it, it needs to do the appropriate reference tracking manually.  By letting the driver see the destroy of `P` even while its descendant `C` is alive, the driver has a chance to destroy any dependency-free data it might have related to `P`.
-
-<!-- d3d12-review-alert:end:state-objects:E-addtostateobject-parent-destroy:0:modified:editorial-pass -->
+However, in the runtime `C` does not hold a reference on the DDI object/handle for `P`.  So if the app destroys `P`, the driver is told to destroy `P`, even if `C` is still alive.  This means if the driver needs to keep any driver internal data related to `P` alive because `C` depends on it, it needs to do the appropriate reference tracking manually.  By letting the driver see the destroy of `P` even while its descendant `C` is alive, the driver has a chance to destroy any dependency-free data it might have related to `P`.
 
 <a id="state-object-caching"></a>
 
@@ -2392,7 +2378,7 @@ Member                              | Definition
 ---------                           | ----------
 `OpaqueData`                        | Device specific program identifier, global in process.
 
-<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-link-3808 -->Referenced in methods such as [PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108](#pfnd3d12ddi_get_program_identifier_0108) and [PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-link-3808 --></ins>
+Referenced in methods such as [PFND3D12DDI_GET_PROGRAM_IDENTIFIER_0108](#pfnd3d12ddi_get_program_identifier_0108) and <ins><!-- d3d12-review-inline:begin:state-objects:focused-review:2395:modified:part0 -->[PFND3D12DDI_SET_PROGRAM_0114](#pfnd3d12ddi_set_program_0114)<!-- d3d12-review-inline:end:state-objects:focused-review:2395:modified:part0 --></ins>.
 
 At API see [D3D12_PROGRAM_IDENTIFIER](#d3d12_program_identifier).
 

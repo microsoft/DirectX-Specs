@@ -5959,6 +5959,7 @@ The instruction computes the following floating point vector (Xposition, Ypositi
 The swizzle on srcResource allows the returned values to be swizzled arbitrarily
 before they are written to the destination.
 The sample position is relative to the pixel's center, based on the [Pixel Coordinate System](rasterization.md#pixel-coordinates).
+See the [restriction on querying programmable sample positions](rasterization.md#sample-shader-samplepos).
 
 If sampleIndex is out of bounds a zero vector is returned.
 If there is no resource bound to the specified slot, 0 is returned.

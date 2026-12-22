@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="910" viewBox="0 0 760 910" role="img" aria-labelledby="title desc">
+  <title id="title">Aliased line coverage</title>
+  <desc id="desc">A 16 by 16 pixel grid shows independent lines and line strips crossing, touching and ending on pixel diamonds. Blue cells are covered. The two legend diamonds distinguish included and excluded edges and corners for X-major and Y-major lines.</desc>
+  <defs>
+    <g id="pixel" fill="none" stroke="#596675" stroke-width="0.8">
+      <path d="M0 0H40V40H0Z"/>
+      <path d="M0 20L20 0 40 20 20 40Z M16 16L24 24 M16 24L24 16" stroke-opacity="0.72"/>
+    </g>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <use xlink:href="#pixel"/>
+    </pattern>
+    <marker id="dot" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="4" refY="4">
+      <circle cx="4" cy="4" r="3.6" fill="#165a88"/>
+    </marker>
+    <marker id="square" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5">
+      <rect width="7" height="7" fill="#111"/>
+    </marker>
+    <g id="diamond" stroke="#111" stroke-width="1.6" fill="white">
+      <path d="M-20 0L0 -20 20 0" stroke-dasharray="4 3" fill="none"/>
+      <path d="M-20 0L0 20 20 0" fill="none"/>
+      <circle cx="-20" r="3"/>
+      <circle cy="-20" r="3"/>
+      <circle cy="20" r="3" fill="#111"/>
+    </g>
+  </defs>
+  <rect width="760" height="910" fill="white"/>
+  <g font-family="sans-serif" font-size="15" fill="#111">
+    <text x="28" y="30" font-size="21" font-weight="bold">Aliased line coverage</text>
+    <use xlink:href="#pixel" x="28" y="52"/>
+    <text x="80" y="78">Pixel and center</text>
+    <rect x="236" y="52" width="40" height="40" fill="#b9def5"/>
+    <use xlink:href="#pixel" x="236" y="52"/>
+    <text x="288" y="78">Covered pixel</text>
+    <g stroke="#111" stroke-width="2" fill="none" marker-start="url(#dot)" marker-mid="url(#dot)" marker-end="url(#square)">
+      <path d="M430 54H480"/>
+      <path d="M430 96L455 80 480 96"/>
+    </g>
+    <text x="494" y="59">Independent line</text>
+    <text x="494" y="97">Line strip</text>
+    <path d="M655 86V50H691 M685 46L691 50 685 54 M651 80L655 86 659 80" stroke="#111" stroke-width="1.8" fill="none"/>
+    <text x="698" y="55">+X</text>
+    <text x="664" y="92">+Y</text>
+    <use xlink:href="#diamond" x="48" y="139"/>
+    <circle cx="68" cy="139" r="3" stroke="#111" stroke-width="1.6" fill="white"/>
+    <text x="80" y="144">X-major</text>
+    <use xlink:href="#diamond" x="197" y="139"/>
+    <circle cx="217" cy="139" r="3" stroke="#111" stroke-width="1.6"/>
+    <text x="229" y="144">Y-major</text>
+    <path d="M332 126H362" stroke="#111" stroke-width="1.6"/>
+    <circle cx="362" cy="126" r="3.8"/>
+    <path d="M332 153H362" stroke="#111" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <circle cx="362" cy="153" r="3" stroke="#111" stroke-width="1.6" fill="white"/>
+    <text x="376" y="131">Included</text>
+    <text x="376" y="158">Excluded</text>
+    <circle cx="517" cy="126" r="3.6" fill="#165a88"/>
+    <rect x="513.5" y="149.5" width="7" height="7"/>
+    <text x="531" y="131">Start or interior vertex</text>
+    <text x="531" y="158">End vertex</text>
+  </g>
+  <g transform="translate(28 184) scale(1.1)">
+    <g fill="#b9def5" transform="scale(40)">
+      <path d="M0 0h1v1H0Z M3 0h1v1H3Z M5 0h1v1H5Z M7 0h1v1H7Z M9 0h1v1H9Z M11 0h1v1h-1Z M14 0h1v1h-1Z"/>
+      <path d="M10 1h1v2h-1Z M1 2h1v1H1Z M4 2h2v1H4Z"/>
+      <path d="M2 3h1v1H2Z M6 3h2v1H6Z M9 3h1v3H9Z"/>
+      <path d="M1 4h1v1H1Z M3 4h1v1H3Z M5 4h1v2H5Z"/>
+      <path d="M0 5h1v1H0Z M12 5h1v1h-1Z M15 5h1v1h-1Z M13 6h1v1h-1Z"/>
+      <path d="M2 7h2v1H2Z M6 7h1v1H6Z M10 7h2v1h-2Z"/>
+      <path d="M1 8h1v1H1Z M4 8h1v1H4Z M7 8h1v1H7Z M13 8h1v1h-1Z"/>
+      <path d="M2 9h1v1H2Z M8 9h1v1H8Z M10 9h1v1h-1Z"/>
+      <path d="M1 10h1v1H1Z M4 10h1v1H4Z M7 10h1v1H7Z M11 10h1v2h-1Z"/>
+      <path d="M2 11h1v1H2Z M5 11h1v1H5Z M8 11h1v2H8Z M13 11h1v2h-1Z M15 11h1v2h-1Z"/>
+      <path d="M3 12h1v1H3Z M10 12h1v1h-1Z"/>
+      <path d="M2 13h1v1H2Z M6 13h1v1H6Z M12 13h1v2h-1Z M14 13h1v1h-1Z"/>
+      <path d="M1 14h1v1H1Z M3 14h1v2H3Z M5 14h1v1H5Z M8 14h3v1H8Z M15 14h1v1h-1Z"/>
+      <path d="M13 15h1v1h-1Z"/>
+    </g>
+    <rect width="640" height="640" fill="url(#grid)" stroke="#596675"/>
+    <g stroke="#111" stroke-width="1.8" fill="none" marker-start="url(#dot)" marker-mid="url(#dot)" marker-end="url(#square)">
+      <path d="M20 20L60 30"/>
+      <path d="M150 -5L155 45"/>
+      <path d="M240 20L245 35"/>
+      <path d="M300 40L315 35"/>
+      <path d="M370 30L370 50"/>
+      <path d="M470 30L470 50"/>
+      <path d="M525 15L535 5"/>
+      <path d="M570 5L590 5"/>
+      <path d="M625 5L635 15"/>
+      <path d="M490 55L490 55"/>
+      <path d="M535 75L525 65"/>
+      <path d="M635 65L625 75"/>
+      <path d="M60 110L20 100"/>
+      <path d="M160 100L340 160"/>
+      <path d="M420 80L360 260"/>
+      <path d="M570 130L555 115"/>
+      <path d="M610 115L595 115"/>
+      <path d="M585 125L605 135"/>
+      <path d="M635 125L635 115"/>
+      <path d="M485 125L490 125"/>
+      <path d="M510 125L515 125"/>
+      <path d="M490 135L495 135"/>
+      <path d="M505 140L505 145"/>
+      <path d="M485 150L485 155"/>
+      <path d="M515 150L515 155"/>
+      <path d="M20 240L100 160 180 240"/>
+      <path d="M240 180L240 220 240 260"/>
+      <path d="M500 240L520 220"/>
+      <path d="M540 280L540 240"/>
+      <path d="M560 180L580 200"/>
+      <path d="M620 240L600 260"/>
+      <path d="M40 380L120 300 200 380"/>
+      <path d="M260 320L340 400 260 480"/>
+      <path d="M460 320L420 320 380 320"/>
+      <path d="M600 340L620 320"/>
+      <path d="M540 360L540 400"/>
+      <path d="M520 380L500 360"/>
+      <path d="M40 460L120 380"/>
+      <path d="M160 420L240 500"/>
+      <path d="M400 380L480 460 400 540"/>
+      <path d="M360 460L320 460"/>
+      <path d="M320 500L360 500"/>
+      <path d="M565 430L490 555"/>
+      <path d="M645 430L560 580"/>
+      <path d="M100 480L180 560"/>
+      <path d="M100 560L20 640"/>
+      <path d="M140 640L140 600 160 580"/>
+      <path d="M280 540L200 620"/>
+      <path d="M320 580L400 580 440 620"/>
+      <path d="M540 640L500 600 480 600"/>
+      <path d="M635 565L605 620"/>
+    </g>
+  </g>
+</svg>

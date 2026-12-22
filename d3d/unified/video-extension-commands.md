@@ -1285,7 +1285,7 @@ Retrieves the number of parameters for a parameter stage.
 
 #### D3D12DDI_VIDEO_EXTENSION_COMMAND_PARAMETER_INFO_0063
 
-<ins><!-- d3d12-review-inline:begin:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_parameter_info_0063:0 -->Describes a video extension command parameter.<!-- d3d12-review-inline:end:video-extension:D-ns-d3d12umddi-d3d12ddi_video_extension_command_parameter_info_0063:0 --></ins>
+Describes a video extension command parameter.
 
 ##### Members
 

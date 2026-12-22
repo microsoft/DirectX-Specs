@@ -54,7 +54,7 @@
 
 ### D3D12_VIDEO_ENCODER_CODEC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-015:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC`](video-encoding-types.md#d3d12-video-encoder-codec).<!-- d3d12-review-inline:end:video-encoding-controls:S01-015:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_CODEC`](video-encoding-types.md#d3d12-video-encoder-codec).
 
 <a id="source-s01-016"></a>
 
@@ -62,7 +62,7 @@
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-016:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec).<!-- d3d12-review-inline:end:video-encoding-controls:S01-016:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec).
 
 #### Members
 
@@ -82,19 +82,19 @@
 
 ### D3D12_VIDEO_ENCODER_PROFILE_H264
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-017:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_H264`](video-encoding-types.md#d3d12-video-encoder-profile-h264).<!-- d3d12-review-inline:end:video-encoding-controls:S01-017:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_H264`](video-encoding-types.md#d3d12-video-encoder-profile-h264).
 
 <a id="source-s01-018"></a>
 
 ### D3D12_VIDEO_ENCODER_PROFILE_HEVC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-018:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_HEVC`](video-encoding-types.md#d3d12-video-encoder-profile-hevc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-018:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_HEVC`](video-encoding-types.md#d3d12-video-encoder-profile-hevc).
 
 <a id="source-s01-019"></a>
 
 ### D3D12_VIDEO_ENCODER_PROFILE_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-019:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_DESC`](video-encoding-types.md#d3d12-video-encoder-profile-desc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-019:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PROFILE_DESC`](video-encoding-types.md#d3d12-video-encoder-profile-desc).
 
 Generic structure for codec profiles.
 
@@ -102,25 +102,25 @@ Generic structure for codec profiles.
 
 ### D3D12_VIDEO_ENCODER_LEVELS_H264
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-020:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_LEVELS_H264`](video-encoding-types.md#d3d12-video-encoder-levels-h264).<!-- d3d12-review-inline:end:video-encoding-controls:S01-020:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_LEVELS_H264`](video-encoding-types.md#d3d12-video-encoder-levels-h264).
 
 <a id="source-s01-021"></a>
 
 ### D3D12_VIDEO_ENCODER_TIER_HEVC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-021:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_TIER_HEVC`](video-encoding-types.md#d3d12-video-encoder-tier-hevc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-021:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_TIER_HEVC`](video-encoding-types.md#d3d12-video-encoder-tier-hevc).
 
 <a id="source-s01-022"></a>
 
 ### D3D12_VIDEO_ENCODER_LEVELS_HEVC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-022:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_LEVELS_HEVC`](video-encoding-types.md#d3d12-video-encoder-levels-hevc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-022:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_LEVELS_HEVC`](video-encoding-types.md#d3d12-video-encoder-levels-hevc).
 
 <a id="source-s01-023"></a>
 
 ### D3D12_VIDEO_ENCODER_LEVEL_TIER_CONSTRAINTS_HEVC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-023:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_LEVEL_TIER_CONSTRAINTS_HEVC`](video-encoding-types.md#d3d12-video-encoder-level-tier-constraints-hevc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-023:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_LEVEL_TIER_CONSTRAINTS_HEVC`](video-encoding-types.md#d3d12-video-encoder-level-tier-constraints-hevc).
 
 Groups a level and a tier for HEVC level setting configuration.
 
@@ -138,7 +138,7 @@ The HEVC associated tier.
 
 ### D3D12_VIDEO_ENCODER_LEVEL_SETTING
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-024:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_LEVEL_SETTING`](video-encoding-types.md#d3d12-video-encoder-level-setting).<!-- d3d12-review-inline:end:video-encoding-controls:S01-024:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_LEVEL_SETTING`](video-encoding-types.md#d3d12-video-encoder-level-setting).
 
 Encapsulates a generic level related setting definition.
 
@@ -148,7 +148,7 @@ Encapsulates a generic level related setting definition.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_PROFILE_LEVEL` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-025:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL`](video-encoding-types.md#d3d12-feature-data-video-encoder-profile-level).<!-- d3d12-review-inline:end:video-encoding-controls:S01-025:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_PROFILE_LEVEL`](video-encoding-types.md#d3d12-feature-data-video-encoder-profile-level).
 
 #### Members
 
@@ -180,7 +180,7 @@ Encapsulates a generic level related setting definition.
 
 ### D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_RATIO_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-026:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_RATIO_DESC`](video-encoding-types.md#d3d12-video-encoder-picture-resolution-ratio-desc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-026:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_RATIO_DESC`](video-encoding-types.md#d3d12-video-encoder-picture-resolution-ratio-desc).
 
 Defines a resolution ratio as an irreducible fraction.
 
@@ -200,7 +200,7 @@ Indicates the resolution ratio denominator.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-027:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT`](video-encoding-types.md#d3d12-feature-data-video-encoder-output-resolution-ratios-count).<!-- d3d12-review-inline:end:video-encoding-controls:S01-027:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION_RATIOS_COUNT`](video-encoding-types.md#d3d12-feature-data-video-encoder-output-resolution-ratios-count).
 
 Structure returning the number of supported <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-027:1:modified:source-666e8d1b22e2aae0-0-0 -->resolution ratios for the selected codec<!-- d3d12-review-inline:end:video-encoding-controls:S01-027:1:modified:source-666e8d1b22e2aae0-0-0 --></ins>.
 
@@ -222,7 +222,7 @@ Structure returning the number of supported <ins><!-- d3d12-review-inline:begin:
 
 ### D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:3:modified:revision -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC`](video-encoding-types.md#d3d12-video-encoder-picture-resolution-desc).<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:3:modified:revision --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_RESOLUTION_DESC`](video-encoding-types.md#d3d12-video-encoder-picture-resolution-desc).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:4:modified:revision -->Defines a resolution.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:4:modified:revision --></ins>
 
@@ -242,7 +242,7 @@ Indicates the resolution height in pixels.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_OUTPUT_RESOLUTION` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-029:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION`](video-encoding-types.md#d3d12-feature-data-video-encoder-output-resolution).<!-- d3d12-review-inline:end:video-encoding-controls:S01-029:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_OUTPUT_RESOLUTION`](video-encoding-types.md#d3d12-feature-data-video-encoder-output-resolution).
 
 Structure returning <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-029:1:modified:source-650384d9d142d912-0-0 -->supported resolution bounds, dimension multiples and resolution ratios for the selected codec<!-- d3d12-review-inline:end:video-encoding-controls:S01-029:1:modified:source-650384d9d142d912-0-0 --></ins>.
 
@@ -292,7 +292,7 @@ The host allocates the memory for this array based on the resolution count query
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_INPUT_FORMAT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-030:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT`](video-encoding-types.md#d3d12-feature-data-video-encoder-input-format).<!-- d3d12-review-inline:end:video-encoding-controls:S01-030:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_INPUT_FORMAT`](video-encoding-types.md#d3d12-feature-data-video-encoder-input-format).
 
 #### Remarks
 
@@ -330,7 +330,7 @@ The host allocates the memory for this array based on the resolution count query
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-049:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec-configuration-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-049:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec-configuration-support).
 
 #### Members
 
@@ -396,7 +396,7 @@ The host allocates the memory for this array based on the resolution count query
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-053:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec-picture-control-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-053:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-codec-picture-control-support).
 
 #### Members
 
@@ -426,13 +426,13 @@ The host allocates the memory for this array based on the resolution count query
 
 ### D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-052:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT`](video-encoding-types.md#d3d12-video-encoder-codec-picture-control-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-052:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT`](video-encoding-types.md#d3d12-video-encoder-codec-picture-control-support).
 
 <a id="source-s01-051"></a>
 
 ### Reference picture limits for H.264 and legacy HEVC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-051:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC`](video-encoding-types.md#d3d12-video-encoder-codec-picture-control-support-hevc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-051:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_CODEC_PICTURE_CONTROL_SUPPORT_HEVC`](video-encoding-types.md#d3d12-video-encoder-codec-picture-control-support-hevc).
 
 #### Members
 
@@ -464,7 +464,7 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-068:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-support).<!-- d3d12-review-inline:end:video-encoding-controls:S01-068:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT`](video-encoding-types.md#d3d12-feature-data-video-encoder-support).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:19:modified:revision -->This query tests the selected features together. For AV1, use [`D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1`](#source-s02-046).<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:19:modified:revision --></ins>
 
@@ -578,7 +578,7 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:64:modified:revision -->If the application specifies AV1 with `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT`, `CheckFeatureSupport` returns `S_OK` and sets `ValidationFlags` to `D3D12_VIDEO_ENCODER_VALIDATION_FLAG_CODEC_NOT_SUPPORTED`. The debug layer directs the application to use `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1`.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:64:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:2 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](video-encoding-types.md#d3d12-feature-data-video-encoder-support1).<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:2 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](video-encoding-types.md#d3d12-feature-data-video-encoder-support1).
 
 #### Members
 
@@ -652,7 +652,7 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 `SubregionFrameEncodingData`
 
-[in] <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-046:5 -->Used to calculate D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.SuggestedLevel in codecs that have subregions constraints per level and used for related validation with D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-046:5 --></ins>
+[in] Used to calculate D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1.SuggestedLevel in codecs that have subregions constraints per level and used for related validation with D3D12_VIDEO_ENCODER_VALIDATION_FLAG_SUBREGION_LAYOUT_DATA_NOT_SUPPORTED.
 
 `MaxQualityVsSpeed`
 
@@ -672,7 +672,7 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-027:1 -->This query must behave exactly as `D3D12_FEATURE_VIDEO_ENCODER_SUPPORT1` semantics when the additional input features are not enabled.<!-- d3d12-review-inline:end:video-encoding-controls:S07-027:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-027:2 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](video-encoding-types.md#d3d12-feature-data-video-encoder-support2).<!-- d3d12-review-inline:end:video-encoding-controls:S07-027:2 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](video-encoding-types.md#d3d12-feature-data-video-encoder-support2).
 
 #### Remarks
 
@@ -775,7 +775,7 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 ### D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-054:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-054:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 Reports the support for a given configuration. The first flag specifies if there is general support or not, the rest of the flags can be combined to convey further information.
 
@@ -841,7 +841,7 @@ If enabled allows user to limit the precision used for motion search on frame en
 
 ### D3D12_VIDEO_ENCODER_VALIDATION_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-064:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_VALIDATION_FLAGS`](video-encoding-types.md#d3d12-video-encoder-validation-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-064:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_VALIDATION_FLAGS`](video-encoding-types.md#d3d12-video-encoder-validation-flags).
 
 Indicates which values passed to D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT were not supported.
 
@@ -865,7 +865,7 @@ Indicates which values passed to D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT were n
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-resolution-limits-owner:0:authored:final-layout -->Returned per resolution through `pResolutionDependentSupport` in [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT`](#source-s01-068) and [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT1`](#source-s02-046).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-resolution-limits-owner:0:authored:final-layout --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-063:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits).<!-- d3d12-review-inline:end:video-encoding-controls:S01-063:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits).
 
 #### Members
 
@@ -883,14 +883,7 @@ For the mode *D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_BYTES_PER_SUBREGIO
 [out] Indicates for the associated resolution, the size in pixels of the squared regions that will be used to partition the frame for the subregion layout (eg. slices) semantics. The resolution of the frame will be rounded up to be aligned to this value when it's partitioned in blocks.
 The configuration of the subregion partitioning will use a number of squared subregions, that have their size in pixels according to the returned value in this argument.
 
-<!-- d3d12-review-context:begin:video-encoding-controls:S01-063:8:modified:migration-8dee15c14d7817cb-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> Note: For HEVC this indicates the resolution block alignment for the compressed bitstream. For example: If SubregionBlockPixelsSize = 32, then SPS.pic_width/height_in_luma_samples must be aligned to this value and SPS.conf_win_\*_offset/conformance_window_flag indicate the difference between this aligned resolution and the current frame resolution indicated by the input resource's Width and Height of the input video texture. SubregionBlockPixelsSize must be aligned to D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC.MinLumaCodingUnitSize (minCUSize), so SPS.pic_width/height_in_luma_samples ends up aligned to minCUSize as required by the HEVC codec spec.
-
-<!-- d3d12-review-context:end:video-encoding-controls:S01-063:8:modified:migration-8dee15c14d7817cb-0 -->
+> Note: For HEVC this indicates the resolution block alignment for the compressed bitstream. For example: If SubregionBlockPixelsSize = 32, then SPS.pic_width/height_in_luma_samples must be aligned to this value and SPS.conf_win_\*_offset/conformance_window_flag indicate the difference between this aligned resolution and the current frame resolution indicated by <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:886:modified:part0 -->the input resource's Width and Height<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:886:modified:part0 --></ins> of the input video texture. SubregionBlockPixelsSize must be aligned to D3D12_VIDEO_ENCODER_CODEC_CONFIGURATION_SUPPORT_HEVC.MinLumaCodingUnitSize (minCUSize), so SPS.pic_width/height_in_luma_samples ends up aligned to minCUSize as required by the HEVC codec spec.
 
 `QPMapRegionPixelsSize`
 
@@ -924,7 +917,7 @@ Indicates for the associated resolution, the size in pixels of the squared regio
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:0 -->The driver reports these support structures per resolution through [`D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`](#source-s07-027).<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-026:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits1).<!-- d3d12-review-inline:end:video-encoding-controls:S07-026:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-limits1).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:encode-fixes:0:authored:av1 -->For AV1 with the additional `SUPPORT2` inputs disabled, the [AV1 tile and superblock rules](#source-s02-047) apply to `MaxSubregionsNumber`, `SubregionBlockPixelsSize` and `QPMapRegionPixelsSize`. The driver must still report the first two values when it reports [an unsupported subregion layout](#source-s02-045). For `QPMapRegionPixelsSize`, see [CPU and GPU map reporting](#source-s07-027).<!-- d3d12-review-inline:end:video-encoding-controls:encode-fixes:0:authored:av1 --></ins>
 
@@ -986,7 +979,7 @@ The configuration of the subregion partitioning will use a number of squared sub
 
 Defines the configuration for QPMap as input for `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-020:1 -->Released declaration: [`D3D12_VIDEO_ENCODER_QPMAP_CONFIGURATION`](video-encoding-types.md#d3d12-video-encoder-qpmap-configuration).<!-- d3d12-review-inline:end:video-encoding-controls:S07-020:1 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_QPMAP_CONFIGURATION`](video-encoding-types.md#d3d12-video-encoder-qpmap-configuration).
 
 <a id="source-s07-021"></a>
 
@@ -994,7 +987,7 @@ Defines the configuration for QPMap as input for `D3D12_FEATURE_DATA_VIDEO_ENCOD
 
 Defines the reported support for QPMap as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-021:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-qpmap).<!-- d3d12-review-inline:end:video-encoding-controls:S07-021:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_QPMAP`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-qpmap).
 
 
 #### Members
@@ -1009,7 +1002,7 @@ Defines the reported support for QPMap as output for [`D3D12_FEATURE_DATA_VIDEO_
 
 Defines the configuration for dirty regions as input for `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-022:1 -->Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS_CONFIGURATION`](video-encoding-types.md#d3d12-video-encoder-dirty-regions-configuration).<!-- d3d12-review-inline:end:video-encoding-controls:S07-022:1 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS_CONFIGURATION`](video-encoding-types.md#d3d12-video-encoder-dirty-regions-configuration).
 
 <a id="source-s07-023"></a>
 
@@ -1017,7 +1010,7 @@ Defines the configuration for dirty regions as input for `D3D12_FEATURE_DATA_VID
 
 Defines the reported support for dirty regions as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-023:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-dirty-regions).<!-- d3d12-review-inline:end:video-encoding-controls:S07-023:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_DIRTY_REGIONS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-dirty-regions).
 
 
 #### Members
@@ -1036,7 +1029,7 @@ Defines the reported support for dirty regions as output for [`D3D12_FEATURE_DAT
 
 Defines the configuration for motion search as input for `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-024:1 -->Released declaration: [`D3D12_VIDEO_ENCODER_MOTION_SEARCH_CONFIGURATION`](video-encoding-types.md#d3d12-video-encoder-motion-search-configuration).<!-- d3d12-review-inline:end:video-encoding-controls:S07-024:1 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_MOTION_SEARCH_CONFIGURATION`](video-encoding-types.md#d3d12-video-encoder-motion-search-configuration).
 
 <a id="source-s07-025"></a>
 
@@ -1044,7 +1037,7 @@ Defines the configuration for motion search as input for `D3D12_FEATURE_DATA_VID
 
 Defines the reported support for motion search as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-025:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-motion-search).<!-- d3d12-review-inline:end:video-encoding-controls:S07-025:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_MOTION_SEARCH`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-motion-search).
 
 
 #### Members
@@ -1079,7 +1072,7 @@ Defines the reported support for motion search as output for [`D3D12_FEATURE_DAT
 
 Defines the reported support for `FrameAnalysis` as output for [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS1`](#source-s07-026).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-012:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-frame-analysis).<!-- d3d12-review-inline:end:video-encoding-controls:S08-012:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolution-support-frame-analysis).
 
 
 
@@ -1099,7 +1092,7 @@ Defines the reported support for `FrameAnalysis` as output for [`D3D12_FEATURE_D
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resource-requirements).<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS`](video-encoding-types.md#d3d12-feature-data-video-encoder-resource-requirements).
 
 #### Members
 
@@ -1129,11 +1122,11 @@ Defines the reported support for `FrameAnalysis` as output for [`D3D12_FEATURE_D
 
 `CompressedBitstreamBufferAccessAlignment`
 
-[out] <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:15 -->The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.pBuffer and D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.FrameStartOffset. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:15 --></ins>
+[out] The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.pBuffer and <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:1132:modified:part0 -->D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM.FrameStartOffset<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:1132:modified:part0 --></ins>. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.
 
 `EncoderMetadataBufferAccessAlignment`
 
-[out] <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-069:17 -->The alignment required in bytes for the resource to be passed in D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS.EncoderOutputMetadata. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.<!-- d3d12-review-inline:end:video-encoding-controls:S01-069:17 --></ins>
+[out] The alignment required in bytes for the resource to be passed in <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:1136:modified:part0 -->D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS.EncoderOutputMetadata<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:1136:modified:part0 --></ins>. If no alignment required, 1 should be reported to convey 1 byte (trivial) alignment.
 
 `MaxEncoderOutputMetadataBufferSize`
 
@@ -1153,7 +1146,7 @@ Defines the reported support for `FrameAnalysis` as output for [`D3D12_FEATURE_D
 
 ### D3D12_VIDEO_ENCODER_MOTION_ESTIMATION_PRECISION_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-062:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_MOTION_ESTIMATION_PRECISION_MODE`](video-encoding-types.md#d3d12-video-encoder-motion-estimation-precision-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-062:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_MOTION_ESTIMATION_PRECISION_MODE`](video-encoding-types.md#d3d12-video-encoder-motion-estimation-precision-mode).
 
 #### Constants
 
@@ -1175,13 +1168,13 @@ Indicates that the precision for motion estimation vectors has to be at most qua
 
 `D3D12_VIDEO_ENCODER_MOTION_ESTIMATION_PRECISION_MODE_EIGHTH_PIXEL`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:16:modified:revision -->Indicates the precision for motion estimation vectors has to be at most one-eighth pixel.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:16:modified:revision --></ins>
+Indicates the precision for motion estimation vectors has to be at most <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:1178:modified:part0 -->one-eighth pixel<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:1178:modified:part0 --></ins>.
 
 <a id="source-s01-082"></a>
 
 ### D3D12_VIDEO_ENCODER_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-082:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FLAGS`](video-encoding-types.md#d3d12-video-encoder-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-082:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FLAGS`](video-encoding-types.md#d3d12-video-encoder-flags).
 
 #### Constants
 
@@ -1193,7 +1186,7 @@ No flags.
 
 ### D3D12_VIDEO_ENCODER_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-083:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_DESC`](video-encoding-types.md#d3d12-video-encoder-desc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-083:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_DESC`](video-encoding-types.md#d3d12-video-encoder-desc).
 
 #### Members
 
@@ -1229,7 +1222,7 @@ Configures the sequence level codec specific parameters.
 
 ### D3D12_VIDEO_ENCODER_HEAP_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-037:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_FLAGS`](video-encoding-types.md#d3d12-video-encoder-heap-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-037:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_FLAGS`](video-encoding-types.md#d3d12-video-encoder-heap-flags).
 
 #### Constants
 
@@ -1241,7 +1234,7 @@ No flags.
 
 ### D3D12_VIDEO_ENCODER_HEAP_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-038:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_DESC`](video-encoding-types.md#d3d12-video-encoder-heap-desc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-038:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_DESC`](video-encoding-types.md#d3d12-video-encoder-heap-desc).
 
 #### Members
 
@@ -1275,7 +1268,7 @@ Indicates the list of resolutions requested to be supported.
 
 #### Remarks
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-038:17 -->If support for resolution dynamic reconfiguration is not supported, only one resolution is passed denoting the target resolution desired.<!-- d3d12-review-inline:end:video-encoding-controls:S01-038:17 --></ins>
+1. If support for resolution dynamic reconfiguration is not supported, only one resolution is passed denoting the target resolution desired.
 
 <a id="source-s01-039"></a>
 
@@ -1283,7 +1276,7 @@ Indicates the list of resolutions requested to be supported.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-039:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size).<!-- d3d12-review-inline:end:video-encoding-controls:S01-039:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size).
 
 #### Members
 
@@ -1307,7 +1300,7 @@ Indicates the list of resolutions requested to be supported.
 
 ### D3D12_VIDEO_ENCODER_HEAP_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-004:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_FLAGS`](video-encoding-types.md#d3d12-video-encoder-heap-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S08-004:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_FLAGS`](video-encoding-types.md#d3d12-video-encoder-heap-flags).
 
 <a id="constants-30"></a>
 
@@ -1323,7 +1316,7 @@ Indicates to the driver that two pass will be used with the associated `ID3D12Vi
 
 ### D3D12_VIDEO_ENCODER_HEAP_DESC1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-005:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_DESC1`](video-encoding-types.md#d3d12-video-encoder-heap-desc1).<!-- d3d12-review-inline:end:video-encoding-controls:S08-005:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_DESC1`](video-encoding-types.md#d3d12-video-encoder-heap-desc1).
 
 #### Members
 
@@ -1331,15 +1324,8 @@ Indicates to the driver that two pass will be used with the associated `ID3D12Vi
 
 When `D3D12_VIDEO_ENCODER_HEAP_FLAG_ALLOW_RATE_CONTROL_FRAME_ANALYSIS` set, indicates to the driver the downscaling factor for the 1st pass.
 
-<!-- d3d12-review-context:begin:video-encoding-controls:S08-005:2:modified:opus-ve053 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
 > Please note that when `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RESOLUTION_RECONFIGURATION_AVAILABLE` is supported, `Pow2DownscaleFactor` applies **to all possible resolutions that can be dynamically switched between/used with this ID3D12VideoEncoderHeap1, listed in** `D3D12_VIDEO_ENCODER_HEAP_DESC1.pResolutionList`. When dynamically switching between resolutions in `pResolutionList`, the 1st pass lower resolution is also adjusted accordingly.
 The driver can reject supporting `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RESOLUTION_RECONFIGURATION_AVAILABLE` specifically when `D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT2.FrameAnalysis.Enabled = TRUE`.
-
-<!-- d3d12-review-context:end:video-encoding-controls:S08-005:2:modified:opus-ve053 -->
 
 <a id="source-s08-006"></a>
 
@@ -1353,7 +1339,7 @@ The driver can reject supporting `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RESOLUTION_RE
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_HEAP_SIZE1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-010:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size1).<!-- d3d12-review-inline:end:video-encoding-controls:S08-010:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE1`](video-encoding-types.md#d3d12-feature-data-video-encoder-heap-size1).
 
 Redefines `D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE` by passing `D3D12_VIDEO_ENCODER_HEAP_DESC1` instead of `D3D12_VIDEO_ENCODER_HEAP_DESC`.
 
@@ -1386,7 +1372,7 @@ Redefines `D3D12_FEATURE_DATA_VIDEO_ENCODER_HEAP_SIZE` by passing `D3D12_VIDEO_E
 
 ### D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-129:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments).<!-- d3d12-review-inline:end:video-encoding-controls:S01-129:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments).
 
 #### Members
 
@@ -1402,7 +1388,7 @@ Picture control parameter. Defines configuration for the video picture.
 
 Frame to encode.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-129:10 -->The input frame passed to ID3D12VideoEncodeCommandList2::EncodeFrame is a D3D12 resource that can be consumed by other portions of the pipeline and must not have the D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY flag.<!-- d3d12-review-inline:end:video-encoding-controls:S01-129:10 --></ins>
+The input frame passed to <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:1405:modified:part0 -->ID3D12VideoEncodeCommandList2::EncodeFrame<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:1405:modified:part0 --></ins> is a D3D12 resource that can be consumed by other portions of the pipeline and must not have the D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY flag.
 
 `InputFrameSubresource`
 
@@ -1416,7 +1402,7 @@ Number of bytes added to the final bitstream between the end of the last EncodeF
 
 ### D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-007:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments1).<!-- d3d12-review-inline:end:video-encoding-controls:S06-007:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_INPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-input-arguments1).
 
 #### Members
 
@@ -1440,7 +1426,7 @@ Number of bytes added to the final bitstream between the end of the last EncodeF
 
 ### D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-033:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE`](video-encoding-types.md#d3d12-video-encoder-intra-refresh-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-033:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE`](video-encoding-types.md#d3d12-video-encoder-intra-refresh-mode).
 
 #### Constants
 
@@ -1458,7 +1444,7 @@ Encoder uses row-based intra refresh mode.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_INTRA_REFRESH_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-034:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-intra-refresh-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-034:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_INTRA_REFRESH_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-intra-refresh-mode).
 
 #### Members
 
@@ -1490,7 +1476,7 @@ Encoder uses row-based intra refresh mode.
 
 ### D3D12_VIDEO_ENCODER_INTRA_REFRESH
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-061:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_INTRA_REFRESH`](video-encoding-types.md#d3d12-video-encoder-intra-refresh).<!-- d3d12-review-inline:end:video-encoding-controls:S01-061:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_INTRA_REFRESH`](video-encoding-types.md#d3d12-video-encoder-intra-refresh).
 
 #### Members
 
@@ -1504,13 +1490,13 @@ Input parameter, duration in number of frames of the intra-refresh session. For 
 
 #### Remarks
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-061:7 -->When triggering an intra-refresh session, the host informs the current frame number relative to the [0..IntraRefreshDuration) session by setting *IntraRefreshFrameIndex* in the picture control structures.<!-- d3d12-review-inline:end:video-encoding-controls:S01-061:7 --></ins>
+1. When triggering an intra-refresh session, the host informs the current frame number relative to the [0..IntraRefreshDuration) session by setting *IntraRefreshFrameIndex* in the picture control structures.
 
 <a id="source-s01-035"></a>
 
 ### D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-035:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE`](video-encoding-types.md#d3d12-video-encoder-frame-subregion-layout-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-035:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE`](video-encoding-types.md#d3d12-video-encoder-frame-subregion-layout-mode).
 
 #### Constants
 
@@ -1575,7 +1561,7 @@ Allows the API Client to *fully* customize a grid partition of the frame. API Cl
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-036:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-frame-subregion-layout-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-036:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-frame-subregion-layout-mode).
 
 #### Members
 
@@ -1607,7 +1593,7 @@ Allows the API Client to *fully* customize a grid partition of the frame. API Cl
 
 ### D3D12_VIDEO_ENCODER_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_SLICES
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-126:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_SLICES`](video-encoding-types.md#d3d12-video-encoder-picture-control-subregions-layout-data-slices).<!-- d3d12-review-inline:end:video-encoding-controls:S01-126:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_SLICES`](video-encoding-types.md#d3d12-video-encoder-picture-control-subregions-layout-data-slices).
 
 Defines subregions as slices for codecs that support this partitioning mode.
 
@@ -1639,7 +1625,7 @@ To be used exclusively with D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_UNIF
 
 ### D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-125:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-sequence-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-125:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-sequence-control-flags).
 
 #### Constants
 
@@ -1673,7 +1659,7 @@ Advises about a change in D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_DESC.<ins><!-- d3
 
 ### D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_DESC`](video-encoding-types.md#d3d12-video-encoder-sequence-control-desc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_DESC`](video-encoding-types.md#d3d12-video-encoder-sequence-control-desc).
 
 #### Members
 
@@ -1685,13 +1671,13 @@ Indicates the sequence control descriptor flags for the current operation.
 
 Indicates the parameters for the intra-refresh mode that should be used when triggering intra-refresh sessions.
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:8:occurrence:fc3af1b2c3d8-0 -->The use of bidirectional reference frames (eg. B Frames) is mutually exclusive with intra-refresh. This should be validated making sure that the GOP structure doesn't contain B frames if intra refresh modes are active. When querying for D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT with IntraRefresh distinct than D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE_NONE, the CodecGopSequence set must not contain B frames, the cap will return no support otherwise.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:8:occurrence:fc3af1b2c3d8-0 --></ins>
+1. The use of bidirectional reference frames (eg. B Frames) is mutually exclusive with intra-refresh. This should be validated making sure that the GOP structure doesn't contain B frames if intra refresh modes are active. When querying for D3D12_FEATURE_DATA_VIDEO_ENCODER_SUPPORT with IntraRefresh distinct than D3D12_VIDEO_ENCODER_INTRA_REFRESH_MODE_NONE, the CodecGopSequence set must not contain B frames, the cap will return no support otherwise.
 
-2. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:8:occurrence:8ebbf3182baf-1 -->The usage of infinite intra-refresh is possible by requesting periodically a new wave of intra-refresh after each of them finishes.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:8:occurrence:8ebbf3182baf-1 --></ins>
+2. The usage of infinite intra-refresh is possible by requesting periodically a new wave of intra-refresh after each of them finishes.
 
 3. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:8:modified:vi01-intra-refresh -->When starting an intra-refresh of N frames of duration, the host sets D3D12_VIDEO_ENCODER_SEQUENCE_CONTROL_FLAG_REQUEST_INTRA_REFRESH in the sequence control flags (kept enabled during the entire IR session) and controls IntraRefreshFrameIndex between [0..N) in the picture control structure to hint the driver about the progress of the intra-refresh session.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:8:modified:vi01-intra-refresh --></ins>
 
-4. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:8:occurrence:081a8d69305b-2 -->Expected behaviour when explicitly requesting an intra refresh wave with duration N frames:<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:8:occurrence:081a8d69305b-2 --></ins>
+4. Expected behaviour when explicitly requesting an intra refresh wave with duration N frames:
 
     1. If the request for intra-refresh happens at the beginning of a GOP, the intra refresh occurs for N frames and then a new GOP is started with an I frame.
 
@@ -1705,7 +1691,7 @@ Indicates the parameters for the intra-refresh mode that should be used when tri
 
 Rate control configuration.
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:12:occurrence:f2796b7b9e11-0 -->If rate control dynamic reconfiguration is allowed, by modifying this parameter, the rate control algorithm is restarted with the new configuration starting from the execution of the associated *EncodeFrame*. Otherwise this should be set at the beginning of the encoding session and not changed after.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:12:occurrence:f2796b7b9e11-0 --></ins>
+1. If rate control dynamic reconfiguration is allowed, by modifying this parameter, the rate control algorithm is restarted with the new configuration starting from the execution of the associated *EncodeFrame*. Otherwise this should be set at the beginning of the encoding session and not changed after.
 
 2. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:33:modified:revision -->The driver reports support for dynamic rate control changes through `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAILABLE`.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:33:modified:revision --></ins>
 
@@ -1717,11 +1703,11 @@ Rate control configuration.
 
 Describes the resolution to use when encoding this frame.
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:16:occurrence:5013f8c5d5f4-0 -->Please check support for resolution dynamic reconfiguration in D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RESOLUTION_RECONFIGURATION_AVAILABLE. If no support is given for this, this indicates the target resolution of the full encoding session and must not be changed during the encoding session. Otherwise this indicates the resolution used for the associated *EncodeFrame* command.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:16:occurrence:5013f8c5d5f4-0 --></ins>
+1. Please check support for resolution dynamic reconfiguration in D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RESOLUTION_RECONFIGURATION_AVAILABLE. If no support is given for this, this indicates the target resolution of the full encoding session and must not be changed during the encoding session. Otherwise this indicates the resolution used for the associated *EncodeFrame* command.
 
-2. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:16:occurrence:c0b06e3e8291-1 -->The target must be set based on the list of resolutions specified when creating the associated encoder heap for this operation.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:16:occurrence:c0b06e3e8291-1 --></ins>
+2. The target must be set based on the list of resolutions specified when creating the associated encoder heap for this operation.
 
-3. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:16:occurrence:d43a1a6bb5a9-2 -->A change in resolution in the middle of the encoding session might require in some codecs a GOP to be reset with a potential force IDR/Key frame request, also resetting the DPB buffer/frame management algorithms.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:16:occurrence:d43a1a6bb5a9-2 --></ins>
+3. A change in resolution in the middle of the encoding session might require in some codecs a GOP to be reset with a potential force IDR/Key frame request, also resetting the DPB buffer/frame management algorithms.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:architecture:6:authored:resolution -->See [AV1 key-frame and reference resolution requirements](video-encoding-codecs.md#source-s02-054).<!-- d3d12-review-inline:end:video-encoding-controls:architecture:6:authored:resolution --></ins>
 
@@ -1729,7 +1715,7 @@ Describes the resolution to use when encoding this frame.
 
 Indicates which layout mode is being used and hence, which union members to use in *<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:18:modified:source-6b5544a402e3d5f9-0-0 -->FrameSubregionsLayoutData<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:18:modified:source-6b5544a402e3d5f9-0-0 --></ins>*.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-128:20 -->Please check support for subregion dynamic reconfiguration in D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_LAYOUT_RECONFIGURATION_AVAILABLE. If no support is given for this, this indicates the target subregion mode of the full encoding session and must not be changed during the encoding session. Otherwise this indicates the subregion partitioning mode used for the associated *EncodeFrame* command.<!-- d3d12-review-inline:end:video-encoding-controls:S01-128:20 --></ins>
+Please check support for subregion dynamic reconfiguration in D3D12_VIDEO_ENCODER_SUPPORT_FLAG_SUBREGION_LAYOUT_RECONFIGURATION_AVAILABLE. If no support is given for this, this indicates the target subregion mode of the full encoding session and must not be changed during the encoding session. Otherwise this indicates the subregion partitioning mode used for the associated *EncodeFrame* command.
 
 `FrameSubregionsLayoutData`
 
@@ -1745,7 +1731,7 @@ Indicates which layout mode is being used and hence, which union members to use 
 
 ### D3D12_VIDEO_ENCODE_REFERENCE_FRAMES
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-122:0 -->Released declaration: [`D3D12_VIDEO_ENCODE_REFERENCE_FRAMES`](video-encoding-types.md#d3d12-video-encode-reference-frames).<!-- d3d12-review-inline:end:video-encoding-controls:S01-122:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODE_REFERENCE_FRAMES`](video-encoding-types.md#d3d12-video-encode-reference-frames).
 
 Structure encapsulating the reconstructed reference images for the encoding operation.
 
@@ -1769,7 +1755,7 @@ With texture arrays within a single resource, the subresource indices point to t
 
 ### D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-123:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-picture-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-123:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-picture-control-flags).
 
 #### Constants
 
@@ -1787,7 +1773,7 @@ Value indicating if this frame will be used as a reference frame in future encod
 
 ### D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-124:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC`](video-encoding-types.md#d3d12-video-encoder-picture-control-desc).<!-- d3d12-review-inline:end:video-encoding-controls:S01-124:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC`](video-encoding-types.md#d3d12-video-encoder-picture-control-desc).
 
 #### Members
 
@@ -1834,7 +1820,7 @@ There's no limitation to the number of DPB entries being passed in pReferenceFra
 
 ### D3D12_VIDEO_ENCODER_RECONSTRUCTED_PICTURE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-131:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RECONSTRUCTED_PICTURE`](video-encoding-types.md#d3d12-video-encoder-reconstructed-picture).<!-- d3d12-review-inline:end:video-encoding-controls:S01-131:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RECONSTRUCTED_PICTURE`](video-encoding-types.md#d3d12-video-encoder-reconstructed-picture).
 
 Structure encapsulating the reconstructed picture generated from the input frame passed to the encode operation.
 
@@ -1856,7 +1842,7 @@ Subresource index for pReconstructedPicture.
 
 ### D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S05-003:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S05-003:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 #### Remarks
 
@@ -1885,7 +1871,7 @@ orthogonal and requires its own reported support and per-frame enable flag.<!-- 
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-031:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE`](video-encoding-types.md#d3d12-video-encoder-rate-control-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-031:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_MODE`](video-encoding-types.md#d3d12-video-encoder-rate-control-mode).
 
 #### Constants
 
@@ -1915,7 +1901,7 @@ Indicates constant quality target rate variable rate control mode.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_MODE` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-032:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S01-032:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_MODE`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-mode).
 
 #### Members
 
@@ -1939,7 +1925,7 @@ Indicates constant quality target rate variable rate control mode.
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-072:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-072:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).
 
 #### Constants
 
@@ -1980,7 +1966,7 @@ Please check for support in <ins><!-- d3d12-review-inline:begin:video-encoding-c
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-074:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL`](video-encoding-types.md#d3d12-video-encoder-rate-control).<!-- d3d12-review-inline:end:video-encoding-controls:S01-074:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL`](video-encoding-types.md#d3d12-video-encoder-rate-control).
 
 #### Members
 
@@ -2006,7 +1992,7 @@ Indicates the frame rate we are targeting for the encoded stream.
 
 ### Rate control support flags
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-005:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S02-005:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 #### Constants
 
@@ -2022,7 +2008,7 @@ Requires `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_EXTENSION1_SUPPORT`. Whe
 
 ### Rate control flags
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-006:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S02-006:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).
 
 #### Constants
 
@@ -2064,25 +2050,25 @@ Requires `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_EXTENSION1_SUPPORT` and 
 
 The settings associated to each of the levels exposed by `QualityVsSpeed` must only refer to hardware/driver implementation optimizations and heuristics that **are not** related to specific codec configurations or encoding tools selection, which are already independently exposed in the D3D12 API to the user individually. Please note that other codec configurations and codec encoding tools exposed through this API may also affect quality and speed.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-007:3 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP1`](video-encoding-types.md#d3d12-video-encoder-rate-control-cqp1).<!-- d3d12-review-inline:end:video-encoding-controls:S02-007:3 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP1`](video-encoding-types.md#d3d12-video-encoder-rate-control-cqp1).
 
 > For any codecs/configurations where the QP ranges can be negative, the ranges used by these `D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP1` parameters are shifted into a positive range. For example for HEVC `[0, 51]` range for 8 bit pixel depth is unchanged, however the range for 10 bits `[-12, 51]` (and similar for higher bit depths) is considered `[0, 63]`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-007:5 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CBR1`](video-encoding-types.md#d3d12-video-encoder-rate-control-cbr1).<!-- d3d12-review-inline:end:video-encoding-controls:S02-007:5 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CBR1`](video-encoding-types.md#d3d12-video-encoder-rate-control-cbr1).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-007:6 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_VBR1`](video-encoding-types.md#d3d12-video-encoder-rate-control-vbr1).<!-- d3d12-review-inline:end:video-encoding-controls:S02-007:6 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_VBR1`](video-encoding-types.md#d3d12-video-encoder-rate-control-vbr1).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-007:7 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR1`](video-encoding-types.md#d3d12-video-encoder-rate-control-qvbr1).<!-- d3d12-review-inline:end:video-encoding-controls:S02-007:7 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR1`](video-encoding-types.md#d3d12-video-encoder-rate-control-qvbr1).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-007:8 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_ABSOLUTE_QP_MAP`](video-encoding-types.md#d3d12-video-encoder-rate-control-absolute-qp-map).<!-- d3d12-review-inline:end:video-encoding-controls:S02-007:8 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_ABSOLUTE_QP_MAP`](video-encoding-types.md#d3d12-video-encoder-rate-control-absolute-qp-map).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S02-007:9 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CONFIGURATION_PARAMS`](video-encoding-types.md#d3d12-video-encoder-rate-control-configuration-params).<!-- d3d12-review-inline:end:video-encoding-controls:S02-007:9 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CONFIGURATION_PARAMS`](video-encoding-types.md#d3d12-video-encoder-rate-control-configuration-params).
 
 <a id="source-s01-075"></a>
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-075:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP`](video-encoding-types.md#d3d12-video-encoder-rate-control-cqp).<!-- d3d12-review-inline:end:video-encoding-controls:S01-075:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CQP`](video-encoding-types.md#d3d12-video-encoder-rate-control-cqp).
 
 Rate control structure definition for constant quantization parameter mode.
 
@@ -2106,7 +2092,7 @@ Quantization parameter that should be used for each encoded frame that has inter
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_CBR
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-076:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CBR`](video-encoding-types.md#d3d12-video-encoder-rate-control-cbr).<!-- d3d12-review-inline:end:video-encoding-controls:S01-076:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_CBR`](video-encoding-types.md#d3d12-video-encoder-rate-control-cbr).
 
 Rate control structure definition for constant bitrate mode.
 
@@ -2145,7 +2131,7 @@ Specifies the constant bitrate to be used in bits/second.
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_VBR
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-077:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_VBR`](video-encoding-types.md#d3d12-video-encoder-rate-control-vbr).<!-- d3d12-review-inline:end:video-encoding-controls:S01-077:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_VBR`](video-encoding-types.md#d3d12-video-encoder-rate-control-vbr).
 
 Rate control structure definition for variable bitrate mode.
 
@@ -2188,7 +2174,7 @@ Indicates the maximum bit rate that can be reached in bits/second.
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-078:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR`](video-encoding-types.md#d3d12-video-encoder-rate-control-qvbr).<!-- d3d12-review-inline:end:video-encoding-controls:S01-078:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_QVBR`](video-encoding-types.md#d3d12-video-encoder-rate-control-qvbr).
 
 Rate control structure definition for constant quality target with constrained bitrate.
 
@@ -2237,13 +2223,13 @@ In general, `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_RECONFIGURATION_AVAIL
 
 <a id="source-s10-000"></a>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S10-000:1 -->Hardware encoders offer functionality in which the spatial features of the frames are analyzed and the QP values selected by the rate control algorithm are altered accordingly to improve perceptual visual quality. This feature applies to all D3D12 rate control modes.<!-- d3d12-review-inline:end:video-encoding-controls:S10-000:1 --></ins>
+Hardware encoders offer functionality in which the spatial features of the frames are analyzed and the QP values selected by the rate control algorithm are altered accordingly to improve perceptual visual quality. This feature applies to all D3D12 rate control modes.
 
 <a id="source-s10-003"></a>
 
 #### D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S10-003:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S10-003:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 ##### Remarks
 
@@ -2253,7 +2239,7 @@ Driver reports optional support for `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTR
 
 #### D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S10-004:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S10-004:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).
 
 ##### Constants
 
@@ -2295,7 +2281,7 @@ This flag can be enabled when `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_RATE_CONTROL_SPA
 
 ### D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-007:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE`](video-encoding-types.md#d3d12-video-encoder-input-map-source).<!-- d3d12-review-inline:end:video-encoding-controls:S07-007:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE`](video-encoding-types.md#d3d12-video-encoder-input-map-source).
 
 #### Constants
 
@@ -2311,7 +2297,7 @@ Indicates the input is a `ID3D12Resource` texture.
 
 ### D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-038:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-picture-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S07-038:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-picture-control-flags).
 
 <a id="constants-28"></a>
 
@@ -2341,7 +2327,7 @@ User must enable this flag when using the `D3D12_VIDEO_ENCODER_FRAME_MOTION_VECT
 
 Driver reports support for `ID3D12VideoEncodeCommandList4::ResolveInputParamLayout`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-018:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolve-input-param-layout).<!-- d3d12-review-inline:end:video-encoding-controls:S07-018:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT`](video-encoding-types.md#d3d12-feature-data-video-encoder-resolve-input-param-layout).
 
 #### Members
 
@@ -2377,7 +2363,7 @@ Driver reports support for `ID3D12VideoEncodeCommandList4::ResolveInputParamLayo
 
 ### D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_INPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-030:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-input-param-layout-input-arguments).<!-- d3d12-review-inline:end:video-encoding-controls:S07-030:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-input-param-layout-input-arguments).
 
 #### Members
 
@@ -2393,7 +2379,7 @@ Contains the input data along with the input type being resolved.
 
 ### D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-030:5 -->Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-input-param-layout-output-arguments).<!-- d3d12-review-inline:end:video-encoding-controls:S07-030:5 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_INPUT_PARAM_LAYOUT_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-input-param-layout-output-arguments).
 
 #### Members
 
@@ -2407,7 +2393,7 @@ Contains the resolved output to hardware specific layout. This allocation is own
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_QPMAP_INPUT` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-008:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT`](video-encoding-types.md#d3d12-feature-data-video-encoder-qpmap-input).<!-- d3d12-review-inline:end:video-encoding-controls:S07-008:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT`](video-encoding-types.md#d3d12-feature-data-video-encoder-qpmap-input).
 
 #### Members
 
@@ -2441,7 +2427,7 @@ Contains the resolved output to hardware specific layout. This allocation is own
 
 ### D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_QUANTIZATION_MATRIX
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-032:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_QUANTIZATION_MATRIX`](video-encoding-types.md#d3d12-video-encoder-input-map-data-quantization-matrix).<!-- d3d12-review-inline:end:video-encoding-controls:S07-032:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_QUANTIZATION_MATRIX`](video-encoding-types.md#d3d12-video-encoder-input-map-data-quantization-matrix).
 
 #### Members
 
@@ -2449,7 +2435,7 @@ Contains the resolved output to hardware specific layout. This allocation is own
 
 A texture with format `DXGI_FORMAT_R8_SINT` for H264, HEVC or `DXGI_FORMAT_R16_SINT` for AV1. The dimensions must correspond with the driver supported QP Map region block size `D3D12_FEATURE_DATA_VIDEO_ENCODER_QPMAP_INPUT.BlockSize` and the current frame's resolution, and each (x, y) position on this texture corresponds to the QP value used on that block.
 
-- <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-032:4 -->QPMap Width: `(align(FrameResolution.Width, BlockSize) / BlockSize)`<!-- d3d12-review-inline:end:video-encoding-controls:S07-032:4 --></ins>
+- QPMap Width: `(align(FrameResolution.Width, BlockSize) / BlockSize)`
 - QPMap Height: `(align(FrameResolution.Height, BlockSize) / BlockSize)`
 
 <!-- d3d12-review-context:begin:video-encoding-controls:S07-032:5:modified:opus-ve045 -->
@@ -2465,7 +2451,7 @@ A texture with format `DXGI_FORMAT_R8_SINT` for H264, HEVC or `DXGI_FORMAT_R16_S
 
 ### D3D12_VIDEO_ENCODER_QUANTIZATION_OPAQUE_MAP
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-039:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_QUANTIZATION_OPAQUE_MAP`](video-encoding-types.md#d3d12-video-encoder-quantization-opaque-map).<!-- d3d12-review-inline:end:video-encoding-controls:S07-039:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_QUANTIZATION_OPAQUE_MAP`](video-encoding-types.md#d3d12-video-encoder-quantization-opaque-map).
 
 User must check support for `D3D12_FEATURE_VIDEO_ENCODER_QPMAP_INPUT` before using this feature.
 
@@ -2475,7 +2461,7 @@ User must check support for `D3D12_FEATURE_VIDEO_ENCODER_QPMAP_INPUT` before usi
 
 Contains a quantization map for the current frame. To be used in the same cases as the previously existing parameters `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_H264.pRateControlQPMap`, `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_CODEC_DATA_HEVC.pRateControlQPMap` or `D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_CODEC_DATA.pRateControlQPMap`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-039:5 -->When this parameter is `not NULL` it supersedes the previously existing CPU buffers `pRateControlQPMap` picture control structure parameters and the driver will consider `pOpaqueQuantizationMap` as the Quantization map to use over the CPU buffer. Otherwise, `pRateControlQPMap` CPU parameters may still be used as previously.<!-- d3d12-review-inline:end:video-encoding-controls:S07-039:5 --></ins>
+When this parameter is `not NULL` it supersedes the previously existing CPU buffers `pRateControlQPMap` picture control structure parameters and the driver will consider `pOpaqueQuantizationMap` as the Quantization map to use over the CPU buffer. Otherwise, `pRateControlQPMap` CPU parameters may still be used as previously.
 
 When present, must be first resolved into this opaque layout using `ID3D12VideoEncodeCommandList4::ResolveInputParamLayout`.
 
@@ -2483,7 +2469,7 @@ When present, must be first resolved into this opaque layout using `ID3D12VideoE
 
 ### D3D12_VIDEO_ENCODER_DIRTY_REGIONS_MAP_VALUES_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-009:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS_MAP_VALUES_MODE`](video-encoding-types.md#d3d12-video-encoder-dirty-regions-map-values-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S07-009:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS_MAP_VALUES_MODE`](video-encoding-types.md#d3d12-video-encoder-dirty-regions-map-values-mode).
 
 #### Constants
 
@@ -2503,7 +2489,7 @@ When applied to `D3D12_VIDEO_ENCODER_DIRTY_RECT_INFO`, indicates the group of pi
 
 ### D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-010:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-dirty-regions-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S07-010:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-dirty-regions-support-flags).
 
 #### Constants
 
@@ -2515,9 +2501,9 @@ Indicates no support.
 
 Indicates the driver supports setting `FullFrameIdentical = TRUE` (in `D3D12_VIDEO_ENCODER_DIRTY_RECT_INFO` or `D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_DIRTY_REGIONS`)
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-010:5 -->Note that for AV1, identical frames can be coded using `show_existing_frame` in `uncompressed_header` of `frame_header_obu`, which is coded by the app in D3D12 and hence no driver/hardware involvement is required.<!-- d3d12-review-inline:end:video-encoding-controls:S07-010:5 --></ins>
+Note that for AV1, identical frames can be coded using `show_existing_frame` in `uncompressed_header` of `frame_header_obu`, which is coded by the app in D3D12 and hence no driver/hardware involvement is required.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-010:6 -->If the user were not to use this syntax, for consistency, drivers reporting D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAG_REPEAT_FRAME supported for AV1 must assume that when encoding frames with FullFrameIdentical = TRUE, all blocks in the frame can be considered `skip` respect to the indicated DPB reference.<!-- d3d12-review-inline:end:video-encoding-controls:S07-010:6 --></ins>
+If the user were not to use this syntax, for consistency, drivers reporting D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAG_REPEAT_FRAME supported for AV1 must assume that when encoding frames with FullFrameIdentical = TRUE, all blocks in the frame can be considered `skip` respect to the indicated DPB reference.
 
 `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPORT_FLAG_DIRTY_REGIONS`
 
@@ -2533,7 +2519,7 @@ Indicates that when the driver supports `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPO
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_DIRTY_REGIONS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-011:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS`](video-encoding-types.md#d3d12-feature-data-video-encoder-dirty-regions).<!-- d3d12-review-inline:end:video-encoding-controls:S07-011:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_DIRTY_REGIONS`](video-encoding-types.md#d3d12-feature-data-video-encoder-dirty-regions).
 
 #### Members
 
@@ -2565,7 +2551,7 @@ Indicates that when the driver supports `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPO
 
 ### D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_DIRTY_REGIONS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-033:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_DIRTY_REGIONS`](video-encoding-types.md#d3d12-video-encoder-input-map-data-dirty-regions).<!-- d3d12-review-inline:end:video-encoding-controls:S07-033:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_DIRTY_REGIONS`](video-encoding-types.md#d3d12-video-encoder-input-map-data-dirty-regions).
 
 #### Members
 
@@ -2573,7 +2559,7 @@ Indicates that when the driver supports `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_SUPPO
 
 Indicates that the current frame is a repeat frame from the frame referenced by `SourceDPBFrameReference`. When this parameter is `TRUE`, `pDirtyRegionsMap` must be `NULL` and the driver will interpret it as a dirty regions map being present and an all-zero matrix in mode `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_MAP_VALUES_MODE_DIRTY`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-033:3 -->Note that for AV1, identical frames can be coded using `show_existing_frame` in `uncompressed_header` of `frame_header_obu`, which is coded by the app in D3D12 and hence no driver/hardware involvement is required.<!-- d3d12-review-inline:end:video-encoding-controls:S07-033:3 --></ins>
+Note that for AV1, identical frames can be coded using `show_existing_frame` in `uncompressed_header` of `frame_header_obu`, which is coded by the app in D3D12 and hence no driver/hardware involvement is required.
 
 `MapValuesType`
 
@@ -2593,7 +2579,7 @@ The hardware can encode skip regions (e.g skip blocks, skip slices) on the areas
 
 ### D3D12_VIDEO_ENCODER_DIRTY_RECT_INFO
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-040:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_RECT_INFO`](video-encoding-types.md#d3d12-video-encoder-dirty-rect-info).<!-- d3d12-review-inline:end:video-encoding-controls:S07-040:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_RECT_INFO`](video-encoding-types.md#d3d12-video-encoder-dirty-rect-info).
 
 #### Members
 
@@ -2601,7 +2587,7 @@ The hardware can encode skip regions (e.g skip blocks, skip slices) on the areas
 
 Indicates that the current frame is a repeat frame from the frame referenced by `SourceDPBFrameReference`. When this parameter is `TRUE`, `pDirtyRects` must be `NULL` and the driver will interpret it as a dirty regions map being present and an all-zero matrix in mode `D3D12_VIDEO_ENCODER_DIRTY_REGIONS_MAP_VALUES_MODE_DIRTY`.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-040:3 -->Note that for AV1, identical frames can be coded using `show_existing_frame` in `uncompressed_header` of `frame_header_obu`, which is coded by the app in D3D12 and hence no driver/hardware involvement is required.<!-- d3d12-review-inline:end:video-encoding-controls:S07-040:3 --></ins>
+Note that for AV1, identical frames can be coded using `show_existing_frame` in `uncompressed_header` of `frame_header_obu`, which is coded by the app in D3D12 and hence no driver/hardware involvement is required.
 
 `MapValuesType`
 
@@ -2627,7 +2613,7 @@ The hardware can encode skip regions (e.g skip blocks, skip slices) on the areas
 
 ### D3D12_VIDEO_ENCODER_DIRTY_REGIONS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-041:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS`](video-encoding-types.md#d3d12-video-encoder-dirty-regions).<!-- d3d12-review-inline:end:video-encoding-controls:S07-041:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_DIRTY_REGIONS`](video-encoding-types.md#d3d12-video-encoder-dirty-regions).
 
 User must check support for `D3D12_FEATURE_VIDEO_ENCODER_DIRTY_REGIONS` before using this feature.
 
@@ -2651,7 +2637,7 @@ Use with `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`.
 
 ### D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-012:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE`](video-encoding-types.md#d3d12-video-encoder-frame-motion-search-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S07-012:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE`](video-encoding-types.md#d3d12-video-encoder-frame-motion-search-mode).
 
 #### Constants
 
@@ -2690,7 +2676,7 @@ Requires `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_START_HINT_LIMITED_DISTAN
 
 ### D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-013:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION`](video-encoding-types.md#d3d12-video-encoder-frame-input-motion-unit-precision).<!-- d3d12-review-inline:end:video-encoding-controls:S07-013:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION`](video-encoding-types.md#d3d12-video-encoder-frame-input-motion-unit-precision).
 
 Defines the numerical unit used in input motion vector/rect values. For example `D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION_FULL_PIXEL` indicates that a vector `(-2, 3)` must be taken as a -2 pixel shift in X axis and an 3 pixel shift in Y axis. Similarly for the same motion vector, for `D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION_HALF_PIXEL` it indicates a -1 shift in X axis, and a 1.5 pixel shift in axis Y, and so on.
 
@@ -2698,7 +2684,7 @@ Defines the numerical unit used in input motion vector/rect values. For example 
 
 ### D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-014:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-frame-input-motion-unit-precision-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S07-014:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_INPUT_MOTION_UNIT_PRECISION_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-frame-input-motion-unit-precision-support-flags).
 
 Used for reporting support of different precision modes.
 
@@ -2706,7 +2692,7 @@ Used for reporting support of different precision modes.
 
 ### D3D12_VIDEO_ENCODER_MOTION_SEARCH_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-015:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_MOTION_SEARCH_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-motion-search-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S07-015:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_MOTION_SEARCH_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-motion-search-support-flags).
 
 <a id="constants-27"></a>
 
@@ -2739,7 +2725,7 @@ When `D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH.MapSource == D3D12_VIDEO_EN
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_MOTION_SEARCH` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-016:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH`](video-encoding-types.md#d3d12-feature-data-video-encoder-motion-search).<!-- d3d12-review-inline:end:video-encoding-controls:S07-016:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH`](video-encoding-types.md#d3d12-feature-data-video-encoder-motion-search).
 
 #### Members
 
@@ -2795,7 +2781,7 @@ For `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`, the driver must support `
 
 ### D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-034:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG`](video-encoding-types.md#d3d12-video-encoder-frame-motion-search-mode-config).<!-- d3d12-review-inline:end:video-encoding-controls:S07-034:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_CONFIG`](video-encoding-types.md#d3d12-video-encoder-frame-motion-search-mode-config).
 
 #### Members
 
@@ -2813,7 +2799,7 @@ To be used with `D3D12_VIDEO_ENCODER_FRAME_MOTION_SEARCH_MODE_START_HINT_LIMITED
 
 ### D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-035:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS`](video-encoding-types.md#d3d12-video-encoder-input-map-data-motion-vectors).<!-- d3d12-review-inline:end:video-encoding-controls:S07-035:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_INPUT_MAP_DATA_MOTION_VECTORS`](video-encoding-types.md#d3d12-video-encoder-input-map-data-motion-vectors).
 
 #### Members
 
@@ -2865,7 +2851,7 @@ To clarify also, all positions (x, y) where ppMotionVectorMapsMetadata[0] has an
 
 ### D3D12_VIDEO_ENCODER_MOVEREGION_INFO_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-043:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_MOVEREGION_INFO_FLAGS`](video-encoding-types.md#d3d12-video-encoder-moveregion-info-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S07-043:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_MOVEREGION_INFO_FLAGS`](video-encoding-types.md#d3d12-video-encoder-moveregion-info-flags).
 
 <a id="constants-29"></a>
 
@@ -2879,7 +2865,7 @@ Indicates that `D3D12_VIDEO_ENCODER_MOVEREGION_INFO.pMoveRegions` contains overl
 
 ### D3D12_VIDEO_ENCODER_MOVEREGION_INFO
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-044:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_MOVEREGION_INFO`](video-encoding-types.md#d3d12-video-encoder-moveregion-info).<!-- d3d12-review-inline:end:video-encoding-controls:S07-044:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_MOVEREGION_INFO`](video-encoding-types.md#d3d12-video-encoder-moveregion-info).
 
 #### Members
 
@@ -2913,7 +2899,7 @@ Defines the numerical unit used in the `D3D12_VIDEO_ENCODER_MOVE_RECT` values.
 
 ### D3D12_VIDEO_ENCODER_FRAME_MOTION_VECTORS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S07-045:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_MOTION_VECTORS`](video-encoding-types.md#d3d12-video-encoder-frame-motion-vectors).<!-- d3d12-review-inline:end:video-encoding-controls:S07-045:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_MOTION_VECTORS`](video-encoding-types.md#d3d12-video-encoder-frame-motion-vectors).
 
 User must check support for `D3D12_FEATURE_DATA_VIDEO_ENCODER_MOTION_SEARCH` before using this feature.
 
@@ -2959,7 +2945,7 @@ Use with `D3D12_VIDEO_ENCODER_INPUT_MAP_SOURCE_CPU_BUFFER`.
 
 ### D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-017:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S08-017:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 <a id="constants-31"></a>
 
@@ -2977,7 +2963,7 @@ When this flag is already reported by the driver, further support for performing
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-018:0 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-frame-analysis).<!-- d3d12-review-inline:end:video-encoding-controls:S08-018:0 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-feature-data-video-encoder-rate-control-frame-analysis).
 
 <a id="members-75"></a>
 
@@ -3063,7 +3049,7 @@ For example let `InputWidth`/`InputHeight` be the <ins><!-- d3d12-review-inline:
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-019:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-frame-analysis-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S08-019:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-frame-analysis-support-flags).
 
 > <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:105:modified:revision -->For lower-resolution analysis, the first pass uses the lower resolution and the second pass uses the full resolution.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:105:modified:revision --></ins>
 
@@ -3101,14 +3087,7 @@ Using external downscaling may provide better quality at a higher performance co
 > The external downscaling is explicitly kept separate from the `EncodeFrame` operation to give app more flexibility on how to perform the downscaling and how to synchronize it with the rest of the D3D12 workloads.
 As at times, video processing and video encoding happen on different HW engines, keeping this separate avoids implicit scheduling delays by having two engines tied into a single D3D12 command.
 
-<!-- d3d12-review-context:begin:video-encoding-controls:S08-019:17:modified:migration-ac99bf6b8127203c-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
-> Please note that to support this flag, at least one of these two must also be supported: `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_READABLE_RECONSTRUCTED_PICTURE_LAYOUT_AVAILABLE` for readable reconstructed pictures or `D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES` to support VPBlit scaling of resources with `D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY`.
-
-<!-- d3d12-review-context:end:video-encoding-controls:S08-019:17:modified:migration-ac99bf6b8127203c-0 -->
+> Please note that to support this flag, at least one of these two must also be supported: `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_READABLE_RECONSTRUCTED_PICTURE_LAYOUT_AVAILABLE` for readable reconstructed pictures or <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:3104:modified:part0 -->`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES`<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:3104:modified:part0 --></ins> to support VPBlit scaling of resources with `D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY`.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:107:modified:revision -->For a lower-resolution first pass (`Pow2DownscaleFactor > 0`), the following requirements apply to `pReconstructedPicture` inside `ReconstructedPicture` and `FrameAnalysisReconstructedPicture`, not to the enclosing structures.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:107:modified:revision --></ins>
 
@@ -3126,15 +3105,8 @@ Disabling `D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAG_ENABLE_FRAME_ANALYSIS` will mak
 
 > When skipping the 1st pass, `pDownscaledFrame` is not necessary and `NULL` can be passed.
 
-<!-- d3d12-review-context:begin:video-encoding-controls:S08-019:26:modified:migration-7673a42b6c74fde5-0 -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
-
 > Please note that if `D3D12_VIDEO_ENCODER_PICTURE_CONTROL_FLAG_USED_AS_REFERENCE_PICTURE` is set for a `EncodeFrame1` command that skips 1st pass, supporting
- `D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAG_DYNAMIC_1ST_PASS_SKIP` requires the driver to also support `D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAG_EXTERNAL_DPB_DOWNSCALING` (and `D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES` if necessary for opaque reconstructed pictures) as the app must externally downscale the full resolution output reconstructed picture to keep the DPB mirrored between the two resolution streams.
-
-<!-- d3d12-review-context:end:video-encoding-controls:S08-019:26:modified:migration-7673a42b6c74fde5-0 -->
+ `D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAG_DYNAMIC_1ST_PASS_SKIP` requires the driver to also support `D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAG_EXTERNAL_DPB_DOWNSCALING` (and <ins><!-- d3d12-review-inline:begin:video-encoding-controls:focused-review:3129:modified:part0 -->`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES`<!-- d3d12-review-inline:end:video-encoding-controls:focused-review:3129:modified:part0 --></ins> if necessary for opaque reconstructed pictures) as the app must externally downscale the full resolution output reconstructed picture to keep the DPB mirrored between the two resolution streams.
 
 `D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAG_DYNAMIC_DOWNSCALE_FACTOR_CHANGE_KEY_FRAME`
 
@@ -3146,7 +3118,7 @@ Indicates support for changing the `Pow2DownscaleFactor` of the encode session a
 
 ### D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-022:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S08-022:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-flags).
 
 <a id="constants-33"></a>
 
@@ -3162,7 +3134,7 @@ When additional support reported in `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FR
 
 ### D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-023:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1).<!-- d3d12-review-inline:end:video-encoding-controls:S08-023:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1).
 
 <a id="members-76"></a>
 
@@ -3178,7 +3150,7 @@ When additional support reported in `D3D12_FEATURE_VIDEO_ENCODER_RATE_CONTROL_FR
 
 ### D3D12_VIDEO_ENCODER_FRAME_ANALYSIS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-024:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-video-encoder-frame-analysis).<!-- d3d12-review-inline:end:video-encoding-controls:S08-024:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_ANALYSIS`](video-encoding-types.md#d3d12-video-encoder-frame-analysis).
 
 <a id="members-77"></a>
 
@@ -3202,7 +3174,7 @@ Downscaled reference frame textures to perform two pass frame analysis. Downscal
 
 ### D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-025:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC1`](video-encoding-types.md#d3d12-video-encoder-picture-control-desc1).<!-- d3d12-review-inline:end:video-encoding-controls:S08-025:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC1`](video-encoding-types.md#d3d12-video-encoder-picture-control-desc1).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-025:1 -->`D3D12_VIDEO_ENCODER_PICTURE_CONTROL_DESC1.FrameAnalysis` selects the frame analysis inputs for the version-1 picture control path.<!-- d3d12-review-inline:end:video-encoding-controls:S08-025:1 --></ins>
 
@@ -3242,7 +3214,7 @@ This diagram explains at a high level a possible way an app could use D3D12 Vide
 4. [Future frames] Once the next input frame is available, same process as for `Frame 1` explained above happens. The app will be able to track a parallel DPB array of textures / texture array of downsampled reconstructed pictures that mirrors the full resolution DPB to pass to the subsequent `EFn` calls. The downscaled DPB textures are tracked/evicted along their full resolution DPB texture counterpart.
     - `Input Ready N` is assumed to have no dependencies with previous encode outputs (e.g stats) in this diagram, with the frames flowing in from another pipeline upstream. Any additional delays in `Input Ready N` would also delay the beginning of the `VPIn` command (and the subsequent delay of the tasks depending on it).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-028:4 -->![VPBlit VPblitEncodeTimeline](../images/D3D12_Video_Encoding_LowerResolution_2Pass/VPblitEncodeTimeline.png)<!-- d3d12-review-inline:end:video-encoding-controls:S08-028:4 --></ins>
+![VPBlit VPblitEncodeTimeline](../images/D3D12_Video_Encoding_LowerResolution_2Pass/VPblitEncodeTimeline.png)
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-028:4:authored:vi09-third-input -->In the figure, the third producer input is Input 3 Ready and its input-downscale work is VPI3. The image repeats Input 2 Ready and VPI2. These labels identify the input consumed by EF3.<!-- d3d12-review-inline:end:video-encoding-controls:S08-028:4:authored:vi09-third-input --></ins>
 
@@ -3291,7 +3263,7 @@ This diagram explains at a high level a possible way an app could use D3D12 Vide
     - Please note that `VPR2` takes longer to execute than `VPR1` in the diagram to show how such delays would add latency between `EFn` executions.
     - Similarly, `Input Ready N` is assumed to have no dependencies with previous encode outputs (e.g stats) in this diagram, with the frames flowing in from another pipeline upstream. Any additional delays in `Input Ready N` would also delay the beginning of the `VPIn` command (and the subsequent delay of the tasks depending on it).
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-033:4 -->![VPBlit VPblitEncodeTimeline_external](../images/D3D12_Video_Encoding_LowerResolution_2Pass/VPblitEncodeTimeline_external.png)<!-- d3d12-review-inline:end:video-encoding-controls:S08-033:4 --></ins>
+![VPBlit VPblitEncodeTimeline_external](../images/D3D12_Video_Encoding_LowerResolution_2Pass/VPblitEncodeTimeline_external.png)
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-033:4:authored:vi09-third-input -->In the figure, the third producer input is Input 3 Ready and its input-downscale work is VPI3. The image repeats Input 2 Ready and VPI2. These labels identify the input consumed by EF3.<!-- d3d12-review-inline:end:video-encoding-controls:S08-033:4:authored:vi09-third-input --></ins>
 
@@ -3318,7 +3290,7 @@ This diagram explains at a high level a possible way an app could use D3D12 Vide
 
 ### D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-139:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments).<!-- d3d12-review-inline:end:video-encoding-controls:S01-139:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments).
 
 #### Members
 
@@ -3342,13 +3314,13 @@ Bitstream for the result of the encoding operation.
 
 ### D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-130:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM`](video-encoding-types.md#d3d12-video-encoder-compressed-bitstream).<!-- d3d12-review-inline:end:video-encoding-controls:S01-130:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM`](video-encoding-types.md#d3d12-video-encoder-compressed-bitstream).
 
 Structure encapsulating the compressed bitstream output for the encoding operation.
 
 #### Remarks about bitstream content
 
-1. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-130:3 -->The output bitstream is expected to contain the subregion headers, **but not the picture, sequence, video or other headers**. The responsibility to code those headers and generate the complete bitstream is delegated to the host.<!-- d3d12-review-inline:end:video-encoding-controls:S01-130:3 --></ins>
+1. The output bitstream is expected to contain the subregion headers, **but not the picture, sequence, video or other headers**. The responsibility to code those headers and generate the complete bitstream is delegated to the host.
 
 2. <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:35:modified:revision -->For frame buffer output, all subregions of a frame must be contiguous in top-to-bottom, left-to-right order. For [`SUBREGIONS` notification](video-encoding.md#source-s04-015), see [buffer partitioning](#source-s04-008).<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:35:modified:revision --></ins>
 
@@ -3370,7 +3342,7 @@ The offset into the compressed bitstream where the encoder may start adding the 
 
 ### D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-132:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA`](video-encoding-types.md#d3d12-video-encoder-frame-subregion-metadata).<!-- d3d12-review-inline:end:video-encoding-controls:S01-132:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_FRAME_SUBREGION_METADATA`](video-encoding-types.md#d3d12-video-encoder-frame-subregion-metadata).
 
 #### Members
 
@@ -3396,7 +3368,7 @@ With this information, in addition to extracting the full subregion from the bit
 
 ### D3D12_VIDEO_ENCODER_ENCODE_ERROR_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-133:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODE_ERROR_FLAGS`](video-encoding-types.md#d3d12-video-encoder-encode-error-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S01-133:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODE_ERROR_FLAGS`](video-encoding-types.md#d3d12-video-encoder-encode-error-flags).
 
 Indicates errors during the associated EncodeFrame command execution.
 
@@ -3404,7 +3376,7 @@ Indicates errors during the associated EncodeFrame command execution.
 
 ### D3D12_VIDEO_ENCODER_OUTPUT_METADATA_STATISTICS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-134:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_OUTPUT_METADATA_STATISTICS`](video-encoding-types.md#d3d12-video-encoder-output-metadata-statistics).<!-- d3d12-review-inline:end:video-encoding-controls:S01-134:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_OUTPUT_METADATA_STATISTICS`](video-encoding-types.md#d3d12-video-encoder-output-metadata-statistics).
 
 #### Members
 
@@ -3436,7 +3408,7 @@ Output parameter, indicating the average motion vector shift in Y direction.
 
 ### D3D12_VIDEO_ENCODER_OUTPUT_METADATA
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:5:modified:revision -->Released declaration: [`D3D12_VIDEO_ENCODER_OUTPUT_METADATA`](video-encoding-types.md#d3d12-video-encoder-output-metadata).<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:5:modified:revision --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_OUTPUT_METADATA`](video-encoding-types.md#d3d12-video-encoder-output-metadata).
 
 #### Members
 
@@ -3460,13 +3432,13 @@ Indicates statistics about the encode execution.
 
 #### Remarks
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-135:12 -->D3D12_VIDEO_ENCODER_OUTPUT_METADATA and its child structures are all aligned to a 64 bit access boundary for use with SetPredication.<!-- d3d12-review-inline:end:video-encoding-controls:S01-135:12 --></ins>
+D3D12_VIDEO_ENCODER_OUTPUT_METADATA and its child structures are all aligned to a 64 bit access boundary for use with SetPredication.
 
 <a id="source-s01-136"></a>
 
 ### D3D12_VIDEO_ENCODER_ENCODE_OPERATION_METADATA_BUFFER
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-136:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODE_OPERATION_METADATA_BUFFER`](video-encoding-types.md#d3d12-video-encoder-encode-operation-metadata-buffer).<!-- d3d12-review-inline:end:video-encoding-controls:S01-136:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODE_OPERATION_METADATA_BUFFER`](video-encoding-types.md#d3d12-video-encoder-encode-operation-metadata-buffer).
 
 #### Members
 
@@ -3482,7 +3454,7 @@ The offset into the associated buffer.
 
 ### D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-137:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments).<!-- d3d12-review-inline:end:video-encoding-controls:S01-137:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments).
 
 #### Members
 
@@ -3510,7 +3482,7 @@ Associated opaque metadata buffer received from EncodeFrame.
 
 ### D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-138:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments).<!-- d3d12-review-inline:end:video-encoding-controls:S01-138:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments).
 
 #### Members
 
@@ -3583,7 +3555,7 @@ MaxEncoderOutputMetadataResolvedBufferSize =
 
 ### Resolved metadata memory layout for ID3D12Resource example
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-143:1 -->![Resolved metadata layout](../images/D3D12VideoEncoding/arrayallocation-diagram.png)<!-- d3d12-review-inline:end:video-encoding-controls:S01-143:1 --></ins>
+![Resolved metadata layout](../images/D3D12VideoEncoding/arrayallocation-diagram.png)
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S01-143:1:authored:vi09-slice-label -->In the figure, the second subregion record is Slice 2. The image labels it Slice 1.<!-- d3d12-review-inline:end:video-encoding-controls:S01-143:1:authored:vi09-slice-label --></ins>
 
@@ -3597,7 +3569,7 @@ MaxEncoderOutputMetadataResolvedBufferSize =
 
 ### D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-006:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S06-006:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 #### Remarks
 
@@ -3607,7 +3579,7 @@ Driver reports optional support for `D3D12_VIDEO_ENCODER_SUPPORT_FLAG_*_METADATA
 
 ### D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-003:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAGS`](video-encoding-types.md#d3d12-video-encoder-optional-metadata-enable-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S06-003:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_OPTIONAL_METADATA_ENABLE_FLAGS`](video-encoding-types.md#d3d12-video-encoder-optional-metadata-enable-flags).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:45:modified:revision -->For each enabled flag, the driver writes the selected statistic with the other metadata. If a flag is clear, the metadata omits that statistic and the driver can avoid the cost of calculating it even when supported.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:45:modified:revision --></ins>
 
@@ -3658,7 +3630,7 @@ Indicates that subregions PSNR output stats are enabled.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization -->Query: `D3D12_FEATURE_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1` with [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-encoding-controls:feature-query-layout-D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1-selector:0:authored:reference-normalization --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-005:1 -->Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resource-requirements1).<!-- d3d12-review-inline:end:video-encoding-controls:S06-005:1 --></ins>
+Released declaration: [`D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1`](video-encoding-types.md#d3d12-feature-data-video-encoder-resource-requirements1).
 
 The driver uses <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-005:2:modified:source-cb7b548ae7cf18c5-0-0 -->the optional-metadata selection to determine the output requirements<!-- d3d12-review-inline:end:video-encoding-controls:S06-005:2:modified:source-cb7b548ae7cf18c5-0-0 --></ins> (e.g The `MaxEncoderOutputMetadataBufferSize` may vary if different `OptionalMetadata` flags are enabled or disabled).
 
@@ -3763,7 +3735,7 @@ The driver uses <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-
 
 ### D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-011:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments1).<!-- d3d12-review-inline:end:video-encoding-controls:S06-011:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_INPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-input-arguments1).
 
 #### Members
 
@@ -3779,7 +3751,7 @@ The driver uses <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-
 
 ### D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S06-013:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments1).<!-- d3d12-review-inline:end:video-encoding-controls:S06-013:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_RESOLVE_METADATA_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-output-arguments1).
 
 #### Members
 
@@ -3861,7 +3833,7 @@ When present, must be a `D3D12_RESOURCE_DIMENSION_BUFFER`. The `Width` must corr
 
 ### D3D12_VIDEO_ENCODER_SUPPORT_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-003:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S04-003:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-support-flags).
 
 #### Remarks
 
@@ -3873,7 +3845,7 @@ When present, must be a `D3D12_RESOURCE_DIMENSION_BUFFER`. The `Width` must corr
 
 ### D3D12_VIDEO_ENCODER_HEAP_FLAGS
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-004:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_FLAGS`](video-encoding-types.md#d3d12-video-encoder-heap-flags).<!-- d3d12-review-inline:end:video-encoding-controls:S04-004:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_HEAP_FLAGS`](video-encoding-types.md#d3d12-video-encoder-heap-flags).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-004:1 -->For apps to be able to use a given `D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM.BufferMode`, the associated `ID3D12VideoEncoderHeap1` passed to `EncodeFrame1` must have the associated encoder heap flag(s) set in its creation description. Passing these flags allows the driver to make tighter allocations based on the buffer use case (if any).<!-- d3d12-review-inline:end:video-encoding-controls:S04-004:1 --></ins>
 
@@ -3892,7 +3864,7 @@ Before using <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-004
 
 ### D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_NOTIFICATION_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-005:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_NOTIFICATION_MODE`](video-encoding-types.md#d3d12-video-encoder-compressed-bitstream-notification-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S04-005:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_NOTIFICATION_MODE`](video-encoding-types.md#d3d12-video-encoder-compressed-bitstream-notification-mode).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-005:1 -->After checking for feature support in `D3D12_VIDEO_ENCODER_SUPPORT_FLAGS`, user sets `D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_NOTIFICATION_MODE_SUBREGIONS` on an `EncodeFrame1` command to enable subregion notification, or uses `D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_NOTIFICATION_MODE_FULL_FRAME` for the full-frame encoding process.<!-- d3d12-review-inline:end:video-encoding-controls:S04-005:1 --></ins>
 
@@ -3900,7 +3872,7 @@ Before using <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-004
 
 ### D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_BUFFER_MODE
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-006:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_BUFFER_MODE`](video-encoding-types.md#d3d12-video-encoder-subregion-compressed-bitstream-buffer-mode).<!-- d3d12-review-inline:end:video-encoding-controls:S04-006:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_BUFFER_MODE`](video-encoding-types.md#d3d12-video-encoder-subregion-compressed-bitstream-buffer-mode).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:58:modified:revision -->`BufferMode` selects the arrangement of the [subregion buffers](#source-s04-008).<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:58:modified:revision --></ins>
 
@@ -3918,7 +3890,7 @@ Requires <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-006:5:m
 
 ### D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-007:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM`](video-encoding-types.md#d3d12-video-encoder-subregion-compressed-bitstream).<!-- d3d12-review-inline:end:video-encoding-controls:S04-007:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM`](video-encoding-types.md#d3d12-video-encoder-subregion-compressed-bitstream).
 
 #### Members
 
@@ -3994,7 +3966,7 @@ The table below specifies the expectations for the app input and the driver part
 
 ### D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-010:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM1`](video-encoding-types.md#d3d12-video-encoder-compressed-bitstream1).<!-- d3d12-review-inline:end:video-encoding-controls:S04-010:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM1`](video-encoding-types.md#d3d12-video-encoder-compressed-bitstream1).
 
 #### Members
 
@@ -4018,7 +3990,7 @@ Only used when `NotificationMode` is `D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_N
 
 ### D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-011:0 -->Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1).<!-- d3d12-review-inline:end:video-encoding-controls:S04-011:0 --></ins>
+Released declaration: [`D3D12_VIDEO_ENCODER_ENCODEFRAME_OUTPUT_ARGUMENTS1`](video-encoding-types.md#d3d12-video-encoder-encodeframe-output-arguments1).
 
 <a id="source-s04-015"></a>
 
@@ -4066,6 +4038,6 @@ Only used when `NotificationMode` is `D3D12_VIDEO_ENCODER_COMPRESSED_BITSTREAM_N
 
 ## <ins><!-- d3d12-review-inline:begin:video-encoding-controls:architecture:32:authored:driver -->Subregion notifications in the driver interface<!-- d3d12-review-inline:end:video-encoding-controls:architecture:32:authored:driver --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:S04-011:2 -->Released declaration: [`D3D12DDI_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_0102`](video-encoding.md#d3d12ddi-video-encoder-subregion-compressed-bitstream-0102).<!-- d3d12-review-inline:end:video-encoding-controls:S04-011:2 --></ins>
+Released declaration: [`D3D12DDI_VIDEO_ENCODER_SUBREGION_COMPRESSED_BITSTREAM_0102`](video-encoding.md#d3d12ddi-video-encoder-subregion-compressed-bitstream-0102).
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:architecture:26:authored:driver -->[Driver subregion notification contracts](video-encoding.md#driver-subregion-notifications)<!-- d3d12-review-inline:end:video-encoding-controls:architecture:26:authored:driver --></ins>

@@ -3526,7 +3526,7 @@ declare %dx.types.SamplePos @dx.op.texture2DMSGetSamplePosition(
 
 ##### Result
 
-Returns the sample position for the texture.
+Returns the sample position for the texture. See the [restriction on querying programmable sample positions](rasterization.md#sample-shader-samplepos).
 
 <a id="rendertargetgetsampleposition"></a>
 
@@ -3544,7 +3544,7 @@ declare %dx.types.SamplePos @dx.op.renderTargetGetSamplePosition(
 
 ##### Result
 
-Returns the sample position for the render target.
+Returns the sample position for the render target. See the [restriction on querying programmable sample positions](rasterization.md#sample-shader-samplepos).
 
 <a id="rendertargetgetsamplecount"></a>
 

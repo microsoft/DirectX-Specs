@@ -2,7 +2,7 @@
 
 # Video: motion estimation reference
 
-<ins><!-- d3d12-review-inline:begin:video-motion:R-purpose:0 -->This feature exposes a motion search operation to produce motion vectors for the purpose of extrapolating future frames.<!-- d3d12-review-inline:end:video-motion:R-purpose:0 --></ins>
+This feature exposes a motion search operation to produce motion vectors for the purpose of extrapolating future frames.
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:0:modified:revision -->A motion estimator maintains operation context. [`EstimateMotion`](#motion-estimate) writes hardware-dependent motion vectors to a motion vector heap. [`ResolveMotionVectorHeap`](#motion-resolve) converts them to an application texture.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:0:modified:revision --></ins>
 
@@ -19,7 +19,7 @@ quarter-pixel. The block size is not a search window radius.<!-- d3d12-review-in
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:2:modified:revision -->Motion estimation uses a list and allocator of
 `D3D12_COMMAND_LIST_TYPE_VIDEO_ENCODE`, submitted to a `VIDEO_ENCODE` queue.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:2:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:3:modified:revision -->Operations against the same motion estimator may be recorded to command lists in a different order than execution. No two API queue instances may be executing command lists containing the same motion estimator at the same time and expect valid results. The application is responsible for synchronizing access across multiple queue instances.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:3:modified:revision --></ins>
+Operations against <ins><!-- d3d12-review-inline:begin:video-motion-estimation:focused-review:22:modified:part0 -->the same motion estimator<!-- d3d12-review-inline:end:video-motion-estimation:focused-review:22:modified:part0 --></ins> may be recorded to command lists in a different order than execution. No two API queue instances may be executing command lists containing <ins><!-- d3d12-review-inline:begin:video-motion-estimation:focused-review:22:modified:part1 -->the same motion estimator<!-- d3d12-review-inline:end:video-motion-estimation:focused-review:22:modified:part1 --></ins> at the same time and expect valid results. The application is responsible for synchronizing access across multiple queue instances.
 
 <a id="motion-capabilities"></a>
 

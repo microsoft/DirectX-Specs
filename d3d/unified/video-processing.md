@@ -1346,7 +1346,7 @@ UINT GetNumInputStreamDescs();
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:video-processing:destination-20261218:10:modified:revision -->Gets the number of input stream descriptions provided when the video processor was created.<!-- d3d12-review-inline:end:video-processing:destination-20261218:10:modified:revision --></ins>
+Gets the number of input stream descriptions provided when the video processor was <ins><!-- d3d12-review-inline:begin:video-processing:focused-review:1349:modified:part0 -->created.<!-- d3d12-review-inline:end:video-processing:focused-review:1349:modified:part0 --></ins>
 
 Use this value to determine the correct size of the array you pass in the *pInputStreamDescs* parameter to [ID3D12VideoProcessor::GetInputStreamDescs](#video-processor-get-input-stream-descs).
 
@@ -1629,7 +1629,7 @@ lifetime through GPU completion.<!-- d3d12-review-inline:end:video-process:N-cal
 
 The following rules <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-032:1:modified:source-0c5e96a40768596e-0-0 -->apply to<!-- d3d12-review-inline:end:video-encoding-controls:S08-032:1:modified:source-0c5e96a40768596e-0-0 --></ins> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:retailvideo621:70:modified:dpb -->`ID3D12VideoProcessCommandList::ProcessFrames` for this feature. They also apply to [ProcessFrames1](#process-frames1) and [ProcessFrames2](#process-frames2):<!-- d3d12-review-inline:end:video-encoding-controls:retailvideo621:70:modified:dpb --></ins>
 
-- <ins><!-- d3d12-review-inline:begin:video-encoding-controls:S08-032:2 -->`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES` needs to be reported for the command arguments passed to `ProcessFrames`.<!-- d3d12-review-inline:end:video-encoding-controls:S08-032:2 --></ins>
+- <ins><!-- d3d12-review-inline:begin:video-processing:focused-review:1632:modified:part0 -->`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES`<!-- d3d12-review-inline:end:video-processing:focused-review:1632:modified:part0 --></ins> needs to be reported for the command arguments passed to `ProcessFrames`.
 - Only 1 input stream with `D3D12_RESOURCE_FLAG_VIDEO_ENCODE_REFERENCE_ONLY` passed to `ProcessFrames` (e.g no blending)
 - The `ID3D12Resource` objects for input/output streams must have the same `D3D12_RESOURCE_DESC` properties:
     - `Dimension`
@@ -1691,7 +1691,7 @@ An array of subresource indices for the list of *ppPastFrames* textures. <ins><!
 
 `NumFutureFrames`
 
-The number of future reference frames provided in *<ins><!-- d3d12-review-inline:begin:video-process:P-d3d12_video_process_reference_set-members:7:modified:source-82d7a8f9a882aae4-0-0 -->ppFutureFrames<!-- d3d12-review-inline:end:video-process:P-d3d12_video_process_reference_set-members:7:modified:source-82d7a8f9a882aae4-0-0 --></ins>*.
+The number of future reference frames provided in *ppFutureFrames*.
 
 `ppFutureFrames`
 
@@ -3076,7 +3076,7 @@ The video processor instance to use for this video process call. The video proce
 
 `pOutputParameters`
 
-<ins><!-- d3d12-review-inline:begin:video-process:P-ddi-process-Parameters:5 -->The output arguments for the video process. The available parameters are in the [D3D12DDIARG_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS_0032](#d3d12ddiarg-video-process-output-stream-arguments-0032) structure.<!-- d3d12-review-inline:end:video-process:P-ddi-process-Parameters:5 --></ins>
+The output arguments for the video process. The available parameters are in the <ins><!-- d3d12-review-inline:begin:video-processing:focused-review:3079:modified:part0 -->[D3D12DDIARG_VIDEO_PROCESS_OUTPUT_STREAM_ARGUMENTS_0032](#d3d12ddiarg-video-process-output-stream-arguments-0032)<!-- d3d12-review-inline:end:video-processing:focused-review:3079:modified:part0 --></ins> structure.
 
 `pInputStreamParameters`
 
