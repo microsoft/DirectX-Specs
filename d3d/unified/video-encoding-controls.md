@@ -1530,13 +1530,13 @@ Specifies number of slices to divide the frame into.
 
 Allows the driver to *uniformly* partition the frame into a grid with only input from the API Client being number of rows and columns. Driver will return the heights and widths of each cell in the partitioned grid after the execution of the EncodeFrame command in resolved metadata buffer.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:53:modified:revision -->For AV1, `uniform_tile_spacing_flag` is 1. Tiles are uniformly partitioned except at the right and bottom edges, where the last tile can be smaller if the dimensions do not divide evenly.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:53:modified:revision --></ins>
+For the AV1 codec, this corresponds to the AV1 spec syntax `uniform_tile_spacing_flag` equal to 1. Tiles are uniformly partitioned except at the right and bottom edges. When the dimensions cannot be partitioned exactly, the last tile can have a smaller size.
 
 `D3D12_VIDEO_ENCODER_FRAME_SUBREGION_LAYOUT_MODE_CONFIGURABLE_GRID_PARTITION`
 
 Allows the API Client to *fully* customize a grid partition of the frame. API Client will pass a list of rows and columns along with the heights and widths of each cell in the partitioned grid in the EncodeFrame command and they have to be honored exactly.
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:54:modified:revision -->For AV1, `uniform_tile_spacing_flag` is 0 and the tile sizes are coded.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:54:modified:revision --></ins>
+For the AV1 codec, this corresponds to `uniform_tile_spacing_flag` equal to 0, which means that the tile sizes are coded.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:architecture:8:modified:tiles -->See the [AV1 layout configuration query](video-encoding-codecs.md#source-s02-043) and [tile dimensions](video-encoding-codecs.md#source-s02-071).<!-- d3d12-review-inline:end:video-encoding-controls:architecture:8:modified:tiles --></ins>
 
@@ -1553,7 +1553,7 @@ Allows the API Client to *fully* customize a grid partition of the frame. API Cl
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:82:modified:revision -->The driver selects between 1 and `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOLUTION_SUPPORT_LIMITS.MaxSubregionsNumber` subregions.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:82:modified:revision --></ins>
 <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:83:modified:revision -->For frame buffer output, the driver reports the actual count in `D3D12_VIDEO_ENCODER_OUTPUT_METADATA.WrittenSubregionsCount`. With [`SUBREGIONS` notification](video-encoding.md#source-s04-015), that count is zero. Use the size feedback for an unknown count. AV1 also reports the tile layout in `D3D12_VIDEO_ENCODER_AV1_PICTURE_CONTROL_SUBREGIONS_LAYOUT_DATA_TILES`.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:83:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-controls:architecture:14:modified:auto -->If the driver needs to select the partitioning for [dirty regions](#source-s07-011) or [motion vectors](#source-s07-016), this mode can be used and the driver should report this in the corresponding query.<!-- d3d12-review-inline:end:video-encoding-controls:architecture:14:modified:auto --></ins>
+In case the driver needs to take ownership of the subregion partitioning when used in combination with [dirty regions](#source-s07-011) or [motion vectors](#source-s07-016), this mode can be used and the driver should report so in the query caps for each of these features.
 
 <a id="source-s01-036"></a>
 
@@ -3051,7 +3051,7 @@ For example let `InputWidth`/`InputHeight` be the <ins><!-- d3d12-review-inline:
 
 Released declaration: [`D3D12_VIDEO_ENCODER_RATE_CONTROL_FRAME_ANALYSIS_SUPPORT_FLAGS`](video-encoding-types.md#d3d12-video-encoder-rate-control-frame-analysis-support-flags).
 
-> <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:105:modified:revision -->For lower-resolution analysis, the first pass uses the lower resolution and the second pass uses the full resolution.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:105:modified:revision --></ins>
+> For lower-resolution analysis, the 1st pass corresponds to the lower resolution and the 2nd pass corresponds to the full resolution.
 
 > <ins><!-- d3d12-review-inline:begin:video-encoding-controls:destination-20261218:106:modified:revision -->The driver reports which frame types support `D3D12_VIDEO_ENCODER_RATE_CONTROL_FLAG_ENABLE_FRAME_ANALYSIS`. The application must not enable the flag for unsupported frame types. Without dynamic reconfiguration, it must enable analysis for all supported frame types in the two-pass session. With dynamic reconfiguration, it can enable or disable the first pass on supported frame types.<!-- d3d12-review-inline:end:video-encoding-controls:destination-20261218:106:modified:revision --></ins>
 

@@ -1853,7 +1853,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0 )(
 [EncodeFrame](#id3d12videoencodecommandlist2--encodeframe) and
 [EncodeFrame1](#id3d12videoencodecommandlist4--encodeframe1).<!-- d3d12-review-inline:end:video-encoding:CS-encode-operations:0:authored:migration-7ba207d8a724ddbb-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding:architecture:8:modified:analysis-passes -->For [frame analysis](video-encoding-controls.md#source-s08-027), the driver can issue multiple hardware encode operations per pass from one `pfnEncodeFrame` DDI call.<!-- d3d12-review-inline:end:video-encoding:architecture:8:modified:analysis-passes --></ins>
+For [frame analysis](video-encoding-controls.md#source-s08-027), the driver can perform multiple **encode** HW kickoffs per pass if necessary, from a single `pfnEncodeFrame` DDI call.
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:ddi-metadata-versioning:1:authored:migration-2eb6fbc063f0fa61-0 -->The API version-1 HEVC union selects HEVC2. Its DDI counterpart is the [picture control union](#d3d12ddi-video-encoder-picture-control-codec-data-0108-0) (`_0108_0`).<!-- d3d12-review-inline:end:video-encoding:ddi-metadata-versioning:1:authored:migration-2eb6fbc063f0fa61-0 --></ins>
 

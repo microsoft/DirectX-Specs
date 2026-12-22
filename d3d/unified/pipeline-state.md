@@ -94,6 +94,7 @@ typedef enum D3D12_PIPELINE_STATE_FLAGS
     D3D12_PIPELINE_STATE_FLAG_DISABLE_CACHED_BLOB = 0x10,
     D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_ALWAYS_BREAK = 0x20,
     D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_FORCE_NOP = 0x40,
+    D3D12_PIPELINE_STATE_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS = 0x80,
 } D3D12_PIPELINE_STATE_FLAGS;
 ```
 
@@ -104,6 +105,8 @@ typedef enum D3D12_PIPELINE_STATE_FLAGS
 `D3D12_PIPELINE_STATE_FLAG_DISABLE_CACHED_BLOB` prevents [retrieving a cached blob](shader-delivery-and-caching.md#id3d12pipelinestate-getcachedblob) or [storing the PSO in a pipeline library](shader-delivery-and-caching.md#id3d12pipelinelibrary-storepipeline). This allows the runtime and driver to avoid keeping CPU-side shadows of the shader data.
 
 `D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_ALWAYS_BREAK` and `D3D12_PIPELINE_STATE_FLAG_DEBUG_BREAK_FORCE_NOP` select the [shader debug break policy](diagnostics.md#shader-debug-breaks). The application must not specify both flags. If all three [debug break capabilities](diagnostics.md#d3d12_feature_data_debug_break) are `FALSE`, the application must specify neither flag. Ordinary PSO creation returns `E_INVALIDARG` for either violation.
+
+`D3D12_PIPELINE_STATE_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS` applies to [RayQuery objects declared in pre-6.9 shaders](ray-traversal.md#pre-sm69-rayquery-flags) in this pipeline. They behave as if [RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS](ray-traversal.md#rayquery-flags) had been specified. This value is not permitted in a state object.
 
 <a id="graphics-description"></a>
 

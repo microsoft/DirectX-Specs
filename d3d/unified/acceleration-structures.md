@@ -49,9 +49,8 @@ owned by the application. This acceleration structure represents what
 the system traces rays against.
 
 An application can use multiple top-level acceleration structures
-simultaneously, binding them to relevant shaders as input resources (see
-[RaytracingAccelerationStructure](../Raytracing.md#raytracingaccelerationstructure) in
-HLSL). That way a given shader can trace rays into different sets of
+simultaneously, binding them to relevant shaders as input resources
+(`RaytracingAccelerationStructure` in HLSL). That way a given shader can trace rays into different sets of
 geometry if desired.
 
 > The two level hierarchy for geometry lets applications strike a balance between intersection performance (maximized by using larger bottom-level acceleration structures) and flexibility (maximized by using more, smaller bottom-level acceleration structures and more instances in a top-level acceleration structure).
@@ -97,7 +96,7 @@ Value                            | Definition
 ---------                        | ----------
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL` | Top-level acceleration structure.  Enum used by both [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs) and [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER](#d3d12_build_raytracing_acceleration_structure_tools_visualization_header).
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL` | Bottom-level acceleration structure. Enum used by both [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs) and [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER](#d3d12_build_raytracing_acceleration_structure_tools_visualization_header).
-`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_OPACITY_MICROMAP_ARRAY` | Opacity micromap array.  This is part of the [Opacity Micromaps](#opacity-micromaps) feature.  Enum used by both [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs) and [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER](#d3d12_build_raytracing_acceleration_structure_tools_visualization_header).
+`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_OPACITY_MICROMAP_ARRAY` | [Opacity micromap](#opacity-micromaps) array.  Enum used by both [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS](#d3d12_build_raytracing_acceleration_structure_inputs) and [D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_TOOLS_VISUALIZATION_HEADER](#d3d12_build_raytracing_acceleration_structure_tools_visualization_header).
 
 Descriptions of these types are at [Geometry and acceleration structures](#geometry-and-acceleration-structures)
 and visualized in [Ray-geometry interaction diagram](raytracing-pipelines.md#ray-geometry-interaction-diagram).
@@ -163,7 +162,7 @@ Member                              | Definition
 `D3D12_RAYTRACING_GEOMETRY_FLAGS Flags` | [D3D12_RAYTRACING_GEOMETRY_FLAGS](#d3d12_raytracing_geometry_flags) for this geometry.
 `D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC Triangles` | [D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC](#d3d12_raytracing_geometry_triangles_desc) describing triangle geometry if Type is `D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES`. Otherwise this parameter is unused (space repurposed in a union).
 `D3D12_RAYTRACING_GEOMETRY_AABBS_DESC AABBs` | [D3D12_RAYTRACING_GEOMETRY_AABBS_DESC](#d3d12_raytracing_geometry_aabbs_desc) describing AABB geometry if Type is `D3D12_RAYTRACING_GEOMETRY_TYPE_PROCEDURAL_PRIMITIVE_AABBS`. Otherwise this parameter is unused (space repurposed in a union).
-`D3D12_RAYTRACING_GEOMETRY_OMM_TRIANGLES_DESC OmmTriangles` | Describes triangle geometry which may optionally use opacity micromaps, if `Type` is [D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES](#d3d12_raytracing_geometry_type). Otherwise, this parameter is unused (space repurposed in a union).  This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
+`D3D12_RAYTRACING_GEOMETRY_OMM_TRIANGLES_DESC OmmTriangles` | Describes triangle geometry which may optionally use opacity micromaps, if `Type` is [D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES](#d3d12_raytracing_geometry_type). Otherwise, this parameter is unused (space repurposed in a union).
 
 <a id="d3d12_raytracing_geometry_type"></a>
 
@@ -182,7 +181,7 @@ Value                               | Definition
 ---------                           | ----------
 `D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES` | The geometry consists of triangles described by [D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC](#d3d12_raytracing_geometry_triangles_desc).
 `D3D12_RAYTRACING_GEOMETRY_TYPE_PROCEDURAL_PRIMITIVE_AABBS` | The geometry procedurally is defined during raytracing by [intersection shaders](raytracing-pipelines.md#intersection-shaders---procedural-primitive-geometry). So for the purpose of acceleration structure builds, the geometry's bounds are described with axis-aligned bounding boxes via [D3D12_RAYTRACING_GEOMETRY_AABBS_DESC](#d3d12_raytracing_geometry_aabbs_desc).
-`D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES` | Shares most fields with the basic triangle geometry type,[D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC](#d3d12_raytracing_geometry_triangles_desc), but allows the geometry to link to an OMM Array. The basic triangle type and this OMM-enabled type geometries may be mixed in the same BLAS build.  This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
+`D3D12_RAYTRACING_GEOMETRY_TYPE_OMM_TRIANGLES` | Shares most fields with the basic triangle geometry type,[D3D12_RAYTRACING_GEOMETRY_TRIANGLES_DESC](#d3d12_raytracing_geometry_triangles_desc), but allows the geometry to link to an OMM Array. The basic triangle type and this OMM-enabled type geometries may be mixed in the same BLAS build.
 
 <a id="d3d12_raytracing_geometry_flags"></a>
 
@@ -461,8 +460,8 @@ invalid. Observable means in any way that becomes visible during
 raytracing operations beyond just performance difference. Exceptions
 are:
 
-- Intersection shader invocation counts, which are allowed to be
-  duplicated.
+- Redundant intersection-shader invocations, subject to the restrictions
+  described in [Repeated intersection shader invocations](raytracing-pipelines.md#minor-intersection-shader-details).
 
 - If an application has **not** set the [flag](#d3d12_raytracing_geometry_flags)
   `D3D12_RAYTRACING_GEOMETRY_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION`
@@ -620,11 +619,29 @@ non-ASB simultaneously this is an error enforceable by debug layer
 error. Mapping a tile into or out of an acceleration structure
 invalidates that tile's contents.
 
+Memory can still be reused through resource aliasing or reserved-resource tile
+remapping, subject to the existing restrictions above. Such reuse ends the
+lifetime of the ASB contents. The contents may be re-established by any raytracing acceleration structure (RTAS)
+operation that writes a complete acceleration structure, including a build,
+a `CLONE` or `COMPACT` copy from a valid acceleration structure, or a `DESERIALIZE` copy.
+
 > The reason for segregating ASBs from non-ASB memory is to enable tools/PIX to be able to robustly capture applications that use raytracing. The restriction avoids instability/crashing from tools attempting to serialize what they think are opaque acceleration structures that might have been partially overwritten by other data because the app repurposed the memory without tools being able to track it. The key issue here is the opaqueness of acceleration structure data, requiring dedicated APIs for serializing and deserializing their data to be able to preserve application state.
 
 CPU-side build descriptions are consumed by the recording call. GPU-side build inputs and scratch storage must remain valid until the build finishes executing on the GPU. Built top-level structures retain references to bottom-level structures, and linked opacity-micromap arrays are dereferenced during raytracing.
 
 For enhanced barriers, acceleration structure build/read/write/copy accesses and build/copy synchronization scopes are defined in [Barrier access](synchronization.md#barrier-access) and [Barrier synchronization](synchronization.md#barrier-sync). The supported legacy resource state and UAV-barrier path is defined in [Legacy states](synchronization.md#legacy-states).
+
+<a id="enhanced-barrier-access-restrictions"></a>
+
+### Enhanced barrier access restrictions
+
+Only `D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE` may
+write acceleration structure data in an ASB. Any other write to ASB
+memory has undefined behavior, regardless of which API operation issues
+it. This includes UAV writes for auxiliary outputs of RTAS operations.
+<ins><!-- d3d12-review-inline:begin:acceleration-structures:integration-20261222:0:modified:auxiliary -->Buffers for scratch data and postbuild-info output must reside outside ASBs.<!-- d3d12-review-inline:end:acceleration-structures:integration-20261222:0:modified:auxiliary --></ins>
+
+See [buffer barrier access restrictions](synchronization.md#asb-access) for the allowed access types.
 
 <a id="opacity-micromaps"></a>
 
@@ -658,7 +675,7 @@ Here is an example of OMM detail applied to a base triangle:
   <figcaption>Left: A plain base triangle. Right: A opacity micromap applied to the base triangle, splitting it into opaque and transparent regions.</figcaption>
 </figure>
 
-Construction and encoding are described below. Traversal interpretation is specified in [Opacity micromaps and TraceRay](ray-traversal.md#opacity-micromaps-and-traceray) and [Opacity micromaps and TraceRayInline](ray-traversal.md#opacity-micromaps-and-tracerayinline), including the `RayQuery` opt-in [RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS](ray-traversal.md#rayquery-flags).
+Construction and encoding are described below. See [geometry flag traversal behavior](ray-traversal.md#opacity-micromaps) for classification and overrides, and [RayQuery flags](ray-traversal.md#rayquery-flags) for the inline opt-in.
 
 ### Opacity micromap construction
 
@@ -696,7 +713,7 @@ Some information about OMM Arrays is only available once it has been built. This
 
 Opacity micromaps are bit masks of one or two bits per micro-triangle.
 
-A 1-bit OMM marks each corresponding micro-triangle as either opaque ([D3D12_RAYTRACING_OPACITY_MICROMAP_STATE_OPAQUE](#d3d12_raytracing_opacity_micromap_state)) or transparent ([D3D12_RAYTRACING_OPACITY_MICROMAP_STATE_TRANSPARENT](#d3d12_raytracing_opacity_micromap_state)) and never requires any-hit shader intervention during the tracing of a ray.
+A 1-bit OMM marks each corresponding micro-triangle as either opaque ([D3D12_RAYTRACING_OPACITY_MICROMAP_STATE_OPAQUE](#d3d12_raytracing_opacity_micromap_state)) or transparent ([D3D12_RAYTRACING_OPACITY_MICROMAP_STATE_TRANSPARENT](#d3d12_raytracing_opacity_micromap_state)).
 
 2-bit OMMs are used if there are portions of the opacity that need to be resolved in an any-hit shader. A third translucent or “unknown” micro-triangle state is used for this purpose. The 2-bit OMM encodes four states (instead of only three) which affords some flexibility of interpretation: in some ray-traced effects, exact resolution is not required. For example, soft shadows may be resolved using a lower resolution proxy.
 
@@ -704,11 +721,9 @@ To facilitate use of such proxies the four states of a 2-bit OMM are transparent
 
 In one mode of interpretation, unknown transparent is associated with transparent, and unknown opaque with opaque, and in doing so interpreting it as a 1-bit map without unknown states. This is referred to as operating in 2-state mode.
 
-In a second mode of interpretation of the four states, the any-hit shader is invoked when the micro-triangle that is struck is categorized as either of the unknowns. This is referred to as operating in 4-state mode.
+In 4-state mode, unknown transparent and unknown opaque both classify the intersection as unknown.
 
 OMMs can be constructed with either 2 or 4 states ([D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT_OC1_2_STATE](#d3d12_raytracing_opacity_micromap_format) or [D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT_OC1_4_STATE](#d3d12_raytracing_opacity_micromap_format)).
-
-4-state OMMs can operate in a 2-state interpretation mode through ray and instance flags, [RAY_FLAG_FORCE_OMM_2_STATE](ray-traversal.md#ray-flags) or [D3D12_RAYTRACING_INSTANCE_FLAG_FORCE_OMM_2_STATE](#d3d12_raytracing_instance_flags).
 
 The OMM micro-triangle states are organized along a space-filling curve in barycentric space, depicted here:
 
@@ -738,8 +753,6 @@ Member                                                        | Definition
 
 The reason the members are pointers is to keep the size of `D3D12_RAYTRACING_GEOMETRY_OMM_TRIANGLES_DESC` from exceeding the other pre-existing structs in the union within [D3D12_RAYTRACING_GEOMETRY_DESC](#d3d12_raytracing_geometry_desc).  This tradeoff in extra complexity to use Opacity Micromaps avoided the larger complexity of having to make an API breaking change to version the container structs and corresponding APIs.  Technically the contents of pOmmLinkage could have been inlined here, but the thinking is it could be handy to combine separately tracked OMM linkage desc and triangles desc.
 
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
-
 <a id="d3d12_raytracing_geometry_omm_linkage_desc"></a>
 
 ### D3D12_RAYTRACING_GEOMETRY_OMM_LINKAGE_DESC
@@ -762,8 +775,6 @@ Member                                                                 | Definit
 `DXGI_FORMAT OpacityMicromapIndexFormat`                               | Format of `OpacityMicromapIndexBuffer`. Can be `DXGI_FORMAT_R32_UINT`, `DXGI_FORMAT_R16_UINT`, `DXGI_FORMAT_R8_UINT` or `DXGI_FORMAT_UNKNOWN` (no index buffer used).
 `UINT OpacityMicromapBaseLocation`                                     | Constant added to all non-uniform OMM indices in `OpacityMicromapIndexBuffer`.  For the non-indexed case it also offsets the range of entries used in an OMM Array.
 `D3D12_GPU_VIRTUAL_ADDRESS OpacityMicromapArray`                       | Pointer to an OMM Array used by this geometry. May be set to `NULL` if no non-uniform OMMs are used. Unlike vertex, index, and transform buffers, this resource is dereferenced during raytracing.<br><br>With legacy barriers, the memory must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).
-
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
 
 <a id="d3d12_raytracing_opacity_micromap_special_index"></a>
 
@@ -790,8 +801,6 @@ Value                                                                       | De
 `D3D12_RAYTRACING_OPACITY_MICROMAP_SPECIAL_INDEX_FULLY_UNKNOWN_TRANSPARENT` | Uniform unknown-transparent OMM state.
 `D3D12_RAYTRACING_OPACITY_MICROMAP_SPECIAL_INDEX_FULLY_UNKNOWN_OPAQUE`      | Uniform unknown-opaque OMM state.
 
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
-
 <a id="d3d12_raytracing_opacity_micromap_array_desc"></a>
 
 ### D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC
@@ -816,8 +825,6 @@ Member                                                                 | Definit
 `D3D12_GPU_VIRTUAL_ADDRESS InputBuffer`                                | Address for raw OMM input data. Must be 128-byte aligned. It is recommended to try to organize OMMs together in memory that are expected to be used close together spatially.<br><br>With legacy barriers, the memory must be in state `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`.
 `D3D12_GPU_VIRTUAL_ADDRESS_AND_STRIDE PerOmmDescs`                     | GPU array with one [`D3D12_RAYTRACING_OPACITY_MICROMAP_DESC`](#d3d12_raytracing_opacity_micromap_desc) entry per OMM.<br><br>With legacy barriers, the memory must be in state `D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE`.  The address and stride must be 4 byte aligned.
 
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
-
 <a id="d3d12_raytracing_opacity_micromap_format"></a>
 
 ### D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT
@@ -837,8 +844,6 @@ Value                                                  | Definition
 -----                                                  | ----------
 `D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT_OC1_2_STATE` | 2-state (Transparent/Opaque) format.
 `D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT_OC1_4_STATE` | 4-state (Transparent/Opaque, Known/Unknown) format.
-
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
 
 <a id="d3d12_raytracing_opacity_micromap_histogram_entry"></a>
 
@@ -862,8 +867,6 @@ Member                                            | Definition
 `UINT SubdivisionLevel`                           | Number of subdivisions for the OMM. Valid inputs are `[0, 12]` (see [`D3D12_RAYTRACING_OPACITY_MICROMAP_OC1_MAX_SUBDIVISION_LEVEL`](#constants)). The total number of micro-triangles is 4<sup>`SubdivisionLevel`</sup>.
 `D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT Format` | Opacity micromap format. Note that this is a 32-bit integer.
 
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
-
 <a id="d3d12_raytracing_opacity_micromap_desc"></a>
 
 ### D3D12_RAYTRACING_OPACITY_MICROMAP_DESC
@@ -884,8 +887,6 @@ Member                                                | Definition
 `UINT ByteOffset`                                     | Byte offset from the InputBuffer, specified in the input [`D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_DESC`](#d3d12_raytracing_opacity_micromap_array_desc) struct, to where the input OMM data is located.
 `UINT SubdivisionLevel : 16`                          | Number of subdivisions for the OMM. Valid inputs are `[0, 12]` (see [`D3D12_RAYTRACING_OPACITY_MICROMAP_OC1_MAX_SUBDIVISION_LEVEL`](#constants)). The total number of micro-triangles is 4<sup>`SubdivisionLevel`</sup>.
 `D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT Format : 16` | Format of the OMM of type [`D3D12_RAYTRACING_OPACITY_MICROMAP_FORMAT`](#d3d12_raytracing_opacity_micromap_format). Note that this is a 16-bit integer.
-
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
 
 <a id="d3d12_raytracing_opacity_micromap_state"></a>
 
@@ -910,7 +911,7 @@ Value                                       | Definition
 `D3D12_RAYTRACING_OPACITY_MICROMAP_STATE_UNKNOWN_TRANSPARENT` | Unknown-transparent OMM state.
 `D3D12_RAYTRACING_OPACITY_MICROMAP_STATE_UNKNOWN_OPAQUE`      | Unknown-opaque OMM state.
 
-This is part of the [Opacity Micromaps](#opacity-micromaps) feature.  Also see [Opacity Micromap encoding](#opacity-micromap-encoding). The [traversal interpretation](ray-traversal.md#opacity-micromaps) defines hit rejection, commitment, opacity overrides and two-state behavior.
+See [Opacity Micromap encoding](#opacity-micromap-encoding). The [traversal interpretation](ray-traversal.md#opacity-micromaps) defines hit rejection, commitment, opacity overrides and two-state behavior.
 
 <a id="build-inputs-and-flags"></a>
 
@@ -981,7 +982,7 @@ Member                              | Definition
 `D3D12_GPU_VIRTUAL_ADDRESS DestAccelerationStructureData` |  Location to store resulting acceleration structure. [GetRaytracingAccelerationStructurePrebuildInfo()](#getraytracingaccelerationstructureprebuildinfo) reports the amount of memory required for the result here given a set of acceleration structure build parameters.<br><br> The address must be aligned to 256 bytes ([D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT](#constants)), or 128 bytes for [Opacity Micromap](#opacity-micromaps) arrays ([D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_BYTE_ALIGNMENT](#constants)).<br><br> With legacy barriers, the memory pointed to must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).
 `D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS Inputs` | Description of the input data for the acceleration structure build. This is packaged in its own struct since it is also used by [GetRaytracingAccelerationStructurePrebuildInfo()](#getraytracingaccelerationstructureprebuildinfo).
 `D3D12_GPU_VIRTUAL_ADDRESS SourceAccelerationStructureData` | Address of an existing acceleration structure if an acceleration structure update (incremental build) is being requested, by setting D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PERFORM_UPDATE in the Flags parameter. Otherwise this address must be NULL.<br><br> If this address is the same as DestAccelerationStructureData, the update is to be performed in-place. Any other form of overlap of the source and destination memory is invalid and produces undefined behavior.<br><br>The address must be aligned to 256 bytes ([D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT](#constants)), or 128 bytes for [Opacity Micromap](#opacity-micromaps) arrays ([D3D12_RAYTRACING_OPACITY_MICROMAP_ARRAY_BYTE_ALIGNMENT](#constants)).  This is somewhat redundant requirement as any existing acceleration structure passed in here would have already been required to be placed with such alignment anyway.<br><br>With legacy barriers, the memory pointed to must be in state [D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE](synchronization.md#legacy-states).
-`D3D12_GPU_VIRTUAL_ADDRESS ScratchAccelerationStructureData` | Location where the build will store temporary data.[GetRaytracingAccelerationStructurePrebuildInfo()](#getraytracingaccelerationstructureprebuildinfo) reports the amount of scratch memory the implementation will need for a given set of acceleration structure build parameters.<br><br> The address must be aligned to 256 bytes ([D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT](#constants)).<br><br> Contents of this memory going into a build on the GPU timeline are irrelevant and will not be preserved. After the build is complete on the GPU timeline, the memory is left with whatever undefined contents the build finished with.<br><br> With legacy barriers, the memory pointed to must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`.
+`D3D12_GPU_VIRTUAL_ADDRESS ScratchAccelerationStructureData` | Location where the build will store temporary data. <ins><!-- d3d12-review-inline:begin:acceleration-structures:integration-20261222:1:authored:scratch -->With enhanced barriers, scratch data must reside [outside ASBs](#enhanced-barrier-access-restrictions).<!-- d3d12-review-inline:end:acceleration-structures:integration-20261222:1:authored:scratch --></ins> [GetRaytracingAccelerationStructurePrebuildInfo()](#getraytracingaccelerationstructureprebuildinfo) reports the amount of scratch memory the implementation will need for a given set of acceleration structure build parameters.<br><br> The address must be aligned to 256 bytes ([D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT](#constants)).<br><br> Contents of this memory going into a build on the GPU timeline are irrelevant and will not be preserved. After the build is complete on the GPU timeline, the memory is left with whatever undefined contents the build finished with.<br><br> With legacy barriers, the memory pointed to must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`.
 
 <a id="d3d12_raytracing_acceleration_structure_build_flags"></a>
 
@@ -1013,7 +1014,7 @@ Member                              | Definition
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_MINIMIZE_MEMORY` | Minimize the amount of scratch memory used during the acceleration structure build as well as the size of the result. This option may result in increased build times and/or raytracing times.<br><br>This is orthogonal to the `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_COMPACTION` flag (and explicit acceleration structure compaction that it enables). Combining the flags can mean both the initial acceleration structure as well as the result of compacting it use less memory.<br><br>The impact of using this flag for a build is reflected in the result of calling [GetRaytracingAccelerationStructurePrebuildInfo()](#getraytracingaccelerationstructureprebuildinfo) before doing the build to retrieve memory requirements for the build.<br><br>This flag is compatible with all other flags.<br><br>Applicable to TLAS and BLAS builds.
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PERFORM_UPDATE` |  Perform an acceleration structure update, as opposed to building from scratch. This is faster than a full build, but can negatively impact raytracing performance, especially if the positions of the underlying objects have changed significantly from the original build of the acceleration structure before updates.<br><br>See [Acceleration structure update constraints](#acceleration-structure-update-constraints).<br><br>If the addresses of the source and destination acceleration structures are identical, the update is performed in-place. Any other overlapping of address ranges of the source and destination is invalid. For non-overlapping source and destinations, the source acceleration structure is unmodified. The memory requirement for the output acceleration structure is the same as in the input acceleration structure.<br><br>The source acceleration structure must have specified `ALLOW_UPDATE` (and if needed `ALLOW_OMM_UPDATE`).<br><br>`PERFORM_UPDATE` is compatible with all other flags. The other flags selections, aside from `ALLOW_UPDATE`, `ALLOW_OMM_UPDATE`, and `PERFORM_UPDATE`, must match the flags in the source acceleration structure.<br><br>Acceleration structure updates can be performed in unlimited succession, as long as the source acceleration structure was created with `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_UPDATE` and/or `_ALLOW_OMM_UPDATE`, and if opting to continue allowing future updates, the build specifies the same combination of `ALLOW_UPDATE` and `ALLOW_OMM_UPDATE` flags (set can't change other than setting none if updates are forever finished).<br><br>If OMM linkage is present and not being updated, the original linkage description must still be passed into the update operation.<br><br>Applicable to TLAS and BLAS builds.  Not supported for [Opacity Micromap](#opacity-micromaps) Array builds where update doesn't apply.
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_OMM_UPDATE`   | The AS supports updates that change OMM linkage (fields of [D3D12_RAYTRACING_GEOMETRY_OMM_LINKAGE_DESC](#d3d12_raytracing_geometry_omm_linkage_desc)). Replacing an OMM array at the same location requires a linkage update for BLASes referencing it even though the linkage pointer didn't change. Specifying this flag may result in larger AS size and may reduce traversal performance.<br><br>Rules for when `ALLOW_OMM_UPDATE` can be set mirror the rules described for `ALLOW_UPDATE`, except only applicable if OMMs are present.<br><br>`ALLOW_OMM_UPDATE` can only be set if `ALLOW_UPDATE` is also set.<br><br>While any part of the linkage description can be changed, switching between having an OMM linkage at all and not having one isn't permitted.<br><br>If an acceleration structure with OMM linkage is having just its positions updated (not the OMM linkage), so `ALLOW_OMM_UPDATE` isn't specified, the update description still has to provide the original OMM linkage description.<br><br>Applicable to BLAS builds.<br><br>This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
-`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DISABLE_OMMS` | Only applicable for BLAS builds. If enabled, any instances referencing this BLAS are allowed to disable the OMM test through the [D3D12_RAYTRACING_INSTANCE_FLAG_DISABLE_OMMS](#d3d12_raytracing_instance_flags) flag. Specifying this build flag may result in some reductions in traversal performance. This is part of the [Opacity Micromaps](#opacity-micromaps) feature.
+`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DISABLE_OMMS` | Only applicable for BLAS builds. If enabled, any instances referencing this BLAS are allowed to disable the OMM test through the [D3D12_RAYTRACING_INSTANCE_FLAG_DISABLE_OMMS](#d3d12_raytracing_instance_flags) flag. Specifying this build flag may result in some reductions in traversal performance.
 <a id="blas-triangle-data-access"></a>`D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_ALLOW_DATA_ACCESS` | This flag applies only to BLAS builds. Required when building a conventional BLAS from which SM6.10 or later shaders will retrieve [object-space triangle positions](ray-traversal.md#triangle-object-space-positions).<br><br>**Note:** DirectX Agility SDK 1.621.0 omits this flag from `d3d12.h` and `d3d12.idl` in error. Applications using that SDK can define the flag locally with the value `0x100`.
 
 <a id="recording-contexts"></a>
@@ -1308,7 +1309,7 @@ and optionally by [BuildRaytracingAccelerationStructure()](#buildraytracingaccel
 
 Member                              | Definition
 ---------                           | ----------
-`D3D12_GPU_VIRTUAL_ADDRESS DestBuffer` | Result storage. Size required and the layout of the contents written by the system depend on InfoType.<br><br>With legacy barriers, the memory pointed to must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`. The memory must be aligned to the natural alignment for the members of the particular output structure being generated (e.g. 8 bytes for a struct with the largest members being UINT64).
+`D3D12_GPU_VIRTUAL_ADDRESS DestBuffer` | Result storage. <ins><!-- d3d12-review-inline:begin:acceleration-structures:integration-20261222:2:authored:postbuild -->With enhanced barriers, postbuild-info output must reside [outside ASBs](#enhanced-barrier-access-restrictions).<!-- d3d12-review-inline:end:acceleration-structures:integration-20261222:2:authored:postbuild --></ins> Size required and the layout of the contents written by the system depend on InfoType.<br><br>With legacy barriers, the memory pointed to must be in state `D3D12_RESOURCE_STATE_UNORDERED_ACCESS`. The memory must be aligned to the natural alignment for the members of the particular output structure being generated (e.g. 8 bytes for a struct with the largest members being UINT64).
 `D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_TYPE InfoType`| Type of postbuild information to retrieve.
 
 <a id="d3d12_raytracing_acceleration_structure_postbuild_info_type"></a>

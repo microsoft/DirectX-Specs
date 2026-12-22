@@ -6111,7 +6111,7 @@ check_access_mapped dest, srcStatus.select_component
 
 Stages: [All](#profile-stage-availability).
 
-See the [Fully Mapped Check](common-shader-internals.md#archive-5-9-4-5-3)
+See the [CheckAccessFullyMapped](common-shader-internals.md#archive-5-9-4-5-3)
 section for details on how this instruction operates.
 
 The instruction writes the fully mapped predicate to `dest`. [Mapping-status interpretation](#mapping-feedback-instructions) specifies the true and false bit patterns.

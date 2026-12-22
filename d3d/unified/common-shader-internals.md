@@ -1167,7 +1167,7 @@ DXIL texture operations pass coordinates and offsets as separate scalar operands
 
 ### Texture Load
 
-The load operation performs a non-filtered read of resource data.
+The HLSL `Load` method performs a non-filtered read of resource data. For example, `tex.Load(int3(x, y, mip))` reads the texel at `(x, y)` in mip level `mip` of a `Texture2D`.
 
 Texture loads use integer texel coordinates and an explicit mip level, without a sampler: no address mode wrapping, filtering or LOD bias is applied. Buffer loads do not have a mip level. Texture array indices are integer slice indices and are not spatially filtered. Integer coordinate/mip/slice out-of-range SRV loads return zero for present components and the format's [missing-component defaults](formats.md#missing-components). A compatible load through a [null descriptor](binding.md#null-descriptors) returns zero in all components.
 
@@ -1177,7 +1177,7 @@ Loading an `R32_FLOAT` value into a 32-bit shader value preserves its bits, incl
 
 #### Multisample Resource Load
 
-Multisample resources can be set as shader inputs, which allows individual samples to be read by the shader. `Texture2DMS` and `Texture2DMSArray` use an unfiltered load and a zero-based sample index. They do not support sampler filtering.
+Multisample resources can be set as shader inputs, which allows individual samples to be read by the shader. On `Texture2DMS` and `Texture2DMSArray`, `Load` takes a zero-based sample index instead of a mip level. These resources do not support sampler filtering.
 
 In SM4.1 and later, including the D3D12 DXBC and DXIL paths described here, the multisample load operation is available in all shader stages, permits a nonliteral sample index, does not require the sample count in the resource declaration and supports depth/stencil views. The SM4.0 profile required pixel shader use, a declared sample count and a literal sample index.
 
@@ -1212,7 +1212,7 @@ See [format interpretation](formats.md#interpretation).
 This section describes the mechanics of sampling Texture1D/2D/3D/Cube resources using filtering. The
 simplest form of filtered texture access is point sampling. See [format support](formats.md#support). [Integer sampling](#integer-sampling) has additional shader model and capability conditions.
 
-These algorithms describe texture sampling operations, including sampling with implicit gradients, shader-supplied gradients or an explicit LOD.
+These algorithms apply to the HLSL texture methods `Sample` (implicit gradients), `SampleBias` (implicit gradients with a bias), `SampleGrad` (shader-supplied gradients) and `SampleLevel` (explicit LOD). See [LOD selection by operation](#lod-operation-controls) and [comparison sampling](#comparison-sampling).
 
 Unless otherwise noted, all texture sampling address operations are performed according to the arithmetic processing rules described in the [Numeric and data rules](numeric-and-data-rules.md#numeric-3-1) section.
 
@@ -2162,15 +2162,36 @@ LOD queries provide clamped and unclamped LOD results. The clamped result reflec
 
 ### Shader Feedback About Mapped Areas
 
-A resource read operation can return an opaque mapping-status value describing whether its accessed footprint was fully mapped. The shader must not directly read or modify its bits. A fully mapped check interprets this status.
+A resource read operation can return an opaque mapping-status value describing whether its accessed footprint was fully mapped. The shader must not directly read or modify its bits. In HLSL, pass this value to [`CheckAccessFullyMapped`](#archive-5-9-4-5-3).
+
+For example, a pixel shader can request feedback when sampling a `Texture2D`:
+
+```hlsl
+Texture2D<float4> tex;
+SamplerState samp;
+
+float4 main(float2 uv : TEXCOORD) : SV_Target
+{
+    uint feedback;
+    float4 color = tex.Sample(samp, uv, int2(0, 0), 0.0f, feedback);
+    return CheckAccessFullyMapped(feedback) ? color : float4(0, 0, 0, 1);
+}
+```
+
+The `feedback` argument is an output of type `uint`. To request feedback with this overload, supply both `offset` and `clamp`. A `clamp` of `0.0f` disables the [per-sample MinLOD clamp](#archive-5-9-4-5-4).
 
 Mapping status is not returned by constant-buffer reads, resource-information queries (including LOD queries), resource writes or atomic operations.
 
 <a id="archive-5-9-4-5-3"></a>
+<a id="fully-mapped-check"></a>
 
-### Fully Mapped Check
+### CheckAccessFullyMapped
 
-A fully mapped check returns true if all data accessed by the resource read was mapped, and false otherwise.
+```hlsl
+bool CheckAccessFullyMapped(in uint FeedbackVar);
+```
+
+`CheckAccessFullyMapped` interprets the value of `FeedbackVar` and returns `true` if all data being accessed was mapped in the resource. Otherwise, `CheckAccessFullyMapped` returns `false`.
 
 During filter operations, sometimes the weight of a given texel ends up being 0.0. An example is a linear sample with texture coordinates that fall directly on a texel center:
 3 other texels (which ones they are can vary by hardware) contribute to the filter - but with 0 weight. These 0 weight texels do not contribute to the filter result at all,
@@ -2194,15 +2215,15 @@ query which returns what the hardware lod calculation is.
 
 <a id="mapping-feedback-instructions"></a>
 
-### Mapping status interfaces
+### DXBC mapping status and clamp operands
 
-See [DXBC mapping status and clamp forms](dxbc.md#mapping-feedback-instructions).
+DXBC uses [`check_access_mapped`](dxbc.md#inst_CHECKACCESSMAPPED) to interpret the status returned by a resource read. See [mapping status and clamp instruction forms](dxbc.md#mapping-feedback-instructions).
 
 <a id="dxil-mapping-status"></a>
 
 ### DXIL mapping status and clamp operands
 
-DXIL texture sample, gather and load operations return mapping status in the final `i32` field of their `dx.types.ResRet.*` result. `dx.op.checkAccessFullyMapped` consumes that status and returns an `i1` indicating whether all accessed values were mapped.
+DXIL texture sample, gather and load operations return mapping status in the final `i32` field of their `dx.types.ResRet.*` result. [`dx.op.checkAccessFullyMapped`](dxil.md#checkaccessfullymapped) consumes that status and returns an `i1` indicating whether all accessed values were mapped.
 
 The DXIL sample operations that support a per-sample minimum LOD clamp take a separate floating-point clamp operand. An unused clamp has the value `0.0f`.
 

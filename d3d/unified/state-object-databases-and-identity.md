@@ -165,7 +165,7 @@ typedef struct D3D12_DATABASE_ROOT_SIGNATURE_KEY
 
 ## Application metadata and identity
 
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:9:modified:revision -->Application metadata identifies the application and may be used to select an application-specific compiler profile.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:9:modified:revision --></ins>
+Metadata to identify an application.  Information may be used to select an application specific compiler profile when compiling.
 
 <a id="d3d12_version_number"></a>
 
@@ -179,7 +179,7 @@ typedef union D3D12_VERSION_NUMBER
 } D3D12_VERSION_NUMBER;
 ```
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:version-purpose:0:modified:migration-a4fa0a3413b1c536-0 -->`D3D12_VERSION_NUMBER` describes a version number. It is used to describe the version of the compiler, application profiles, application versions, and engine versions.<!-- d3d12-review-inline:end:sodb-input:version-purpose:0:modified:migration-a4fa0a3413b1c536-0 --></ins>
+Describes a version number.  Used to describe the version of the compiler, application profiles, application versions, and engine versions.
 
 #### Members
 
@@ -234,7 +234,7 @@ typedef struct D3D12_APPLICATION_DESC
 
 `pEngineName`
 
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:destination-20261218:14:modified:revision -->Optional null-terminated engine name. The application should provide it whenever possible. Use `nullptr` when not applicable.<!-- d3d12-review-inline:end:state-object-databases-and-identity:destination-20261218:14:modified:revision --></ins>
+The name of the game engine used.  Example "Godot", "Unity", "Unreal Engine", etc.  This parameter is optional, but should be provided whenever possible and must be null terminated.  Use `nullptr` to indicate not applicable.
 
 [`EngineVersion`](#d3d12_version_number)
 
@@ -823,7 +823,7 @@ Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:3 -->The 
 
 `NumExports`
 
-Input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:5 -->Size of the `pExports` array. If 0, all of the collection's exports get exported.<!-- d3d12-review-inline:end:sodb-input:existing-members:5 --></ins>
+Input. Size of the `pExports` array. If 0, all of the collection's exports get exported.
 
 [`pExports`](state-objects.md#d3d12_export_desc)
 
@@ -1079,7 +1079,7 @@ Optional input/output. <ins><!-- d3d12-review-inline:begin:sodb-input:FindPipeli
 
 #### Remarks
 
-This method returns a compatible desc to what was stored, but may not be a bit exact match.  For example, <ins><!-- d3d12-review-inline:begin:sodb-input:FindPipelineStateDesc-remarks:1:modified:source-5d8e716e7f02de11-0-0 -->most<!-- d3d12-review-inline:end:sodb-input:FindPipelineStateDesc-remarks:1:modified:source-5d8e716e7f02de11-0-0 --></ins> structs in a pipeline stream have defaults implied by <ins><!-- d3d12-review-inline:begin:sodb-input:FindPipelineStateDesc-remarks:1:modified:source-5d8e716e7f02de11-0-1 -->their<!-- d3d12-review-inline:end:sodb-input:FindPipelineStateDesc-remarks:1:modified:source-5d8e716e7f02de11-0-1 --></ins> absence.  These structs may be present in the find with their default values.
+This method returns a compatible desc to what was stored, but may not be a bit exact match.  For example, most structs in a pipeline stream have defaults implied by their absence.  These structs may be present in the find with their default values.
 
 #### Return values
 
@@ -1401,7 +1401,7 @@ Optional input/output. <ins><!-- d3d12-review-inline:begin:sodb-input:FindStateO
 
 #### Remarks
 
-This method returns a compatible desc to what was stored, but may not be a bit exact match.  For example, <ins><!-- d3d12-review-inline:begin:sodb-input:FindStateObjectDesc-remarks:1:modified:source-8fd2fbbb98a7dc14-0-0 -->most<!-- d3d12-review-inline:end:sodb-input:FindStateObjectDesc-remarks:1:modified:source-8fd2fbbb98a7dc14-0-0 --></ins> structs in a State Object Desc have defaults implied by <ins><!-- d3d12-review-inline:begin:sodb-input:FindStateObjectDesc-remarks:1:modified:source-8fd2fbbb98a7dc14-0-1 -->their<!-- d3d12-review-inline:end:sodb-input:FindStateObjectDesc-remarks:1:modified:source-8fd2fbbb98a7dc14-0-1 --></ins> absence.  These structs may be present in the find results with their default values. Also, objects such as arrays or subobjects may not appear in the same order as they were stored where the order has no meaning.
+This method returns a compatible desc to what was stored, but may not be a bit exact match.  For example, most structs in a State Object Desc have defaults implied by their absence.  These structs may be present in the find results with their default values. Also, objects such as arrays or subobjects may not appear in the same order as they were stored where the order has no meaning.
 
 #### Return values
 

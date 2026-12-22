@@ -2254,7 +2254,7 @@ The hardware device being processed.
 
 `pArgs`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:args-2127 -->[in] The [decoder creation arguments](#current-driver-declarations-and-table-members).<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:args-2127 --></ins>
+[in] The [arguments used to create a video decoder](#current-driver-declarations-and-table-members).
 
 #### Return values
 
@@ -2276,7 +2276,7 @@ The hardware device being processed.
 
 `pArgs`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:args-2203 -->[in] The [decoder creation arguments](#current-driver-declarations-and-table-members).<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:args-2203 --></ins>
+[in] The [arguments used to create a video decoder](#current-driver-declarations-and-table-members).
 
 `hDrvVideoDecoder`
 
@@ -2318,7 +2318,7 @@ The hardware device being processed.
 
 `pArgs`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:args-2167 -->[in] The [decoder heap creation arguments](#current-driver-declarations-and-table-members).<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:args-2167 --></ins>
+[in] The [arguments used to create a video decoder heap](#current-driver-declarations-and-table-members).
 
 <a id="return-values-16"></a>
 
@@ -2342,7 +2342,7 @@ The hardware device being processed.
 
 `pArgs`
 
-<ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:args-2243 -->[in] The [decoder heap creation arguments](#current-driver-declarations-and-table-members).<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:args-2243 --></ins>
+[in] The [arguments used to create a video decoder heap](#current-driver-declarations-and-table-members).
 
 `hDrvVideoDecoderHeap`
 

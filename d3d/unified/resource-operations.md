@@ -338,7 +338,7 @@ Specifies which type of resource location this is: a subresource of a texture, o
 
 `PlacedFootprint`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:132:modified:offline -->The texture layout, including the offset, dimensions and pitches, that describes part of a buffer for [CopyTextureRegion](#copytextureregion). See [D3D12_PLACED_SUBRESOURCE_FOOTPRINT](#d3d12-placed-subresource-footprint).<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:132:modified:offline --></ins>
+Specifies a texture layout, with offset, dimensions, and pitches, for the hardware to understand how to treat a section of a buffer resource as a multi-dimensional texture. To fill in the correct data for a [CopyTextureRegion](#copytextureregion) call, see [D3D12_PLACED_SUBRESOURCE_FOOTPRINT](#d3d12-placed-subresource-footprint).
 
 `SubresourceIndex`
 
@@ -590,8 +590,6 @@ inline UINT64 UpdateSubresources(
 
 ```
 
-See [Example Code in the D3D12 Reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
-
 <a id="copybufferregions"></a>
 
 ### ID3D12GraphicsCommandList12::CopyBufferRegions
@@ -711,7 +709,7 @@ None
 - <ins><!-- d3d12-review-inline:begin:resource-operations:CopyTextureRegion-remarks:3 -->Must be different subresources (although they can be from the same resource), except for the [enhanced self-copy case](#copy-self-and-alias).<!-- d3d12-review-inline:end:resource-operations:CopyTextureRegion-remarks:3 --></ins>
 - <ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:560:modified:offline -->Must have compatible [DXGI formats](formats.md#dxgi-format). The formats must be identical, belong to the same type group or form a permitted [reinterpret copy](#reinterpret-copy) pair. For example, `DXGI_FORMAT_R32G32B32_FLOAT` and `DXGI_FORMAT_R32G32B32_UINT` belong to the `DXGI_FORMAT_R32G32B32_TYPELESS` group.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:560:modified:offline --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:562:modified:offline -->`CopyTextureRegion` does not support stretching, color keying or blending.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:562:modified:offline --></ins>
+`CopyTextureRegion` only supports copy. It does not support any stretch, color key, or blend.
 Note that for a depth-stencil <ins><!-- d3d12-review-inline:begin:resource-operations:OI7-copy-plane:0:preserved-repair:resource-kind -->texture<!-- d3d12-review-inline:end:resource-operations:OI7-copy-plane:0:preserved-repair:resource-kind --></ins>, the depth and stencil planes are [separate subresources](formats.md#planes) within the <ins><!-- d3d12-review-inline:begin:resource-operations:OI7-copy-plane:1:preserved-repair:antecedent -->texture<!-- d3d12-review-inline:end:resource-operations:OI7-copy-plane:1:preserved-repair:antecedent --></ins>.
 
 To copy an entire resource, rather than just a region of a subresource, we recommend to use [CopyResource](#copyresource) instead.
@@ -1011,7 +1009,7 @@ None
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:CopyResource-remarks:7:modified:opus-persistent-mapping -->Either resource can be [persistently mapped](resources.md#resource-map). CPU access to mapped memory follows the resource's mapping and CPU/GPU synchronization rules.<!-- d3d12-review-inline:end:resource-operations:CopyResource-remarks:7:modified:opus-persistent-mapping --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:648:modified:offline -->`CopyResource` does not support stretching, color keying or blending.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:648:modified:offline --></ins>
+`CopyResource` only supports copy. It doesn't support any stretch, color key, or blend.
 
 You can use a [depth-stencil](resources.md#resource-flags) resource as either a source or a destination. Resources created with multi-sampling capability (see [DXGI_SAMPLE_DESC](https://learn.microsoft.com/en-us/windows/win32/api/dxgicommon/ns-dxgicommon-dxgi_sample_desc)) can be used as source and destination only if both source and destination have identical multi-sampled count and quality. If source and destination differ in multi-sampled count and quality or if one is multi-sampled and the other is not multi-sampled, the call to **CopyResource** fails. Use [ResolveSubresource](#resolvesubresource) to resolve a multi-sampled resource to a resource that is not multi-sampled.
 
@@ -1315,8 +1313,8 @@ The offset, in bytes, denoting the beginning of a memory range.
 
 `End`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:AC-range-fields:3 -->The offset, in bytes, denoting the end of a memory range.
-**End** is one-past-the-end.<!-- d3d12-review-inline:end:resource-operations:AC-range-fields:3 --></ins>
+The offset, in bytes, denoting the end of a memory range.
+**End** is one-past-the-end.
 
 <a id="d3d12-subresource-range-uint64"></a>
 
@@ -1463,7 +1461,7 @@ None
 
 ## Immediate buffer writes
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:destination-20261218:14:modified:revision -->`WriteBufferImmediate` writes 32-bit values directly from the command stream to buffer locations.<!-- d3d12-review-inline:end:resource-operations:destination-20261218:14:modified:revision --></ins>
+`WriteBufferImmediate` writes a number of 32-bit immediate values to the specified buffer locations directly from the command stream.
 
 <a id="writebufferimmediate-contract"></a>
 
@@ -1529,9 +1527,9 @@ The write operation behaves the same as normal copy write operations.
 
 `D3D12_WRITEBUFFERIMMEDIATE_MODE_MARKER_OUT`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1148:modified:offline -->The write waits until all preceding commands in the stream have completed execution in the GPU pipeline, including previous `MARKER_IN` writes. It may occur before other caches are flushed, so earlier data need not be globally visible. A `MARKER_OUT` write does not block later operations from starting. If there are no preceding operations, it behaves like a `MARKER_IN` write.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1148:modified:offline --></ins>
+The write operation is deferred until all previous commands in the stream have completed execution in the GPU pipeline, including previous `WriteBufferImmediate` `MARKER_IN` operations. However, the `MARKER_OUT` write operation may occur before any other caches are flushed, meaning data from previous commands is not guaranteed to be globally visible. `MARKER_OUT` copies do not block subsequent operations from starting execution. If there are no previous operations in the stream, the operation behaves like a `MARKER_IN` copy.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:operations-editorial-20261218:1150:modified:offline -->The GPU may reorder a `MARKER_OUT` write after subsequent operations except other `MARKER_OUT` writes.<!-- d3d12-review-inline:end:resource-operations:operations-editorial-20261218:1150:modified:offline --></ins>
+`MARKER_OUT` operations can be reordered in the command stream after subsequent operations except other `MARKER_OUT` `WriteBufferImmediate` operations.
 
 GPU schedulers must not move <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-hw-scheduler:0:modified:source-f753198f306ce523-0-0 -->WriteBufferImmediate<!-- d3d12-review-inline:end:resource-operations:ROF-hw-scheduler:0:modified:source-f753198f306ce523-0-0 --></ins> operations using MARKER_IN or MARKER_OUT ahead of previous commands. However, subsequent commands can be moved ahead of these <ins><!-- d3d12-review-inline:begin:resource-operations:ROF-hw-scheduler:0:modified:source-f753198f306ce523-0-1 -->WriteBufferImmediate<!-- d3d12-review-inline:end:resource-operations:ROF-hw-scheduler:0:modified:source-f753198f306ce523-0-1 --></ins> operations. This may help tile-based deferred renderers with batching commands in tiles.
 
@@ -1574,7 +1572,7 @@ Writes a number of 32-bit immediate values to the specified buffer locations dir
 
 `pParams`
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:ROF-ID3D12GraphicsCommandList2-parameters:3 -->The address of an array containing a number of [D3D12_WRITEBUFFERIMMEDIATE_PARAMETER](#writebufferimmediate-contract) structures equal to `Count`.<!-- d3d12-review-inline:end:resource-operations:ROF-ID3D12GraphicsCommandList2-parameters:3 --></ins>
+The address of an array containing a number of [D3D12_WRITEBUFFERIMMEDIATE_PARAMETER](#writebufferimmediate-contract) structures equal to `Count`.
 
 `pModes`
 
@@ -2074,7 +2072,7 @@ Source rect semantics are permitted for MipRegionUsed feedback maps. They are no
 
 To transcode the <ins><!-- d3d12-review-inline:begin:resource-operations:feedback-api-contributions:4:modified:source-e837f29e7061102a-0-0 -->whole resource<!-- d3d12-review-inline:end:resource-operations:feedback-api-contributions:4:modified:source-e837f29e7061102a-0-0 --></ins> at once, specify UINT_MAX as the source and dest subresource indices.
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:destination-20261218:44:modified:revision -->A whole-resource transcode cannot use a source rectangle.<!-- d3d12-review-inline:end:resource-operations:destination-20261218:44:modified:revision --></ins>
+Applications can transcode all subresources using `UINT_MAX` subresource indices, or use sub-rectangle semantics, but not both at the same time.
 
 Some specific semantics are required for MIN_MIP type feedback maps since their transcoded representation has a flattened mip chain:
 * For resolve mode DECODE where a MinMip map is a source, SrcSubresource should be UINT_MAX, or -1
@@ -2350,8 +2348,6 @@ void D3D12Multithreading::MidFrame()
 
 ```
 
-See [Example Code in the D3D12 Reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
-
 <a id="d3d12-clear-flags"></a>
 
 ### D3D12_CLEAR_FLAGS
@@ -2540,8 +2536,6 @@ void FrameResource::Init()
 ```
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:destination-20261218:19:modified:revision -->See [the `D3D12Multithreading` example](#multithreading-clear-example) for `BeginFrame` and `MidFrame`.<!-- d3d12-review-inline:end:resource-operations:destination-20261218:19:modified:revision --></ins>
-
-See [Example code in the D3D12 reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
 
 <a id="uav-clear-values"></a>
 

@@ -2794,7 +2794,7 @@ directly in the root arguments, which also appears like a constant
 buffer except with the constraint that dynamic indexing within the
 inlined constants is not permitted, so indexing bar requires a static/literal index there.
 
-Root CBV addresses must satisfy `D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT` (256 bytes). Root buffer SRV/UAV addresses must be at least 4-byte aligned and also satisfy the requirements of the accesses performed. Acceleration structure SRVs retain their [acceleration structure address requirements](../Raytracing.md#additional-srv-type).
+Root CBV addresses must satisfy `D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT` (256 bytes). Root buffer SRV/UAV addresses must be at least 4-byte aligned and also satisfy the requirements of the accesses performed. [Acceleration structure SRVs](#acceleration-structure-srvs) retain their [acceleration structure address requirements](acceleration-structures.md#constants).
 
 <a id="root-limits"></a>
 
@@ -3725,7 +3725,7 @@ For example, if the `if (a)` and `else if (b)` branches perform the same resourc
 Root signatures are a complex data structure containing nested
 structures. These can be defined programmatically using the [description structures](#signature-descriptions). Alternatively they can be authored in HLSL --
 giving the advantage that the compiler will validate early that the
-layout is compatible with the shader. (see the [root signature language](../ResourceBinding.md#hlsl-root-signature-language)).
+layout is compatible with the shader.
 
 The API for creating a root signature takes in a serialized (self
 contained, pointer free) version of the layout description. `D3D12SerializeVersionedRootSignature` generates this serialized version

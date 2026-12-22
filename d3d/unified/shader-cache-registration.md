@@ -67,7 +67,7 @@ This diagram demonstrates the interactions between the Game Store/Installer and 
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:12:modified:revision -->An incompatible compiler family or an empty intersection with the driver's interval fails discovery with `DXGI_ERROR_DRIVER_INTERNAL_ERROR`. A missing registered compiler path can omit the adapter. Other compiler/adapter query failures can fail discovery. The returned record still reports the driver's ABI interval and compiler version, not a contiguous expansion of the compiler's supported ABI set and not necessarily the ABI chosen to query the profile. See [Version domains](offline-compilation.md#version-domains) and the device's [shader cache ABI support payload](devices-and-capabilities.md#d3d12_feature_data_shadercache_abi_support).<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:12:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:11:modified:revision -->`CompilerVersion` is provided for informational purposes. It identifies the compiler version, which may not change when application profiles do.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:11:modified:revision --></ins>
+`CompilerVersion` is provided for informational purposes. It indicates the version of the compiler itself, and may not rev when application profiles do.
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:13:modified:revision -->Target discovery does not determine [runtime PSDB eligibility](runtime-cache-discovery.md#compatibility). [Compatible-output recommendations](#preference-and-reporting) are distinct from the runtime's [single-path lookup](runtime-cache-discovery.md#default-discovery) and from application preference filtering.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:13:modified:revision --></ins>
 
@@ -93,10 +93,10 @@ Within the supported range of compatible version numbers, a larger ABI version s
 
 Below is an example of how a client could check for updates to precompiled caches.   Besides checking cache/driver compatibility on the client, the driver ABI version range is used to check for compiler updates:
 
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:14:modified:revision -->The client constructs a URL to request the compiler version of the latest cache for ABI version X and adapter family Y.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:14:modified:revision --></ins>
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:15:modified:revision -->The server returns compiler version Z in a cached file.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:15:modified:revision --></ins>
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:16:modified:revision -->The client checks whether its cache is older than Z.<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:16:modified:revision --></ins>
-- <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:17:modified:revision -->If so, the client constructs a URL to request cache version Z for adapter family Y. The server returns a cached file, which the client registers with the [Shader Cache Registration API](#installation-and-updates).<!-- d3d12-review-inline:end:runtime-cache-discovery:destination-20261218:17:modified:revision --></ins>
+- The client constructs a URL to ask "What's the compiler version of the latest cache for ABI version X and adapter family Y?"
+- The server responds with compiler version Z by just serving a cached file.
+- The client checks "Is my cache older than Z?"
+- If so, the client asks "Give me cache version Z for adapter family Y" by constructing a URL. The server responds with a cached file. The client registers the file with the [Shader Cache Registration API](#installation-and-updates).
 
 <a id="registration-abi"></a>
 <a id="d3d_shader_cache_psdb_properties"></a>
@@ -188,7 +188,7 @@ The application desc is metadata used for drivers, compilers, and the D3D12 runt
 
 `pExeFilename`
 
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:15:modified:revision -->`pExeFilename` should be the filename for the main game exe, not any storefront or other game launchers.  The filename should be the game's typical filename, and does not have to match the exe filename on disk.  For example, if the game exe were simply renamed, the `pExeFilename` passed to this API does not change.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:15:modified:revision --></ins>
+`pExeFilename` should be the filename for the main game exe, not any storefront or other game launchers.  The filename should be the game's typical filename, and does not have to match the exe filename on disk.  For example, if the game exe were simply renamed, the `pExeFilename` passed to this API does not change.
 
 `pName`
 
@@ -766,7 +766,7 @@ HRESULT RegisterComponent( const wchar_t* pName, const wchar_t* pStateObjectDBPa
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:87:modified:revision -->Registers or updates a named component's SODB path and family-to-PSDB mappings. See [Catalog identity and persistence](#catalog-identity) for partial updates and read-only views.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:87:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:88:modified:revision -->The case-sensitive name [`default`](runtime-cache-discovery.md#default-discovery) should be used when the application is not explicitly expecting to find a component by a different name.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:88:modified:revision --></ins>
+There is a special component name, [`default`](runtime-cache-discovery.md#default-discovery) (case-sensitive) that should be used when the application is not explicitly expecting to find a component by a different name.
 
 #### Parameters
 

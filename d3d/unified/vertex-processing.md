@@ -539,7 +539,7 @@ For example, suppose an application has a Vertex Shader that requires 2 differen
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1004:modified:edit -->The [stride](#d3d12_vertex_buffer_view) need not be large enough to contain all the fields defined for the structure. It must satisfy the [alignment](#alignment) rules. The IA uses the [address generation](#address-generation) calculations even when successive structures overlap.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1004:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1006:modified:edit -->It is legal to have a single Buffer containing both vertex data and index data, and thus bind the Buffer at both a Vertex Buffer input slot and as an Index Buffer simultaneously. One might store indices at the beginning of the Buffer and the vertex data being referred to elsewhere in the same Buffer.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1006:modified:edit --></ins>
+It is legal to have a single Buffer containing both vertex data and index data, and thus bind the Buffer at both a Vertex Buffer input slot and as an Index Buffer simultaneously. One might store indices at the beginning of the Buffer and the vertex data being referred to elsewhere in the same Buffer.
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1008:modified:edit -->A Vertex Shader can also read directly from the same Vertex Buffer that the IA uses to supply its input vertices, for example to access other vertices.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1008:modified:edit --></ins>
 
@@ -604,7 +604,7 @@ typedef enum D3D12_INDEX_BUFFER_STRIP_CUT_VALUE
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:674:modified:edit -->Each draw starts primitive assembly anew. A partially assembled primitive cannot continue into the next draw.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:674:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-incomplete:1 -->If a Draw*() call produces incomplete primitives (not enough vertices), either at the end of the Draw*() call, or anywhere in the middle (possible with the "cut" index), any incomplete primitives are silently discarded. For example, suppose a Draw*() call is made with triangle list as the topology, and a vertex count of 5. This case would result in a single triangle, and the last 2 vertices being silently discarded. For another example showing handling of an incomplete primitive, see the diagram under the Geometry Shader Stage [here](geometry-shaders-and-stream-output.md#input-layout), depicting which primitives are instantiated given a triangle strip with adjacency that has a dangling vertex.<!-- d3d12-review-inline:end:geometry:H-incomplete:1 --></ins>
+If a Draw*() call produces incomplete primitives (not enough vertices), either at the end of the Draw*() call, or anywhere in the middle (possible with the "cut" index), any incomplete primitives are silently discarded. For example, suppose a Draw*() call is made with triangle list as the topology, and a vertex count of 5. This case would result in a single triangle, and the last 2 vertices being silently discarded. For another example showing handling of an incomplete primitive, see the diagram under the Geometry Shader Stage [here](geometry-shaders-and-stream-output.md#input-layout), depicting which primitives are instantiated given a triangle strip with adjacency that has a dangling vertex.
 
 <a id="leading-vertex"></a>
 
@@ -614,7 +614,7 @@ For the purpose of assigning constant vertex attributes to primitives, there mus
 
 <ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-leading:0:authored:integration -->For triangle-fan triangle `i`, the leading vertex is `v[i + 1]` in the [fan's vertex sequence](#triangle-fans), not the shared center `v[0]`.<!-- d3d12-review-inline:end:geometry:triangle-fan-leading:0:authored:integration --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:H-leading:1 -->Note that adjacent primitives have no leading vertex. This means that there is no primitive data associated with adjacent primitives. With the strip topologies, a given interior primitive has some adjacent primitives which are also interior to the topology, and so actually can have primitive data. However, as far as the Geometry Shader is concerned (it sees a single primitive and its neighboring primitives in an invocation), only the single interior primitive defining the Geometry Shader invocation can have Primitive Data, and adjacent primitives, whether they are interior to the strip or adjacent primitives on the strip, never come with Primitive Data.<!-- d3d12-review-inline:end:geometry:H-leading:1 --></ins>
+Note that adjacent primitives have no leading vertex. This means that there is no primitive data associated with adjacent primitives. With the strip topologies, a given interior primitive has some adjacent primitives which are also interior to the topology, and so actually can have primitive data. However, as far as the Geometry Shader is concerned (it sees a single primitive and its neighboring primitives in an invocation), only the single interior primitive defining the Geometry Shader invocation can have Primitive Data, and adjacent primitives, whether they are interior to the strip or adjacent primitives on the strip, never come with Primitive Data.
 
 <a id="adjacency"></a>
 
@@ -904,7 +904,7 @@ See [Hull shader (HS)](tessellation.md#hull-shader) and [Domain shader (DS)](tes
 
 <ins><!-- d3d12-review-inline:begin:geometry:STAGES-9.1:0 -->The DXBC Vertex Shader instruction set is listed in the [instruction reference](dxbc.md#instruction-reference).<!-- d3d12-review-inline:end:geometry:STAGES-9.1:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:1127:modified:edit -->The following input and output registers are available in the `vs_5_0` model:<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:1127:modified:edit --></ins>
+The following registers are available in the `vs_5_0` model:
 
 | Register Type | Count | r/w | Dimension | Indexable by r# | Defaults | Requires DCL |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1056,7 +1056,10 @@ topology is consistent across views (such as for stereo rendering --
 matching triangles to allow for stereo fusion). This can be accomplished
 by computing tessellation factors without referencing SV_ViewID, such
 as basing the calculations on view 0 for instance (therefore shared for
-all views). <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:52:modified:revision -->The application can then use SV_ViewID for other patch calculations as needed, even if this repeats some work for view 0.<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:52:modified:revision --></ins>
+all views). Then use SV_ViewID for other patch related
+calculations as needed, even if it may result in some redundant work
+between the fixed/shared view 0 based calculations mentioned and
+SV_ViewID based calculation when SV_ViewID is 0.
 
 <a id="geometry-view-flexibility"></a>
 

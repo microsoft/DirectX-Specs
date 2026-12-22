@@ -428,18 +428,22 @@ typedef HRESULT (APIENTRY *PFND3D12DDI_SHADERCACHE_GETCAPS)(
 
 ### Compiler version and application profile reporting
 
-<ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:architecture:10:modified:reporting -->When compiling at application runtime, the driver's compiler uses `MaximumABISupportVersion` with the `CompilerVersion` and `ApplicationProfileVersion` indicated by [`D3D_SHADER_CACHE_COMPILER_PROPERTIES`](shader-cache-registration.md#d3d_shader_cache_compiler_properties).<!-- d3d12-review-inline:end:runtime-cache-discovery:architecture:10:modified:reporting --></ins>
+[`D3D_SHADER_CACHE_COMPILER_PROPERTIES`](shader-cache-registration.md#d3d_shader_cache_compiler_properties) indicates the version information that the driver's compiler uses if compiling at application runtime.  It compiles at `MaximumABISupportVersion` with the indicated `CompilerVersion` and `ApplicationProfileVersion`.
 
 CompilerVersion is provided for informational purposes.  It indicates the version of the compiler itself, and may not rev when application profiles do.
 
 <ins><!-- d3d12-review-inline:begin:cache-discovery:profile-reporting:0:modified:migration-4f2204c50ddb9a66-0 -->The driver's `ApplicationProfileVersion`<!-- d3d12-review-inline:end:cache-discovery:profile-reporting:0:modified:migration-4f2204c50ddb9a66-0 --></ins> is determined by inspecting the D3D12DDI_APPLICATION_DESC retrieved from D3DDDI_QUERYADAPTERTYPE_APPLICATIONDESC.  When the desc is not available or does not match a profile, this value should be zero.  When D3DDDI_QUERYADAPTERTYPE_APPLICATIONSPECIFICDRIVERBLOB is used, the blob should allow returning a value here that is consistent with when the blob was captured for replay scenarios.
 
+The values in `D3D12DDI_SHADERCACHE_ABI_SUPPORT_DATA_0118` are expected to match the locally registered compiler:
+
+- `szAdapterFamily` must be supported by the compiler plugin.
+- `MaximumABISupportVersion` must be supported by the compiler plugin.
+- `CompilerVersion` must match the `CompilerVersion` of the corresponding compiler registered for this driver.
+- `ApplicationProfileVersion` must also match the compiler given the same adapter family and application description.
+
 <ins><!-- d3d12-review-inline:begin:runtime-cache-discovery:destination-20261218:41:modified:revision -->See
 [D3D12_FEATURE_DATA_SHADERCACHE_ABI_SUPPORT](devices-and-capabilities.md#d3d12_feature_data_shadercache_abi_support)
-for the API payload and field widths. See the
-[driver and registered compiler reporting requirements](../ShaderCompilerPlugin.md#struct-d3d12ddi_shadercache_abi_support_data)
-for family support, maximum ABI support, compiler version equality and profile
-agreement for the same family and application description. The [stored PSDB compatibility test](#compatibility) does not require compiler version equality. See
+for the API payload and field widths. The [stored PSDB compatibility test](#compatibility) does not require compiler version equality. See
 [GetApplicationProfileVersion](offline-compilation.md#id3d12compilerfactory-getapplicationprofileversion)
 for the compiler API query and
 [PFND3D12DDI_COMPILER_GET_APPLICATION_PROFILE_VERSION](offline-compilation.md#ddi-profile-version)

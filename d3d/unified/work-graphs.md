@@ -265,7 +265,7 @@ If the type is `uint2` or `uint16_t2`, this defines the `x` and `y` components o
 
 If this type is `uint3` or `uint16_t3`, this defines the `x` `y` and `z` components of the dispatch grid.
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:destination-20261218:7:modified:revision -->Each component of `SV_DispatchGrid` used to launch a node must not exceed the corresponding component of the configured maximum. Otherwise, behavior is undefined. See [work graph grids](compute.md#work-graph-grids) for shader attribute, node override and execution limits.<!-- d3d12-review-inline:end:work-graphs:destination-20261218:7:modified:revision --></ins>
+The `x` `y` and `z` values used to launch at a node cannot exceed the `NodeMaxDispatchGrid` values declared in the shader or declared for the node, otherwise behavior is undefined. See [work graph grids](compute.md#work-graph-grids) for shader attribute, node override and execution limits.
 
 <a id="objects"></a>
 
@@ -336,7 +336,7 @@ Options for [Thread launch](#thread-launch-nodes):
 - *nothing*
   - <ins><!-- d3d12-review-inline:begin:work-graphs:W-empty-thread-input:0 -->a thread launch node with no input record declaration simply gets one thread group launched for every empty input record sent to it, with thread group size (1,1,1) by the definition of a thread launch node.<!-- d3d12-review-inline:end:work-graphs:W-empty-thread-input:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:destination-20261218:13:modified:revision -->For empty inputs, the shader uses its resource bindings for any necessary context information. Producers use `EmptyNodeOutput` to increment the count of empty records.<!-- d3d12-review-inline:end:work-graphs:destination-20261218:13:modified:revision --></ins>
+For empty inputs, the shader is left to manually access its resource bindings for any necessary context information.  Nodes that output to this type of node use `EmptyNodeOutput` which lets a counter of empty records be incremented.
 
 Notes about all of the above objects:
 - All of the above objects can be passed as parameters into internal linkage function calls.  Internal linkage refers to static functions defined within the same module that are not `export` functions.
@@ -1183,7 +1183,7 @@ DXIL: [OutputComplete](dxil.md#outputcomplete).
 
 Indicates whether the specified output node is present in the work graph.   In the case of an output node array, only the specific node can be queried (`myNodeArray[i]`).
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:architecture:5:modified:validity -->Suppose an output node may sometimes not be populated in a work graph, enabled via `[AllowSparseNodes]` [node output attribute](#node-output-attributes).  `IsValid()` can help a shader know if it wants to reject code that writes to this [unbound output](#unbound-outputs).<!-- d3d12-review-inline:end:work-graphs:architecture:5:modified:validity --></ins>
+Suppose an output node may sometimes not be populated in a work graph, enabled via `[AllowSparseNodes]` [node output attribute](#node-output-attributes).  `IsValid()` can help a shader know if it wants to reject code that writes to this [unbound output](#unbound-outputs).
 
 Similarly, for a recursive node, `IsValid()` can be called on the recursive output to know if the leaf has been reached, based on the declared `[NodeMaxRecursionDepth]` [shader function attribute](#shader-function-attributes).  To query fine-grained recursion progress, there is [GetRemainingRecursionLevels()](#getremainingrecursionlevels).
 
@@ -1260,7 +1260,7 @@ In the context of work graphs, `Barrier()` helps by enabling a memory barrier on
 
 DXIL: [BarrierByMemoryType](dxil.md#barrierbymemorytype), [BarrierByMemoryHandle](dxil.md#barrierbymemoryhandle) and [BarrierByNodeRecordHandle](dxil.md#barrierbynoderecordhandle).
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-barrier-ser:0:authored:scope-route -->The declarations and flag rules below describe the [Shader Model 6.8 interface](../WorkGraphs.md#barrier). Shader Model 6.9 adds `REORDER_SCOPE` (`0x8`). See [Reorder points - memory coherence and visibility](raytracing-pipelines.md#reorder-points---memory-coherence-and-visibility).<!-- d3d12-review-inline:end:work-graphs:N-barrier-ser:0:authored:scope-route --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-barrier-ser:0:authored:scope-route -->The declarations and flag rules below describe the Shader Model 6.8 interface. Shader Model 6.9 adds `REORDER_SCOPE` (`0x8`). See [Reorder points - memory coherence and visibility](raytracing-pipelines.md#reorder-points---memory-coherence-and-visibility).<!-- d3d12-review-inline:end:work-graphs:N-barrier-ser:0:authored:scope-route --></ins>
 
 ```hlsl
 enum class MEMORY_TYPE_FLAG : uint {
@@ -2103,7 +2103,7 @@ void main( GroupNodeInputRecords<MY_STRUCT> inputRecord,
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:destination-20261218:28:modified:revision -->Use [GetWorkGraphIndex](#getworkgraphindex) to obtain `WorkGraphIndex`. [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc) describes node population order, including automatic population. Use [GetEntrypointIndex](#getentrypointindex) to look up an entrypoint index. See [executable additions](state-objects.md#executable-additions) for index assignment when extending a graph.<!-- d3d12-review-inline:end:work-graphs:destination-20261218:28:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-stable-properties:0:modified:migration-f600a4db777fdc0c-0 -->The data returned by [`ID3D12WorkGraphProperties`](state-objects.md#graph-metadata) methods<!-- d3d12-review-inline:end:state-objects:N-stable-properties:0:modified:migration-f600a4db777fdc0c-0 --></ins> are stable given the same state object created at different times or on different devices.  The exception is [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements), which is a query that is fielded by the [driver](state-objects.md#pfnd3d12ddi_get_work_graph_memory_requirements_0108), whose results can therefore vary.
+The data these [`ID3D12WorkGraphProperties`](state-objects.md#graph-metadata) methods return are stable given the same state object created at different times or on different devices.  The exception is [GetWorkGraphMemoryRequirements](#getworkgraphmemoryrequirements), which is a query that is fielded by the [driver](state-objects.md#pfnd3d12ddi_get_work_graph_memory_requirements_0108), whose results can therefore vary.
 
 <a id="getnumworkgraphs"></a>
 
@@ -2185,7 +2185,7 @@ UINT GetNumNodes(UINT WorkGraphIndex);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetNumNodes:0 -->Returns the number of nodes in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetNumNodes:0 --></ins>
+Returns the number of nodes in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 #### Return values
 
@@ -2203,7 +2203,7 @@ D3D12_NODE_ID GetNodeID(UINT WorkGraphIndex, UINT NodeIndex);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetNodeID:0 -->Returns the ID of the node at index `NodeIndex` (`[0... NumNodes-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetNodeID:0 --></ins>
+Returns the ID of the node at index `NodeIndex` (`[0... NumNodes-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 #### Return values
 
@@ -2223,7 +2223,7 @@ UINT GetNodeIndex(UINT WorkGraphIndex, D3D12_NODE_ID NodeID);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetNodeIndex:0 -->Returns the node index (`[0... NumNodes-1]`) of the node named `NodeID` in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetNodeIndex:0 --></ins>
+Returns the node index (`[0... NumNodes-1]`) of the node named `NodeID` in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 #### Return values
 
@@ -2273,7 +2273,7 @@ UINT GetNumEntrypoints(UINT WorkGraphIndex);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetNumEntrypoints:0 -->Returns the number of entrypoints in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetNumEntrypoints:0 --></ins>
+Returns the number of entrypoints in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 #### Return values
 
@@ -2291,7 +2291,7 @@ D3D12_NODE_ID GetEntrypointID(UINT WorkGraphIndex, UINT EntrypointIndex);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointID:0 -->Returns the Node ID of entrypoint index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointID:0 --></ins>
+Returns the Node ID of entrypoint index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 #### Return values
 
@@ -2311,7 +2311,7 @@ UINT GetEntrypointIndex(UINT WorkGraphIndex, D3D12_NODE_ID NodeID);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointIndex:0 -->Returns the entrypoint index (`[0... NumEntrypoints-1]`) for the specified entrypoint NodeID in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointIndex:0 --></ins>
+Returns the entrypoint index (`[0... NumEntrypoints-1]`) for the specified entrypoint NodeID in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 #### Return values
 
@@ -2331,7 +2331,7 @@ UINT GetEntrypointRecordSizeInBytes(UINT WorkGraphIndex, UINT EntrypointIndex);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointRecordSizeInBytes:0 -->Returns the record size of entry point index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointRecordSizeInBytes:0 --></ins>
+Returns the record size of entry point index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 This includes any padding necessary to meet the input record size requirements described in [D3D12_NODE_CPU_INPUT](#d3d12_node_cpu_input) and equivalently in [D3D12_NODE_GPU_INPUT](#d3d12_node_gpu_input).  For instance a record that just contains a uint16 (which appears to be 2 bytes) actually counts as 4 bytes due to the minimum granularity specified in those sections.
 
@@ -2353,7 +2353,7 @@ UINT GetEntrypointRecordAlignmentInBytes(UINT WorkGraphIndex, UINT EntrypointInd
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:A-GetEntrypointRecordAlignmentInBytes:0 -->Returns the record alignment of entry point index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).<!-- d3d12-review-inline:end:work-graphs:A-GetEntrypointRecordAlignmentInBytes:0 --></ins>
+Returns the record alignment of entry point index `EntrypointIndex` (`[0... NumEntrypoints-1]`) in the work graph at index `WorkGraphIndex` (`[0... NumWorkGraphs-1]`).
 
 This includes any padding necessary to meet the input record alignment requirements described in [D3D12_NODE_CPU_INPUT](#d3d12_node_cpu_input) and equivalently in [D3D12_NODE_GPU_INPUT](#d3d12_node_gpu_input).  For instance a record that just contains a uint16 (which appears to be 2 bytes) actually counts as requiring a 4 byte alignment due to the minimum granularity specified in those sections.
 
@@ -2371,7 +2371,7 @@ Returns `0` for entrypoints that have empty input.
 
 ### Record backing storage
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:C-backing:2 -->The system manages storage for node input records in a backing memory pool allocated by apps.  The amount of memory to allocate is defined by [backing memory requirements](#getworkgraphmemoryrequirements).  Ideally records stay in on chip caches as much as possible during shader execution, but the backing memory provides a place for the system to spill when needed.  This backing memory is also used to represent any other context state about work graph execution.<!-- d3d12-review-inline:end:work-graphs:C-backing:2 --></ins>
+The system manages storage for node input records in a backing memory pool allocated by apps.  The amount of memory to allocate is discussed in [backing memory requirements](#getworkgraphmemoryrequirements).  Ideally records stay in on chip caches as much as possible during shader execution, but the backing memory provides a place for the system to spill when needed.  This backing memory is also used to represent any other context state about work graph execution.
 
 The separation of work graph definition from backing memory means an app can use multiple different sets of backing memory with the same work graph.  Each set represents an independent state of work graph execution. This could be necessary, for instance, if an app asks the GPU to run command lists on parallel device queues where each command list happens to use the same work graph.  Each invocation has independent context memory so there are no conflicts.
 
@@ -2383,14 +2383,7 @@ Memory in individual records is only initialized when a shader writes to it as p
 
 #### Discovering backing memory size requirements
 
-<!-- d3d12-review-alert:begin:state-objects:E-backing-memory-discovery:0:modified:editorial-pass -->
-
-> [!WARNING]
-> **Mixed source and authored adaptation - human review pending.**
->
-> The system looks at the work graph configuration and gives the app a range of backing memory sizes that will work for it.  This is communicated as a min, max and size granularity (meaning sizes larger than min are larger by a multiple of this value).  The minimum size the system reports will guarantee that work submitted to the work graph will complete.  The exception is a misbehaving app, such as one with an infinite loop in a shader or a shader violating its promises and trying to output more than it declared.  If an app can afford to allocate a backing store that is larger than the minimum, the work graph may be able to execute more efficiently.
-
-<!-- d3d12-review-alert:end:state-objects:E-backing-memory-discovery:0:modified:editorial-pass -->
+The system looks at the work graph configuration and gives the app a range of backing memory sizes that will work for it.  This is communicated as a min, max and size granularity (meaning sizes larger than min are larger by a multiple of this value).  The minimum size the system reports will guarantee that work submitted to the work graph will complete.  The exception is a misbehaving app, such as one with an infinite loop in a shader or a shader violating its promises and trying to output more than it declared.  If an app can afford to allocate a backing store that is larger than the minimum, the work graph may be able to execute more efficiently.
 
 <a id="getworkgraphmemoryrequirements"></a>
 
@@ -2406,7 +2399,7 @@ void GetWorkGraphMemoryRequirements(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:2106:modified:edit-60 -->Writes the [backing memory size requirements](#discovering-backing-memory-size-requirements) for the specified work graph.<!-- d3d12-review-inline:end:state-objects:destination:2106:modified:edit-60 --></ins>
+Fills out `pWorkGraphMemoryRequirements` (see [backing memory size requirements](#discovering-backing-memory-size-requirements)) based on the work graph at index `WorkGraphIndex`.
 
 #### Parameters
 
@@ -2418,7 +2411,7 @@ void GetWorkGraphMemoryRequirements(
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:2110:modified:edit-62 -->Receives the size requirements. A valid graph can have a zero minimum if it needs no backing memory.<!-- d3d12-review-inline:end:state-objects:destination:2110:modified:edit-62 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:B-GetWorkGraphMemoryRequirements:3 -->The output is also zeroed out if `WorkGraphIndex` is invalid (debug layer will report the error).<!-- d3d12-review-inline:end:state-objects:B-GetWorkGraphMemoryRequirements:3 --></ins>
+The output is also zeroed out if `WorkGraphIndex` is invalid (debug layer will report the error).
 
 <a id="d3d12_work_graph_memory_requirements"></a>
 
@@ -2734,7 +2727,7 @@ typedef enum D3D12DDI_NODE_IO_FLAGS_0108 {
  } D3D12DDI_NODE_IO_FLAGS_0108;
 ```
 
-<ins><!-- d3d12-review-inline:begin:state-objects:D-prose-D3D12DDI_NODE_IO_FLAGS_0108:0:modified:migration-48cd51614be1d76d-0 -->These flags are a DDI copy of the flags in [NodeIOFlags and NodeIOKind encoding](../WorkGraphs.md#nodeioflags-and-nodeiokind-encoding) in DXIL metadata.<!-- d3d12-review-inline:end:state-objects:D-prose-D3D12DDI_NODE_IO_FLAGS_0108:0:modified:migration-48cd51614be1d76d-0 --></ins>
+These flags are a DDI copy of the flags in [NodeIOFlags](dxil.md#nodeioflags) and [NodeIOKind](dxil.md#nodeiokind) in DXIL metadata.
 
 <a id="d3d12ddi_node_io_kind_0108"></a>
 
@@ -3251,7 +3244,7 @@ Runtime API command list handle.
 
 ### Compiler and driver handle constraints
 
-See [node and record handles](../WorkGraphs.md#node-and-record-handles) and [node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
+See [node and record handles](dxil.md#node-records-and-output-allocation) and [node and record object semantics in shaders](#node-and-record-object-semantics-in-shaders).
 
 #### Handle value classifications
 

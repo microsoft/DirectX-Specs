@@ -1037,7 +1037,7 @@ typedef struct D3D12DDIARG_CREATE_VIDEO_MOTION_ESTIMATOR_0060
 
 `SizeRange`
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:53:modified:revision -->The driver should allocate storage when creating the motion estimator to support any size within the range.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:53:modified:revision --></ins>
+The driver should allocate storage at the creation of the motion estimator to support any size within the range.
 
 `hDrvProtectedResourceSession`
 
@@ -1127,7 +1127,7 @@ typedef struct D3D12DDIARG_CREATE_VIDEO_MOTION_VECTOR_HEAP_0060
 
 `SizeRange`
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:54:modified:revision -->The driver should allocate storage when creating the motion vector heap to support any size within the range.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:54:modified:revision --></ins>
+The driver should allocate storage at the creation of the motion vector heap to support any size within the range.
 
 `hDrvProtectedResourceSession`
 
@@ -1246,7 +1246,7 @@ Handle to the motion estimator context object. <ins><!-- d3d12-review-inline:beg
 
 ### Resolving hardware-dependent output
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:69:modified:revision -->The resolve operation is expected to be a lightweight translation of the hardware-dependent output to the [resolved texture format](#d3d12-resolve-video-motion-vector-heap-output).<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:69:modified:revision --></ins>
+The resolve operation is expected to be a lightweight translation of hardware-dependent output to the [API spec'd format](#d3d12-resolve-video-motion-vector-heap-output).
 
 #### D3D12DDI_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_OUTPUT_0060
 

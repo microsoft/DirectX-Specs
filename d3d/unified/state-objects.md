@@ -84,7 +84,7 @@ The term "program" is used rather than "pipeline" to step away from the connotat
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 -->Raytracing pipeline state objects require device raytracing support. On a device that reports `D3D12_RAYTRACING_TIER_NOT_SUPPORTED`, creating raytracing-related objects is not supported. Using raytracing command list APIs on such a device has undefined behavior. See [Raytracing tiers](devices-and-capabilities.md#raytracing-tiers).<!-- d3d12-review-inline:end:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:C-generic-introduction:2:modified:migration-2eda0b95fdc47ad9-0 -->Generic programs are available on any device that supports Shader Model 6.8.<!-- d3d12-review-inline:end:state-objects:C-generic-introduction:2:modified:migration-2eda0b95fdc47ad9-0 --></ins>
+Generic programs are available to any device that supports SM6.8.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:11:modified:edit-0 -->Work graph support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS21::WorkGraphsTier`. Node shaders use [shader target](work-graphs.md#shader-target) `lib_6_8` or `lib_6_9`.<!-- d3d12-review-inline:end:state-objects:destination:11:modified:edit-0 --></ins>
 
@@ -428,6 +428,7 @@ typedef enum D3D12_STATE_OBJECT_FLAGS
     D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS = 0x4,
     D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_ALWAYS_BREAK = 0x80,
     D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_FORCE_NOP = 0x100,
+    D3D12_STATE_OBJECT_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS = 0x800,
 } D3D12_STATE_OBJECT_FLAGS;
 ```
 
@@ -440,6 +441,14 @@ Value                               | Definition
 `D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>The exports from this collection are allowed to have unresolved references (dependencies) that would have to be resolved (defined) when the collection is included in a containing state object (e.g. RTPSO). This includes depending on externally defined subobject associations to associate an external subobject (e.g. root signature) to a local export.<br><br>In the absence of this flag (**default**), all exports in this collection must have their dependencies fully locally resolved, including any necessary subobject associations being defined locally. Advanced implementations/drivers will have enough information to compile the code in the collection and not need to keep around any uncompiled code (unless the `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` flag is set). As a result, when the collection is used in a containing state object (e.g. RTPSO), the driver needs to do minimal work, ideally a "cheap" link at most.
 `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>If a collection is included in another state object (e.g. RTPSO), allow shaders / functions in the rest of the containing state object to depend on (e.g. call) exports from this collection.<br><br> In the absence of this flag (default), exports from this collection cannot be directly referenced by other parts of containing state objects (e.g. RTPSO). This can reduce memory footprint for the collection slightly since drivers don't need to keep uncompiled code in the collection on the off chance that it may get called by some external function that would then compile all the code together. That said, if not all necessary subobject associations have been locally defined for code in this collection, the driver may not be able to compile shader code yet and may still need to keep uncompiled code around.<br><br>A subobject association defined externally that associates an external subobject to a local export does not count as an external dependency on a local definition, so the presence or absence of this flag does not affect whether the association is allowed or not. On the other hand if the current collection defines a subobject association for a locally defined subobject to an external export (e.g. shader), that counts as an external dependency on a local definition, so this flag must be set.<br><br>Also, regardless of the presence or absence of this flag, shader entrypoints (such as hit groups or miss shaders) in the collection are visible as entrypoints to a containing state object (e.g. RTPSO) if exported by it. In the case of an RTPSO, the exported entrypoints can be used in shader tables for raytracing.
 `D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS` |  The presence of this flag in an executable state object, e.g. raytracing pipeline, allows the state object to be passed into [AddToStateObject()](#addtostateobject) calls, either as the original state object, or the portion being added.<br><br>The presence of this flag in a collection state object means the collection can be imported by executable state objects (e.g. raytracing pipelines) regardless of whether they have also set this flag.  The absence of this flag in a collection state object means the collection can only be imported by executable state objects that also do not set this flag.
+
+<ins><!-- d3d12-review-inline:begin:state-objects:integration-20261222:0:modified:flags -->`D3D12_STATE_OBJECT_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS` applies to [RayQuery objects declared in pre-6.9 shaders](ray-traversal.md#pre-sm69-rayquery-flags) in this state object. They behave as if [RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS](ray-traversal.md#rayquery-flags) had been specified.<!-- d3d12-review-inline:end:state-objects:integration-20261222:0:modified:flags --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:integration-20261222:1:modified:match -->Within one state object description, the flag must match for all exports. A collection whose shaders are fully resolved within it keeps the flags it was compiled with, and an executable or raytracing pipeline containing it does not have to declare the same ones.<!-- d3d12-review-inline:end:state-objects:integration-20261222:1:modified:match --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:integration-20261222:2:modified:growth -->The flag also does not need to match across [AddToStateObject()](#addtostateobject) calls. Each addition's flags apply to the shaders it adds. Existing shaders retain the behavior they were compiled with.<!-- d3d12-review-inline:end:state-objects:integration-20261222:2:modified:growth --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:integration-20261222:3:modified:runtime -->An older runtime that does not recognize this flag rejects it when it arrives in a DXIL library. When the application specifies the same flag through the API, the runtime drops it and creation succeeds.<!-- d3d12-review-inline:end:state-objects:integration-20261222:3:modified:runtime --></ins>
 
 <a id="subobject-association-behavior"></a>
 
@@ -1070,7 +1079,7 @@ Generic programs <ins><!-- d3d12-review-inline:begin:state-objects:C-generic-int
 An app can define a set of shaders to be active together by defining a program of type `GENERIC_PROGRAM` in a state object. This is constructed using the same state object infrastructure used for raytracing and work graph state objects, via the [CreateStateObject](#createstateobject) API.
 
 ### Supported shader targets
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:0:modified:residual-targets -->Generic programs support non-library Shader Model 6.0 or higher targets such as `vs_*` and `ps_*`, but not `lib_*`.<!-- d3d12-review-inline:end:state-objects:destination:0:modified:residual-targets --></ins> Shaders can be added to a state object using a [DXIL library subobject](#d3d12_dxil_library_desc).
+Exports specified in generic programs support non-library Shader Model 6.0+ targets such as `vs_*` and `ps_*`, but not `lib_*`. Shaders can be added to a state object using a [DXIL library subobject](#d3d12_dxil_library_desc).
 
 Shaders compiled with DXC version 1.8 or newer via these targets will appear as if they have a single export whose name is the entrypoint's name in HLSL as expected. Shaders compiled with older DXC work similarly, except the runtime can't find the shader's entrypoint name. To handle the missing entrypoint name the app must rename it and the name of the shader entrypoint in HLSL is ignored. The shader entrypoint name can be renamed when included in a DXIL library subobject, via [export desc](#d3d12_export_desc).
 
@@ -1109,11 +1118,13 @@ Member                           | Definition
 
 <ins><!-- d3d12-review-inline:begin:state-objects:debugbreak-621:0:authored:generic -->A generic program can select a [shader debug break policy](diagnostics.md#shader-debug-breaks) in `D3D12_STATE_SUBOBJECT_TYPE_FLAGS`. An explicit debug break flag takes precedence over the [state object configuration](#d3d12_state_object_config). If the `FLAGS` subobject is absent, the program uses the state object policy. A `FLAGS` subobject with `D3D12_PIPELINE_STATE_FLAG_NONE` specifies neither debug break flag.<!-- d3d12-review-inline:end:state-objects:debugbreak-621:0:authored:generic --></ins>
 
+<ins><!-- d3d12-review-inline:begin:state-objects:integration-20261222:4:modified:generic -->`D3D12_PIPELINE_STATE_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS` is not permitted in the `FLAGS` subobject. Use the [state object flag](#d3d12_state_object_config) instead.<!-- d3d12-review-inline:end:state-objects:integration-20261222:4:modified:generic --></ins>
+
 <a id="subobjects-that-can-be-listed-in-a-generic-program"></a>
 
 #### Subobjects that can be listed in a generic program
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:228:modified:edit-8 -->List these subobjects directly in [D3D12_GENERIC_PROGRAM_DESC](#d3d12_generic_program_desc) rather than using subobject associations.<!-- d3d12-review-inline:end:state-objects:destination:228:modified:edit-8 --></ins>
+To use any of the subobjects below, directly list them in a [generic program description](#d3d12_generic_program_desc), as opposed to using subobject associations.
 
 Subobject | Payload | Default if missing
 --- | --- | ---
@@ -1353,7 +1364,7 @@ addition's description. The base object's association remains unchanged.<!-- d3d
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-D082-addition-gate:0:authored:migration-235bc764a6f858ad-0 -->`AddToStateObject` requires `D3D12_RAYTRACING_TIER_1_1` or higher for every call, including additions to generic program and work graph executable state objects. Calls below that tier fail with `E_INVALIDARG`.<!-- d3d12-review-inline:end:state-objects:N-D082-addition-gate:0:authored:migration-235bc764a6f858ad-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:1737:modified:edit-43 -->The original state object and the portion being added must both specify [`D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS`](#d3d12_state_object_flags) in [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config).<!-- d3d12-review-inline:end:state-objects:destination:1737:modified:edit-43 --></ins>
+The original state object and the portion being added must both opt in to being used with `AddToStateObject()`.  This is accomplished by specifying the flag [`D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS`](#d3d12_state_object_flags) as part of the `Flags` member of a [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config) subobject.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:1745:modified:edit-44 -->Incremental deletion is not supported. To remove contents, the application must create a smaller state object from scratch.<!-- d3d12-review-inline:end:state-objects:destination:1745:modified:edit-44 --></ins>
 
@@ -1363,9 +1374,9 @@ addition's description. The base object's association remains unchanged.<!-- d3d
 
 ##### Raytracing pipeline additions
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:1739:modified:edit-46 -->Raytracing pipeline additions can branch. Each object exposes its own exports and those of its parent, not those of its siblings. Shader identifiers from a parent remain valid for its children.<!-- d3d12-review-inline:end:state-objects:destination:1739:modified:edit-46 --></ins>
+It is valid to create a branching lineage of state objects via `AddToStateObject`, even though the common case is likely only a single line of inheritance.  A given state object only exposes exports that it added plus what its parent exposed, and not what any siblings do.  Shader identifiers from a parent remain valid for its children, so do not need to be re-retrieved.
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:1760:modified:edit-47 -->The runtime need not revalidate the existing state object. It checks that the addition is valid and does not conflict with the existing state object:<!-- d3d12-review-inline:end:state-objects:destination:1760:modified:edit-47 --></ins>
+The runtime doesn't have to re-validate the correctness of the existing state object.  It only needs to check that what is being added is valid and doesn't conflict with what is already in the state object:
 
 - <ins><!-- d3d12-review-inline:begin:state-objects:destination:1762:modified:edit-48 -->The addition must be self-contained and valid as a separate [CreateStateObject](#createstateobject) description. Neither [collection dependency flag](#d3d12_state_object_flags) makes code visible across the two descriptions.<!-- d3d12-review-inline:end:state-objects:destination:1762:modified:edit-48 --></ins>
 
@@ -1403,7 +1414,7 @@ Work graph specific rules:
   - Any of the above additions can be a graph of nodes in itself, like adding a subgraph to the overall graph.
   - New nodes can output to existing nodes in the graph, as long as the graph addition doesn't cause the maximum depth from an entrypoint of any existing node to increase.
   - NodeIDs of new nodes must not exist in any previous version of the graph.
-  - <ins><!-- d3d12-review-inline:begin:state-objects:B-executable-additions:9:modified:combined-graph-limits -->The total graph with additions must fit within all rules about graph structure, such as those described in [Graph limits after node overrides](work-graphs.md#graph-validation).<!-- d3d12-review-inline:end:state-objects:B-executable-additions:9:modified:combined-graph-limits --></ins>
+  - The total graph with additions must fit within all existing rules about graph structure, such as described in [Graph limits after node overrides](work-graphs.md#graph-validation).
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:1836:modified:edit-51 -->New nodes must not share the input of an existing node. Nodes in the addition may share input with one another.<!-- d3d12-review-inline:end:state-objects:destination:1836:modified:edit-51 --></ins>
 
@@ -1690,7 +1701,7 @@ See [D3D12_SET_PROGRAM_DESC](#d3d12_set_program_desc).
 
 #### Recording constraints
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:2201:modified:edit-65 -->Work graphs can only be set on `DIRECT` or `COMPUTE` command lists, not in bundles. See [backing memory synchronization](synchronization.md#work-graphs).<!-- d3d12-review-inline:end:state-objects:destination:2201:modified:edit-65 --></ins>
+Work graphs can only be set within command lists of type `DIRECT` or `COMPUTE`.  `BUNDLE` is not supported. See [backing memory synchronization](synchronization.md#work-graphs).
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 -->Generic graphics and compute programs can be selected on `DIRECT`, `COMPUTE` and `BUNDLE` recordings, not `COPY` lists. Selection itself does not make a `COMPUTE` recording a graphics work context: subsequent work still requires its own compatible program and recording type. See [Pipeline selection](command-list-state.md#pipeline-selection).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 --></ins>
 

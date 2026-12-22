@@ -1998,7 +1998,7 @@ See [sharing capability domains](sharing-and-interoperability.md#adapter-domains
 
 `Native16BitShaderOpsSupported`
 
-[out] Indicates native 16-bit shader operations are supported. These operations require shader model 6\_2. For more information, see the [16-Bit Scalar Types](https://github.com/microsoft/DirectXShaderCompiler/wiki/16-Bit-Scalar-Types) HLSL reference.
+[out] Indicates [native 16-bit shader operations](numeric-and-data-rules.md#native16) are supported. These operations require shader model 6\_2.
 
 <a id="d3d12_feature_data_d3d12_options5"></a>
 
@@ -2167,8 +2167,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS9
 
 [out] A boolean that specifies whether 64-bit integer atomics are supported on `groupshared` variables.
 
-These two atomic capabilities are optional in Shader Model 6.6.
-See [64-bit integer atomic capabilities](../HLSL_SM_6_6_Int64_and_Float_Atomics.md#capability-queries).
+These two [atomic capabilities](dxil.md#atomic-and-barrier-operations) are optional in Shader Model 6.6.
 
 `DerivativesInMeshAndAmplificationShadersSupported`
 
@@ -2515,7 +2514,7 @@ typedef struct D3D12_FEATURE_DATA_D3D12_OPTIONS21
 
 `ExtendedCommandInfoSupported`
 
-[out] Indicates support for [extended command information](../HLSL_ShaderModel6_8.md#extended-command-information).
+[out] Indicates support for [extended command information](vertex-processing.md#shader-fetching).
 
 <a id="d3d12_feature_data_d3d12_options22"></a>
 

@@ -322,6 +322,42 @@ This access transition indicates that subsequent <ins><!-- d3d12-review-inline:b
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-range-resource-preconditions:1:authored:migration-71da8b9e56b5f658-0 -->Resource access must be compatible with the resource's creation properties. Texture render target, depth/stencil and UAV accesses require the corresponding usage flags. UAV buffers require unordered access support. Acceleration structure accesses require the acceleration structure buffer classification. Vertex buffer, index buffer, constant buffer, stream output and indirect argument accesses apply only to compatible buffer resources.<!-- d3d12-review-inline:end:synchronization:S-range-resource-preconditions:1:authored:migration-71da8b9e56b5f658-0 --></ins>
 
+<a id="asb-access"></a>
+
+#### Acceleration structure buffers
+
+<ins><!-- d3d12-review-inline:begin:synchronization:integration-20261222:0:authored:writes -->For [acceleration structure buffers (ASBs)](acceleration-structures.md#storage-and-lifetime), only [raytracing acceleration structure (RTAS) writes](acceleration-structures.md#enhanced-barrier-access-restrictions) are permitted.<!-- d3d12-review-inline:end:synchronization:integration-20261222:0:authored:writes --></ins>
+
+A buffer barrier whose `pResource` is an ASB is invalid if its
+`AccessAfter` includes any of these non-RTAS write accesses:
+`D3D12_BARRIER_ACCESS_COPY_DEST`,
+`D3D12_BARRIER_ACCESS_RESOLVE_DEST`,
+`D3D12_BARRIER_ACCESS_STREAM_OUTPUT`,
+`D3D12_BARRIER_ACCESS_RENDER_TARGET`,
+`D3D12_BARRIER_ACCESS_DEPTH_STENCIL_WRITE`,
+`D3D12_BARRIER_ACCESS_VIDEO_DECODE_WRITE`,
+`D3D12_BARRIER_ACCESS_VIDEO_PROCESS_WRITE`, or
+`D3D12_BARRIER_ACCESS_VIDEO_ENCODE_WRITE`.
+`D3D12_BARRIER_ACCESS_COMMON` is also invalid in `AccessAfter` for such a
+barrier, because it permits any subsequent access, including those
+non-RTAS writes. Name the specific RTAS or read accesses instead.
+`D3D12_BARRIER_ACCESS_UNORDERED_ACCESS` may be included in `AccessAfter`
+to synchronize UAV reads, but this does not permit UAV writes to an ASB.
+The `AccessAfter` restriction applies only to buffer barriers that name
+an ASB; it does not apply to global barriers, which may combine RTAS
+access to ASBs with `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS` access to
+other resources.
+
+This restriction does not prohibit `AccessAfter` values for
+`D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_READ`,
+`D3D12_BARRIER_ACCESS_RAYTRACING_ACCELERATION_STRUCTURE_WRITE`,
+`D3D12_BARRIER_ACCESS_NO_ACCESS`, or non-RTAS read access, such as
+`D3D12_BARRIER_ACCESS_SHADER_RESOURCE` or
+`D3D12_BARRIER_ACCESS_COPY_SOURCE`; `D3D12_BARRIER_ACCESS_UNORDERED_ACCESS`
+may also be used to synchronize UAV reads. Other barrier requirements
+still apply. Non-RTAS reads remain governed by their ordinary access
+rules; ASB contents remain opaque.
+
 <a id="access-common"></a>
 
 #### COMMON access
@@ -333,6 +369,8 @@ This access transition indicates that subsequent <ins><!-- d3d12-review-inline:b
 Specifying `D3D12_BARRIER_ACCESS_COMMON` as `AccessBefore` in a barrier implies the set of all write-access types. Using `D3D12_BARRIER_ACCESS_COMMON` as `AccessBefore` is strongly discouraged since this could result in costly, unintended cache flushes. Instead, developers are encouraged to use only the most narrowly required write-access bits to properly constrain barrier overhead. A debug layer warning is issued when `AccessBefore` is set to `D3D12_BARRIER_ACCESS_COMMON`.
 
 When used as `AccessAfter`, `D3D12_BARRIER_ACCESS_COMMON` may be used to return a resource back to common accessibility.  Note, this may force unnecessary cache flushes if used incorrectly.  When possible, `AccessAfter` should be limited to explicit access bits.
+
+`D3D12_BARRIER_ACCESS_COMMON` is not a valid `AccessAfter` for a buffer barrier that names a [buffer holding raytracing acceleration structures](#asb-access).
 
 #### NO_ACCESS
 
@@ -649,6 +687,8 @@ Buffers and Simultaneous-Access Textures (Textures created with the `D3D12_RESOU
 
 Subsequent accesses MAY also be made without a barrier with no more than one write access type.  However, with the exception of `D3D12_BARRIER_ACCESS_RENDER_TARGET`, barriers MUST be used to flush sequential writes to the same resource.
 
+These barrier-free access allowances do not authorize non-RTAS writes to [acceleration structure buffers](#asb-access). Non-RTAS reads remain governed by the rules above.
+
 <a id="simultaneous-access"></a>
 
 ### Simultaneous access
@@ -802,7 +842,7 @@ typedef struct D3D12_BUFFER_BARRIER
 | `SyncAfter`    | Synchronization scope bits of all subsequent GPU work that must wait until the barrier execution is finished. Can be a bitwise-or combination of multiple `D3D12_BARRIER_SYNC` bits.            |
 | `AccessBefore` | Access bits corresponding with resource usage since the preceding barrier or the start of `ExecuteCommandLists` scope. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits. |
 | `AccessAfter`  | Access bits corresponding with resource usage after the barrier completes. Can be a bitwise-or combination of multiple `D3D12_BARRIER_ACCESS` bits.                                             |
-| `pResource`    | Pointer to the buffer resource used by the barrier.                                                                                                                                         |
+| `pResource`    | Pointer to the buffer resource used by the barrier. <ins><!-- d3d12-review-inline:begin:synchronization:integration-20261222:1:authored:buffer -->If it is an [acceleration structure buffer](#asb-access), `AccessAfter` must not specify `COMMON` or the listed non-RTAS write accesses.<!-- d3d12-review-inline:end:synchronization:integration-20261222:1:authored:buffer --></ins> |
 | `Offset`       | Offset value must be `0`.                                                                                                                                                                       |
 | `Size`         | Size must either be `UINT64_MAX` or the size of the buffer in bytes.                                                                                                                            |
 
@@ -857,7 +897,7 @@ To provide well-defined barrier ordering, sequential, adjacent barriers on the s
 
 #### Resource split barriers using `D3D12_BARRIER_SYNC_SPLIT`
 
-A split barrier <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 -->separates the beginning and completion of a resource transition<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 --></ins> between two points in <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-1 -->the<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-1 --></ins> command stream, even across `ExecuteCommandLists` boundaries.  Drivers may complete the required layout transitions and cache flushes any time between the start and end of a split barrier.
+A split barrier <ins><!-- d3d12-review-inline:begin:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 -->separates the beginning and completion of a resource transition<!-- d3d12-review-inline:end:synchronization:S-split:0:modified:source-899df03782f46f59-0-0 --></ins> between two points in a command stream, even across `ExecuteCommandLists` boundaries.  Drivers may complete the required layout transitions and cache flushes any time between the start and end of a split barrier.
 
 Enhanced Barrier APIs allow SPLIT synchronization.  Split barriers are represented by a pair of barriers where the initial barrier uses a `D3D12_BARRIER_SYNC_SPLIT` `SyncAfter` value, and the final barrier uses a `D3D12_BARRIER_SYNC_SPLIT` `SyncBefore` value. <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:marker -->The application must not combine `D3D12_BARRIER_SYNC_SPLIT` with other synchronization bits.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:marker --></ins>
 
@@ -1642,7 +1682,7 @@ See [fence creation and eligibility](execution.md#fence-flags) and [barrier stru
 
 | Fence signaled by `SignalBarrier` | Tier 1 consumer |
 | --- | --- |
-| [Command list scoped](execution.md#command-list-scoped-fences) (without `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`) | <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:scoped-consumer -->[`WaitBarrier`](#wait-barrier) in the same `ExecuteCommandLists` scope, including a [local split dependency](#split-dependencies).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:scoped-consumer --></ins> |
+| [Command list scoped](execution.md#command-list-scoped-fences) (without `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`) | <ins><!-- d3d12-review-inline:begin:synchronization:scoped-fence:0:modified:consumer -->[`WaitBarrier`](#wait-barrier) in the same `ExecuteCommandLists` submission, including a [local split dependency](#split-dependencies), or in another submission if the application guarantees the wait condition is already satisfied before the GPU executes the wait.<!-- d3d12-review-inline:end:synchronization:scoped-fence:0:modified:consumer --></ins> |
 | With [`D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`](execution.md#allow-queue-and-cpu-sync) | <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-consumers -->A [queue wait](execution.md#queue-waits) or CPU notification for [one](execution.md#id3d12fenceseteventoncompletion) or [multiple fences](execution.md#multiple-fence-completion). Tier 1 `WaitBarrier` cannot wait on this fence. See [external dependencies](#external-dependencies).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-consumers --></ins> |
 
 <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:recording-context -->Both commands are [unpredicated](counters-queries-and-predication.md#predication-operation-matrix). In an open direct command list render pass, both must satisfy the [pass dependency restrictions](#render-pass-barriers).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:recording-context --></ins>
@@ -1681,7 +1721,7 @@ If a wait barrier on a texture subresource corresponds to a preceding signal bar
 
 #### External dependencies
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:external-wait-direction -->At [Tier 1](#fence-barrier-commands), the CPU can [initialize a scoped fence](execution.md#command-list-scoped-fences) before GPU execution for a `WaitBarrier`. In the opposite direction, the CPU or another queue waits for a `SignalBarrier` through the [queue and CPU synchronization mechanisms](#fence-barrier-commands).<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:external-wait-direction --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:scoped-fence:1:authored:external -->At Tier 1, use a [queue wait](execution.md#queue-waits) on a fence that supports queue synchronization if another queue's signal may still be pending. At Tier 2, `WaitBarrier` can itself wait for that signal on a fence created with both `D3D12_FENCE_FLAG_ALLOW_COMMAND_LIST_BARRIERS` and `D3D12_FENCE_FLAG_ALLOW_QUEUE_AND_CPU_SYNC`.<!-- d3d12-review-inline:end:synchronization:scoped-fence:1:authored:external --></ins>
 
 Resource caches on the GPU are required to be coherent at the start of `ExecuteCommandLists` workloads, and completion of `ExecuteCommandLists` guarantees that all caches are flushed to main memory. However, with fence barriers it is possible to represent dependencies that do not benefit from this coherency guarantee.
 
@@ -1750,7 +1790,7 @@ void WaitBarrier(
 
 <ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:modified:wait-all -->`WaitBarrier` waits for the full set of fence/value pairs to be satisfied, then executes the provided barrier operations.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:modified:wait-all --></ins>
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:wait-thresholds -->At Tier 1, each `ppFences[i]` must be a command list scoped fence. A [`SignalBarrier`](#signal-barrier) in an earlier command list of the same `ExecuteCommandLists` submission can satisfy the wait. See [scoped fence signal requirements](execution.md#command-list-scoped-fences) for producer ordering and CPU initialization.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:wait-thresholds --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:scoped-fence:2:modified:wait -->At Tier 1, each `ppFences[i]` must be a [command list scoped fence](execution.md#command-list-scoped-fences). At Tier 2, `WaitBarrier` also accepts fences enabled for [queue and CPU synchronization](execution.md#allow-queue-and-cpu-sync). See [external dependencies](#external-dependencies).<!-- d3d12-review-inline:end:synchronization:scoped-fence:2:modified:wait --></ins>
 
 ##### Parameters
 
@@ -1923,7 +1963,7 @@ The COMMON state can be used for all usages on a Copy queue using the implicit s
 
 #### D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-purpose-D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE:0 -->Indicates that the resource is a screen-space shading-rate image for variable-rate shading (VRS). Available starting with Windows 10, version 1903 (10.0; Build 18362). For more info, see [Variable-rate shading (VRS)](pixel-shaders.md#vrs).<!-- d3d12-review-inline:end:synchronization:L-purpose-D3D12_RESOURCE_STATE_SHADING_RATE_SOURCE:0 --></ins>
+Starting with Windows 10, version 1903 (10.0; Build 18362), indicates that the resource is a screen-space shading-rate image for variable-rate shading (VRS). For more info, see [Variable-rate shading (VRS)](pixel-shaders.md#vrs).
 
 #### D3D12_RESOURCE_STATE_GENERIC_READ
 
@@ -2048,7 +2088,7 @@ When recording explicit [**ResourceBarrier**](#legacy-resource-barrier) transiti
 
 There are three types of resource barriers:
 
-- <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:5ffdddba491b-0 -->**Transition barrier**. A transition barrier indicates that a set of subresources transition between different usages. A [`D3D12_RESOURCE_TRANSITION_BARRIER`](#legacy-barrier-types) structure is used to specify the subresource that is transitioning as well as the *before* and *after* states of the subresource.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:5ffdddba491b-0 --></ins>
+- **Transition barrier**. A transition barrier indicates that a set of subresources transition between different usages. A [`D3D12_RESOURCE_TRANSITION_BARRIER`](#legacy-barrier-types) structure is used to specify the subresource that is transitioning as well as the *before* and *after* states of the subresource.
 
     <ins><!-- d3d12-review-inline:begin:synchronization:behavior-ownership:4:modified:legacy-pattern -->When leaving `DEPTH_READ` or `DEPTH_WRITE`, set the [sample positions used to generate the depth data](#transition-sample-positions) for that transition and subsequent transitions while the data remains. A transition out of `RENDER_TARGET` to a state other than `COPY_SOURCE` or `RESOLVE_SOURCE` may require color decompression, which ignores sample positions.<!-- d3d12-review-inline:end:synchronization:behavior-ownership:4:modified:legacy-pattern --></ins>
 
@@ -2058,10 +2098,10 @@ There are three types of resource barriers:
 
     <ins><!-- d3d12-review-inline:begin:synchronization:d32s8:0:authored:legacy -->For transitions by subresource index, see the [plane coverage required for interleaved D32S8 UAV access](formats.md#d32s8-uavs).<!-- d3d12-review-inline:end:synchronization:d32s8:0:authored:legacy --></ins>
 
-- <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:f6ab9424b1af-1 -->**Aliasing barrier**. An aliasing barrier indicates a transition between usages of two different resources which have overlapping mappings into the same heap. This applies to both reserved and placed resources. A [`D3D12_RESOURCE_ALIASING_BARRIER`](#legacy-barrier-types) structure is used to specify both the *before* resource and the *after* resource.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:f6ab9424b1af-1 --></ins>
+- **Aliasing barrier**. An aliasing barrier indicates a transition between usages of two different resources which have overlapping mappings into the same heap. This applies to both reserved and placed resources. A [`D3D12_RESOURCE_ALIASING_BARRIER`](#legacy-barrier-types) structure is used to specify both the *before* resource and the *after* resource.
 
     Note that one or both resources can be NULL, which indicates that any overlapping resource could cause aliasing. For more information about using tiled resources, see [Tiled resources](resources.md#tiled-resources).
-- <ins><!-- d3d12-review-inline:begin:synchronization:L-types:1:occurrence:c6e75da0ab2c-2 -->**Unordered access view (UAV) barrier**. A UAV barrier indicates that all read or write UAV accesses to a particular resource must complete before any future read or write UAV accesses to that same resource can begin. Except that it's not necessary for an app to put a UAV barrier between two draw or dispatch calls that only *read* from a UAV. Also, it's not necessary to put a UAV barrier between two draw or dispatch calls that write to the same UAV if the application knows that it is safe to execute the UAV access in any order. A [`D3D12_RESOURCE_UAV_BARRIER`](#legacy-barrier-types) structure is used to specify the UAV resource to which the barrier applies. The application can specify NULL for the barrier's UAV, which indicates that any UAV access could require the barrier.<!-- d3d12-review-inline:end:synchronization:L-types:1:occurrence:c6e75da0ab2c-2 --></ins>
+- **Unordered access view (UAV) barrier**. A UAV barrier indicates that all read or write UAV accesses to a particular resource must complete before any future read or write UAV accesses to that same resource can begin. Except that it's not necessary for an app to put a UAV barrier between two draw or dispatch calls that only *read* from a UAV. Also, it's not necessary to put a UAV barrier between two draw or dispatch calls that write to the same UAV if the application knows that it is safe to execute the UAV access in any order. A [`D3D12_RESOURCE_UAV_BARRIER`](#legacy-barrier-types) structure is used to specify the UAV resource to which the barrier applies. The application can specify NULL for the barrier's UAV, which indicates that any UAV access could require the barrier.
 
 #### D3D12_RESOURCE_BARRIER_TYPE
 
@@ -2182,7 +2222,7 @@ However, resources with more transparent layouts have more refined rules regardi
 
 1. <ins><!-- d3d12-review-inline:begin:synchronization:L-invalidation:2:occurrence:a54251773de0-0 -->Rather than requiring a full-resource clear or copy, each tile of a resource with `64KB_UNDEFINED_SWIZZLE` or `64KB_STANDARD_SWIZZLE` may be initialized individually using a single copy or clear operation that covers the tile.<!-- d3d12-review-inline:end:synchronization:L-invalidation:2:occurrence:a54251773de0-0 --></ins>
 
-2. <ins><!-- d3d12-review-inline:begin:synchronization:L-invalidation:2:occurrence:bdd4a41d0745-1 -->Rather than experiencing an invalidation to the entire resource, resources with transparent layouts experience invalidations at 64KB tile granularities within their "resource data" regions. Transparent layouts include `64KB_UNDEFINED_SWIZZLE`, `64KB_STANDARD_SWIZZLE`, and `ROW_MAJOR`. Invalidations to a texture's metadata region, though, continue to invalidate the whole texture.<!-- d3d12-review-inline:end:synchronization:L-invalidation:2:occurrence:bdd4a41d0745-1 --></ins>
+2. Rather than experiencing an invalidation to the entire resource, resources with transparent layouts experience invalidations at 64KB tile granularities within their "resource data" regions. Transparent layouts include `64KB_UNDEFINED_SWIZZLE`, `64KB_STANDARD_SWIZZLE`, and `ROW_MAJOR`. Invalidations to a texture's metadata region, though, continue to invalidate the whole texture.
 
 Example: An application can create a 2D render target texture array with 2 array slices, a single mip level, and the `64KB_UNDEFINED_SWIZZLE` layout. Assume the application understands each array slice occupies 100 64KB tiles. The application can forgo using array slice 0, and re-use that memory for either a ~6MB buffer, a ~6MB texture with undefined layout, etc. Going further, assume the application knew it no longer required the first tile of array slice 1. Then, the application could also locate a 64KB buffer there until rendering would again require the first tile of array slice 1. The application would have to do a full tile clear or copy in order to re-use the first tile with the texture array again.
 
@@ -2305,7 +2345,7 @@ Pointer to an array of barrier descriptions.
 
 ### Work graphs
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-graph-dispatch-completion:0 -->Command list processing does not proceed further until all records in the `DispatchGraph()` call have been submitted.  The GPU may still be executing the submitted work (and even work submitted beforehand) as subsequent commands on the command list are processed.  If an app wants to force completion a UAV barrier must be used (effectively a wait-for-idle) or other more nuanced synchronization mechanism must be used if available.<!-- d3d12-review-inline:end:synchronization:S-graph-dispatch-completion:0 --></ins>
+Command list processing does not proceed further until all records in the `DispatchGraph()` call have been submitted.  The GPU may still be executing the submitted work (and even work submitted beforehand) as subsequent commands on the command list are processed.  If an app wants to force completion a UAV barrier must be used (effectively a wait-for-idle) or other more nuanced synchronization mechanism must be used if available.
 
 <ins><!-- d3d12-review-inline:begin:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 -->It<!-- d3d12-review-inline:end:synchronization:S-graph-backing-queues:0:modified:source-d4f1646bf4dcc9b7-0-0 --></ins> is invalid for command lists that reference the same work graph backing memory to be submitted to multiple device queues such that they might run in parallel.  Behavior is undefined in this case.
 
@@ -2441,7 +2481,7 @@ Buffers and texture subresources assigned any legacy state (either via state pro
 
 Legacy D3D12 resource creation APIs require an initial state.  For texture resources, this initial state implies an initial layout according to the table in [Equivalent `D3D12_BARRIER_LAYOUT` for each `D3D12_RESOURCE_STATES` bit](#driver-translation).
 
-<ins><!-- d3d12-review-inline:begin:synchronization:I-initial:1 -->For enhanced barrier interpretation, although legacy resource creation APIs specify an Initial State, buffers do not have a layout, and thus are treated as though they have an initial state of `D3D12_RESOURCE_STATE_COMMON`.  This includes Upload Heap and Readback Heap buffers, despite being documented as requiring `D3D12_RESOURCE_STATE_GENERIC_READ` and `D3D12_RESOURCE_STATE_COPY_DEST` respectively.  The exception to this is buffers intended to be used as raytracing acceleration structures.  The `D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE` state is a hint to the runtime, driver and PIX that the resource may only be used as a raytracing acceleration structure.<!-- d3d12-review-inline:end:synchronization:I-initial:1 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:I-initial:1 -->For enhanced barrier interpretation, although legacy resource creation APIs specify an Initial State, buffers do not have a layout, and thus are treated as though they have an initial state of `D3D12_RESOURCE_STATE_COMMON`.  This includes Upload Heap and Readback Heap buffers, despite being documented as requiring `D3D12_RESOURCE_STATE_GENERIC_READ` and `D3D12_RESOURCE_STATE_COPY_DEST` respectively.  The exception to this is buffers intended to be used as raytracing acceleration structures.  See [Storage and lifetime](acceleration-structures.md#storage-and-lifetime) for how those buffers are identified and the [access restrictions](#asb-access) that apply to them.<!-- d3d12-review-inline:end:synchronization:I-initial:1 --></ins>
 
 Swap Chain textures are initially created in `D3D12_BARRIER_LAYOUT_COMMON`.
 

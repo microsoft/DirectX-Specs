@@ -1556,7 +1556,7 @@ Driver will write the segment map in the compressed bitstream.
 
 `D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_CUSTOM_SEGMENTATION`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:100:modified:revision -->Indicates whether the driver supports application-supplied `segmentation_params()` and a segment map and honors them exactly.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:100:modified:revision --></ins>
+Indicates if the driver supports the API Client passing customized `segmentation_params()` as well as the segment map and will honor them exactly.
 
 `D3D12_VIDEO_ENCODER_AV1_FEATURE_FLAG_LOOP_FILTER_DELTAS`
 

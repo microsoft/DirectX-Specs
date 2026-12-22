@@ -12,7 +12,7 @@
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:13:modified:prose -->Within its [memory budget](#residency), an application can control how much physical memory it allocates and how it maps resource virtual addresses to that memory. The application cannot reference physical addresses (PA) directly.<!-- d3d12-review-inline:end:resources:editor-20261218:13:modified:prose --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:15:modified:prose -->Resource heaps are distinct from descriptor heaps and query heaps.<!-- d3d12-review-inline:end:resources:editor-20261218:15:modified:prose --></ins>
+The concept of "Heaps" in "Resource Heaps" is not to be confused with the other D3D12 concepts of "Heaps" in the "Descriptor Heaps" or "Query Heaps" features.
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:17:modified:prose -->For resources that use the same physical memory, the driver can reuse a GPU virtual address range or map a separate range for each resource.<!-- d3d12-review-inline:end:resources:editor-20261218:17:modified:prose --></ins>
 
@@ -147,7 +147,7 @@ UINT D3D12CalcSubresource(
 
 ### Committed resources
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:103:modified:prose -->Creating a committed resource allocates a GPU virtual address range and an implicit heap large enough for the entire resource. The runtime maps the range to the physical memory in that heap.<!-- d3d12-review-inline:end:resources:editor-20261218:103:modified:prose --></ins>
+Creating a committed resource allocates a GPU virtual address range and an implicit heap large enough to fit the whole resource, and commits the virtual address range to the physical memory encapsulated by the heap.
 
 <a id="placed-resources"></a>
 
@@ -191,7 +191,7 @@ A placed resource object holds a reference on the heap it is created on; but a r
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:150:modified:prose -->Destroying a placed resource releases its reference to the heap. If the application retains the heap, it can reuse the storage for another resource.<!-- d3d12-review-inline:end:resources:editor-20261218:150:modified:prose --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:154:modified:prose -->Some hardware stores compression metadata to accelerate operations such as clears. The extra space depends on the hardware and the optimization.<!-- d3d12-review-inline:end:resources:editor-20261218:154:modified:prose --></ins>
+Compression metadata is used by some hardware to provide performance benefits when accessing certain resources (e.g. fast clears). The amount of memory required is dependent on the hardware and implementation of specific optimizations.
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:156:modified:prose -->For committed and placed resources, the required metadata size is known at creation. The implicit heap includes that space for a committed resource. For a placed resource, the application can query the [allocation size](#get-resource-allocation-info), including metadata, before choosing a placement.<!-- d3d12-review-inline:end:resources:editor-20261218:156:modified:prose --></ins>
 
@@ -231,7 +231,7 @@ typedef struct D3D12_RESOURCE_DESC
 
 ### `Dimension`
 
-<ins><!-- d3d12-review-inline:begin:resources:P-desc-members:1 -->One member of [`D3D12_RESOURCE_DIMENSION`](resources.md#resource-dimensions), specifying the dimensions of the resource (for example, `D3D12_RESOURCE_DIMENSION_TEXTURE1D`), or whether it is a buffer (`D3D12_RESOURCE_DIMENSION_BUFFER`).<!-- d3d12-review-inline:end:resources:P-desc-members:1 --></ins>
+One member of [`D3D12_RESOURCE_DIMENSION`](resources.md#resource-dimensions), specifying the dimensions of the resource (for example, `D3D12_RESOURCE_DIMENSION_TEXTURE1D`), or whether it is a buffer (`D3D12_RESOURCE_DIMENSION_BUFFER`).
 
 ### `Alignment`
 
@@ -1321,13 +1321,13 @@ Applications may create displayable heaps outside of a swapchain; but cannot act
 Additional restrictions to the [`D3D12_RESOURCE_DESC`](resources.md#resource-description) apply to the resource created with displayable heaps.
 
 - <ins><!-- d3d12-review-inline:begin:resources:source-first-resources:3:authored:scanout -->The device must support the format for scanout. [`D3D12_FORMAT_SUPPORT2_DISPLAYABLE`](formats.md#d3d12-format-support2) reports scanout support. [`D3D12_FORMAT_SUPPORT1_DISPLAY`](formats.md#d3d12-format-support1) reports swap chain support, which is possible without scanout.<!-- d3d12-review-inline:end:resources:source-first-resources:3:authored:scanout --></ins>
-- <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:391aa1c015ee-1 -->*Dimension* must be `D3D12_RESOURCE_DIMENSION_TEXTURE2D`.<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:391aa1c015ee-1 --></ins>
+- *Dimension* must be `D3D12_RESOURCE_DIMENSION_TEXTURE2D`.
 - *Alignment* must be 0.
 - <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:2a013a74d7ac-2 -->*DepthOrArraySize* may be either 1 or 2.<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:2a013a74d7ac-2 --></ins>
 - *MipLevels* must be 1.
 - *SampleDesc* must have *Count* set to 1 and *Quality* set to 0.
-- <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:6fbdfa0ff350-3 -->*Layout* must be `D3D12_TEXTURE_LAYOUT_UNKNOWN`.<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:6fbdfa0ff350-3 --></ins>
-- <ins><!-- d3d12-review-inline:begin:resources:P-displayable:3:occurrence:1b526b491abe-4 -->`D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` and `D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER` are invalid flags.<!-- d3d12-review-inline:end:resources:P-displayable:3:occurrence:1b526b491abe-4 --></ins>
+- *Layout* must be `D3D12_TEXTURE_LAYOUT_UNKNOWN`.
+- `D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL` and `D3D12_RESOURCE_FLAG_ALLOW_CROSS_ADAPTER` are invalid flags.
 
 ### D3D12_HEAP_FLAG_SHARED_CROSS_ADAPTER
 
@@ -1575,7 +1575,7 @@ The number of resource descriptors in the *pResourceDescs* array.
 
 `pResourceDescs`
 
-<ins><!-- d3d12-review-inline:begin:resources:A-allocation-parameters:5 -->An array of `D3D12_RESOURCE_DESC` structures that describe the resources to get info about.<!-- d3d12-review-inline:end:resources:A-allocation-parameters:5 --></ins>
+An array of `D3D12_RESOURCE_DESC` structures that describe the resources to get info about.
 
 #### Return values
 
@@ -2823,11 +2823,11 @@ The address used to create the heap.
 
 `riid`
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-iid:0 -->The globally unique identifier (`GUID`) for the heap interface (`ID3D12Heap`).<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-iid:0 --></ins>
+The globally unique identifier (`GUID`) for the heap interface (`ID3D12Heap`).
 
 `ppvHeap`
 
-<ins><!-- d3d12-review-inline:begin:resources:HI-OpenExistingHeapFromAddress-output:0:modified:migration-e8bb02c9b7f67382-0 -->A pointer to a memory block. On success, the D3D12 runtime will write a pointer to the newly-opened heap into the memory block. The type of the pointer depends on the provided `riid` parameter.<!-- d3d12-review-inline:end:resources:HI-OpenExistingHeapFromAddress-output:0:modified:migration-e8bb02c9b7f67382-0 --></ins>
+A pointer to a memory block. On success, the D3D12 runtime will write a pointer to the newly-opened heap into the memory block. The type of the pointer depends on the provided `riid` parameter.
 
 #### Return values
 
@@ -3168,7 +3168,7 @@ D3D12_GPU_VIRTUAL_ADDRESS GetGPUVirtualAddress();
 
 This method returns the GPU virtual address of a buffer resource.
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:4284:modified:prose -->For texture resources, this method returns zero.<!-- d3d12-review-inline:end:resources:editor-20261218:4284:modified:prose --></ins>
+It will return zero for all texture resources.
 
 #### Return values
 
@@ -3323,7 +3323,7 @@ The layout of data within a tile does not depend on where the tile is mapped in 
 
 <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:2:modified:resources -->The supported sample counts and quality levels are reported by the [tiled resource multisample query](formats.md#d3d12-feature-data-multisample-quality-levels). The table specifies the shape scaling for each listed sample count; it does not assert support for that count.<!-- d3d12-review-inline:end:resources:destination-20261218:2:modified:resources --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.2.8.2:5 -->Tiled Resources with sample counts larger than 1 cannot use 128bpp formats.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.2.8.2:5 --></ins>
+Tiled Resources with sample counts larger than 1 cannot use 128bpp formats.
 
 #### Texture3D
 
@@ -3651,11 +3651,11 @@ This structure is used by the [CopyTiles](resource-operations.md#copytiles), [Co
 
 ##### Texture 3D tiled resource default mapping (most-detailed mip)
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-volume-examples:3 -->![default mapping of a tiled 3-dimensional resource](images/tiled-vtr-tex3d-default-1.png)<!-- d3d12-review-inline:end:resources:TILED-volume-examples:3 --></ins>
+![default mapping of a tiled 3-dimensional resource](images/tiled-vtr-tex3d-default-1.png)
 
 ##### Texture 3D tiled resource default mapping (second-most-detailed mip)
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-volume-examples:5 -->![shows the second-most-detailed mip](images/tiled-vtr-tex3d-default-2.png)<!-- d3d12-review-inline:end:resources:TILED-volume-examples:5 --></ins>
+![shows the second-most-detailed mip](images/tiled-vtr-tex3d-default-2.png)
 
 ##### Texture 3D tiled resource (most-detailed mip)
 
@@ -3673,7 +3673,7 @@ trSize.UseBox = false;
 trSize.NumTiles = 63;
 ```
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-volume-examples:9 -->![most-detailed mip for a three dimensional texture](images/tiled-vtr-tex3d-default-1b.png)<!-- d3d12-review-inline:end:resources:TILED-volume-examples:9 --></ins>
+![most-detailed mip for a three dimensional texture](images/tiled-vtr-tex3d-default-1b.png)
 
 ##### Texture 3D tiled resource (second-most-detailed mip)
 
@@ -3691,7 +3691,7 @@ trSize.UseBox = false;
 trSize.NumTiles = 6;
 ```
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-volume-examples:13 -->![second-most-detailed mip for a three-dimensional texture](images/tiled-vtr-tex3d-default-2b.png)<!-- d3d12-review-inline:end:resources:TILED-volume-examples:13 --></ins>
+![second-most-detailed mip for a three-dimensional texture](images/tiled-vtr-tex3d-default-2b.png)
 
 ##### Texture 3D tiled resource (offset box)
 
@@ -3733,7 +3733,7 @@ trSize.Height = 3;
 trSize.Depth = 3;
 ```
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-volume-examples:21 -->![a uniform box](images/tiled-vtr-tex3d-uniform.png)<!-- d3d12-review-inline:end:resources:TILED-volume-examples:21 --></ins>
+![a uniform box](images/tiled-vtr-tex3d-uniform.png)
 
 <a id="d3d12-tile-range-flags"></a>
 
@@ -4113,8 +4113,8 @@ The destination and the source regions must each entirely fit in their resource 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4:0 -->Tiled Resources can be used in Shader Resource Views, Render Target Views, Depth Stencil Views and Unordered Access Views, as well
 as some bindpoints where Views aren't used, such as Vertex Buffer bindings. See [resource creation and pipeline bindings](#resource-binding-declarations). Copy\* operations also work on Tiled Resources.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4:1 -->If multiple tile coordinates in one or more views are bound to the same memory location, reads and writes from different paths to the same memory will occur in
-a nondeterministic/nonrepeatable order of memory accesses.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4:1 --></ins>
+If multiple tile coordinates in one or more views are bound to the same memory location, reads and writes from different paths to the same memory will occur in
+a nondeterministic/nonrepeatable order of memory accesses.
 
 If all tiles behind a memory access footprint from a shader are mapped to unique tiles, behavior is identical on all implementations to the surface having the same memory contents in a non-tiled fashion.
 
@@ -4122,9 +4122,9 @@ If all tiles behind a memory access footprint from a shader are mapped to unique
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:0 -->Behavior for SRV reads that involve non-mapped tiles depends on the level of hardware support - see [tiled resource read requirements](#tiled-tiers). The following summarizes Tier 2 and higher read behavior.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.1:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:1 -->Consider a texture filter operation that reads from a set of texels in an SRV. Texels that fall on non-mapped tiles contribute 0 in all non-missing components of the format, and the
+Consider a texture filter operation that reads from a set of texels in an SRV. Texels that fall on non-mapped tiles contribute 0 in all non-missing components of the format, and the
 [default for missing components](formats.md#missing-components), into the overall filter operation
-alongside contributions from mapped texels. The texels are all weighted and combined together independent of whether the data came from mapped or non-mapped tiles.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.1:1 --></ins>
+alongside contributions from mapped texels. The texels are all weighted and combined together independent of whether the data came from mapped or non-mapped tiles.
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.1:2 -->**Compatibility:** Some first generation Tier 2 level hardware does not meet this spec requirement and returns the 0 with defaults described above as the overall filter result if ANY texels (with nonzero weight) fall on non-mapped tiles.
 Other hardware must include all nonzero-weight texels in the filter.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.1:2 --></ins>
@@ -4140,8 +4140,8 @@ Other hardware must include all nonzero-weight texels in the filter.<!-- d3d12-r
 Shader operations that read from a non-mapped tile in a UAV return 0 in all non-missing components of the format, and the
 [default for missing components](formats.md#missing-components).
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.2:3 -->Shader operations that attempt to write to a non-mapped tile cause nothing to be written to the non-mapped area (while writes to mapped area
-proceed). This ideal definition for write handling is not required by Tier 2 - writes to non-mapped tiles may end up in a cache that subsequent reads could pick up.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.2:3 --></ins>
+Shader operations that attempt to write to a non-mapped tile cause nothing to be written to the non-mapped area (while writes to mapped area
+proceed). This ideal definition for write handling is not required by Tier 2 - writes to non-mapped tiles may end up in a cache that subsequent reads could pick up.
 
 #### Depth-stencil views
 
@@ -4149,14 +4149,14 @@ proceed). This ideal definition for write handling is not required by Tier 2 - w
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.1:1 -->For accesses to unmapped tiles on Tier 2 and higher (subject to the cache qualification below):<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.1:1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.1:2 -->If a tile is not mapped in the DepthStencilView, the return value from reading depth is 0, which is then fed into whatever operation(s) are configured for the depth read value. Writes to the missing depth tile are dropped.
-This ideal definition for write handling is not required by Tier 2 - writes to non-mapped tiles may end up in a cache that subsequent reads could pick up.<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.1:2 --></ins>
+If a tile is not mapped in the DepthStencilView, the return value from reading depth is 0, which is then fed into whatever operation(s) are configured for the depth read value. Writes to the missing depth tile are dropped.
+This ideal definition for write handling is not required by Tier 2 - writes to non-mapped tiles may end up in a cache that subsequent reads could pick up.
 
 #### Render target views
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.2:0 -->Behavior of RTV reads and writes depends on the level of hardware support. See [tiled resource read and write requirements](#tiled-tiers).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.2:0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.2:1 -->On all implementations it is valid for different RTVs (and DSV) bound simultaneously to have different areas mapped vs non-mapped and have different sized surface formats (which means different tile shapes).<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.2:1 --></ins>
+On all implementations it is valid for different RTVs (and DSV) bound simultaneously to have different areas mapped vs non-mapped and have different sized surface formats (which means different tile shapes).
 
 <ins><!-- d3d12-review-inline:begin:resources:TILED-archive-5.9.4.3.2:2 -->For accesses to unmapped tiles on Tier 2 and higher (subject to the cache qualification below):<!-- d3d12-review-inline:end:resources:TILED-archive-5.9.4.3.2:2 --></ins>
 
@@ -4466,7 +4466,7 @@ Indicates a high priority. Applications are discouraged from using priorities gr
 
 #### D3D12_RESIDENCY_PRIORITY_MAXIMUM
 
-<ins><!-- d3d12-review-inline:begin:resources:RM-priority-maximum:0:modified:migration-894f24f193b7825b-0 -->Indicates a maximum priority. Applications are discouraged from using priorities greater than this; `D3D12_RESIDENCY_PRIORITY_MAXIMUM` is not guaranteed to be available. For more information see `ID3D12Device1::SetResidencyPriority`<!-- d3d12-review-inline:end:resources:RM-priority-maximum:0:modified:migration-894f24f193b7825b-0 --></ins>
+Indicates a maximum priority. Applications are discouraged from using priorities greater than this; `D3D12_RESIDENCY_PRIORITY_MAXIMUM` is not guaranteed to be available. For more information see `ID3D12Device1::SetResidencyPriority`
 
 <a id="set-residency-priority"></a>
 
@@ -4498,15 +4498,15 @@ resident.<!-- d3d12-review-inline:end:resources:RM-priority-eligibility:1:author
 
 `NumObjects`
 
-<ins><!-- d3d12-review-inline:begin:resources:RM-priority-count:0:modified:migration-fa44a77dc0c36d4e-0 -->Specifies the number of objects in the `ppObjects` and `pPriorities` arrays.<!-- d3d12-review-inline:end:resources:RM-priority-count:0:modified:migration-fa44a77dc0c36d4e-0 --></ins>
+Specifies the number of objects in the `ppObjects` and `pPriorities` arrays.
 
 `ppObjects`
 
-<ins><!-- d3d12-review-inline:begin:resources:RM-priority-objects:0:modified:migration-5e37d4704ad53111-0 -->Specifies an array, of length `NumObjects`, containing references to `ID3D12Pageable` objects.<!-- d3d12-review-inline:end:resources:RM-priority-objects:0:modified:migration-5e37d4704ad53111-0 --></ins>
+Specifies an array, of length `NumObjects`, containing references to `ID3D12Pageable` objects.
 
 `pPriorities`
 
-<ins><!-- d3d12-review-inline:begin:resources:RM-priority-values:0:modified:migration-f874177525904702-0 -->Specifies an array, of length `NumObjects`, of `D3D12_RESIDENCY_PRIORITY` values for the list of objects.<!-- d3d12-review-inline:end:resources:RM-priority-values:0:modified:migration-f874177525904702-0 --></ins>
+Specifies an array, of length `NumObjects`, of `D3D12_RESIDENCY_PRIORITY` values for the list of objects.
 
 #### Return values
 
@@ -4737,7 +4737,7 @@ Resources on CPU-accessible heaps can be persistently mapped, meaning **Map** ca
 
 #### Opaque texture layouts
 
-<ins><!-- d3d12-review-inline:begin:resources:destination-20261218:52:modified:resources -->For an opaque layout, `Map` can succeed only if `ppData` is null. This lets the runtime cache information across [CPU subresource copies](#cpu-subresource-transfers).<!-- d3d12-review-inline:end:resources:destination-20261218:52:modified:resources --></ins>
+`Map` will succeed on opaque resource layouts only if `ppData` is null. This is useful to cache information for the [CPU subresource copies](#cpu-subresource-transfers) across multiple copy operations.
 
 Ranges must be NULL or empty when the layout is opaque.
 
@@ -5125,7 +5125,7 @@ void GetCopyableFootprints2(
 
 <ins><!-- d3d12-review-inline:begin:resources:editor-20261218:4744:modified:prose -->The runtime can request a heap, a resource or both in one call to [`PFND3D12DDI_CREATEHEAPANDRESOURCE_0111`](#create-heap-resource-ddi).<!-- d3d12-review-inline:end:resources:editor-20261218:4744:modified:prose --></ins>
 
-<ins><!-- d3d12-review-inline:begin:resources:editor-20261218:4746:modified:prose -->Multiple threads can call the resource and heap creation and destruction DDIs concurrently.<!-- d3d12-review-inline:end:resources:editor-20261218:4746:modified:prose --></ins>
+The resource and heap creation and destruction DDIs are able to be called by multiple threads concurrently.
 
 <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-pool-page:0:modified:migration-6eeb4ae021e90dc0-0 -->The runtime chooses<!-- d3d12-review-inline:end:resources:RH-ddi-pool-page:0:modified:migration-6eeb4ae021e90dc0-0 --></ins> CPU access characteristics and location preference of the memory segment. The driver must honor the page & segment request exactly. The runtime understands when a UMA design is available, so will not request `_L1` on UMA designs. The runtime also understands when a cache-coherent UMA design is available, so requests for write-combine will be rare. The runtime will never request `WRITE_BACK` with `_L1`. <ins><!-- d3d12-review-inline:begin:resources:RH-ddi-pool-page:0:modified:migration-4626e4508935b2b5-1 -->The runtime owns<!-- d3d12-review-inline:end:resources:RH-ddi-pool-page:0:modified:migration-4626e4508935b2b5-1 --></ins> any policy related to the functional disparity between integrated and discrete GPU designs.
 

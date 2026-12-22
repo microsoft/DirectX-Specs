@@ -6820,7 +6820,7 @@ The meaning of a flag bit depends on which of three masks contains it:
 
 Traversal behavior is undefined if the pipeline or query mask omits a required flag:
 
-- `AllowOpacityMicromaps` is required when traversal encounters a [triangle with an opacity micromap](ray-traversal.md#opacity-micromaps).
+- `AllowOpacityMicromaps` is required when traversal encounters a [triangle with an opacity micromap](ray-traversal.md#opacity-micromaps). For `RayQuery` objects declared in SM6.5 through SM6.8 shaders, the [pipeline creation flags](ray-traversal.md#pre-sm69-rayquery-flags) supply the equivalent opt-in.
 - `AllowClusteredGeometry` is required when traversing an acceleration structure containing clusters.
 
 A driver that supports the required shader model but not the corresponding feature must ignore that feature's flag in both masks.

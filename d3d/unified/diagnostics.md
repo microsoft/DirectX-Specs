@@ -73,8 +73,6 @@ Enable the D3D12 debug layer.
 
 ```
 
-Refer to the [Example Code in the D3D12 Reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
-
 <a id="id3d12debug-enabledebuglayer"></a>
 
 ### ID3D12Debug::EnableDebugLayer
@@ -111,8 +109,6 @@ Enable the D3D12 debug layer.
     }
 }
 ```
-
-Refer to the [Example Code in the D3D12 Reference](https://learn.microsoft.com/en-us/windows/desktop/direct3d12/notes-on-example-code).
 
 <a id="id3d12debug1-enabledebuglayer"></a>
 
