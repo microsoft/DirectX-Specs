@@ -84,7 +84,7 @@ The term "program" is used rather than "pipeline" to step away from the connotat
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 -->Raytracing pipeline state objects require device raytracing support. On a device that reports `D3D12_RAYTRACING_TIER_NOT_SUPPORTED`, creating raytracing-related objects is not supported. Using raytracing command list APIs on such a device has undefined behavior. See [Raytracing tiers](devices-and-capabilities.md#raytracing-tiers).<!-- d3d12-review-inline:end:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 --></ins>
 
-Generic programs are available to any device that supports SM6.8.
+Generic programs are available to any device that supports SM6.8. <ins><!-- d3d12-review-inline:begin:state-objects:partial-programs:0:authored:availability -->Support for [partial graphics programs](#partial-graphics-programs) is reported separately by [`D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS`](#d3d12_feature_data_partial_graphics_programs).<!-- d3d12-review-inline:end:state-objects:partial-programs:0:authored:availability --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:11:modified:edit-0 -->Work graph support is reported by `D3D12_FEATURE_DATA_D3D12_OPTIONS21::WorkGraphsTier`. Node shaders use [shader target](work-graphs.md#shader-target) `lib_6_8` or `lib_6_9`.<!-- d3d12-review-inline:end:state-objects:destination:11:modified:edit-0 --></ins>
 
@@ -145,7 +145,7 @@ typedef enum D3D12_STATE_OBJECT_TYPE
 
 Value                               | Definition
 ---------                           | ----------
-`D3D12_STATE_OBJECT_TYPE_COLLECTION` | Collection state object.  This can hold individual shaders but not generic program or work graph definitions.
+`D3D12_STATE_OBJECT_TYPE_COLLECTION` | Collection state object.  This can hold individual shaders and [partial graphics programs](#partial-graphics-programs) but not generic program or work graph definitions.
 `D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:147:modified:edit-4 -->Standalone raytracing pipeline. Raytracing pipelines can only be defined here, and not in `EXECUTABLE` state objects.<!-- d3d12-review-inline:end:state-objects:destination:147:modified:edit-4 --></ins>
 `D3D12_STATE_OBJECT_TYPE_EXECUTABLE` | State object that holds one or more [programs](#program).  This could hold zero or more work graphs, as well as zero or more compute, graphics and mesh shading programs.  Raytracing pipelines are not supported here (though using `RayQuery` in non-raytracing shader stages is fine).
 
@@ -232,6 +232,11 @@ typedef enum D3D12_STATE_SUBOBJECT_TYPE
     D3D12_STATE_SUBOBJECT_TYPE_LOCAL_SERIALIZED_ROOT_SIGNATURE = 32, // D3D12_LOCAL_SERIALIZED_ROOT_SIGNATURE
     D3D12_STATE_SUBOBJECT_TYPE_COMPILER_EXISTING_COLLECTION = 33, // D3D12_COMPILER_EXISTING_COLLECTION_DESC
     D3D12_STATE_SUBOBJECT_TYPE_EXISTING_COLLECTION_BY_KEY = 36, // D3D12_EXISTING_COLLECTION_BY_KEY_DESC
+    D3D12_STATE_SUBOBJECT_TYPE_PARTIAL_GRAPHICS_PROGRAM = 37, // D3D12_PARTIAL_GRAPHICS_PROGRAM_DESC
+    D3D12_STATE_SUBOBJECT_TYPE_OUTPUT_LINKAGE_SIGNATURE = 38, // D3D12_OUTPUT_LINKAGE_SIGNATURE_DESC
+    D3D12_STATE_SUBOBJECT_TYPE_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE = 39, // D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE_DESC
+    D3D12_STATE_SUBOBJECT_TYPE_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS = 40, // D3D12_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS_DESC
+    D3D12_STATE_SUBOBJECT_TYPE_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS = 41, // D3D12_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS_DESC
     D3D12_STATE_SUBOBJECT_TYPE_PSDB = 43, // D3D12_SHADER_CACHE_SESSION_SUBOBJECT_DESC
 } D3D12_STATE_SUBOBJECT_TYPE;
 ```
@@ -258,6 +263,11 @@ Value                           | Definition
 `D3D12_STATE_SUBOBJECT_TYPE_STATE_OBJECT_CONFIG` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:224:modified:edit-6 -->State object config subobject. See [D3D12_STATE_OBJECT_CONFIG](#d3d12_state_object_config).<!-- d3d12-review-inline:end:state-objects:destination:224:modified:edit-6 --></ins>
 `D3D12_STATE_SUBOBJECT_TYPE_WORK_GRAPH` | Work graph definition subobject. See [D3D12_WORK_GRAPH_DESC](work-graphs.md#d3d12_work_graph_desc).
 `D3D12_STATE_SUBOBJECT_TYPE_GENERIC_PROGRAM` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:226:modified:edit-7 -->Generic program definition subobject. See [D3D12_GENERIC_PROGRAM_DESC](#d3d12_generic_program_desc).<!-- d3d12-review-inline:end:state-objects:destination:226:modified:edit-7 --></ins>
+`D3D12_STATE_SUBOBJECT_TYPE_PARTIAL_GRAPHICS_PROGRAM` | [D3D12_PARTIAL_GRAPHICS_PROGRAM_DESC](#d3d12_partial_graphics_program_desc).
+`D3D12_STATE_SUBOBJECT_TYPE_OUTPUT_LINKAGE_SIGNATURE` | [D3D12_OUTPUT_LINKAGE_SIGNATURE_DESC](#d3d12_output_linkage_signature_desc).
+`D3D12_STATE_SUBOBJECT_TYPE_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE` | [D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE_DESC](#d3d12_prerasterization_output_linkage_signature_desc).
+`D3D12_STATE_SUBOBJECT_TYPE_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS` | [D3D12_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS_DESC](#d3d12_prerasterization_shaders_partial_program_fields_desc).
+`D3D12_STATE_SUBOBJECT_TYPE_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS` | [D3D12_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS_DESC](#d3d12_pixel_shader_partial_program_fields_desc).
 
 <a id="collection-state-object"></a>
 
@@ -389,6 +399,8 @@ Member                              | Definition
 `NumExports` | Size of `pExports` array. If 0, all of the collection's exports get exported.
 `pExports` | [in] Optional exports array. See [D3D12_EXPORT_DESC](#d3d12_export_desc).
 
+When importing a [partial graphics program](#partial-graphics-programs) from a collection through an explicit `D3D12_EXISTING_COLLECTION_DESC::pExports` list (`NumExports > 0`), shaders used to create that partial program but omitted from the list are not implicitly imported as shader exports into the destination state object. The partial program remains usable without separately importing those shaders.
+
 <a id="configuration"></a>
 
 ## Configuration
@@ -426,8 +438,11 @@ typedef enum D3D12_STATE_OBJECT_FLAGS
     D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS = 0x1,
     D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS = 0x2,
     D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS = 0x4,
+    D3D12_STATE_OBJECT_FLAG_FULL_SPECIALIZATION = 0x8,
     D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_ALWAYS_BREAK = 0x80,
     D3D12_STATE_OBJECT_FLAG_DEBUG_BREAK_FORCE_NOP = 0x100,
+    D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK = 0x200,
+    D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK_BACKGROUND_SPECIALIZE = 0x400,
     D3D12_STATE_OBJECT_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS = 0x800,
 } D3D12_STATE_OBJECT_FLAGS;
 ```
@@ -441,6 +456,11 @@ Value                               | Definition
 `D3D12_STATE_OBJECT_FLAG_ALLOW_LOCAL_DEPENDENCIES_ON_EXTERNAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>The exports from this collection are allowed to have unresolved references (dependencies) that would have to be resolved (defined) when the collection is included in a containing state object (e.g. RTPSO). This includes depending on externally defined subobject associations to associate an external subobject (e.g. root signature) to a local export.<br><br>In the absence of this flag (**default**), all exports in this collection must have their dependencies fully locally resolved, including any necessary subobject associations being defined locally. Advanced implementations/drivers will have enough information to compile the code in the collection and not need to keep around any uncompiled code (unless the `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` flag is set). As a result, when the collection is used in a containing state object (e.g. RTPSO), the driver needs to do minimal work, ideally a "cheap" link at most.
 `D3D12_STATE_OBJECT_FLAG_ALLOW_EXTERNAL_DEPENDENCIES_ON_LOCAL_DEFINITIONS` | This applies to state objects of type collection only, ignored otherwise.<br><br>If a collection is included in another state object (e.g. RTPSO), allow shaders / functions in the rest of the containing state object to depend on (e.g. call) exports from this collection.<br><br> In the absence of this flag (default), exports from this collection cannot be directly referenced by other parts of containing state objects (e.g. RTPSO). This can reduce memory footprint for the collection slightly since drivers don't need to keep uncompiled code in the collection on the off chance that it may get called by some external function that would then compile all the code together. That said, if not all necessary subobject associations have been locally defined for code in this collection, the driver may not be able to compile shader code yet and may still need to keep uncompiled code around.<br><br>A subobject association defined externally that associates an external subobject to a local export does not count as an external dependency on a local definition, so the presence or absence of this flag does not affect whether the association is allowed or not. On the other hand if the current collection defines a subobject association for a locally defined subobject to an external export (e.g. shader), that counts as an external dependency on a local definition, so this flag must be set.<br><br>Also, regardless of the presence or absence of this flag, shader entrypoints (such as hit groups or miss shaders) in the collection are visible as entrypoints to a containing state object (e.g. RTPSO) if exported by it. In the case of an RTPSO, the exported entrypoints can be used in shader tables for raytracing.
 `D3D12_STATE_OBJECT_FLAG_ALLOW_STATE_OBJECT_ADDITIONS` |  The presence of this flag in an executable state object, e.g. raytracing pipeline, allows the state object to be passed into [AddToStateObject()](#addtostateobject) calls, either as the original state object, or the portion being added.<br><br>The presence of this flag in a collection state object means the collection can be imported by executable state objects (e.g. raytracing pipelines) regardless of whether they have also set this flag.  The absence of this flag in a collection state object means the collection can only be imported by executable state objects that also do not set this flag.
+`D3D12_STATE_OBJECT_FLAG_FULL_SPECIALIZATION` | Asks the driver compiler to provide a more optimal compilation. This is expected to take longer than when specifying prefer minimal link. This can be different from the default behavior or can match it, this is up to the driver, the intention is to allow the app to request the most optimized version if possible. This is ideal for offline compilation since the driver is expected to take longer to provide a result. This is also valid for online compilation.
+`D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK` | Asks the driver compiler to reuse existing compilation if possible and avoid recompilation, an example can be importing shaders from collections and linking them into pipelines minimally. This should provide a quick result. Applies to executable and raytracing state objects.
+`D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK_BACKGROUND_SPECIALIZE` | Asks the driver compiler to generate a quick compilation for the state object by reusing existing compilation and in the background compile a fully specialized version then automatically swap to it when it is ready for the same state object handle. Applies to executable and raytracing state objects.
+
+`D3D12_STATE_OBJECT_FLAG_FULL_SPECIALIZATION`, `D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK`, and `D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK_BACKGROUND_SPECIALIZE` are mutually exclusive. Only one should be set on a given state object. When none of these flags is set, compilation behavior is driver-defined. These flags apply at the state object level, not per partial program. If a collection is created with one flag and an executable state object that references it uses a different flag, the executable's flag governs the final linking behavior. The collection's flag only affects how shaders were initially compiled within the collection.
 
 <ins><!-- d3d12-review-inline:begin:state-objects:integration-20261222:0:modified:flags -->`D3D12_STATE_OBJECT_FLAG_RAYQUERY_ALLOW_OPACITY_MICROMAPS_ON_PRE_SM69_SHADERS` applies to [RayQuery objects declared in pre-6.9 shaders](ray-traversal.md#pre-sm69-rayquery-flags) in this state object. They behave as if [RAYQUERY_FLAG_ALLOW_OPACITY_MICROMAPS](ray-traversal.md#rayquery-flags) had been specified.<!-- d3d12-review-inline:end:state-objects:integration-20261222:0:modified:flags --></ins>
 
@@ -1108,7 +1128,7 @@ Member                           | Definition
 ---------                           | ----------
 `ProgramName` | <ins><!-- d3d12-review-inline:begin:state-objects:destination:1487:modified:edit-37 -->Name of the generic program in the state object.<!-- d3d12-review-inline:end:state-objects:destination:1487:modified:edit-37 --></ins> This can be used in [GetProgramIdentifier()](#getprogramidentifier).
 `NumExports` | Size of the `pExports` array.  If 0, that array is ignored and can be null.
-`pExports` | [in] Array of shader entrypoints to use in the program.  Collectively they must make sense to be used together.  <ins><!-- d3d12-review-inline:begin:state-objects:destination:1489:modified:edit-38 -->A graphics program must contain either a vertex shader or a mesh shader, as well as any other desired shaders that can go with them. A compute program contains a compute shader.<!-- d3d12-review-inline:end:state-objects:destination:1489:modified:edit-38 --></ins>
+`pExports` | [in] Array of shader entrypoints or [partial graphics program](#partial-graphics-programs) names to use in the program. A partial graphics program is only allowed to be referenced by name. It cannot be added as a subobject when specifying a generic program.  Collectively they must make sense to be used together.  <ins><!-- d3d12-review-inline:begin:state-objects:destination:1489:modified:edit-38 -->A graphics program must contain either a vertex shader or a mesh shader, as well as any other desired shaders that can go with them. A compute program contains a compute shader.<!-- d3d12-review-inline:end:state-objects:destination:1489:modified:edit-38 --></ins>
 `NumSubobjects` | Size of the `ppSubobjects` array.  If 0, that array is ignored and can be null.
 `ppSubobjects` | [in, optional] Array of pointers to subobjects to include in the program.  This can be any of the [subobjects that can be listed in a generic program](#subobjects-that-can-be-listed-in-a-generic-program) that are needed.  For example `INPUT_LAYOUT`, `BLEND` etc.
 
@@ -1124,7 +1144,7 @@ Member                           | Definition
 
 #### Subobjects that can be listed in a generic program
 
-To use any of the subobjects below, directly list them in a [generic program description](#d3d12_generic_program_desc), as opposed to using subobject associations.
+To use any of the subobjects below, directly list them in a [generic program description](#d3d12_generic_program_desc), as opposed to using subobject associations. <ins><!-- d3d12-review-inline:begin:state-objects:partial-programs:1:authored:late-link -->When linking [partial graphics programs](#partial-graphics-programs), the generic program supplies the remaining state. It cannot override state fixed by a partial program, including defaults selected when late linking was disabled.<!-- d3d12-review-inline:end:state-objects:partial-programs:1:authored:late-link --></ins>
 
 Subobject | Payload | Default if missing
 --- | --- | ---
@@ -1278,6 +1298,274 @@ DEPTH_STENCIL_DESC2 default parameter values:
 
 > If there is no DEPTH_STENCIL_DESC*, DEPTH_STENCIL_DESC2 is used as the default. If DESC or DESC1 is specified, the runtime upconverts to DESC2 for the driver, with missing entries filled with their individual defaults.
 
+<a id="partial-graphics-programs"></a>
+
+### Partial graphics programs
+
+<ins><!-- d3d12-review-inline:begin:state-objects:partial-programs:3:modified:intro -->A partial graphics program groups shaders with the pipeline state needed to compile them. The application can reuse that compilation in several generic programs by supplying the remaining state when it links each program.<!-- d3d12-review-inline:end:state-objects:partial-programs:3:modified:intro --></ins>
+
+Partial programs can be defined in collections or in executable state objects. When a partial program is added as a part of a collection it is expected to be compiled as part of the collection state object creation. The compiled partial program is not always optimal; it depends on what is included in the partial program. App developers can give hints to the driver on how to handle the linking and potential recompilation when combining a partial program with other state subobjects or partial programs by using [state object compilation flags](#d3d12_state_object_flags).
+
+Partial programs can be defined as:
+
+- A [pre-rasterization shaders partial program](#pre-rasterization-shaders-partial-program).
+- A [pixel shader partial program](#pixel-shader-partial-program).
+
+Input layout and blend can be defined external to the partial programs, or they can be added to the pre-rasterization and pixel shader partial programs respectively.
+
+To reference a partial graphics program in a generic program, specify the partial graphics program name as an export in the [generic program description](#d3d12_generic_program_desc).
+
+Stream output is not valid for use in partial programs. Other [generic program subobjects](#subobjects-that-can-be-listed-in-a-generic-program) not listed in the partial program tables can be included in the full program. Root signatures are specified directly in shaders or associated directly with them rather than listed in program definitions.
+
+<a id="d3d12_feature_data_partial_graphics_programs"></a>
+
+#### D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS
+
+Query: `D3D12_FEATURE_PARTIAL_GRAPHICS_PROGRAMS` with [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).
+
+```cpp
+typedef enum D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER
+{
+    D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER_NOT_SUPPORTED = 0,
+    D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER_1_0 = 10,
+} D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER;
+
+typedef struct D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS
+{
+    D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER PartialGraphicsProgramsTier;
+} D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS;
+```
+
+##### Members
+
+`PartialGraphicsProgramsTier`
+
+[out] `D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER_NOT_SUPPORTED` indicates no support for partial graphics programs on the device. Attempts to create any state objects using partial graphics program subobjects will fail. `D3D12_PARTIAL_GRAPHICS_PROGRAMS_TIER_1_0` indicates support for partial graphics programs.
+
+<a id="d3d12_partial_graphics_program_desc"></a>
+
+#### D3D12_PARTIAL_GRAPHICS_PROGRAM_DESC
+
+```cpp
+typedef enum D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE
+{
+    D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE_NONE = 0,
+    D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE_PRERASTERIZATION_SHADER = 1,
+    D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE_PIXEL_SHADER = 2,
+} D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE;
+
+typedef struct D3D12_PARTIAL_GRAPHICS_PROGRAM_DESC
+{
+    LPCWSTR ProgramName;
+    UINT NumExports;
+    LPCWSTR* pExports;
+    UINT NumSubobjects;
+    const D3D12_STATE_SUBOBJECT* const* ppSubobjects;
+    D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE ProgramType;
+} D3D12_PARTIAL_GRAPHICS_PROGRAM_DESC;
+```
+
+##### Members
+
+`ProgramName`
+
+Name of the partial graphics program in the state object. Partial graphics program names must be unique in the joined set of partial graphics program names and shader export names added in the same state object.
+
+`NumExports`
+
+Size of the `pExports` array. If zero, that array is ignored and can be null.
+
+`pExports`
+
+[in] Array of shader entrypoints to use in the partial graphics program.
+
+`NumSubobjects`
+
+Size of the `ppSubobjects` array. If zero, that array is ignored and can be null.
+
+`ppSubobjects`
+
+[in, optional] Array of pointers to subobjects to include in the partial graphics program.
+
+`ProgramType`
+
+`D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE_PRERASTERIZATION_SHADER` selects the [pre-rasterization shaders partial program](#pre-rasterization-shaders-partial-program). `D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE_PIXEL_SHADER` selects the [pixel shader partial program](#pixel-shader-partial-program). `D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE_NONE` is invalid.
+
+<a id="pre-rasterization-shaders-partial-program"></a>
+
+#### Pre-rasterization shaders partial program
+
+Subobject type | Is it required? | Notes
+--------- | ---------- | ----------
+Primitive topology | Yes, excluding MS | If specified for a mesh shader then it must match the topology specified in the shader code.
+Shader(s) | Yes | <ins><!-- d3d12-review-inline:begin:state-objects:partial-programs:4:modified:stages -->A vertex shader or a mesh shader with an optional amplification shader. Hull, domain and geometry shaders are not supported.<!-- d3d12-review-inline:end:state-objects:partial-programs:4:modified:stages --></ins> These shaders can be present in the state object directly or indirectly using an existing collection.
+View instancing | Optional | If not present [default value](#missing-view_instancing) is used for this subobject. If not set here it can't be overridden later in the full program.
+Output linkage signature | Optional | The [D3D12_OUTPUT_LINKAGE_SIGNATURE_DESC](#d3d12_output_linkage_signature_desc) subobject describes the PS-consumed subset of the pre-rasterization stage outputs. It is populated from the PS input signature -- only the pre-rasterization outputs that the PS actually reads should be listed. This enables the driver to eliminate unused pre-rasterization outputs during shader compilation (dead-code elimination). The listed elements include both user-defined and system-value attributes. The non-system-value elements must match the corresponding elements in the pre-rasterization output signature.
+Root signature | Yes, indirectly specified | This can't be added explicitly in the partial program but needs to be defined in the shader or deduced for e.g. from an association to the pre-rasterization shaders.
+Pre-rasterization shaders partial program fields | Optional | The [D3D12_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS_DESC](#d3d12_prerasterization_shaders_partial_program_fields_desc) subobject provides a way to indicate `ExcludePS` and `LateLinkInputLayoutSubobject`.
+Input layout | Optional | This can be specified in the pre-rasterization partial program or included in the full graphics program specification. To indicate that the input layout subobject is late linked when specifying the full program, `LateLinkInputLayoutSubobject` needs to be set to true in the pre-rasterization shaders partial program fields subobject. If the `LateLinkInputLayoutSubobject` is set to false and there is no input layout subobject specified then the driver assumes [default value](#missing-input_layout) and can't be overridden later in the full program.
+Index buffer strip cut value | Optional | This can be specified in the pre-rasterization partial program or included in the full graphics program specification. If not present in either the driver assumes [default value](#missing-index_buffer_strip_cut_value)
+
+<a id="pixel-shader-partial-program"></a>
+
+#### Pixel shader partial program
+
+Subobject type | Is it required? | Notes
+--------- | ---------- | ----------
+Shader | Yes | This is used to define the pixel shader. The shader can be present in the state object directly or indirectly using an existing collection.
+PS partial program fields | Optional | The [D3D12_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS_DESC](#d3d12_pixel_shader_partial_program_fields_desc) subobject includes fields from the rasterizer and blend subobjects. These field values are baked into the PS partial program, they can't be overridden by specifying a blend/rasterizer subobject when using the PS partial program. If this subobject is not present, and a blend/rasterizer subobject is, then the values for the fields are taken from the larger object. If neither subobject is present, then the values are set to [default](#defaults-for-subobjects-missing-from-a-generic-program). If both subobjects are present, the values must match - this may be the case if (e.g.) a non-default value is needed for LineRasterizationMode.
+Rasterizer desc | Optional | The `LineRasterizationMode` and `ForcedSampleCount` fields in the rasterizer desc have an impact on the PS partial program compilation. These two fields, if they have non-default values, can be specified using a PS partial program fields subobject or the full subobject. If the subobject is not present, and a PS partial program fields subobject is, then the values for the fields are taken from there. The rasterizer desc subobject can be included in the PS partial program or it can be specified when the PS partial program is combined with other state. To indicate that the rasterizer desc subobject is late linked when specifying the full program, `LateLinkRasterizerSubobject` needs to be set to true in the PS partial program. If `LateLinkRasterizerSubobject` is set to false and there is no rasterizer subobject specified then the driver assumes [default value](#missing-rasterizer).
+Blend | Optional | The `AlphaToCoverageEnable` field in blend desc has an impact on the PS partial program compilation. This field, if it has a non-default value, can be specified using a PS partial program fields subobject or the full subobject. If this subobject is not present, and the PS partial program fields subobject is, then the value is taken from there. The blend subobject can be included in the PS partial program or it can be specified when the PS partial program is combined with other state. To indicate that the blend subobject is late linked when specifying the full program, `LateLinkBlendSubobject` needs to be set to true in the PS partial program. If `LateLinkBlendSubobject` is set to false and there is no blend subobject specified then the driver assumes [default value](#missing-blend) and can't be overridden later in the full program.
+Root signature | Yes, indirectly specified | This can't be added explicitly in the partial program but needs to be defined in the shader or deduced for e.g. from an association to the pixel shader.
+Primitive topology | Optional | MS output topology, or else the IA primitive topology -- in that priority order. This is added using the `D3D12_PRIMITIVE_TOPOLOGY_TYPE`, with these valid types: point, line, and triangle. If this subobject is not present in the PS partial program, the topology defaults to triangle regardless of which pre-rasterization stages are used. If the PS partial program topology needs to have a non-default value then a primitive topology subobject needs to be included.
+Pre-rasterization output linkage | Conditional | The [D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE_DESC](#d3d12_prerasterization_output_linkage_signature_desc) subobject describes the PS-consumed subset of the pre-rasterization stage outputs. This is required for PS partial programs that are combined with a pre-rasterization partial program (excluding MS ones) using view instancing. The listed elements include both user-defined and system-value attributes. The non-system-value elements must exactly match the PS input signature, since this subobject is on the PS partial. When the PS partial program is paired with a pre-rasterization partial program, the non-system-value elements in this subobject and in the pre-rasterization partial program's output linkage signature must be an exact match.
+Representative MS | Conditional | A representative [mesh shader](amplification-and-mesh-shaders.md#signature-linkage) is required for PS partial programs that are combined with a pre-rasterization partial program using MS. This is required to be an exact match of the mesh shader output declaration for the pre-rasterization partial program mesh shader. The values that are consumed by a PS must have the same DXC-produced register and component mappings as any other mesh shader that is used with this pixel shader partial program. This is not to be compiled as a MS and is only used for linking MS output with PS inputs.
+Sample mask | Optional | This can be specified if the subobject needs a non-default value. If this subobject is not present because it is late linked when specifying the full program, the PS partial program fields subobject field `LateLinkSampleMaskSubobject` needs to be set to true in the PS partial program. If `LateLinkSampleMaskSubobject` is set to false and there is no sample mask subobject specified then the driver assumes [default value](#missing-sample_mask) and can't be overridden later in the full program.
+Sample desc | Optional | This can be specified if the subobject needs a non-default value. If this subobject is not present because it is late linked when specifying the full program, the PS partial program fields subobject field `LateLinkSampleDescSubobject` needs to be set to true in the PS partial program. If `LateLinkSampleDescSubobject` is set to false and there is no sample desc subobject specified then the driver assumes [default value](#missing-sample_desc) and can't be overridden later in the full program.
+Depth stencil format | Optional | This can be specified if the subobject needs a non-default value. If this subobject is not present because it is late linked when specifying the full program, the PS partial program fields subobject field `LateLinkDepthStencilFormatSubobject` needs to be set to true in the PS partial program. If `LateLinkDepthStencilFormatSubobject` is set to false and there is no depth stencil format subobject specified then the driver assumes [default value](#missing-depth_stencil_format) and can't be overridden later in the full program.
+Render target format | Optional | This can be specified if the subobject needs a non-default value. If this subobject is not present because it is late linked when specifying the full program, the PS partial program fields subobject field `LateLinkRenderTargetFormatSubobject` needs to be set to true in the PS partial program. If `LateLinkRenderTargetFormatSubobject` is set to false and there is no render target format subobject specified then the driver assumes [default value](#missing-render_target_formats) and can't be overridden later in the full program.
+Depth stencil | Optional | This can be specified if the subobject needs a non-default value. If this subobject is not present because it is late linked when specifying the full program, the PS partial program fields subobject field `LateLinkDepthStencilSubobject` needs to be set to true in the PS partial program. If `LateLinkDepthStencilSubobject` is set to false and there is no depth stencil subobject specified then the driver assumes [default value](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2)
+
+<a id="d3d12_output_linkage_signature_desc"></a>
+
+#### D3D12_OUTPUT_LINKAGE_SIGNATURE_DESC
+
+```cpp
+typedef struct D3D12_OUTPUT_LINKAGE_SIGNATURE_DESC
+{
+    const D3D12_OUTPUT_LINKAGE_ELEMENT_DESC *pOutputLinkageElementDescs;
+    UINT NumElements;
+} D3D12_OUTPUT_LINKAGE_SIGNATURE_DESC;
+```
+
+##### Members
+
+Member | Description
+--- | ---
+[`pOutputLinkageElementDescs`](#d3d12_output_linkage_element_desc) | [in] Description of output linkage elements
+`NumElements` | Number of elements
+
+<a id="d3d12_output_linkage_element_desc"></a>
+
+#### D3D12_OUTPUT_LINKAGE_ELEMENT_DESC
+
+```cpp
+typedef struct D3D12_OUTPUT_LINKAGE_ELEMENT_DESC
+{
+    LPCSTR SemanticName;
+    UINT SemanticIndex;
+    BYTE StartComponent;
+    BYTE ComponentCount;
+} D3D12_OUTPUT_LINKAGE_ELEMENT_DESC;
+```
+
+##### Members
+
+Member | Description
+--- | ---
+`SemanticName` | The system or user semantic associated with this element.
+`SemanticIndex` | The zero-based semantic index of the element.
+`StartComponent` | The component of the entry to begin writing out to.
+`ComponentCount` | The number of components of the entry to write out to.
+
+<a id="d3d12_prerasterization_output_linkage_signature_desc"></a>
+
+#### D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE_DESC
+
+```cpp
+typedef struct D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE_DESC
+{
+    const D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_ELEMENT_DESC *pOutputLinkageElementDescs;
+    UINT NumElements;
+} D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE_DESC;
+```
+
+##### Members
+
+Member | Description
+--- | ---
+[`pOutputLinkageElementDescs`](#d3d12_prerasterization_output_linkage_element_desc) | [in] Description of output linkage elements
+`NumElements` | Number of elements
+
+<a id="d3d12_prerasterization_output_linkage_element_desc"></a>
+
+#### D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_ELEMENT_DESC
+
+```cpp
+typedef struct D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_ELEMENT_DESC
+{
+    LPCSTR SemanticName;
+    UINT SemanticIndex;
+    BYTE StartComponent;
+    BYTE ComponentCount;
+} D3D12_PRERASTERIZATION_OUTPUT_LINKAGE_ELEMENT_DESC;
+```
+
+##### Members
+
+Member | Description
+--- | ---
+`SemanticName` | The system or user semantic associated with this element.
+`SemanticIndex` | The zero-based semantic index of the element.
+`StartComponent` | The component of the entry to begin writing out to.
+`ComponentCount` | The number of components of the entry to write out to.
+
+<a id="d3d12_prerasterization_shaders_partial_program_fields_desc"></a>
+
+#### D3D12_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS_DESC
+
+```cpp
+typedef struct D3D12_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS_DESC
+{
+    BOOL ExcludePS;
+    BOOL LateLinkInputLayoutSubobject;
+} D3D12_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS_DESC;
+```
+
+##### Members
+
+Member | Description
+--- | ---
+`ExcludePS` | Specifies whether the pre-rasterization shaders partial program is linked with a pixel shader or not. A partial program with `ExcludePS` can only be used in a generic program that doesn't include a pixel shader.
+`LateLinkInputLayoutSubobject` | Specifies whether the pre-rasterization shaders partial program input layout subobject is late linked. When it is set to false that means that when the subobject is not available in the pre-rasterization partial program, the driver uses [default values](#missing-input_layout).
+
+<a id="d3d12_pixel_shader_partial_program_fields_desc"></a>
+
+#### D3D12_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS_DESC
+
+```cpp
+typedef struct D3D12_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS_DESC
+{
+    D3D12_LINE_RASTERIZATION_MODE LineRasterizationMode;
+    UINT ForcedSampleCount;
+    BOOL AlphaToCoverageEnable;
+    BOOL DualSourceBlendEnable;
+    BOOL LateLinkRasterizerSubobject;
+    BOOL LateLinkBlendSubobject;
+    BOOL LateLinkSampleMaskSubobject;
+    BOOL LateLinkSampleDescSubobject;
+    BOOL LateLinkDepthStencilFormatSubobject;
+    BOOL LateLinkRenderTargetFormatSubobject;
+    BOOL LateLinkDepthStencilSubobject;
+} D3D12_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS_DESC;
+```
+
+##### Members
+
+Member | Description
+--- | ---
+`LineRasterizationMode` | Specifies the rasterization mode type.
+`ForcedSampleCount` | Specifies the rasterizer forced sample count.
+`AlphaToCoverageEnable` | Specifies whether to use alpha-to-coverage as a multisampling technique when setting a pixel to a render target.
+`DualSourceBlendEnable` | Specifies whether dual source blending is enabled or not.
+`LateLinkRasterizerSubobject` | Specifies whether the pixel shader partial program rasterizer subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-rasterizer).
+`LateLinkBlendSubobject` | Specifies whether the pixel shader partial program blend subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-blend).
+`LateLinkSampleMaskSubobject` | Specifies whether the pixel shader partial program sample mask subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-sample_mask).
+`LateLinkSampleDescSubobject` | Specifies whether the pixel shader partial program sample desc subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-sample_desc).
+`LateLinkDepthStencilFormatSubobject` | Specifies whether the pixel shader partial program depth stencil format subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-depth_stencil_format).
+`LateLinkRenderTargetFormatSubobject` | Specifies whether the pixel shader partial program render target format subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-render_target_formats).
+`LateLinkDepthStencilSubobject` | Specifies whether the pixel shader partial program depth stencil subobject is late linked. When it is set to false that means that when the subobject is not available in the pixel shader partial program then, the driver uses [default values](#missing-depth_stencil-or-depth_stencil1-or-depth_stencil2).
+
 <a id="creation"></a>
 
 ## Creation and incremental addition
@@ -1400,10 +1688,12 @@ Behavior is undefined if shader identifiers are retrieved for new shaders from t
 
 Valid additions to state objects of type `D3D12_STATE_OBJECT_TYPE_EXECUTABLE`:
 
-- New shaders, generic [programs](#program), work graphs, subobjects like root signatures that shaders may need or building blocks of generic programs like blend state.
+- New shaders, [partial graphics programs](#partial-graphics-programs), generic [programs](#program), work graphs, subobjects like root signatures that shaders may need or building blocks of generic programs like blend state.
 - New nodes of any [node type](work-graphs.md#d3d12_node_type) added to a new or existing work graph in the state object
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:1822:modified:edit-50 -->New generic programs and work graph nodes can reference new or existing shader exports by name. A generic program must list only subobjects specified in the addition itself.<!-- d3d12-review-inline:end:state-objects:destination:1822:modified:edit-50 --></ins>
+
+<ins><!-- d3d12-review-inline:begin:state-objects:partial-programs:2:authored:growth -->A new generic program can reference a partial graphics program from the existing state object by name in `pExports`.<!-- d3d12-review-inline:end:state-objects:partial-programs:2:authored:growth --></ins>
 
 Work graph specific rules:
 
@@ -2439,7 +2729,7 @@ Receives the work graph's backing memory requirements.
 
 ### Raytracing and program selection
 
-<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:selection -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:selection --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:selection -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:selection --></ins>
 
 <!-- d3d12-review-context:begin:state-objects:latest-table:0:modified:selection-slots -->
 | Member | Signature | API contract |

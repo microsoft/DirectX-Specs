@@ -3510,6 +3510,8 @@ typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_INPUT_ARGUMENTS
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:87:authored:cpu-input -->Identifies the [optional statistics](video-encoding-controls.md#family-stats-metadata) collected for this picture.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:87:authored:cpu-input --></ins>
 
+This value must match exactly the `OptionalMetadata` value passed to the `EncodeFrame1` call that produced `HWLayoutMetadata`.
+
 [`CodecConfiguration`](#d3d12-video-encoder-codec-configuration)
 
 <ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:88:authored:cpu-input -->Codec configuration used for the encode. The runtime validates it for the encoder’s codec when optional statistics are selected.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:88:authored:cpu-input --></ins>

@@ -1386,7 +1386,7 @@ The runtime may translate or shadow API handles before calling the driver. Conti
 
 #### Blend, stencil and attachment state
 
-The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).
+The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` entries participate in [runtime bypass](execution.md#work-command-handles).
 
 
 | Member | Signature | API contract |
@@ -1421,7 +1421,7 @@ The runtime must perform any required descriptor adaptation and attachment bookk
 
 #### Depth bounds state
 
-`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnOMSetDepthBounds` implements [OMSetDepthBounds](#omsetdepthbounds) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnOMSetDepthBounds` implements [OMSetDepthBounds](#omsetdepthbounds) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 <a id="pfnd3d12ddi_om_setdepthbounds_0114"></a>
 

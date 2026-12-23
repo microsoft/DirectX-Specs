@@ -2291,7 +2291,7 @@ The CSC output is clamped to `[0, 1]` before being passed to the 1D LUT as input
 > | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoProcessorSize` | [`PFND3D12DDI_CALCPRIVATEVIDEOPROCESSORSIZE_0106`](#driver-processor-sizing) |
 > | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoProcessor` | [`PFND3D12DDI_CREATEVIDEOPROCESSOR_0106`](#driver-processor-creation) |
 > | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoProcessor` | [`PFND3D12DDI_DESTROYVIDEOPROCESSOR_0021`](#pfnd3d12ddi-destroyvideoprocessor-0021) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnProcessFrame` | [`PFND3D12DDI_VIDEO_PROCESS_FRAME_0106`](#current-process-frame-ddi) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0117` | `pfnProcessFrame` | [`PFND3D12DDI_VIDEO_PROCESS_FRAME_0106`](#current-process-frame-ddi) |
 
 <!-- d3d12-review-alert:end:video-process:N-ddi-table:0:authored:migration-ef56a55287b7ff2b-0 -->
 

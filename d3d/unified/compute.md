@@ -349,7 +349,7 @@ See [Common grid limits](#shared-grid-limits).
 
 ### Dispatch DDI
 
-`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatch` implements [Dispatch](#dispatch) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnDispatch` implements [Dispatch](#dispatch) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );

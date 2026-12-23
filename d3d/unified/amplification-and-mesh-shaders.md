@@ -789,6 +789,8 @@ by matching semantic name, and semantic index.
 For system values, linkage is by the system value type and semantic index.
 Elements must not be linked by the packed location. Note that this is different than signature linkage for other pipeline kinds.
 
+When several mesh shaders are used with the same [pixel shader partial program](state-objects.md#pixel-shader-partial-program), the outputs consumed by the pixel shader must have the same register and component mappings across those mesh shaders. The partial program uses a representative mesh shader for linkage.
+
 Packing locations are still set for vertex and primitive elements in signatures,
 but these may not match the pixel shader locations,
 due to the way these elements are defined in separate structures for Mesh shader.
@@ -1042,7 +1044,7 @@ Drivers report `MeshShaderSupportsFullRangeRenderTargetArrayIndex`. Drivers that
 
 ### PFND3D12DDI_DISPATCH_MESH_0114
 
-`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchMesh` implements [DispatchMesh](#dispatchmesh) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnDispatchMesh` implements [DispatchMesh](#dispatchmesh) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 ```cpp
 typedef VOID ( APIENTRY* PFND3D12DDI_DISPATCH_MESH_0114 )(D3D12DDI_API_HCOMMANDLIST hApiCommandList, UINT ThreadGroupCountX, UINT ThreadGroupCountY, UINT ThreadGroupCountZ );

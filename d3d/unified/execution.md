@@ -1630,7 +1630,7 @@ inline D3D12DDI_HCOMMANDLIST GetDriverCommandListHandle(D3D12DDI_API_HCOMMANDLIS
 }
 ```
 
-In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, the draw and dispatch entries below receive `D3D12DDI_API_HCOMMANDLIST` for runtime bypass. `pfnExecuteBundle` receives `D3D12DDI_HCOMMANDLIST` for both command lists.
+In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124`, the draw and dispatch entries below receive `D3D12DDI_API_HCOMMANDLIST` for runtime bypass. `pfnExecuteBundle` receives `D3D12DDI_HCOMMANDLIST` for both command lists.
 
 Enabling the debug layer disables runtime bypass. The driver receives the same handle type whether the application calls the driver directly or through the runtime.
 
@@ -1638,10 +1638,10 @@ The API handle identifies the application-side object/header, not the driver's o
 
 | Current member | Signature | Contract |
 | --- | --- | --- |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDrawInstanced` | `PFND3D12DDI_DRAWINSTANCED_0114` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDrawIndexedInstanced` | `PFND3D12DDI_DRAWINDEXEDINSTANCED_0114` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatch` | `PFND3D12DDI_DISPATCH_0114` | [Dispatch DDI](compute.md#driver-dispatch) |
-| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnExecuteBundle` | `PFND3D12DDI_EXECUTE_BUNDLE` | [Bundle execution DDI](execution.md#bundle-driver) |
+| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnDrawInstanced` | `PFND3D12DDI_DRAWINSTANCED_0114` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
+| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnDrawIndexedInstanced` | `PFND3D12DDI_DRAWINDEXEDINSTANCED_0114` | [Direct draw DDIs](vertex-processing.md#driver-draw) |
+| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnDispatch` | `PFND3D12DDI_DISPATCH_0114` | [Dispatch DDI](compute.md#driver-dispatch) |
+| `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnExecuteBundle` | `PFND3D12DDI_EXECUTE_BUNDLE` | [Bundle execution DDI](execution.md#bundle-driver) |
 
 <a id="protected-session-driver"></a>
 
@@ -1960,6 +1960,71 @@ Blt is deprecated and unused.
 <a id="fence-driver-objects"></a>
 
 ### Fence driver objects and backing
+
+<a id="ddi-fence-barrier-support"></a>
+
+#### D3D12DDICAPS_FENCE_BARRIERS_SUPPORT_DATA_0126
+
+Starting at core DDI revision 0126, the runtime calls [GetCaps](devices-and-capabilities.md#pfnd3d12ddi_getcaps) with `D3D12DDICAPS_TYPE_0126_FENCE_BARRIERS_SUPPORT` for each node and command list type. The result supplies the driver tier for [D3D12_FEATURE_DATA_FENCE_BARRIERS](devices-and-capabilities.md#d3d12-feature-data-fence-barriers).
+
+```cpp
+typedef enum D3D12DDI_FENCE_BARRIERS_TIER
+{
+    D3D12DDI_FENCE_BARRIERS_TIER_NOT_SUPPORTED = 0,
+    D3D12DDI_FENCE_BARRIERS_TIER_1             = 1,
+    D3D12DDI_FENCE_BARRIERS_TIER_2             = 2,
+} D3D12DDI_FENCE_BARRIERS_TIER;
+
+typedef struct D3D12DDICAPS_FENCE_BARRIERS_SUPPORT_DATA_0126
+{
+    UINT                            NodeMask;
+    D3D12DDI_COMMAND_QUEUE_FLAGS    QueueType;
+    D3D12DDI_FENCE_BARRIERS_TIER    FenceBarriersTier;
+} D3D12DDICAPS_FENCE_BARRIERS_SUPPORT_DATA_0126;
+```
+
+##### Members
+
+| Member | Description |
+| --- | --- |
+| `NodeMask` | [in] A single bit identifying the driver node corresponding to the API node. |
+| [`QueueType`](#recording-descriptions) | [in] Direct command lists and bundles use `3D`, `COMPUTE` and `COPY` together. Compute uses `COMPUTE` and `COPY`. Copy uses `COPY`. Video decode, process and encode each use their corresponding video queue flag. |
+| `FenceBarriersTier` | [out] The driver's [fence barrier tier](devices-and-capabilities.md#fence-barrier-availability) for this node and queue type. |
+
+##### Remarks
+
+The driver must support enhanced barriers and 64-bit atomic operations to report either tier. Reporting support for a video queue also requires the [video command list fence barrier entries](synchronization.md#driver-current-barrier-roles) at video feature version 48 or later. If the query fails or the driver reports support without these prerequisites, device creation fails with `DXGI_ERROR_DRIVER_INTERNAL_ERROR`.
+
+The runtime reports `D3D12_FENCE_BARRIERS_SUPPORT_FLAG_SHARED_FENCES` device-wide if at least one node and queue type supports fence barriers and the device supports native GPU fences.
+
+<a id="ddi-extended-log-support"></a>
+
+#### D3D12DDICAPS_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_DATA_0128
+
+The runtime queries [GetCaps](devices-and-capabilities.md#pfnd3d12ddi_getcaps) with `D3D12DDICAPS_TYPE_0128_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT` when native GPU fences are supported, hardware scheduling extended logging is enabled and supported by the OS, and the driver supports WDDM 3.2 or later and core DDI revision 0128 or later. A failed query causes device creation to fail with `DXGI_ERROR_DRIVER_INTERNAL_ERROR`.
+
+```cpp
+typedef enum D3D12DDI_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_FLAGS_0128
+{
+    D3D12DDI_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_FLAG_0128_NONE = 0x0,
+    D3D12DDI_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_FLAG_0128_SUPPORTED = 0x1,
+} D3D12DDI_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_FLAGS_0128;
+
+typedef struct D3D12DDICAPS_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_DATA_0128
+{
+    UINT NodeMask;
+    D3D12DDI_COMMAND_QUEUE_FLAGS QueueType;
+    D3D12DDI_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_FLAGS_0128 SupportFlags;
+} D3D12DDICAPS_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_DATA_0128;
+```
+
+##### Members
+
+| Member | Description |
+| --- | --- |
+| `NodeMask` | [in] The single driver node bit used for [fence barrier support](#ddi-fence-barrier-support). |
+| `QueueType` | [in] The same combination of queue flags as for [fence barrier support](#ddi-fence-barrier-support). |
+| `SupportFlags` | [out] `D3D12DDI_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_FLAG_0128_SUPPORTED` indicates extended log support for this node and queue type. Without that support, the runtime limits the reported [fence barrier tier](devices-and-capabilities.md#fence-barrier-availability) to Tier 1. |
 
 <a id="fence-creation-descriptions"></a>
 

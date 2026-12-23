@@ -2527,10 +2527,14 @@ Legacy Resource Barriers support `NULL` UAV barriers.  These are equivalent to e
 
 ### Barrier DDI tables
 
-<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2817 -->The command list tables `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094`, `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` and `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` use the following barrier DDIs:<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2817 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2817 -->The command list tables `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124`, `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0117`, `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117` and `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0117` use the following barrier DDIs:<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2817 --></ins>
 
 - <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:slot-Barrier -->`pfnBarrier` uses [`PFND3D12DDI_BARRIER_0094`](#pfnd3d12ddi_barrier_0094) for [`Barrier`](#enhanced-commands).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:slot-Barrier --></ins>
 - <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:authored:slot-ResourceBarrier -->`pfnResourceBarrier` uses [`PFND3D12DDI_RESOURCEBARRIER_0022`](#pfnd3d12ddi_resourcebarrier_0022) for [`ResourceBarrier`](#legacy-commands).<!-- d3d12-review-inline:end:synchronization:destination:0:authored:slot-ResourceBarrier --></ins>
+- `pfnSignalBarrier` uses [`PFND3D12DDI_SIGNALBARRIER_0114`](#pfnd3d12ddi_signalbarrier_0114) for [`SignalBarrier`](#signal-barrier).
+- `pfnWaitBarrier` uses [`PFND3D12DDI_WAITBARRIER_0114`](#pfnd3d12ddi_waitbarrier_0114) for [`WaitBarrier`](#wait-barrier).
+
+<ins><!-- d3d12-review-inline:begin:synchronization:agility-621:0:authored:fence-tables -->The fence barrier entries are part of the 3D command list table starting at core DDI revision 0124 and the video command list tables starting at video feature version 48 (`D3D12DDI_FEATURE_VERSION_VIDEO_0117_0`). The runtime determines [fence barrier support](execution.md#ddi-fence-barrier-support) separately for each node and queue type.<!-- d3d12-review-inline:end:synchronization:agility-621:0:authored:fence-tables --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 -->On drivers that support enhanced barriers, the<!-- d3d12-review-inline:end:synchronization:I-driver-translation:0:modified:source-6dccf964cd73f03b-0-0 --></ins> D3D12 runtime internally translates all `ResourceBarrier` calls to equivalent Enhanced Barriers at the driver interface.  Legacy barrier DDIs are never invoked on a driver supporting enhanced barriers.
 
@@ -2790,6 +2794,39 @@ typedef VOID ( APIENTRY* PFND3D12DDI_BARRIER_0094 )(
 `pBarriers`
 
 <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2753 -->[in] The driver consumes or captures the array of enhanced barrier records during recording.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2753 --></ins>
+
+<a id="fence-barrier-ddis"></a>
+
+#### Fence barrier DDIs
+
+<ins><!-- d3d12-review-inline:begin:synchronization:agility-621:1:authored:fence-translation -->For both entries, the runtime flattens the API barrier groups into the same [barrier records](#d3d12ddiarg_barrier_0094) used by `pfnBarrier`. `NumBarriers` counts records, not groups. The runtime replaces each fence interface pointer with its driver handle. For a wait, `phFences[i]` corresponds to `pFenceValues[i]`. The driver must consume or copy the input arrays before returning.<!-- d3d12-review-inline:end:synchronization:agility-621:1:authored:fence-translation --></ins>
+
+<a id="pfnd3d12ddi_signalbarrier_0114"></a>
+
+##### PFND3D12DDI_SIGNALBARRIER_0114
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_SIGNALBARRIER_0114 )(
+    D3D12DDI_HCOMMANDLIST hDrvCommandList,
+    UINT32 NumBarriers,
+    _In_reads_(NumBarriers) CONST D3D12DDIARG_BARRIER_0094 *pBarriers,
+    D3D12DDI_HFENCE hFence,
+    UINT64 FenceValue );
+```
+
+<a id="pfnd3d12ddi_waitbarrier_0114"></a>
+
+##### PFND3D12DDI_WAITBARRIER_0114
+
+```cpp
+typedef VOID ( APIENTRY* PFND3D12DDI_WAITBARRIER_0114 )(
+    D3D12DDI_HCOMMANDLIST hDrvCommandList,
+    UINT32 NumBarriers,
+    _In_reads_(NumBarriers) CONST D3D12DDIARG_BARRIER_0094 *pBarriers,
+    UINT32 NumFences,
+    _In_reads_(NumFences) CONST D3D12DDI_HFENCE* phFences,
+    _In_reads_(NumFences) CONST UINT64 *pFenceValues );
+```
 
 ### Legacy barrier DDI
 

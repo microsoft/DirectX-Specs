@@ -464,7 +464,7 @@ The runtime resolves semantic stream output selections against the last active s
 
 ### Stream output target binding
 
-`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSOSetTargets` implements [SOSetTargets](#sosettargets) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnSOSetTargets` implements [SOSetTargets](#sosettargets) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 ```cpp
 typedef struct D3D12DDI_STREAM_OUTPUT_BUFFER_VIEW

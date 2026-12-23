@@ -104,7 +104,21 @@ typedef struct D3D12_FEATURE_DATA_ASYNC_COMMANDS
 
 ### Runtime fallback
 
-<ins><!-- d3d12-review-inline:begin:resource-operations:async621:222:authored:fallback -->If the driver supports asynchronous commands natively, the device uses the native implementation. Otherwise, the runtime can implement these commands on devices that support enhanced barriers if the application [enables fallback before device creation](devices-and-capabilities.md#async-fallback).<!-- d3d12-review-inline:end:resource-operations:async621:222:authored:fallback --></ins>
+The runtime picks the value of [`Impl`](#d3d12_feature_data_async_commands) once, at device creation:
+
+- `D3D12_ASYNC_COMMANDS_IMPL_FALLBACK` if the device supports enhanced barriers and either the fallback is forced, or the application [enabled fallback](devices-and-capabilities.md#async-fallback) and the driver does not support asynchronous commands natively.
+- Otherwise `D3D12_ASYNC_COMMANDS_IMPL_NATIVE` if the driver reports the asynchronous commands DDI and feature version.
+- Otherwise `D3D12_ASYNC_COMMANDS_IMPL_NOT_SUPPORTED`.
+
+Developers can force the fallback on a device that supports enhanced barriers with `d3dconfig device force-async-commands-fallback=true`, even if the driver supports asynchronous commands natively. Forcing doesn't require the app to opt in.
+
+The forced setting is kept separate from the app's own opt-in, so turning forcing off doesn't change what the app asked for.
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:upstream-20261222:1:modified:native -->The enhanced barriers requirement only applies to the fallback. A native driver on a device without enhanced barriers still reports `D3D12_ASYNC_COMMANDS_IMPL_NATIVE`.<!-- d3d12-review-inline:end:resource-operations:upstream-20261222:1:modified:native --></ins>
+
+`CopyBufferRegions`, `CopyTextureRegions`, and `CopyResources` loop over the matching legacy call. `CopyTilesAsync` becomes one `CopyTiles` call, with `Flags` passed through unchanged. `ResolveSubresourceRegionAsync` and `ResolveQueryDataAsync` use `ResolveSubresourceRegion` and `ResolveQueryData`, respectively.
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:upstream-20261222:0:modified:predicate -->The fallback preserves the [predication rules](counters-queries-and-predication.md#predication-operation-matrix) of each command. Staging data is refreshed on each call so that a later command cannot use the result of a staging copy skipped by predication.<!-- d3d12-review-inline:end:resource-operations:upstream-20261222:0:modified:predicate --></ins>
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:17:authored:bundle -->The fallback implementation requires a direct command list for [`ClearBoundDepthStencilView`](#clearbounddepthstencilview) and [`ClearBoundRenderTargetViews`](#clearboundrendertargetviews). Recording either command in a bundle with fallback causes [Close](execution.md#close) to fail with `E_FAIL`.<!-- d3d12-review-inline:end:resource-operations:async621:17:authored:bundle --></ins>
 
@@ -2817,6 +2831,47 @@ Depth stencil formats use the same `D3D12_CLEAR_DATA` members and indices as the
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:99:authored:init -->Neither method initializes a tiled or placed resource. Before clearing an aliased or tiled output, the application must initialize its render target or depth metadata using an enhanced barrier with `D3D12_TEXTURE_BARRIER_FLAG_DISCARD`.<!-- d3d12-review-inline:end:resource-operations:async621:99:authored:init --></ins>
 
+<a id="bound-clears-with-fallback"></a>
+
+#### Bound clears with fallback
+
+Inside an open render pass the fallback draws. Each selected region is clipped to the target and becomes one draw of a three-vertex, full-viewport triangle with a scissor.
+A bound clear between a suspending `EndRenderPass` and the resuming `BeginRenderPass` is rejected with `E_FAIL`.
+
+Raster output is limited to the smallest bound render target or depth buffer.
+If a selected region goes past that, the fallback can't draw it, so inside a pass the runtime invalidates the command list with `E_FAIL`.
+Bound outputs with different sample counts are also rejected inside a pass, as is app state the fallback can't restore.
+
+Writing to a read-only depth or stencil plane is rejected with `E_INVALIDARG`, as is clearing a depth or stencil plane whose beginning access is `NO_ACCESS` inside a pass.
+
+Outside a render pass, the fallback uses legacy clears in the following cases:
+
+* Whole-view clears go straight to `ClearRenderTargetView` when every selected target is a float format and every value is finite and not subnormal.
+* Whole-view depth/stencil clears go straight to `ClearDepthStencilView`.
+* Regions past the smallest bound output, mixed sample counts, and app state the fallback can't restore all fall back to legacy clears, with regions passed as rects. These can't draw, so they use the legacy clear even when the value isn't exact.
+
+All other valid bound clears use draws.
+
+The app can change or free its RTV and DSV CPU descriptors as soon as `OMSetRenderTargets` or `BeginRenderPass` returns, so the runtime can't read them at clear time.
+Instead it captures the resource and view description when the targets are bound, and the legacy clears create private descriptors from that capture.
+The capture doesn't hold a reference on the resource, so the app still has to keep it alive, the same as with any bound target.
+
+The draws need their own root signature, PSO, viewport, scissor, and so on.
+The runtime keeps track of the app's graphics state as it's set, and restores it after the draws:
+
+* the pipeline: a legacy PSO, a `SetPipelineState1` state object, or a `SetProgram` generic program, plus any dynamic depth-bias and strip-cut overrides,
+* the graphics root signature and all root arguments,
+* topology, viewports, scissors, and stencil references, and
+* the variable-rate shading base rate and combiners. The fallback sets these to 1x1 and passthrough for its draws, then puts them back. The shading-rate image stays bound.
+
+State is only recorded after the runtime has forwarded a call and the command list is still healthy.
+If the app is using a pipeline mode the fallback can't replay exactly, it doesn't draw: outside a pass it uses legacy clears, and inside a pass it invalidates the command list.
+
+Descriptor heaps aren't touched, since the clear shaders only use root constants.
+
+Predication stays bound during the draws, so a predicated-off bound clear doesn't happen.
+Active queries stay active, so the draws count toward occlusion and pipeline-statistics queries like any other draw.
+
 <a id="clearbounddepthstencilview"></a>
 
 ### ID3D12GraphicsCommandList12::ClearBoundDepthStencilView
@@ -2883,6 +2938,8 @@ void ClearBoundRenderTargetViews(
 #### Behavior
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:106:authored:clearboundrendertargetviews -->Clears the selected [bound render target views](#bound-clears) in one command. Each selected slot must have a render target bound with [render target access](#async-recording). The slot index selects the corresponding entries in all arrays. For example, mask `0x5` uses entries 0 and 2, not entries 0 and 1.<!-- d3d12-review-inline:end:resource-operations:async621:106:authored:clearboundrendertargetviews --></ins>
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:upstream-20261222:4:modified:slots -->Inside a render pass, render target slot `i` is the `i`th render target that the render pass binds for drawing. Render targets whose beginning access is `D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_NO_ACCESS`, `D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE_LOCAL_SRV`, or `D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE_LOCAL_UAV` aren't bound for drawing, so the render targets after them move down a slot.<!-- d3d12-review-inline:end:resource-operations:upstream-20261222:4:modified:slots --></ins>
 
 #### Parameters
 
@@ -2980,6 +3037,25 @@ void ClearTextureSubresources(
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:118:authored:cleartexturesubresources -->Clears a set of texture subresource regions. The texture need not allow render target or unordered access use. Each selected subresource must use an [asynchronous copy destination layout](#async-layouts). When descriptors use different layouts, barriers must cover the accesses for all affected layouts in the command buffer execution scope. The debug layer reports overlapping destinations.<!-- d3d12-review-inline:end:resource-operations:async621:118:authored:cleartexturesubresources --></ins>
 
+##### Texture clear fallback
+
+The [runtime fallback](#async-runtime-fallback) picks one of three routes per texture:
+
+- **Pattern copy.** The runtime builds a tile of the encoded clear value in an upload buffer and copies it into each target region with `CopyTextureRegion`. This is the only route on compute lists.
+- **In-place clear.** On direct lists, the runtime can create a private RTV or DSV and issue a legacy clear. The texture must support the corresponding view for the clear format, must not be 1D or use `ALLOW_SIMULTANEOUS_ACCESS`, and must have a single plane if it is a color texture. Neither the list nor the texture can be protected. The runtime must know the layout and be able to transition out of it and back (`COMMON`, `COPY_DEST`, or their direct queue variants). For single-sample textures the view clear must produce exactly the requested bits.
+- **MSAA clear and copy.** MSAA textures cannot use the pattern copy. On direct lists the runtime either clears in place or clears a private MSAA texture with the same sample count and copies it into the target. The format, sample count and quality must be supported for MSAA rendering.
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:upstream-20261222:2:authored:scope -->An in-place clear restores the original layout. For all three routes the application synchronizes the destination using `COPY` / `COPY_DEST`.<!-- d3d12-review-inline:end:resource-operations:upstream-20261222:2:authored:scope --></ins>
+
+The main cases the fallback rejects:
+
+* MSAA textures on compute lists. There's no copy route and no way to clear MSAA on compute.
+* MSAA textures with a protected list or target, or with a format and sample count that can't be rendered.
+* Partial-region clears on devices without programmable sample positions when the in-place route isn't available. That covers depth/stencil textures (single-sample or MSAA) and MSAA color textures. Copying into part of those subresources isn't legal on those devices.
+* Formats or regions the pattern copy can't represent when that route is required.
+
+These cases invalidate the command list with `E_FAIL`.
+
 #### Parameters
 
 `NumClearDescs`
@@ -3030,6 +3106,8 @@ typedef struct D3D12_FILL_BUFFER_DESC
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:124:authored:d3d12_fill_buffer_desc-Format -->[in] Use `DXGI_FORMAT_UNKNOWN` for raw data or a typed format with `D3D12_FORMAT_SUPPORT1_BUFFER`. Formatted fills of tiled buffers require a texel size of 1, 2, 4, 8 or 16 bytes.<!-- d3d12-review-inline:end:resource-operations:async621:124:authored:d3d12_fill_buffer_desc-Format --></ins>
 
+`DXGI_FORMAT_R1_UNORM` is not supported by `FillBuffers`. This restriction applies even when `RepeatCount` is zero.
+
 `RawPatternSizeInBytes`
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:125:authored:d3d12_fill_buffer_desc-RawPatternSizeInBytes -->[in] For raw data the size must be 1, 2, 4, 8, 12 or 16 bytes. Tiled buffers exclude 12-byte patterns. For formatted data this member must be zero.<!-- d3d12-review-inline:end:resource-operations:async621:125:authored:d3d12_fill_buffer_desc-RawPatternSizeInBytes --></ins>
@@ -3054,6 +3132,18 @@ void FillBuffers(
 #### Behavior
 
 <ins><!-- d3d12-review-inline:begin:resource-operations:async621:127:authored:fillbuffers -->Fills buffer memory with repeating patterns. Overlapping buffer fill regions in a single `FillBuffers` operation can result in nondeterministic data. The debug layer may report overlapping regions.<!-- d3d12-review-inline:end:resource-operations:async621:127:authored:fillbuffers --></ins>
+
+##### Buffer fill fallback
+
+The [runtime fallback](#async-runtime-fallback) can use a compute shader to write the pattern through a root UAV when:
+
+- The device created the fill pipeline (feature level 11_0 and DXIL).
+- The command list is direct or compute and neither the list nor the destination is protected.
+- The destination is not in an `UPLOAD` or `READBACK` heap and the runtime can use it as a UAV. On drivers before DDI 0022 the application must have created the buffer with `D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS` for this route.
+- The offset and byte count are both multiples of four.
+- The runtime can track the buffer's barrier state and restore the application's compute state exactly.
+
+<ins><!-- d3d12-review-inline:begin:resource-operations:upstream-20261222:3:authored:fill -->Otherwise, the runtime copies from a buffer it fills on the CPU. The compute route transitions the buffer to `COMPUTE_SHADING` / `UNORDERED_ACCESS` for the dispatch and back to `COPY` / `COPY_DEST` afterward. The application uses `COPY` / `COPY_DEST` for either route.<!-- d3d12-review-inline:end:resource-operations:upstream-20261222:3:authored:fill --></ins>
 
 #### Parameters
 
@@ -3509,25 +3599,25 @@ None
 >
 > | Table | Slot | Signature | API operation |
 > |---|---|---|---|
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnCopyBufferRegion` | `PFND3D12DDI_COPYBUFFERREGION_0003` | [CopyBufferRegion](#copybufferregion) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnAtomicCopyBufferRegion` | `PFND3D12DDI_COPYBUFFERREGION_0003` | [AtomicCopyBufferUINT](#id3d12graphicscommandlist1-atomiccopybufferuint), [AtomicCopyBufferUINT64](#id3d12graphicscommandlist1-atomiccopybufferuint64) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnCopyTextureRegion` | `PFND3D12DDI_COPYTEXTUREREGION_0003` | [CopyTextureRegion](#copytextureregion) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnResourceCopy` | `PFND3D12DDI_RESOURCECOPY` | [CopyResource](#copyresource) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnCopyTiles` | `PFND3D12DDI_COPYTILES` | [CopyTiles](#copytiles) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearRenderTargetView` | `PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003` | [ClearRenderTargetView](#clearrendertargetview) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearDepthStencilView` | `PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003` | [ClearDepthStencilView](#cleardepthstencilview) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearUnorderedAccessViewUint` | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003` | [ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnClearUnorderedAccessViewFloat` | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003` | [ClearUnorderedAccessViewFloat](#clearunorderedaccessviewfloat) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnResourceResolveSubresource` | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCE` | [ResolveSubresource](#resolvesubresource) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnResourceResolveSubresourceRegion` | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027` | [ResolveSubresourceRegion](#resolvesubresourceregion) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [DiscardResource](#discardresource) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [decode DiscardResource](#id3d12videodecodecommandlist-discardresource) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [process DiscardResource](#id3d12videoprocesscommandlist-discardresource) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [encode DiscardResource](#id3d12videoencodecommandlist-discardresource) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [WriteBufferImmediate](#id3d12graphicscommandlist2-writebufferimmediate) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0094` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [decode WriteBufferImmediate](#id3d12videodecodecommandlist-writebufferimmediate) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0106` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [process WriteBufferImmediate](#id3d12videoprocesscommandlist-writebufferimmediate) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [encode WriteBufferImmediate](#id3d12videoencodecommandlist-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnCopyBufferRegion` | `PFND3D12DDI_COPYBUFFERREGION_0003` | [CopyBufferRegion](#copybufferregion) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnAtomicCopyBufferRegion` | `PFND3D12DDI_COPYBUFFERREGION_0003` | [AtomicCopyBufferUINT](#id3d12graphicscommandlist1-atomiccopybufferuint), [AtomicCopyBufferUINT64](#id3d12graphicscommandlist1-atomiccopybufferuint64) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnCopyTextureRegion` | `PFND3D12DDI_COPYTEXTUREREGION_0003` | [CopyTextureRegion](#copytextureregion) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnResourceCopy` | `PFND3D12DDI_RESOURCECOPY` | [CopyResource](#copyresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnCopyTiles` | `PFND3D12DDI_COPYTILES` | [CopyTiles](#copytiles) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnClearRenderTargetView` | `PFND3D12DDI_CLEAR_RENDER_TARGET_VIEW_0003` | [ClearRenderTargetView](#clearrendertargetview) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnClearDepthStencilView` | `PFND3D12DDI_CLEAR_DEPTH_STENCIL_VIEW_0003` | [ClearDepthStencilView](#cleardepthstencilview) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnClearUnorderedAccessViewUint` | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_UINT_0003` | [ClearUnorderedAccessViewUint](#clearunorderedaccessviewuint) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnClearUnorderedAccessViewFloat` | `PFND3D12DDI_CLEAR_UNORDERED_ACCESS_VIEW_FLOAT_0003` | [ClearUnorderedAccessViewFloat](#clearunorderedaccessviewfloat) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnResourceResolveSubresource` | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCE` | [ResolveSubresource](#resolvesubresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnResourceResolveSubresourceRegion` | `PFND3D12DDI_RESOURCERESOLVESUBRESOURCEREGION_0027` | [ResolveSubresourceRegion](#resolvesubresourceregion) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [DiscardResource](#discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0117` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [decode DiscardResource](#id3d12videodecodecommandlist-discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0117` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [process DiscardResource](#id3d12videoprocesscommandlist-discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117` | `pfnDiscardResource` | `PFND3D12DDI_DISCARD_RESOURCE_0003` | [encode DiscardResource](#id3d12videoencodecommandlist-discardresource) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [WriteBufferImmediate](#id3d12graphicscommandlist2-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_DECODE_0117` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [decode WriteBufferImmediate](#id3d12videodecodecommandlist-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_PROCESS_0117` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [process WriteBufferImmediate](#id3d12videoprocesscommandlist-writebufferimmediate) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117` | `pfnWriteBufferImmediate` | `PFND3D12DDI_WRITEBUFFERIMMEDIATE_0032` | [encode WriteBufferImmediate](#id3d12videoencodecommandlist-writebufferimmediate) |
 
 <!-- d3d12-review-alert:end:resource-operations:operations-editorial-20261218:3160:authored:offline -->
 

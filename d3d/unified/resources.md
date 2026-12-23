@@ -3034,11 +3034,15 @@ HRESULT GetCastableFormats(DXGI_FORMAT* pCastableFormats);
 
 <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:70:modified:resources -->Copies the resource’s [castable formats](formats.md#cast-lists) into the supplied array in list order.<!-- d3d12-review-inline:end:resources:destination-20261218:70:modified:resources --></ins>
 
+The cast list is fixed at creation and does not change for the lifetime of the resource.
+
 #### Parameters
 
 `pCastableFormats`
 
 <ins><!-- d3d12-review-inline:begin:resources:destination-20261218:71:modified:resources -->Input/output. Supply a non-null array with room for the number of entries returned by [GetCastableFormatsCount](#get-castable-formats-count).<!-- d3d12-review-inline:end:resources:destination-20261218:71:modified:resources --></ins>
+
+This method does not take an element count, so the runtime cannot validate the size of the caller's array. Passing an array with fewer than `GetCastableFormatsCount()` elements results in undefined behavior.
 
 #### Return values
 

@@ -787,6 +787,18 @@ HRESULT ResolveEncoderOutputMetadataCPU(
 
 <ins><!-- d3d12-review-inline:begin:video-encoding:retailvideo621:99:authored:cpu-call -->Resolves opaque metadata from an encoded picture into application-provided CPU memory. The application must ensure that GPU writes to the source have completed before calling this method. The encoder and effective picture resolution must support [CPU resolution](video-encoding-types.md#d3d12-feature-data-video-encoder-cpu-resolve).<!-- d3d12-review-inline:end:video-encoding:retailvideo621:99:authored:cpu-call --></ins>
 
+The method executes synchronously on the CPU timeline. `ResolveEncoderOutputMetadataCPU` must be called on the same `ID3D12VideoEncoder1` instance that was used (via `EncodeFrame1`) to produce the `HWLayoutMetadata` buffer being resolved.
+
+Applications can call this method from multiple threads concurrently:
+
+- **Same encoder, different frames:** Concurrent DDI calls are permitted. Whether they execute in parallel or are serialized internally is implementation-defined.
+- **Same encoder, same frame:** Concurrent calls writing different output kinds for the same `HWLayoutMetadata` (e.g., base metadata in one call, statistics in another) are permitted under the same rules as the different-frames case.
+- **Different encoder objects:** Concurrent DDI calls must be independent. A call on one encoder must not block a call on another.
+
+<ins><!-- d3d12-review-inline:begin:video-encoding:upstream-20261222:0:modified:regions -->When suballocating from a single `ID3D12Resource` buffer, each concurrent call to `EncodeFrame1` must use non-overlapping regions with appropriate offsets. `ResolveEncoderOutputMetadataCPU` and `ResolveEncoderOutputMetadata1` can read the same region after the write completes. Offsets must be multiples of `EncoderMetadataBufferAccessAlignment` from `D3D12_FEATURE_DATA_VIDEO_ENCODER_RESOURCE_REQUIREMENTS1`.<!-- d3d12-review-inline:end:video-encoding:upstream-20261222:0:modified:regions --></ins>
+
+Each call must write to non-overlapping regions of the output buffers, or use separate system memory allocations per call.
+
 #### Parameters
 
 [`pInputArguments`](video-encoding-types.md#d3d12-video-encoder-resolve-metadata-cpu-input-arguments)
@@ -887,9 +899,9 @@ A host might follow the steps outlined below to use the low level D3D12 API in a
 > | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCalcPrivateVideoEncoderHeapSize` | [`PFND3D12DDI_CALCPRIVATEVIDEOENCODERHEAPSIZE_0110_0`](#pfnd3d12ddi-calcprivatevideoencoderheapsize-0110-0) |
 > | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnCreateVideoEncoderHeap` | [`PFND3D12DDI_CREATEVIDEOENCODERHEAP_0110_0`](#pfnd3d12ddi-createvideoencoderheap-0110-0) |
 > | `D3D12DDI_DEVICE_FUNCS_VIDEO_0110` | `pfnDestroyVideoEncoderHeap` | [`PFND3D12DDI_DESTROYVIDEOENCODERHEAP_0080`](#pfnd3d12ddi-destroyvideoencoderheap-0080) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnResolveEncoderOutputMetadata` | [`PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0`](#pfnd3d12ddi-video-encode-resolve-output-metadata-0102-0) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnEncodeFrame` | [`PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0`](#pfnd3d12ddi-video-encode-frame-0103-0) |
-> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103` | `pfnResolveInputParamLayout` | [`PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0`](#pfnd3d12ddi-video-resolve-input-param-layout-0103-0) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117` | `pfnResolveEncoderOutputMetadata` | [`PFND3D12DDI_VIDEO_ENCODE_RESOLVE_OUTPUT_METADATA_0102_0`](#pfnd3d12ddi-video-encode-resolve-output-metadata-0102-0) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117` | `pfnEncodeFrame` | [`PFND3D12DDI_VIDEO_ENCODE_FRAME_0103_0`](#pfnd3d12ddi-video-encode-frame-0103-0) |
+> | `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117` | `pfnResolveInputParamLayout` | [`PFND3D12DDI_VIDEO_RESOLVE_INPUT_PARAM_LAYOUT_0103_0`](#pfnd3d12ddi-video-resolve-input-param-layout-0103-0) |
 
 <!-- d3d12-review-alert:end:video-encoding:ddi-table-associations:0:authored:migration-9439f3e82a1fd688-0 -->
 

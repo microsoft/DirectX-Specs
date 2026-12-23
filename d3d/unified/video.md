@@ -702,7 +702,7 @@ When the flag is not set, all of these functions may be set to `nullptr`.
 
 ### <ins><!-- d3d12-review-inline:begin:video:architecture:4:authored:encode-ddis -->Encode list lifecycle DDIs<!-- d3d12-review-inline:end:video:architecture:4:authored:encode-ddis --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:47:modified:revision -->In `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103`, [`pfnCloseCommandList`](#encode-close) and [`pfnResetCommandList`](#encode-reset) use the common
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:47:modified:revision -->In `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117`, [`pfnCloseCommandList`](#encode-close) and [`pfnResetCommandList`](#encode-reset) use the common
 `PFND3D12DDI_CLOSECOMMANDLIST` and `PFND3D12DDI_RESETCOMMANDLIST_0040`.
 [`ClearState`](#encode-clear-state) is not a dedicated slot in this table.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:47:modified:revision --></ins>
 

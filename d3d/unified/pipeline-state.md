@@ -2412,7 +2412,7 @@ Runtime pipeline state handle.
 
 ### Pipeline state selection
 
-`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetPipelineState` implements [SetPipelineState](#id3d12graphicscommandlist-setpipelinestate) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
+`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnSetPipelineState` implements [SetPipelineState](#id3d12graphicscommandlist-setpipelinestate) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.
 
 For drivers, the dynamic depth bias and strip-cut creation flags are only _hints_ about whether or not state is allowed to be changed. They do not alter the behavior of calls to `pfnSetPipelineState`. When setting the pipeline state, the depth bias state and IB strip cut must be set according to their descriptions in the pipeline state object, regardless of the presence of their corresponding dynamic flags.
 

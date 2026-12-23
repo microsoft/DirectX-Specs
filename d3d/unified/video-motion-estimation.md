@@ -817,7 +817,7 @@ The pixel height of the texture that the motion estimation operation was perform
 `pfnDestroyVideoMotionEstimator`, `pfnCalcPrivateVideoMotionVectorHeapSize`,
 `pfnCreateVideoMotionVectorHeap`, and `pfnDestroyVideoMotionVectorHeap`.<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:46:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion-estimation:architecture:5:modified:motion-slots -->Motion work uses the video encode queue table. In `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0103`, `pfnEstimateMotion` maps [`EstimateMotion`](#motion-estimate) to `PFND3D12DDI_ESTIMATE_MOTION_0053` and `pfnResolveVideoMotionVectorHeap` maps [`ResolveMotionVectorHeap`](#motion-resolve) to `PFND3D12DDI_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_0060`. See [encode list lifecycle DDIs](video.md#encode-list-driver).<!-- d3d12-review-inline:end:video-motion-estimation:architecture:5:modified:motion-slots --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion-estimation:architecture:5:modified:motion-slots -->Motion work uses the video encode queue table. In `D3D12DDI_COMMAND_LIST_FUNCS_VIDEO_ENCODE_0117`, `pfnEstimateMotion` maps [`EstimateMotion`](#motion-estimate) to `PFND3D12DDI_ESTIMATE_MOTION_0053` and `pfnResolveVideoMotionVectorHeap` maps [`ResolveMotionVectorHeap`](#motion-resolve) to `PFND3D12DDI_RESOLVE_VIDEO_MOTION_VECTOR_HEAP_0060`. See [encode list lifecycle DDIs](video.md#encode-list-driver).<!-- d3d12-review-inline:end:video-motion-estimation:architecture:5:modified:motion-slots --></ins>
 
 <a id="motion-driver-types"></a>
 

@@ -5682,7 +5682,7 @@ The group constant DDI copies `pSrcData` values during the call. Descriptor tabl
 
 #### Root binding DDIs
 
-The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).
+The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` entries participate in [runtime bypass](execution.md#work-command-handles).
 
 
 | Signature | Graphics member / API contract | Compute member / API contract |

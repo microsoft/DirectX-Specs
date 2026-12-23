@@ -1373,7 +1373,7 @@ typedef enum D3D12DDI_INDEX_BUFFER_STRIP_CUT_VALUE
 
 #### Input binding
 
-<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:input -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:input --></ins>
+<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:input -->The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` entries participate in [runtime bypass](execution.md#work-command-handles).<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:input --></ins>
 
 <!-- d3d12-review-context:begin:vertex-processing:latest-table:0:modified:input-slots -->
 | Member | Signature | API contract |
@@ -1457,7 +1457,7 @@ typedef enum D3D12DDI_PRIMITIVE_TOPOLOGY
 
 #### View instance mask
 
-<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:setviewinstancemask -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnSetViewInstanceMask` implements [SetViewInstanceMask](#setviewinstancemask) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:setviewinstancemask --></ins>
+<ins><!-- d3d12-review-inline:begin:vertex-processing:latest-table:0:modified:setviewinstancemask -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnSetViewInstanceMask` implements [SetViewInstanceMask](#setviewinstancemask) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:vertex-processing:latest-table:0:modified:setviewinstancemask --></ins>
 
 <a id="pfnd3d12ddi_setviewinstancemask_0114"></a>
 

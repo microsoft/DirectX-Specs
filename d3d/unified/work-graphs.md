@@ -3118,7 +3118,7 @@ At the API this is [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc), however the 
 
 ### Dispatch translation
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:latest-table:0:modified:dispatchgraph -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0114::pfnDispatchGraph` implements [DispatchGraph](#dispatchgraph) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:work-graphs:latest-table:0:modified:dispatchgraph --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:latest-table:0:modified:dispatchgraph -->`D3D12DDI_COMMAND_LIST_FUNCS_3D_0124::pfnDispatchGraph` implements [DispatchGraph](#dispatchgraph) and uses the [runtime bypass](execution.md#work-command-handles) command list handle.<!-- d3d12-review-inline:end:work-graphs:latest-table:0:modified:dispatchgraph --></ins>
 
 <a id="d3d12ddi_dispatch_mode_0108"></a>
 

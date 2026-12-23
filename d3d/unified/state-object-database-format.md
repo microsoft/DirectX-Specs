@@ -95,3 +95,92 @@ CREATE UNIQUE INDEX string_associations_partial_index ON string_associations(Val
 CREATE TABLE groups (Key BLOB NOT NULL PRIMARY KEY , Version INTEGER NOT NULL ,PSOKey BLOB  ,SOKey BLOB  ,FOREIGN KEY(PSOKey) REFERENCES pipeline_states(Key),FOREIGN KEY(SOKey) REFERENCES state_objects(Key));
 CREATE TABLE app_id (id INTEGER NOT NULL PRIMARY KEY , exe TEXT NOT NULL ,app_name TEXT NOT NULL ,engine_name TEXT  ,app_version INTEGER NOT NULL ,engine_version INTEGER NOT NULL )
 ```
+
+<a id="partial-programs"></a>
+
+## Partial graphics programs
+
+<ins><!-- d3d12-review-inline:begin:state-object-database-format:partial-programs:0:authored:schema -->The optional `PartialPrograms` feature extends the database for [attributed state objects](state-object-databases-and-identity.md#partial-program-attribution). Its tables are separate from the version 2 schema above.<!-- d3d12-review-inline:end:state-object-database-format:partial-programs:0:authored:schema --></ins>
+
+The first time a producer records a partial graphics program in a database session, the producer inserts a row into the `features` table with `name = "PartialPrograms"`, `version = 1`, and `policy = 1` (where `1` encodes the `Skip` policy), and materializes the partial-program tables described below.  Each state object that uses partial programs gets a row in `state_object_features` linking the state object to the feature row.
+
+A partial graphics program is stored as a paired row in `generic_programs` and a companion row in a new `partial_graphics_programs` table, both keyed by the same primary key.  The shared key is computed from the partial program's full identity (name, exports, common subobjects, `ProgramType`, and the partial-specific subobject keys), with the `ProgramType` field hashed in unconditionally so the resulting key cannot collide with any regular generic program's key.  Reading a partial graphics program is a JOIN of the two tables on `Key`.
+
+```sql
+CREATE TABLE partial_graphics_programs (
+    Key                              BLOB    NOT NULL PRIMARY KEY,
+    ProgramType                      INTEGER NOT NULL,
+    PrerasterizationFields           BLOB,
+    PixelShaderFields                BLOB,
+    OutputLinkageSignature           BLOB,
+    PrerasterizationOutputLinkageSig BLOB,
+    FOREIGN KEY(PrerasterizationFields)           REFERENCES partial_program_prerasterization_fields(Key),
+    FOREIGN KEY(PixelShaderFields)                REFERENCES partial_program_pixel_shader_fields(Key),
+    FOREIGN KEY(OutputLinkageSignature)           REFERENCES output_linkage_signatures(Key),
+    FOREIGN KEY(PrerasterizationOutputLinkageSig) REFERENCES prerasterization_output_linkage_signatures(Key));
+
+CREATE TABLE partial_program_prerasterization_fields (
+    Key                          BLOB    NOT NULL PRIMARY KEY,
+    ExcludePS                    INTEGER NOT NULL,
+    LateLinkInputLayoutSubobject INTEGER NOT NULL);
+
+CREATE TABLE partial_program_pixel_shader_fields (
+    Key                                 BLOB    NOT NULL PRIMARY KEY,
+    LineRasterizationMode               INTEGER NOT NULL,
+    ForcedSampleCount                   INTEGER NOT NULL,
+    AlphaToCoverageEnable               INTEGER NOT NULL,
+    DualSourceBlendEnable               INTEGER NOT NULL,
+    LateLinkRasterizerSubobject         INTEGER NOT NULL,
+    LateLinkBlendSubobject              INTEGER NOT NULL,
+    LateLinkSampleMaskSubobject         INTEGER NOT NULL,
+    LateLinkSampleDescSubobject         INTEGER NOT NULL,
+    LateLinkDepthStencilFormatSubobject INTEGER NOT NULL,
+    LateLinkRenderTargetFormatSubobject INTEGER NOT NULL,
+    LateLinkDepthStencilSubobject       INTEGER NOT NULL);
+
+CREATE TABLE output_linkage_signatures (Key BLOB NOT NULL PRIMARY KEY);
+CREATE TABLE prerasterization_output_linkage_signatures (Key BLOB NOT NULL PRIMARY KEY);
+
+CREATE TABLE output_linkage_elements (
+    Key            BLOB    NOT NULL PRIMARY KEY,
+    SemanticName   TEXT    NOT NULL,
+    SemanticIndex  INTEGER NOT NULL,
+    StartComponent INTEGER NOT NULL,
+    ComponentCount INTEGER NOT NULL);
+
+CREATE TABLE prerasterization_output_linkage_elements (
+    Key            BLOB    NOT NULL PRIMARY KEY,
+    SemanticName   TEXT    NOT NULL,
+    SemanticIndex  INTEGER NOT NULL,
+    StartComponent INTEGER NOT NULL,
+    ComponentCount INTEGER NOT NULL);
+
+CREATE TABLE so_to_partial_graphics_program_associations (
+    StateObjectKey            BLOB NOT NULL,
+    PartialGraphicsProgramKey BLOB NOT NULL,
+    FOREIGN KEY(StateObjectKey)            REFERENCES state_objects(Key),
+    FOREIGN KEY(PartialGraphicsProgramKey) REFERENCES partial_graphics_programs(Key),
+    UNIQUE(StateObjectKey, PartialGraphicsProgramKey));
+
+CREATE TABLE output_linkage_signature_to_element_associations (
+    OutputLinkageSignatureKey BLOB NOT NULL,
+    ElementKey                BLOB NOT NULL,
+    FOREIGN KEY(OutputLinkageSignatureKey) REFERENCES output_linkage_signatures(Key),
+    FOREIGN KEY(ElementKey)                REFERENCES output_linkage_elements(Key),
+    UNIQUE(OutputLinkageSignatureKey, ElementKey));
+
+CREATE TABLE prerasterization_output_linkage_signature_to_element_associations (
+    PrerasterizationOutputLinkageSignatureKey BLOB NOT NULL,
+    ElementKey                                BLOB NOT NULL,
+    FOREIGN KEY(PrerasterizationOutputLinkageSignatureKey) REFERENCES prerasterization_output_linkage_signatures(Key),
+    FOREIGN KEY(ElementKey)                                REFERENCES prerasterization_output_linkage_elements(Key),
+    UNIQUE(PrerasterizationOutputLinkageSignatureKey, ElementKey));
+```
+
+`partial_graphics_programs.ProgramType` stores the `D3D12_PARTIAL_GRAPHICS_PROGRAM_TYPE`.  The four FK columns are populated only when the corresponding subobject is present on the partial program's `ppSubobjects`; otherwise they are NULL.
+
+Common PSO state (input layout, blend desc, rasterizer desc, depth stencil desc, render target formats, view instancing, sample mask, sample desc, depth stencil format, primitive topology, IB strip cut value, flags, node mask) is reused as-is from the existing `generic_programs` schema and its sub-tables.  The export-string list for a partial program is recorded in `string_associations` keyed by the shared `Key`, the same mechanism used for generic-program exports.
+
+### Lazy materialization
+
+The partial-program tables are added to the database via `CREATE TABLE IF NOT EXISTS` the first time a partial program is recorded in a session.  A database written by a producer that does not have partial graphics programs compiled in will not contain these tables.  A consumer that does have partial graphics programs compiled in tolerates their absence by leaving the corresponding read statements uncompiled, so iteration of those tables yields zero rows.

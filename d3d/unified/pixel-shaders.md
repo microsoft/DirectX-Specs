@@ -1647,7 +1647,7 @@ See [Pixel shader driver creation](pipeline-state.md#driver-shader-objects) and 
 
 #### Shading rate and image binding
 
-In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114`, shading rate selection participates in [runtime bypass](execution.md#work-command-handles). Shading rate image binding uses driver handles.
+In `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124`, shading rate selection participates in [runtime bypass](execution.md#work-command-handles). Shading rate image binding uses driver handles.
 
 | Member | Signature | API contract |
 | --- | --- | --- |

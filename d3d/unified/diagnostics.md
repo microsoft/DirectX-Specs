@@ -402,6 +402,8 @@ void SetEnableDriverReportedMessages(BOOL Enable);
 
 When the debug layer is enabled and the driver supports reporting messages, the runtime can forward driver messages to the device [info queue](#debug-messages). This option corresponds to `D3D12_DEVICE_FLAG_DRIVER_REPORTED_MESSAGES_ENABLED`.
 
+If the app calls `SetEnableDriverReportedMessages` multiple times prior to `D3D12CreateDevice` returning, the most recent value wins. The setting is then fixed for the lifetime of that device. Toggle changes made after `D3D12CreateDevice` returns have no effect on already-created devices.
+
 #### Parameters
 
 `Enable`
@@ -1656,6 +1658,20 @@ The function returns `E_OUTOFMEMORY` for allocation failure. Other creation fail
 ### Scope of the info queue
 
 The device's `ID3D12InfoQueue` controls messages associated with that device/producer. A standalone queue holds only messages sent to it. Applications must not assume that storage, counters, filter stacks or callback delivery are process-wide settings. The callback mechanism supports multiple registrations without replacing another component's callback.
+
+### Driver-reported messages
+
+The device info queue receives driver messages when [driver reporting](#id3d12debug7-setenabledriverreportedmessages) is enabled and supported.
+
+Apps filter or suppress driver-sourced messages as a class by the sentinel ID (`D3D12_MESSAGE_ID_DRIVER_REPORTED_MESSAGE`) through the normal `ID3D12InfoQueue::PushStorageFilter` path.
+
+The runtime flushes driver-reported messages on an application thread from within `ExecuteCommandLists`, `Wait`, or queue destruction. The first two flush only for work the runtime has already observed to be complete. An application that submits work and then stops calling into that queue therefore may not observe its messages until another queue on the same device flushes, or until the queue is destroyed.
+
+The runtime never waits for work to complete in order to flush. Completion is observed by polling a fence the runtime maintains on the queue. That fence advances only as the application signals the queue, so an application that submits work but never calls `ID3D12CommandQueue::Signal` may see no flush from that queue until it is destroyed.
+
+The flush itself is device-wide rather than scoped to the queue that triggered it, so a flush issued from one queue is an opportunity for the driver to report messages for work on any queue, and an idle queue's messages can still reach the application through a different, active queue. Queue destruction flushes unconditionally, including for submissions the GPU has not finished; the driver may have nothing to report for those yet, and no further flush follows for that queue.
+
+When the device is removed, the runtime flushes messages synchronously the first time it surfaces `DXGI_ERROR_DEVICE_REMOVED` (or related error) to the app. This device-removal flush is in addition to the regular flush points. It is invoked at most once per device.
 
 <a id="infoqueue-types"></a>
 
@@ -2972,9 +2988,13 @@ typedef enum D3D12_USER_DEFINED_ANNOTATION_MODE
 
 The runtime handles annotations without forwarding them to the driver. This is the default.
 
+In this mode the runtime does not retain a copy of marker data.
+
 `D3D12_USER_DEFINED_ANNOTATION_MODE_DRIVER_RETAIL`
 
 On supporting drivers, the runtime forwards markers, event boundaries and names for supported device children. The device itself does not forward its name.
+
+Setting `DRIVER_RETAIL` succeeds even without driver support. In this case, the runtime still copies and tracks marker data, but marker and naming APIs make no annotation DDI calls.
 
 <a id="id3d12devicetools2-setuserdefinedannotationmode"></a>
 
@@ -4753,6 +4773,14 @@ void SetDumpFileCallbacks(
 
 The method sets the application callbacks for dump creation. The callbacks may overlap final device destruction. Neither callback may acquire or release owning references to the device or call APIs that require the global runtime lock, such as device creation.
 
+Device destruction waits for an in-progress callback to return, and no callback starts after destruction has begun. As a result, the device and its `ID3D12DeviceDumpFile` interface remain valid for the duration of each callback, without any additional reference or synchronization by the application.
+
+To call `ID3D12DeviceDumpFile` methods from a callback, obtain the interface before setting the callbacks, and store a non-owning pointer to it in application-owned state that the callback can access (the callbacks do not receive a device or context parameter). Use that pointer only inside the callback.
+
+The callbacks may take application-owned locks, but must not wait on a lock that an application thread can hold while releasing its last reference to the device. Final release waits for the callback to return, so this would deadlock.
+
+The only `ID3D12DeviceDumpFile` methods that may be called from the callbacks are `AddBlobToDumpFile` (begin callback only) and `GetDeviceErrorCode`. Other device or interface methods must not be called from the callbacks.
+
 #### Parameters
 
 [`pBeginCallback`](#d3d12_dumpfilebegincallback)
@@ -4845,7 +4873,7 @@ Input. An application-defined value associated with the blob.
 
 #### Return values
 
-The method returns `S_OK` after copying the data. It returns `DXGI_ERROR_UNSUPPORTED` in a 32-bit Windows process. On 64-bit Windows the runtime returns `E_FAIL` outside the begin callback. The debug layer validates the blob before this callback check. Without the debug layer the runtime validates it after the check. Validation returns `E_INVALIDARG` for a null pointer or zero size and `E_OUTOFMEMORY` if the aggregate blob size exceeds the storage limit.
+The method returns `S_OK` after copying the data. It returns `DXGI_ERROR_UNSUPPORTED` in a 32-bit Windows process. On 64-bit Windows the runtime returns `E_FAIL` outside the begin callback. The debug layer validates the blob before this callback check. Without the debug layer the runtime validates it after the check. Validation returns `E_INVALIDARG` for a null pointer or zero size and `E_OUTOFMEMORY` if adding the blob would exceed the 2 MB total blob-data limit, excluding metadata.
 
 <a id="id3d12devicedumpfile-retaindumpfile"></a>
 

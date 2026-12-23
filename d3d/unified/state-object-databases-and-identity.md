@@ -1660,6 +1660,18 @@ HRESULT FindStateObjectDesc1(
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-filtering:0:authored:edit-45 -->When the database reader does not recognize a feature or its version, the feature’s policy determines whether to reject the database, skip affected entries or ignore the feature. Enumeration omits entries marked for skipping. Counts include them. The description find methods on both database interfaces return `DXGI_ERROR_NOT_FOUND` for a skipped entry, including searches with `NO_DESERIALIZE`. [`FindObjectVersion`](#id3d12stateobjectdatabase-findobjectversion) can still retrieve the group version. `GetStateObjectDependencies` can report keys for skipped entries.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-filtering:0:authored:edit-45 --></ins>
 
+<a id="partial-program-attribution"></a>
+
+### Partial graphics program attribution
+
+The State Object Database records [partial graphics programs](state-objects.md#partial-graphics-programs) as an optional feature named [`PartialPrograms`](state-object-database-format.md#partial-programs) at version 1 with `Skip` policy.
+
+Attribution is collected on a state object when:
+
+- The state object contains a subobject of one of the partial-program types: `D3D12_STATE_SUBOBJECT_TYPE_PARTIAL_GRAPHICS_PROGRAM`, `D3D12_STATE_SUBOBJECT_TYPE_OUTPUT_LINKAGE_SIGNATURE`, `D3D12_STATE_SUBOBJECT_TYPE_PRERASTERIZATION_OUTPUT_LINKAGE_SIGNATURE`, `D3D12_STATE_SUBOBJECT_TYPE_PRERASTERIZATION_SHADERS_PARTIAL_PROGRAM_FIELDS`, or `D3D12_STATE_SUBOBJECT_TYPE_PIXEL_SHADER_PARTIAL_PROGRAM_FIELDS`.
+- The state object contains a `D3D12_STATE_OBJECT_CONFIG` subobject carrying any of `D3D12_STATE_OBJECT_FLAG_FULL_SPECIALIZATION`, `D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK`, or `D3D12_STATE_OBJECT_FLAG_PREFER_MINIMAL_LINK_BACKGROUND_SPECIALIZE`.
+- The state object inherits the feature transitively from its `AddToStateObject` parent or from an `EXISTING_COLLECTION` / `EXISTING_COLLECTION_BY_KEY` reference whose target is itself attributed to the feature.
+
 <a id="id3d12stateobjectdatabase1-getpipelinestatedesccount"></a>
 
 ### ID3D12StateObjectDatabase1::GetPipelineStateDescCount

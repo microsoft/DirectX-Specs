@@ -92,12 +92,13 @@ typedef struct D3D12_FEATURE_DATA_EXPLICIT_PSDBS {
 
 `ExplicitPsdbsSupported`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:6:authored:edit-18 -->[out] `TRUE` if the device supports explicitly selecting a precompiled shader
-database (PSDB). To open a `FILE` or `REGISTERED` session or select any
+[out] `TRUE` if the driver supports Advanced Shader Delivery and the runtime supports explicit PSDBs. Returns `FALSE` on non-Win32 platforms.
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:0:authored:identity -->To open a `FILE` or `REGISTERED` session or select any
 non-null session for precompiled lookup, the application must also configure an
 [application identity](state-object-databases-and-identity.md#id3d12applicationidentity-setapplicationidentity)
 before creating the device. Automatic registration discovery and executable
-name fallback do not supply this input.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:6:authored:edit-18 --></ins>
+name fallback do not supply this input.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:0:authored:identity --></ins>
 
 <a id="cache-sessions"></a>
 
@@ -383,11 +384,22 @@ for the current adapter family. The name `default` is reserved for
 
 `Flags`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:18:authored:edit-20 -->`NONE` allows creation. `OPEN_EXISTING_ONLY` requires an existing file.
-`READ_ONLY` also requires an existing file and excludes `ALLOW_CACHE_RESET`,
-`TRIM_WHEN_FULL` and `RESERVE_MAXIMUM_SIZE`. For both disk and file modes,
-trimming and reservation require their corresponding [support bits](#cache-support)
-and writable access. Reservation also requires a nonzero size limit.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:18:authored:edit-20 --></ins>
+Controls database access, creation, and storage behavior.
+
+Flag names in the following table omit the `D3D12_SHADER_CACHE_SESSION_FILE_FLAG_` prefix.
+
+| Flag | Meaning |
+| --- | --- |
+| `NONE` | Open or create the database for read-write access. |
+| `READ_ONLY` | Open an existing database for read-only access. Store operations do not modify the database. If the database is missing, `CreateShaderCacheSession1` returns `DXGI_ERROR_NOT_FOUND`. |
+| `TRIM_WHEN_FULL` | Automatically evict entries to make room when the database reaches its effective maximum size. This flag does not require a non-zero `D3D12_CACHE_FILE_DESC::MaximumSizeBytes`. |
+| `RESERVE_MAXIMUM_SIZE` | Reserve storage for the maximum size specified by `D3D12_CACHE_FILE_DESC::MaximumSizeBytes`. Requires a non-zero maximum size and `D3D12_SHADER_CACHE_SUPPORT_RESERVE_MAXIMUM_SIZE` in `D3D12_FEATURE_DATA_SHADER_CACHE::SupportFlags`. |
+| `OPEN_EXISTING_ONLY` | Open an existing database without creating a missing file. If the database is missing, `CreateShaderCacheSession1` returns `DXGI_ERROR_NOT_FOUND`. This flag does not make the session read-only. |
+| `ALLOW_CACHE_RESET` | Allow an incompatible existing database to be cleared and recreated. Without this flag, an incompatible database causes session creation to fail with `DXGI_ERROR_CACHE_CORRUPT`. See [Compatibility](#compatibility). |
+
+Unknown flag values are invalid. `READ_ONLY` cannot be combined with `TRIM_WHEN_FULL`, `RESERVE_MAXIMUM_SIZE`, or `ALLOW_CACHE_RESET`.
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:1:authored:disk -->For both `DISK` and `FILE`, trimming and reservation require their corresponding [support bits](#cache-support) and writable access. Reservation also requires a nonzero size limit.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:1:authored:disk --></ins>
 
 ##### D3D12_CACHE_FILE_DESC
 
@@ -400,13 +412,15 @@ Both kinds reside in the same file.<!-- d3d12-review-inline:end:shader-delivery-
 
 `MaximumSizeBytes`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:17:authored:edit-20 -->Maximum file size in bytes. Both this field and `Disk.MaximumValueFileSizeBytes`
-accept zero for the default and have an upper bound of `1073741823 * 4096`
-bytes.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:17:authored:edit-20 --></ins>
+The maximum database size requested, in bytes. Zero does not impose a new size limit. If the database has a persisted size limit, opening it preserves that limit unless a larger value is requested. Zero or a smaller value does not reduce it.
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:2:authored:limit -->Both this field and `Disk.MaximumValueFileSizeBytes` have an upper bound of `1073741823 * 4096` bytes. To lower the maximum on a writable cache, use [`TrimTo`](#id3d12shadercachesession1trimto) with a nonzero size and `D3D12_SHADER_CACHE_TRIM_FLAG_NONE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:2:authored:limit --></ins>
 
 `pPath`
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:49:modified:edit -->The application must supply a non-null path. It must not name the file registered for `default` for this adapter family.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:49:modified:edit --></ins>
+
+<a id="compatibility"></a>
 
 #### Compatibility
 
@@ -747,6 +761,8 @@ non-null and the size nonzero. Each typed value associates one `Type` with
 application must not repeat a type in one call. `ValueSize` counts bytes
 at `pValue`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:31:authored:edit-23 --></ins>
 
+<a id="typed-cache-lookup"></a>
+
 ### ID3D12ShaderCacheSession1::FindValue1
 
 #### Declaration
@@ -763,7 +779,9 @@ HRESULT FindValue1(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:32:authored:edit-24 -->Looks up the requested value types for a key.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:32:authored:edit-24 --></ins>
+`FindValue1` looks up the requested types for a key. Requesting `D3D12_CACHE_VALUE_TYPE_OBJECT_CODE` retrieves the same value as [`ID3D12ShaderCacheSession::FindValue`](#id3d12shadercachesession-findvalue).
+
+Unlike `ID3D12ShaderCacheSession::FindValue`, `FindValue1` does not produce a debug layer message when the key is not found.
 
 #### Parameters
 
@@ -773,15 +791,21 @@ HRESULT FindValue1(
 
 `pTypedValues`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:34:authored:edit-24 -->[in, out] Array of requests. Supply each type and buffer capacity. The method reports the value size in `ValueSize`. To query a size, pass zero for `ValueSize` and null for `pValue` with no allocation callback.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:34:authored:edit-24 --></ins>
+[in, out] An array of `NumTypedValues` [D3D12_CACHE_TYPED_VALUE](#typed-cache-entries) entries. Each entry specifies a type to look up and receives the size or contents of the corresponding value.
+
+On input, `ValueSize` specifies the size in bytes of the buffer pointed to by `pValue`. Use zero when querying size or using the allocation callback. For each value found:
+
+- If `ValueSize` is nonzero, `pValue` must point to a buffer of that size. The method writes the required size to `ValueSize`. If the buffer is large enough, the method copies the value into it. Otherwise, the method returns `DXGI_ERROR_MORE_DATA` without copying that value.
+- To perform a size check, use a null `pValue` with a zero `ValueSize` for the types to query and a null `pCallbackFunc`. `ValueSize` is nonzero for a cached value type.
+- If `ValueSize` is zero, `pCallbackFunc` is non-null and `pValue` is null, the method calls `pCallbackFunc` to allocate a buffer and copies the value into it. The method writes the allocated buffer pointer to `pValue` and the actual size to `ValueSize`.
 
 `NumTypedValues`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:35:authored:edit-24 -->Number of requests. Zero tests only for the key and permits a null array.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:35:authored:edit-24 --></ins>
+To check if a key exists without retrieving any values, pass `NumTypedValues` as 0 with `pTypedValues` set to null.
 
 `pCallbackFunc`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:36:authored:edit-24 -->[in, optional] Allocation callback for retrieved values.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:36:authored:edit-24 --></ins>
+[in, optional] Allocation callback for retrieved values. <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:3:authored:allocator -->The method passes the size in bytes of each value requiring allocation and `pContext` to the callback. If the callback returns null, the method returns `E_OUTOFMEMORY`. The application must release any buffers returned by its allocator, even when the call fails. For example, the first allocation may succeed and a subsequent allocation may fail.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:3:authored:allocator --></ins>
 
 `pContext`
 
@@ -789,11 +813,11 @@ HRESULT FindValue1(
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:38:authored:edit-24 -->The method returns `S_OK` for a successful probe or lookup,
-`DXGI_ERROR_NOT_FOUND` for a miss, `DXGI_ERROR_MORE_DATA` for insufficient
-buffer capacity. Invalid keys,
-arrays or types return `E_INVALIDARG`. An unavailable session returns
-`DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`. Cache errors can propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:38:authored:edit-24 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:4:authored:results -->For a key-only probe, the method returns `S_OK` for a hit or `DXGI_ERROR_NOT_FOUND` for a miss. For a nonempty request, the method looks up only the requested types. It returns `DXGI_ERROR_NOT_FOUND` if none are found. If at least one is found and retrieval succeeds, the method returns `S_OK` and sets `ValueSize` to zero for each missing type. A failure to retrieve one value can leave other values in the array populated.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:4:authored:results --></ins>
+
+`MEMORY`, `DISK`, `FILE`, and `REGISTERED` sessions accept `D3D12_CACHE_VALUE_TYPE_OBJECT_CODE` and `D3D12_CACHE_VALUE_TYPE_METADATA`. Requesting `D3D12_CACHE_VALUE_TYPE_DEBUG_PDB`, `D3D12_CACHE_VALUE_TYPE_PERFORMANCE_DATA`, an unknown type, or a duplicate type in the same call returns `E_INVALIDARG`.
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:5:authored:lookup-errors -->Invalid keys or arrays return `E_INVALIDARG`. An unavailable session returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`. Cache errors can propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:5:authored:lookup-errors --></ins>
 
 ### ID3D12ShaderCacheSession1::StoreValue1
 
@@ -820,7 +844,7 @@ HRESULT StoreValue1(
 
 `pTypedValues`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:41:authored:edit-25 -->[in] A required array of typed input values.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:41:authored:edit-25 --></ins>
+[in] A required array of typed input values. Each value must have a non-zero size. Only one value per type may be stored at a time. The supported value types are the same as for [FindValue1](#id3d12shadercachesession1findvalue1).
 
 `NumTypedValues`
 
@@ -828,15 +852,21 @@ HRESULT StoreValue1(
 
 `Flags`
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:43:authored:edit-25 -->`NONE` requests an ordinary insertion. `OVERWRITE` permits replacement. `DO_NOT_EVICT` requests protection of the stored entry from eviction. Without the corresponding [support bits](#cache-support), the cache can perform an ordinary insertion instead.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:43:authored:edit-25 --></ins>
+| Flag | Meaning |
+| --- | --- |
+| `D3D12_SHADER_CACHE_STORE_FLAG_NONE` | Store new values without replacing existing values for the same key and type. |
+| `D3D12_SHADER_CACHE_STORE_FLAG_OVERWRITE` | Replace existing values for the supplied key and value types. Values of types not supplied by the call are unchanged. |
+| `D3D12_SHADER_CACHE_STORE_FLAG_DO_NOT_EVICT` | Exclude the entry from automatic eviction. |
+
+Check [`D3D12_FEATURE_DATA_SHADER_CACHE::SupportFlags`](#cache-support) for `D3D12_SHADER_CACHE_SUPPORT_STORE_OVERWRITE` and `D3D12_SHADER_CACHE_SUPPORT_STORE_DO_NOT_EVICT` before relying on the corresponding flag's behavior. If `D3D12_SHADER_CACHE_SUPPORT_STORE_OVERWRITE` is not reported, `OVERWRITE` is ignored and the call performs an ordinary store. `DO_NOT_EVICT` is ignored when the shader cache implementation does not support it.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:44:authored:edit-25 -->The method returns `S_OK` on success. Invalid key, array, type or flag
-arguments return `E_INVALIDARG`. A duplicate key can return
-`DXGI_ERROR_ALREADY_EXISTS`. Space and allocation failures can return
+Unless `D3D12_SHADER_CACHE_STORE_FLAG_OVERWRITE` is specified and supported, this API returns `DXGI_ERROR_ALREADY_EXISTS` if a value with the supplied key and one of the supplied types already exists.
+
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:6:authored:store-errors -->The method returns `S_OK` on success. Invalid keys, a null array, a zero count, invalid or duplicate types and unknown flags return `E_INVALIDARG`. Space and allocation failures can return
 `DXGI_ERROR_CACHE_FULL` and `E_OUTOFMEMORY`, respectively. An unavailable
-session returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:44:authored:edit-25 --></ins>
+session returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:6:authored:store-errors --></ins>
 
 ### ID3D12ShaderCacheSession1::GetSessionInfo
 
@@ -1076,6 +1106,8 @@ Enabling or disabling caches without developer mode returns
 <a id="cache-control-scope"></a>
 
 #### Scope and failure ordering
+
+`D3D12_SHADER_CACHE_CONTROL_FLAG_CLEAR` has no effect with `D3D12_SHADER_CACHE_KIND_FLAG_PSDB`.
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:4:authored:edit-17 -->`CLEAR` skips read-only sessions. Disabling a cache kind makes its sessions unavailable
 for lookup. It does not replace the [selected session](runtime-cache-discovery.md#psdb-selection).<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:4:authored:edit-17 --></ins>

@@ -1562,7 +1562,7 @@ typedef RECT D3D12DDI_RECT;
 
 #### Rasterizer state setters
 
-The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0114` entries participate in [runtime bypass](execution.md#work-command-handles).
+The following `D3D12DDI_COMMAND_LIST_FUNCS_3D_0124` entries participate in [runtime bypass](execution.md#work-command-handles).
 
 | Member | Signature | API contract |
 | --- | --- | --- |

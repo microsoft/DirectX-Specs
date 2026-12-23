@@ -337,7 +337,7 @@ The feature IIDs identify the requested set. The configuration size array associ
 
 ### Asynchronous command fallback
 
-The [runtime fallback](resource-operations.md#async-runtime-fallback) adds overhead, so it is disabled by default. To allow fallback, call [`SetFallbackLayerEnabled`](#setfallbacklayerenabled) before creating the device.
+The [runtime fallback](resource-operations.md#async-runtime-fallback) adds overhead, so it is disabled by default. To allow fallback, call [`SetFallbackLayerEnabled`](#setfallbacklayerenabled) before creating the device. The [forced fallback setting](resource-operations.md#async-runtime-fallback) is independent of this permission.
 
 The application can obtain `ID3D12AsyncCommandsFallback` using `CLSID_D3D12AsyncCommandsFallback` with [D3D12GetInterface](#d3d12getinterface) for the global configuration or [GetConfigurationInterface](#id3d12devicefactory-getconfigurationinterface) for a device factory. The [device configuration](#d3d12_device_flags) records permission in `D3D12_DEVICE_FLAG_ASYNC_COMMANDS_FALLBACK_ENABLED`.
 
@@ -1500,12 +1500,14 @@ The size in bytes of the selected structure.
 
 `SDKVersion`
 
-The Agility SDK version the application was built against, given by `D3D12_SDK_VERSION`.
+The Agility SDK version the application was built against, given by `D3D12_SDK_VERSION`, limited to a version supported by the device runtime.
+
+For retail SDK versions, use `min(componentSDKVersion, deviceRuntimeSDKVersion)`. Query the device for `ID3D12DeviceConfiguration` and check the returned `HRESULT` before reading [`GetDesc().SDKVersion`](#id3d12deviceconfiguration-getdesc), rather than using the application's exported `D3D12SDKVersion`. This allows a newer component to query an older runtime while retaining clamping for an older component querying a newer runtime.
 
 #### Return values
 
 If `SDKVersion` specifies a retail SDK newer than the runtime supports,
-the method returns `E_INVALIDARG` before querying the device.
+the method returns `E_INVALIDARG` without querying capabilities or modifying `pFeatureSupportData`.
 Otherwise, the [return values of `CheckFeatureSupport`](#id3d12device-checkfeaturesupport) apply.
 
 <a id="d3d12_feature"></a>
@@ -1571,6 +1573,7 @@ Selector names omit the `D3D12_FEATURE_` prefix. `FeatureSupportDataSize` is `si
 | `ASYNC_COMMANDS` | 63 | — | [`D3D12_FEATURE_DATA_ASYNC_COMMANDS`](resource-operations.md#d3d12_feature_data_async_commands) |
 | `BARRIER_LAYOUT` | 64 | `CommandListType`, `Layout` input; `Supported` output | [`D3D12_FEATURE_DATA_BARRIER_LAYOUT`](#d3d12_feature_data_barrier_layout) |
 | `D3D12_OPTIONS22` | 65 | — | [`D3D12_FEATURE_DATA_D3D12_OPTIONS22`](devices-and-capabilities.md#d3d12_feature_data_d3d12_options22) |
+| `PARTIAL_GRAPHICS_PROGRAMS` | 67 | — | [`D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS`](state-objects.md#d3d12_feature_data_partial_graphics_programs) |
 | `DUMP_FILE` | 71 | — | [`D3D12_FEATURE_DATA_DUMP_FILE`](diagnostics.md#d3d12_feature_data_dump_file) |
 | `VARIABLE_GROUPSHARED_LIMITS` | 72 | — | [`D3D12_FEATURE_DATA_VARIABLE_GROUPSHARED_LIMITS`](#d3d12_feature_data_variable_groupshared_limits) |
 | `USER_DEFINED_ANNOTATION` | 73 | — | [`D3D12_FEATURE_DATA_USER_DEFINED_ANNOTATION`](diagnostics.md#d3d12_feature_data_user_defined_annotation) |
@@ -2978,7 +2981,7 @@ Both tiers require driver support for fence barriers and device support for [enh
 | --- | --- |
 | `D3D12_FENCE_BARRIERS_TIER_NOT_SUPPORTED` | No support for fence barriers. |
 | `D3D12_FENCE_BARRIERS_TIER_1` | The selected node and command list type support [`SignalBarrier`](synchronization.md#signal-barrier) and [`WaitBarrier`](synchronization.md#wait-barrier). |
-| `D3D12_FENCE_BARRIERS_TIER_2` | Tier 2 includes Tier 1 support. It requires [native GPU fences](execution.md#native-fence-callbacks) and hardware scheduling extended log support for the selected node and command list type. If the driver reports Tier 2 without that log support, the runtime reports Tier 1 instead. |
+| `D3D12_FENCE_BARRIERS_TIER_2` | Tier 2 includes Tier 1 support. It requires [native GPU fences](execution.md#native-fence-callbacks) and [hardware scheduling extended log support](execution.md#ddi-extended-log-support) for the selected node and command list type. If the driver reports Tier 2 without that log support, the runtime reports Tier 1 instead. |
 
 <a id="d3d12-fence-barriers-support-flags"></a>
 
@@ -3198,6 +3201,42 @@ typedef struct D3D12_FEATURE_DATA_LINEAR_ALGEBRA_SUPPORT
 | Member | Description |
 | --- | --- |
 | `LinearAlgebraTier` | [out] `D3D12_LINEAR_ALGEBRA_TIER_NOT_SUPPORTED` indicates no linear algebra support. `D3D12_LINEAR_ALGEBRA_TIER_1_0` indicates tier 1.0. Use the [operation query](#d3d12_feature_data_linear_algebra_matrix_operation_support) to check a configuration or [enumerate configurations](#d3d12_feature_data_linear_algebra_operation_enumeration) to discover supported types and shapes. See [matrix layout conversion](resource-operations.md#matrix-layout-conversion) for how the tier affects destination sizing and conversion. |
+
+##### Tier 1 matrix-matrix multiplication
+
+The requirements below apply to wave-scope multiplication. Thread group multiplication is optional at tier 1. If it is supported, the same type and native dimension requirements apply.
+
+A          |  B         | Acc.  | Native   |
+------------|------------|---------|----------|
+  UInt8     |  UInt8     |  SInt32 | Required |
+  SInt8     |  SInt8     |  SInt32 | Required |
+  Fp16      |  Fp16      |  Fp16   | Optional |
+
+Tier 1 requires support for all three rows. Native execution is optional for Fp16. It is valid for drivers to use higher internal precision for Fp16 multiplication and then convert final results to Fp16. Drivers may expose mixed-signedness A/B combinations through the [operation query](#d3d12_feature_data_linear_algebra_matrix_operation_support) and [enumeration](#matrix-entries).
+
+Every dimension of a reported native tile shape must be a power of two. For a supported wave-scope or thread group scope data type, there must be at least one reported shape whose *largest* component is less than or equal to 16 for types that are 16-bit or larger, or whose largest component is at most 256 bits (32 elements for 8-bit types) for types that are smaller than 16-bit. This ensures that 16x16x16 will always be a valid tile shape for 16-bit types, and 32x32x32 for 8-bit types.
+
+Applications that want to use smaller shapes will need to query them on a case-by-case basis. Hardware that wants to expose larger tile sizes must do so alongside a size that meets this requirement.
+
+##### Tier 1 vector-matrix multiplication
+
+Vector    | Matrix   | Result | Native inputs | Native outputs |
+----------|----------|--------|---------------|----------------|
+SInt8     | SInt8    | SInt32 | Required      | Required       |
+UInt8     | UInt8    | SInt32 | Required      | Required       |
+Fp16      | Fp16     | Fp16   | Required      | Optional       |
+Fp8_E4M3  | Fp8_E4M3 | Fp16   | Optional      | Optional       |
+Fp8_E5M2  | Fp8_E5M2 | Fp16   | Optional      | Optional       |
+
+The implementation must accept every row. `Required` means the corresponding inputs or outputs must be native. `Optional` allows emulation, including the multiply itself. The [operation query](#d3d12_linear_algebra_multiplication_support_flags) reports the emulation strategy via `EMULATED_INPUTS` and `EMULATED_OUTPUTS`.
+
+Integer signedness is not required to match between the vector type and the matrix type. Every row in the table happens to list matched-signedness combinations because mixed-signedness support is not part of the Tier 1 contract, but a driver may expose any mixed-signedness combination as an additional capability through the granular and enumeration queries.
+
+Bias types matching the result type must be supported, as well as `NONE` (no bias). Both emulation of the conversion to FP8 and emulation of FP8-to-FP16 multiplication are allowed. Transposing loads and stores are not required for any format. There is no Tier 1 requirement on thread-scope vector-matrix multiplication dimensions.
+
+##### Tier 1 outer product and accumulation store
+
+Tier 1 requires no specific formats for outer products or accumulation stores. Accumulation store requires atomic addition to memory, either for vectors or matrices. Optional formats for accumulation stores are FP16 and FP32.
 
 <a id="d3d12_feature_data_linear_algebra_matrix_operation_support"></a>
 
@@ -3936,7 +3975,8 @@ The table lists the latest query payload layouts. `DataSize` is `sizeof` the lis
 | `D3D12DDI_APPLICATION_SPECIFIC_DRIVER_STATE_113` | 1094 | — | `D3D12DDI_FEATURE_DATA_APPLICATION_SPECIFIC_DRIVER_STATE_113` |
 | `OPTIONS_0118` | 1095 | — | `D3D12DDI_OPTIONS_DATA_0118` |
 | `OPTIONS_0122` | 1105 | — | [`D3D12DDI_OPTIONS_DATA_0122`](#d3d12ddi_options_data_0122) |
-| `0126_FENCE_BARRIERS_SUPPORT` | 1113 | — | `D3D12DDICAPS_FENCE_BARRIERS_SUPPORT_DATA_0126` |
+| `0126_FENCE_BARRIERS_SUPPORT` | 1113 | — | [`D3D12DDICAPS_FENCE_BARRIERS_SUPPORT_DATA_0126`](execution.md#ddi-fence-barrier-support) |
+| `0128_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT` | 1116 | — | [`D3D12DDICAPS_HARDWARE_SCHEDULING_EXTENDED_LOG_SUPPORT_DATA_0128`](execution.md#ddi-extended-log-support) |
 
 <a id="driver-responsibilities"></a>
 
