@@ -87,7 +87,7 @@ The field name must identify a supported restriction field, and `pValue` must no
 
 Returns `S_OK` on success. A failed call leaves the existing queue unchanged. Replacing or removing the queue releases the factory's reference to the previous queue.
 
-See [Error Handling](#error-handling) for restriction HRESULTs and InfoQueue messages. See [PIX Implementation](#pix-implementation) for standalone queue creation and assignment.
+See [Error Handling](#error-handling) for HRESULTs and InfoQueue messages. See [PIX Implementation](#pix-implementation) for standalone queue creation and assignment.
 
 Applications configure all restrictions they want and then create the device through the corresponding factory. They cannot be changed on an existing device and do not automatically affect other factories or devices in the process.
 
@@ -183,7 +183,7 @@ The D3DConfig library stores external restrictions as persistent application set
 ### PIX Integration
 PIX owns the GPU profile format, storage, and selection experience. PIX reads a GPU profile and translates its entries into FeatureRestriction settings. Before starting the target application, PIX stores the settings through the shared D3DConfig library. PIX already uses selected functions from this library, including `ResetSettingsToDefault` for its Reset D3D Settings operation. Changing the profile does not affect an existing device.
 
-PIX integration must collect and display restriction error and warning messages from the target process through a standalone `ID3D12InfoQueue`. For explicit factories, PIX must assign a queue through `SetFeatureRestrictionInfoQueue` when wrapping the factory, before forwarding restriction setters or device creation. PIX must retain its own queue reference and collect messages. SDKLayers is loaded to create the standalone queue, but validation is not enabled. See [Error Handling](#error-handling) for restriction HRESULTs and message contents. See [PIX Implementation](#pix-implementation) for queue creation, factory attachment, and message collection.
+PIX integration must collect and display restriction error and warning messages from the target process through a standalone `ID3D12InfoQueue`. For explicit factories, PIX must assign a queue through `SetFeatureRestrictionInfoQueue` when wrapping the factory, before forwarding restriction setters or device creation. PIX must retain its own queue reference and collect messages. SDKLayers is loaded to create the standalone queue, but validation is not enabled. See [Error Handling](#error-handling) for HRESULTs and message contents. See [PIX Implementation](#pix-implementation) for queue creation, factory attachment, and message collection.
 
 ### Responsibilities
 
@@ -375,7 +375,7 @@ HRESULT DeviceConfiguration::SetFeatureRestrictionFieldInternal(
 
 `UpdateFromFeatureRestrictionValues` uses `OpenAppRegKey` to open the matching application key, then reads names and DWORD values from its `FeatureRestriction` subkey. A missing subkey means no external restrictions are configured. It converts feature names to `D3D12_FEATURE` values and each DWORD to the field's declared type, then calls `SetFeatureRestrictionFieldInternal` to validate and store it. Missing fields keep their override bits unset. The loader skips features already configured through the two restriction setters.
 
-Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader reports the restriction HRESULT through the factory's assigned `ID3D12InfoQueue`, if any, and returns it. Device creation fails with that HRESULT. See [Error Handling](#error-handling).
+Returns `S_OK` when loading succeeds or no restrictions are configured. If a restriction is invalid, the loader reports `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_INVALID` through the factory's assigned `ID3D12InfoQueue`, if any, and returns `E_INVALIDARG`. Device creation fails with `E_INVALIDARG`. See [Error Handling](#error-handling).
 
 `SetFeatureRestrictionInternal` validates the whole restriction structure and copies its restrictable fields into the factory state. The public `SetFeatureRestriction` method uses this helper.
 
@@ -486,28 +486,32 @@ See [CacheHeapCaps Mapping](#cacheheapcaps-mapping) for heap capabilities calcul
 [Appendix A](#appendix-a-supported-feature-data-structures) lists excluded features and fields with the reason for each exclusion.
 
 ### Error Handling
-`SetFeatureRestriction()` and `SetFeatureRestrictionField()` return `S_OK` when the restriction is accepted and a failed HRESULT when it is rejected. A failed call leaves the existing restrictions unchanged. Invalid feature identifiers or field names, null pointers other than a supported removal request, incorrect sizes, and invalid field values return `E_INVALIDARG`. An attempt to restrict an excluded field returns `D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT`. Standard failures such as `E_OUTOFMEMORY` keep their existing HRESULTs.
+`SetFeatureRestriction()` and `SetFeatureRestrictionField()` return `S_OK` when the restriction is accepted and a failed HRESULT when it is rejected. A failed call leaves the existing restrictions unchanged. Invalid feature identifiers or field names, null pointers other than a supported removal request, incorrect sizes, and invalid field values return `E_INVALIDARG`. An attempt to restrict an excluded field returns `E_INVALIDARG`. Standard failures such as `E_OUTOFMEMORY` keep their existing HRESULTs.
 
-If an external restriction names a feature or field that is not supported for restriction, device creation fails. D3DCore treats the entry as an invalid restriction.
+If an external restriction names a feature or field that is not supported for restriction, device creation fails with `E_INVALIDARG`. D3DCore treats the entry as an invalid restriction.
 
 ```cpp
-#define D3D12_ERROR_FEATURE_RESTRICTION_VALUE_NOT_RESTRICTION _HRESULT_TYPEDEF_(0xXXXXXXXXL)
-#define D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT              _HRESULT_TYPEDEF_(0xXXXXXXXXL)
-#define D3D12_ERROR_FEATURE_RESTRICTION_NOT_UPDATED           _HRESULT_TYPEDEF_(0xXXXXXXXXL)
+typedef enum D3D12_MESSAGE_ID
+{
+    ...
+    D3D12_MESSAGE_ID_FEATURE_RESTRICTION_ABOVE_NATIVE,
+    D3D12_MESSAGE_ID_FEATURE_RESTRICTION_INVALID,
+    D3D12_MESSAGE_ID_FEATURE_RESTRICTION_NOT_APPLIED,
+} D3D12_MESSAGE_ID;
 ```
 
-#### Restriction Results
+#### Restriction Messages
 
-- **`D3D12_ERROR_FEATURE_RESTRICTION_VALUE_NOT_RESTRICTION`**
-  - The requested value exceeds native capability. The native value stays unchanged and this failure HRESULT is reported during device creation through the factory's assigned `ID3D12InfoQueue`, if any. It does not itself fail device creation. This HRESULT is not returned by either restriction setter or `CreateDevice`.
-- **`D3D12_ERROR_FEATURE_RESTRICTION_CONSTANT`**
-  - The caller tried to restrict an excluded field. The setter rejects the restriction. If it came from external settings, device creation fails.
-- **`D3D12_ERROR_FEATURE_RESTRICTION_NOT_UPDATED`**
-  - An otherwise valid restriction cannot be applied and no more specific failure HRESULT applies. If discovered during device creation, creation fails.
+- **`D3D12_MESSAGE_ID_FEATURE_RESTRICTION_ABOVE_NATIVE`**
+  - The requested value exceeds native capability. The native value stays unchanged and this warning is reported during device creation through the factory's assigned `ID3D12InfoQueue`, if any. It does not fail device creation.
+- **`D3D12_MESSAGE_ID_FEATURE_RESTRICTION_INVALID`**
+  - The restriction is invalid or targets an excluded field. The setter rejects the restriction. If it came from external settings, device creation fails with `E_INVALIDARG`.
+- **`D3D12_MESSAGE_ID_FEATURE_RESTRICTION_NOT_APPLIED`**
+  - An otherwise valid restriction cannot be applied, or leaves the restricted capabilities below the minimum feature level requested by the application. Device creation fails with `DXGI_ERROR_UNSUPPORTED`.
 
-When an `ID3D12InfoQueue` is assigned to the factory, D3DCore reports restriction failures and unsuccessful outcomes through that queue. Each message description includes the restriction HRESULT and a short explanation identifying the feature and field when known. Rejected restrictions are errors and restrictions above native capability are warnings.
+When an `ID3D12InfoQueue` is assigned to the factory, D3DCore reports restriction failures and unsuccessful outcomes through that queue. Each message description includes a short explanation identifying the feature and field when known. `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_INVALID` and `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_NOT_APPLIED` are reported with `D3D12_MESSAGE_SEVERITY_ERROR` and `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_ABOVE_NATIVE` with `D3D12_MESSAGE_SEVERITY_WARNING`. When the debug layer is enabled, D3DCore also reports `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_ABOVE_NATIVE` to the device's `ID3D12InfoQueue` after the device layers are constructed, even when no queue is assigned to the factory.
 
-Restrictions that require hardware validation are checked during device creation. If a restriction cannot be applied as per the rules above, device creation fails with the restriction HRESULT instead of creating an unrestricted device.
+Restrictions that require hardware validation are checked during device creation. If a valid restriction cannot be applied, device creation fails with `DXGI_ERROR_UNSUPPORTED` instead of creating an unrestricted device.
 
 ### PIX Implementation
 
@@ -535,13 +539,14 @@ Typed restrictions with different valid and invalid values are tested in `D3D12F
   - Failed restrictions are not applied and existing restrictions remain unchanged
   - Unsupported field names, null value pointers, incorrect value sizes, and invalid field values are rejected
   - An external restriction targeting an unsupported feature or field causes device creation to fail.
-  - Setters and device creation return the expected HRESULT for a rejected restriction.
-  - A restriction above native capability leaves the native value unchanged and produces a warning in the assigned queue, without failing device creation or returning the warning HRESULT.
+  - Setters and device creation return the expected HRESULT and report the expected message ID for a rejected restriction.
+  - Restrictions that leave the restricted capabilities below the minimum feature level requested by the application cause device creation to fail with `DXGI_ERROR_UNSUPPORTED` and report `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_NOT_APPLIED`.
+  - A restriction above native capability leaves the native value unchanged, reports `D3D12_MESSAGE_ID_FEATURE_RESTRICTION_ABOVE_NATIVE` in the assigned queue, and device creation succeeds. With the debug layer enabled, the device's queue also receives the warning.
 - **Isolation**
   - Restrictions configured on one factory do not affect other factories or devices
   - `SetFeatureRestriction` and `SetFeatureRestrictionField` remain usable after device creation. Later changes do not affect restrictions already copied for a device.
 - **Logging**
-  - Messages in the assigned queue contain the expected HRESULT and feature or field identification in their descriptions.
+  - Messages in the assigned queue contain the expected message ID and feature or field identification in their descriptions.
   - Assigning, replacing, and removing a queue retains and releases the factory's COM references correctly. A failed assignment preserves the existing queue.
   - Failed restriction setters report errors without changing existing restrictions. Failed creation leaves recorded errors available through the caller's independently held queue.
   - Without a queue, or when message insertion fails, restriction behavior and operation HRESULTs remain unchanged.
@@ -565,7 +570,7 @@ The following data is collected:
 - Whether FeatureRestriction was configured for the factory
 - Number of restrictions configured
 - Number of restrictions applied
-- Restriction HRESULTs
+- Message IDs of restriction errors and warnings
 - Whether restricted device creation succeeded
 
 ## Appendix A: Supported Feature Data Structures
