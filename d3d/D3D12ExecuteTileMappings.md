@@ -657,9 +657,9 @@ subresource, crossing mips and array slices. The mapping must not extend past
 the last tile of the resource.
 
 Linear tokens support packed mips. The packed mips of an array slice form one
-range of tiles that follows the slice's standard mips. A mapping that starts in
-this range must select the slice's first packed mip, and
-`SubresourceBaseOffsetInTiles` is the offset in the range.
+range of tiles that follows the slice's standard mips. Selecting any packed mip
+of the slice selects this range, and `SubresourceBaseOffsetInTiles` is the
+offset in the range.
 
 ### Box mapping tokens
 
@@ -673,8 +673,7 @@ height must fit in the selected subresource.
 
 For 3D textures, the box depth must also fit in the selected subresource. For
 other textures, `Z` must be 0 and `Depth` spans the same mip in consecutive
-array slices, starting at the selected subresource. The last array slice must
-exist.
+array slices, starting at the selected subresource.
 
 Box mappings are not valid for linear buffer layouts or packed mips.
 `ExecuteTileMappings` does not copy existing mappings from one location in a
@@ -747,7 +746,7 @@ address.
 | 130 | `UNEXPECTED_END_OF_BUFFER` | The effective argument length ends in the middle of a token. |
 | 131 | `INVALID_TOKEN` | A token cannot be decoded or has an invalid token type. |
 | 132 | `INVALID_TILEPOOL` | The tile pool layout is invalid, stale, uninitialized, or corrupted, or a selected source tile is unmapped. |
-| 133 | `INVALID_RESOURCE` | The resource layout is invalid, stale, uninitialized, or corrupted; the destination cannot be updated; or the subresource index is invalid, including a linear mapping that starts at a packed mip other than the first. |
+| 133 | `INVALID_RESOURCE` | The resource layout is invalid, stale, uninitialized, or corrupted; the destination cannot be updated; or the subresource index is invalid. |
 | 134 | `INCOMPATIBLE_BOX_MAPPING` | A box mapping targets a linear buffer layout or packed mips. |
 
 ## PIX capture
