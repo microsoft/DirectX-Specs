@@ -91,7 +91,7 @@ typedef enum D3D12_HEAP_FLAGS
 
 Every mapping token occupies eight DWORDs. `TokenType` identifies the token
 layout, `MappingType` identifies how source tiles are selected, and
-`SubresourceIndex` selects the destination subresource.
+`SubresourceIndex` selects the first destination subresource.
 
 ```c++
 typedef enum D3D12_EXECUTETILEMAPPINGS_TOKEN_TYPES : UINT
@@ -646,25 +646,36 @@ A `NO_OPERATION` token consumes one eight-DWORD token and performs no mapping.
 
 ### Linear mapping tokens
 
-A linear token maps a linear range of tiles in one reserved-resource
-subresource to tiles in a tile pool.
+A linear token maps a linear range of tiles in a reserved resource to tiles in
+a tile pool.
 
-`SubresourceBaseOffsetInTiles` and `TileCount` identify the destination range.
-The mapping must remain entirely within the selected subresource. For texture
-subresources, linear tile coordinates use XYZ typewriter order: X first, then
-Y, then Z. A mapping cannot spill into a subsequent subresource.
+`SubresourceBaseOffsetInTiles` is the starting tile in the selected
+subresource, and `TileCount` is the number of tiles. For texture subresources,
+tiles proceed in XYZ typewriter order: X first, then Y, then Z. A mapping that
+reaches the end of a subresource continues at the first tile of the next
+subresource, crossing mips and array slices. The mapping must not extend past
+the last tile of the resource.
+
+Linear tokens support packed mips. The packed mips of an array slice form one
+range of tiles that follows the slice's standard mips. Selecting any packed mip
+of the slice selects this range, and `SubresourceBaseOffsetInTiles` is the
+offset in the range.
 
 ### Box mapping tokens
 
-A box token maps a three-dimensional tile region in one reserved texture
-subresource.
+A box token maps a three-dimensional tile region of a reserved texture to
+tiles in a tile pool.
 
-`X`, `Y`, and `Z` identify the destination origin. `Width`, `Height`, and
-`Depth` must be nonzero, and the complete box must fit in the selected
-subresource. The mapping contains `Width * Height * Depth` tiles and proceeds
-in XYZ typewriter order.
+`X`, `Y`, and `Z` identify the destination origin in the selected subresource.
+`Width`, `Height`, and `Depth` must be nonzero, and the mapping contains
+`Width * Height * Depth` tiles in XYZ typewriter order. The box width and
+height must fit in the selected subresource.
 
-Box mappings are not valid for linear buffer layouts.
+For 3D textures, the box depth must also fit in the selected subresource. For
+other textures, `Z` must be 0 and `Depth` spans the same mip in consecutive
+array slices, starting at the selected subresource.
+
+Box mappings are not valid for linear buffer layouts or packed mips.
 `ExecuteTileMappings` does not copy existing mappings from one location in a
 reserved resource to another.
 
@@ -730,13 +741,13 @@ address.
 
 | Code | Name | Meaning |
 |---|---|---|
-| 128 | `OUT_OF_RESOURCE_BOUNDS` | A linear mapping exceeds the destination resource, or a box exceeds the destination subresource dimensions. |
+| 128 | `OUT_OF_RESOURCE_BOUNDS` | A linear mapping exceeds the destination resource, or a box exceeds the destination subresource dimensions or array slices. |
 | 129 | `OUT_OF_TILEPOOL_BOUNDS` | A mapping selects a tile beyond the tile pool. |
 | 130 | `UNEXPECTED_END_OF_BUFFER` | The effective argument length ends in the middle of a token. |
 | 131 | `INVALID_TOKEN` | A token cannot be decoded or has an invalid token type. |
 | 132 | `INVALID_TILEPOOL` | The tile pool layout is invalid, stale, uninitialized, or corrupted, or a selected source tile is unmapped. |
 | 133 | `INVALID_RESOURCE` | The resource layout is invalid, stale, uninitialized, or corrupted; the destination cannot be updated; or the subresource index is invalid. |
-| 134 | `INCOMPATIBLE_BOX_MAPPING` | A box mapping targets a linear buffer layout. |
+| 134 | `INCOMPATIBLE_BOX_MAPPING` | A box mapping targets a linear buffer layout or packed mips. |
 
 ## PIX capture
 
