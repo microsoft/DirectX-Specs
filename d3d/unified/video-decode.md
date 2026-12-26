@@ -16,13 +16,7 @@
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:section-20261117-decode-objects -->Decoder and decoder heap objects derive from `ID3D12Pageable`.<!-- d3d12-review-inline:end:video-foundation:N-discovery:0:authored:section-20261117-decode-objects --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-frame-route:0:authored:migration-eab8ae4983a40411-0 -->The decoder's [configuration](#d3d12-video-decode-configuration) selects a decode profile, bitstream encryption
-type and coded-frame interlace type. The ordinary unencrypted configuration uses
-`D3D12_BITSTREAM_ENCRYPTION_TYPE_NONE`. The [heap description](#d3d12-video-decoder-heap-desc) specifies the
-native decode dimensions, format, rates and maximum decode picture buffer
-count. The decoder heap is not an application `ID3D12Heap` or the decoded picture allocation.
-The [heap size query](#d3d12-feature-data-video-decoder-heap-size)
-reports allocation sizes in memory pools L0 and L1.<!-- d3d12-review-inline:end:video-foundation:N-frame-route:0:authored:migration-eab8ae4983a40411-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-frame-route:0:authored:migration-eab8ae4983a40411-0 -->The decoder's [configuration](#d3d12-video-decode-configuration) selects the decode profile, bitstream encryption type and coded-frame interlace type. For an unencrypted bitstream, use `D3D12_BITSTREAM_ENCRYPTION_TYPE_NONE`. The [heap description](#d3d12-video-decoder-heap-desc) specifies the native decode dimensions, format, rates and maximum decoded picture buffer count. The decoder heap holds decoder state separately from the decoded pictures. The [heap size query](#d3d12-feature-data-video-decoder-heap-size) reports its memory requirements in pools L0 and L1.<!-- d3d12-review-inline:end:video-foundation:N-frame-route:0:authored:migration-eab8ae4983a40411-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:N-frame-route:2:authored:migration-4ca5bd799e7d0a1a-0 -->Changing resolution alone does not require recreating the
 resolution-independent decoder. See [`ppHeaps`](#d3d12-video-decode-reference-frames) for the use of previous-resolution heaps with reference pictures.<!-- d3d12-review-inline:end:video-foundation:N-frame-route:2:authored:migration-4ca5bd799e7d0a1a-0 --></ins>
@@ -53,14 +47,9 @@ See [Video device acquisition](video.md#video-device-model) and [video feature a
 
 <ins><!-- d3d12-review-inline:begin:video-decode:destination-20261218:0:modified:protocol -->For the queries in the table, `FeatureSupportDataSize` must equal `sizeof` the named payload, excluding any pointed-to arrays. The caller initializes the input fields before the call. On success, the output fields describe that request. For the profile and format lists, the caller must allocate the result array and supply the exact count from the corresponding count query. The runtime returns `E_INVALIDARG` for a mismatch rather than truncating the list.<!-- d3d12-review-inline:end:video-decode:destination-20261218:0:modified:protocol --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-cfs-protocol:1:authored:migration-7991d37ade124624-0 -->`NodeIndex` is a zero-based node index in these payloads, not a node mask.
-`NodeMask` in creation descriptors is a different field: zero for single-node
-operation, or one selected node bit.<!-- d3d12-review-inline:end:video-decode:N-cfs-protocol:1:authored:migration-7991d37ade124624-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:N-cfs-protocol:1:authored:migration-7991d37ade124624-0 -->Queries use a zero-based `NodeIndex`. Creation descriptions use `NodeMask`: zero for a single node or one bit identifying the selected node on a multi-node device.<!-- d3d12-review-inline:end:video-decode:N-cfs-protocol:1:authored:migration-7991d37ade124624-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-cfs-protocol:2:authored:migration-cc2c08c6badc53ae-0 -->`S_OK` means the query completed, not that every requested operation is
-supported. For DECODE_SUPPORT and DECODE_CONVERSION_SUPPORT the returned
-support flag makes that distinction. Profiles, formats, conversion support and histograms are not universally
-guaranteed by device feature level.<!-- d3d12-review-inline:end:video-decode:N-cfs-protocol:2:authored:migration-cc2c08c6badc53ae-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:N-cfs-protocol:2:authored:migration-cc2c08c6badc53ae-0 -->After `CheckFeatureSupport` returns `S_OK` for `DECODE_SUPPORT` or `DECODE_CONVERSION_SUPPORT`, check the returned support flags. Query profiles, formats, conversion and histogram support separately for the device.<!-- d3d12-review-inline:end:video-decode:N-cfs-protocol:2:authored:migration-cc2c08c6badc53ae-0 --></ins>
 
 | `D3D12_FEATURE_VIDEO` case | Value | Payload | Inputs | Outputs |
 |---|---|---|---|---|
@@ -663,9 +652,7 @@ Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inli
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:4:authored:migration-6a3f927b8176d169-0 -->Returns the interface query's HRESULT. With no associated session it returns
-`DXGI_ERROR_NOT_FOUND` and a null output. An unsupported requested interface
-returns `E_NOINTERFACE`.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:4:authored:migration-6a3f927b8176d169-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:4:authored:migration-6a3f927b8176d169-0 -->If no session is associated with the object, the method sets `*ppProtectedSession` to null and returns `DXGI_ERROR_NOT_FOUND`. Otherwise, it queries the session for `riid` and returns the resulting `HRESULT`, including `E_NOINTERFACE` for an unsupported interface.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoder1-getprotectedresourcesession-contract:4:authored:migration-6a3f927b8176d169-0 --></ins>
 
 <a id="d3d12-video-decoder-heap-desc"></a>
 
@@ -915,9 +902,7 @@ Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inli
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:4:authored:migration-4545e9fb7c0e3453-0 -->Returns the interface query's HRESULT. With no associated session it returns
-`DXGI_ERROR_NOT_FOUND` and a null output. An unsupported requested interface
-returns `E_NOINTERFACE`.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:4:authored:migration-4545e9fb7c0e3453-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:4:authored:migration-4545e9fb7c0e3453-0 -->If no session is associated with the object, the method sets `*ppProtectedSession` to null and returns `DXGI_ERROR_NOT_FOUND`. Otherwise, it queries the session for `riid` and returns the resulting `HRESULT`, including `E_NOINTERFACE` for an unsupported interface.<!-- d3d12-review-inline:end:video-decode:AB-id3d12videodecoderheap1-getprotectedresourcesession-contract:4:authored:migration-4545e9fb7c0e3453-0 --></ins>
 
 <a id="decode-list-lifecycle"></a>
 
@@ -942,10 +927,7 @@ The decoder may be used to record commands with multiple command lists, but comm
 
 When the application uses multiple queues with a single decoder object, the application is responsible for synchronizing and ordering the commands using fences.
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-lifetime:0:authored:migration-1b2c5298d6e0374b-0 -->CPU argument structures and arrays are distinct from the GPU resources and
-objects they name. `FrameArguments[i].pData` addresses codec argument bytes.
-`CompressedBitstream.pBuffer` names a D3D12 buffer, not those CPU bytes.
-Both descriptions and CPU argument data are consumed as recording inputs.<!-- d3d12-review-inline:end:video-foundation:N-lifetime:0:authored:migration-1b2c5298d6e0374b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-lifetime:0:authored:migration-1b2c5298d6e0374b-0 -->During recording, the runtime reads the frame descriptions and the codec arguments pointed to by `FrameArguments[i].pData`. The GPU reads the compressed bitstream from the buffer identified by `CompressedBitstream.pBuffer`.<!-- d3d12-review-inline:end:video-foundation:N-lifetime:0:authored:migration-1b2c5298d6e0374b-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:N-lifetime:1:authored:migration-1c8262936eb58f7d-0 -->The application must keep the decoder, current and referenced decoder heaps,
 bitstream, reference pictures, native conversion picture, output picture and
@@ -956,8 +938,7 @@ GPU storage follows [completion and lifetime](execution.md#completion-lifetime),
 Cross-queue producer/decode/consumer dependencies use
 [queue waits and completion fences](execution.md#queue-waits).<!-- d3d12-review-inline:end:video-foundation:N-lifetime:1:authored:migration-1c8262936eb58f7d-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
-See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 -->See [Command list annotations](diagnostics.md#command-list-annotations) and [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-decode:LA-video-annotation-owner:0:authored:migration-d19af4d2525c6898-0 --></ins>
 
 <a id="decode-clear-state"></a>
 
@@ -973,9 +954,7 @@ void ClearState();
 
 Resets the state of a <ins><!-- d3d12-review-inline:begin:video-decode:P-clear-summary:0:modified:source-30b405a035a90708-0-0 -->video decode<!-- d3d12-review-inline:end:video-decode:P-clear-summary:0:modified:source-30b405a035a90708-0-0 --></ins> command list back to the state it was in when the command list was created.
 
-<ins><!-- d3d12-review-inline:begin:video-decode:N-clear:0:authored:migration-4a4f1e6805248d1e-0 -->ClearState disables predication on the existing recording. It is not Reset
-and does not reclaim command allocator storage or erase earlier recorded
-decode work.<!-- d3d12-review-inline:end:video-decode:N-clear:0:authored:migration-4a4f1e6805248d1e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-decode:N-clear:0:authored:migration-4a4f1e6805248d1e-0 -->`ClearState` disables predication. It preserves previously recorded decode commands and continues recording with the same allocator.<!-- d3d12-review-inline:end:video-decode:N-clear:0:authored:migration-4a4f1e6805248d1e-0 --></ins>
 
 #### Return values
 
@@ -1086,20 +1065,11 @@ reference destination separately from the interoperable output.<!-- d3d12-review
 
 <a id="video-decode-resources"></a>
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-states:0:authored:migration-3c4bf3c08d5a15de-0 -->The compressed bitstream and reference pictures actually read by the codec are
-decode reads. The output,
-native conversion destination and enabled histogram buffers are decode writes.
-Their legacy states are `D3D12_RESOURCE_STATE_VIDEO_DECODE_READ` and
-`D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE`, respectively. See
-[legacy video states](synchronization.md#legacy-states) and the
-[enhanced barrier model](synchronization.md#enhanced-barriers) for transitions,
-access/layout combinations and queue compatibility.
-For planar pictures, decoding selects the first plane for the chosen array
-slice and accesses the picture's planes. See
-[Subresources](resources.md#subresources) for plane and array slice numbering.
-An entry in the codec's picture table is not by itself a simultaneous read:
-the current output picture has the write role, even when that table also
-identifies it.<!-- d3d12-review-inline:end:video-foundation:N-states:0:authored:migration-3c4bf3c08d5a15de-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-states:0:authored:migration-3c4bf3c08d5a15de-0 -->The decoder reads the compressed bitstream and the reference pictures used by the codec. It writes the output picture, native conversion destination and enabled histogram buffers. The current output picture remains a write destination even if it also appears in the codec's picture table.
+
+With legacy barriers, use `D3D12_RESOURCE_STATE_VIDEO_DECODE_READ` for the inputs and `D3D12_RESOURCE_STATE_VIDEO_DECODE_WRITE` for the outputs. See [legacy video states](synchronization.md#legacy-states) and the [enhanced barrier model](synchronization.md#enhanced-barriers) for transitions, layouts and queue compatibility.
+
+For a planar picture, select the first plane of the array slice. The decoder accesses all planes of that picture. See [Subresources](resources.md#subresources) for plane and array slice numbering.<!-- d3d12-review-inline:end:video-foundation:N-states:0:authored:migration-3c4bf3c08d5a15de-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:N-states:1:authored:migration-a4576329a063c838-0 -->The reported decode tier and configuration flags constrain texture array
 references, compressed input alignment/packing, output height and separate
@@ -1926,12 +1896,7 @@ None
 
 ### Submission and decode status
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-recording:1:authored:migration-5ea01e0663627a5e-0 -->The application submits a video decode list to a compatible video decode queue with
-[`ExecuteCommandLists`](execution.md#execute-command-lists).
-Successful `Close` is a recording result, not a decoded picture success status.
-The [video decode statistics](counters-queries-and-predication.md#video-decode-statistics)
-query reports GPU decode status and rate feedback. It uses `EndQuery` and
-`ResolveQueryData` without `BeginQuery`.<!-- d3d12-review-inline:end:video-foundation:N-recording:1:authored:migration-5ea01e0663627a5e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-recording:1:authored:migration-5ea01e0663627a5e-0 -->Submit the command list to a video decode queue with [`ExecuteCommandLists`](execution.md#execute-command-lists). `Close` reports recording errors. To obtain the GPU decode status and rate feedback, issue a [video decode statistics](counters-queries-and-predication.md#video-decode-statistics) query using `EndQuery` and `ResolveQueryData` without `BeginQuery`.<!-- d3d12-review-inline:end:video-foundation:N-recording:1:authored:migration-5ea01e0663627a5e-0 --></ins>
 
 <a id="decode-driver"></a>
 

@@ -14,18 +14,9 @@ database format and `PRAGMA user_version` identifies its version. The
 
 ## Tables and relationships
 
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 -->The [application metadata methods](state-object-databases-and-identity.md#database-metadata-methods)
-use a single row in `app_id` at `id = 0` for the application description.
-For `exe` and `app_name`, the [nonempty string requirements](state-object-databases-and-identity.md#d3d12_application_desc)
-go beyond SQL `NOT NULL`. Version 2 has no field for the application GUID
-passed to [`SetApplicationDesc1`](state-object-databases-and-identity.md#id3d12stateobjectdatabase1-setapplicationdesc1).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 -->The [application metadata methods](state-object-databases-and-identity.md#database-metadata-methods) use the `app_id` row with `id = 0`. Both `exe` and `app_name` must satisfy the [nonempty string requirements](state-object-databases-and-identity.md#d3d12_application_desc). SQL `NOT NULL` alone permits empty strings. Version 2 has no field for the application GUID passed to [`SetApplicationDesc1`](state-object-databases-and-identity.md#id3d12stateobjectdatabase1-setapplicationdesc1).<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:3:authored:migration-3ecab7d77d826cfb-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 -->The `groups` table uses one [group key](state-object-databases-and-identity.md#d3d12_database_group_key)
-namespace for pipeline states and state objects. `Key` alone is the primary
-key. `Version` gives the version for that group.
-`PSOKey` references a stored pipeline state description and `SOKey` references
-a stored state object description.
-Different groups can reference the same description with different versions.<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 -->Pipeline states and state objects use the same [group key](state-object-databases-and-identity.md#d3d12_database_group_key) namespace. In `groups`, `Key` is the primary key and `Version` is the group version. `PSOKey` references a pipeline state description and `SOKey` references a state object description. Different groups can assign different versions to the same description.<!-- d3d12-review-inline:end:sodb-input-format:schema-mapping:0:authored:migration-a4331bfaaf35a380-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input-format:schema-mapping:1:authored:migration-de4d0b45e5107d3b-0 -->In the [stored dependency graph](state-object-databases-and-identity.md#keys-and-versions),
 `state_objects.AddToStateObjectParent` identifies the parent of a state object

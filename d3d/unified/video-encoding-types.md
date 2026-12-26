@@ -3464,7 +3464,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_ENCODER_CPU_RESOLVE
 
 `SupportFlags`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:80:authored:cpu-support -->[out] `AVAILABLE` indicates support for [CPU metadata resolution](video-encoding.md#resolve-encoder-output-metadata-cpu) for these inputs. The query can succeed with `NONE` and zero pitches when the feature is unavailable.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:80:authored:cpu-support --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:80:authored:cpu-support -->[out] `AVAILABLE` indicates that the encoder supports [CPU metadata resolution](video-encoding.md#resolve-encoder-output-metadata-cpu) for these inputs. If unsupported, the query can return `S_OK` with `NONE` and zero pitches.<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:80:authored:cpu-support --></ins>
 
 `QPMapResolvedRowPitch`
 
@@ -3504,7 +3504,7 @@ typedef struct D3D12_VIDEO_ENCODER_RESOLVE_METADATA_CPU_INPUT_ARGUMENTS
 
 [`HWLayoutMetadata`](#d3d12-video-encoder-encode-operation-metadata-buffer)
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:86:authored:cpu-input -->`pBuffer` must identify a non-reserved buffer on a `READBACK` heap or a CPU-readable `CUSTOM` heap. `Offset` is the byte offset of the opaque metadata. It must be less than the buffer width and satisfy `EncoderMetadataBufferAccessAlignment` from the [resource requirements](#d3d12-feature-data-video-encoder-resource-requirements1).<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:86:authored:cpu-input --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-types:retailvideo621:86:authored:cpu-input -->`pBuffer` must identify a non-reserved buffer on a `READBACK` heap or a CPU-readable `CUSTOM` heap. The metadata starts at byte `Offset`, which must be less than the buffer width and aligned to `EncoderMetadataBufferAccessAlignment` from the [resource requirements](#d3d12-feature-data-video-encoder-resource-requirements1).<!-- d3d12-review-inline:end:video-encoding-types:retailvideo621:86:authored:cpu-input --></ins>
 
 [`OptionalMetadata`](#d3d12-video-encoder-optional-metadata-enable-flags)
 

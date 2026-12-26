@@ -321,6 +321,8 @@ When a device whose maximum supported feature level is [GENERIC](devices-and-cap
 
 ### CORE binding requirements
 
+On [CORE](devices-and-capabilities.md#compute-only-feature-level) devices, shaders use [raw and structured buffer views](#buffer-view-kinds). Typed buffer views and sampled textures are not supported.
+
 A device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level) uses resource binding Tier 1 with support for 64 UAVs and no texture samplers. UAV and CBV descriptors can refer only to resources in default heaps, not upload or readback heaps. Descriptor heaps may be updated after command-list recording under the descriptor-volatility rules, and root descriptors supply GPU virtual addresses.
 
 A device whose maximum supported feature level is [CORE](devices-and-capabilities.md#compute-only-feature-level) is not required to bounds-check shader resource accesses through descriptors; out-of-bounds accesses have undefined behavior. `D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_STATIC_KEEPING_BUFFER_BOUNDS_CHECKS` is not supported on these devices.
@@ -843,7 +845,16 @@ Buffer SRV and UAV descriptors select one of the following interpretations. Thes
 
 Rasterizer-ordered buffer declarations use the same view kinds, with the additional [rasterizer ordered view contract](pixel-shaders.md#rovs).
 
-Buffer SRV and UAV ranges must be nonempty after resolving defaults and fit within the buffer without arithmetic overflow. Raw view starting addresses must satisfy `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes).
+Buffer SRV and UAV ranges must be nonempty after resolving defaults and fit within the buffer without arithmetic overflow.
+
+<a id="raw-buffer-view-alignment"></a>
+
+Raw view starting addresses must satisfy `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes) on graphics devices.
+
+The following rules apply to buffer SRVs and UAVs when the device's maximum supported feature level is [CORE](#core-binding-model), and to buffer UAVs when it is [GENERIC](#generic-binding-model):
+
+- Raw view starting addresses require only 4-byte alignment.
+- For structured views, `StructureByteStride` must be 2 bytes or a multiple of 4 bytes. With element indexing, the base address of the view must be 4-byte aligned. When the stride is 2 bytes, `FirstElement` and `NumElements` must both be even.
 
 <a id="byte-offset-buffer-views"></a>
 
@@ -873,7 +884,7 @@ Alignment applies to the final address, including the buffer resource's placemen
 
 For a structured view, the alignment is the smaller of 16 bytes and the largest power of two that divides `StructureByteStride`. Thus strides of 12, 24 and 14 bytes require alignments of 4, 8 and 2 bytes respectively.
 
-For raw views, `Offset` must be aligned to `D3D12_RAW_UAV_SRV_BYTE_ALIGNMENT` (16 bytes), as must the resource's starting address.
+For raw views, `Offset` and the resource's starting address must each satisfy the [raw buffer view alignment](#raw-buffer-view-alignment).
 
 The format, stride, RAW flag, [SRV component mapping](#component-mapping) and [UAV counter association](#id3d12device-createunorderedaccessview) requirements apply to both range encodings.
 

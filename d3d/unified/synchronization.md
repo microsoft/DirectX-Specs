@@ -958,7 +958,7 @@ For each "after resource":
 
 Note that each of these is tagged as 'If needed'.  There are aliasing scenarios where resource aliasing can be accomplished without any barriers at all.  For example: all "before" and "after" resources are buffers (thus no layout), and accesses to all "before" resources occurred in a separate `ExecuteCommandLists` scope than all "after" resources.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-alias-submission-scope:0:authored:migration-2a2d8c36a7a6534f-0 -->These separate `ExecuteCommandLists` scope cases rely on ordered completion, which successive submissions on the same queue provide. Separate `ExecuteCommandLists` calls on different queues do not synchronize by themselves. Across queues, the application must also establish a fence dependency.<!-- d3d12-review-inline:end:synchronization:S-alias-submission-scope:0:authored:migration-2a2d8c36a7a6534f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-alias-submission-scope:0:authored:migration-2a2d8c36a7a6534f-0 -->Successive `ExecuteCommandLists` calls on the same queue provide the required ordering. Across queues, the application must establish a fence dependency.<!-- d3d12-review-inline:end:synchronization:S-alias-submission-scope:0:authored:migration-2a2d8c36a7a6534f-0 --></ins>
 
 Since barriers on different subresources have no guaranteed order, care must be taken to avoid combining barriers that potentially modify the same memory. This includes Layout transitions and barriers using <ins><!-- d3d12-review-inline:begin:synchronization:S-aliasing:6:modified:source-0520edc8ef0c19e9-0-0 -->`D3D12_TEXTURE_BARRIER_FLAG_DISCARD`<!-- d3d12-review-inline:end:synchronization:S-aliasing:6:modified:source-0520edc8ef0c19e9-0-0 --></ins>.
 
@@ -999,7 +999,7 @@ Readback Heap resources support the following accesses:
 
 [^2]: `D3D12_BARRIER_ACCESS_RESOLVE_DEST` MUST be available on hardware that supports Sampler Feedback.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 -->`D3D12_HEAP_TYPE_GPU_UPLOAD` is distinct from `D3D12_HEAP_TYPE_UPLOAD`. The Upload Heap access list above and the fixed `D3D12_RESOURCE_STATE_GENERIC_READ` state of upload heaps do not apply to it. See [GPU upload heaps](resources.md#gpu-upload).<!-- d3d12-review-inline:end:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 -->[GPU upload heaps](resources.md#gpu-upload) use `D3D12_HEAP_TYPE_GPU_UPLOAD`. The access restrictions and fixed `D3D12_RESOURCE_STATE_GENERIC_READ` state for `D3D12_HEAP_TYPE_UPLOAD` do not apply to them.<!-- d3d12-review-inline:end:synchronization:S-gpu-upload-distinction:0:authored:migration-ecf0ab11dab9622a-0 --></ins>
 
 <a id="queue-compatibility"></a>
 
@@ -1693,7 +1693,7 @@ See [fence creation and eligibility](execution.md#fence-flags) and [barrier stru
 
 #### Ordering signals on a fence
 
-<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:ordered-signals -->`SignalBarrier` operations on the same fence require an ordered dependency chain: barrier synchronization must ensure the preceding signal completes before the next signal is reached. The application must resolve the preceding signal's outstanding synchronization scopes with the next signal barrier or an intervening barrier.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:ordered-signals --></ins>
+<ins><!-- d3d12-review-inline:begin:fence-barriers:editorial-20261217:0:authored:ordered-signals -->The application must order successive `SignalBarrier` operations on the same fence so that each signal completes before the next. The next signal barrier or an intervening barrier must resolve the preceding signal's outstanding synchronization scopes.<!-- d3d12-review-inline:end:fence-barriers:editorial-20261217:0:authored:ordered-signals --></ins>
 
 <a id="split-dependencies"></a>
 
@@ -2009,7 +2009,7 @@ Starting with Windows 10, version 1903 (10.0; Build 18362), indicates that the r
 
 ### Initial state, presentation and discard
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 -->See [resource creation](resources.md#creation-contracts). Legacy UPLOAD and READBACK creation/usage restrictions are not removed by the enhanced model's absence of buffer layouts.<!-- d3d12-review-inline:end:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 -->The legacy creation and usage restrictions for `UPLOAD` and `READBACK` heaps also apply to buffers used with enhanced barriers. See [resource creation](resources.md#creation-contracts).<!-- d3d12-review-inline:end:synchronization:L-initial-state-reference:0:authored:migration-7891764ac7761d66-0 --></ins>
 
 Before a back buffer is presented, it must be in the `D3D12_RESOURCE_STATE_COMMON` state. Note, the resource state `D3D12_RESOURCE_STATE_PRESENT` is a synonym for `D3D12_RESOURCE_STATE_COMMON`, and they both have a value of 0. If [**IDXGISwapChain::Present**](https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-present) (or [**IDXGISwapChain1::Present1**](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-present1)) is called on a resource that is not currently in this state, a debug layer warning is emitted.
 
@@ -2179,11 +2179,11 @@ const UINT D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES = 0xffffffff;
 
 When [**ResourceBarrier**](#legacy-resource-barrier) is called with an array of resource barrier descriptions, the API behaves as if it was called once for each element, in the order in which they were supplied.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-validity:0:authored:migration-c1b34a878b576dc7-0 -->`Type` selects the corresponding union member. Transition barriers require a non-null resource, a valid subresource or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES`, distinct before/after masks and legal resource/queue-compatible states. Transition flags are `NONE`, `BEGIN_ONLY` or `END_ONLY`; combining BEGIN_ONLY and END_ONLY is invalid. UAV and aliasing barriers use `NONE`.<!-- d3d12-review-inline:end:synchronization:L-validity:0:authored:migration-c1b34a878b576dc7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-validity:0:authored:migration-c1b34a878b576dc7-0 -->`Type` selects the union member. A transition requires a non-null resource and either a valid subresource index or `D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES`. The before and after states must differ and must be valid for the resource and queue. Specify exactly one of `NONE`, `BEGIN_ONLY` or `END_ONLY` for a transition. UAV and aliasing barriers require `NONE`.<!-- d3d12-review-inline:end:synchronization:L-validity:0:authored:migration-c1b34a878b576dc7-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:2154 -->A named UAV resource must support unordered access. UAV barriers require a queue that supports the relevant accesses. Video command lists do not accept the UAV barrier type. Named committed resources are not aliasing barrier targets. When both named placed resources have known backing heaps, their placements must share and overlap that heap.<!-- d3d12-review-inline:end:synchronization:destination:0:modified:2154 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:synchronization:L-queue-states:0:authored:migration-4aa57af8252c0e88-0 -->Direct and compute state usage must match their supported pipeline/operation types. Copy queue interchange follows the COMMON state rules above. Video decode, processing and encoding states apply to their corresponding video queues and are not interchangeable with graphics states or another video queue's states.<!-- d3d12-review-inline:end:synchronization:L-queue-states:0:authored:migration-4aa57af8252c0e88-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:L-queue-states:0:authored:migration-4aa57af8252c0e88-0 -->Direct and compute queues support the resource states for their respective operations. Use `COMMON` as described above when transferring resources to or from a copy queue. Video decode, process and encode states apply only to their corresponding video queues.<!-- d3d12-review-inline:end:synchronization:L-queue-states:0:authored:migration-4aa57af8252c0e88-0 --></ins>
 
 <a id="legacy-split-barriers"></a>
 
@@ -2355,7 +2355,7 @@ Command list processing does not proceed further until all records in the `Dispa
 
 <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:306 -->[Motion estimation and vector resolution](video-motion-estimation.md#motion-model) use opaque motion vector heaps, which are not `ID3D12Resource` barrier targets. Estimator reuse across queues additionally obeys its [object-specific exclusion](video-motion-estimation.md#motion-model).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:306 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 -->Video extension [resource parameters](video-extension-commands.md#extension-resources) declare reads and writes for the reported decode, process or encode family. Those accesses use that family's access, layout and queue requirements. Command-specific aliasing, simultaneous access, CPU resource use and additional dependencies are not inferred from the generic parameter flags.<!-- d3d12-review-inline:end:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 -->Video extension [resource parameters](video-extension-commands.md#extension-resources) specify reads and writes for the reported decode, process or encode operation. Apply the access, layout and queue requirements for that operation. The command defines any additional dependencies and restrictions on aliasing, simultaneous access and CPU use.<!-- d3d12-review-inline:end:synchronization:D161-extension-access-forward:0:authored:migration-973445a70f5693ff-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:D162-encoding-access-forward:0:authored:migration-3ebdeef0b2752f6e-0 -->Video encoding contributes these resource uses and dependencies:<!-- d3d12-review-inline:end:synchronization:D162-encoding-access-forward:0:authored:migration-3ebdeef0b2752f6e-0 --></ins>
 
@@ -2473,7 +2473,7 @@ Interop between enhanced Barrier APIs and legacy `D3D12_RESOURCE_STATES` is supp
 
 Buffers and texture subresources assigned any legacy state (either via state promotion or `ResourceBarrier`) other than `D3D12_RESOURCE_STATE_COMMON` must be transitioned to `D3D12_RESOURCE_STATE_COMMON` before being referenced using an enhanced Barrier. Conversely, texture subresources with an enhanced layout must be placed by barrier into `D3D12_BARRIER_LAYOUT_COMMON`, with all preceding accesses finished and flushed, before being referenced by a legacy `ResourceBarrier`. Although simultaneous-access texture subresources are already immutably in `D3D12_BARRIER_LAYOUT_COMMON`, any preceding accesses must still be finished and flushed using a barrier. Similarly, buffer resources that do not have an explicit legacy state must finish and flush all preceding accesses before using in a legacy barrier (effectively placing the buffer in `D3D12_RESOURCE_STATE_COMMON`). Note that at the start of any given `ExecuteCommandLists` scope, all buffer resources and simultaneous-access texture subresources are implicitly in `D3D12_RESOURCE_STATE_COMMON`.
 
-<ins><!-- d3d12-review-inline:begin:synchronization:I-fixed-state-common:0:authored:migration-20426dd171cf810b-0 -->The effective COMMON interpretation for no-layout resources does not permit transitions into or out of the fixed legacy acceleration structure state and does not broaden heap/queue usage.<!-- d3d12-review-inline:end:synchronization:I-fixed-state-common:0:authored:migration-20426dd171cf810b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:synchronization:I-fixed-state-common:0:authored:migration-20426dd171cf810b-0 -->Resources without a layout still obey heap and queue restrictions. Treating their layout as `COMMON` does not allow a transition into or out of the fixed legacy acceleration structure state.<!-- d3d12-review-inline:end:synchronization:I-fixed-state-common:0:authored:migration-20426dd171cf810b-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:synchronization:destination:0:modified:294 -->Enhanced barriers distinguish acceleration structure [reads](#d3d12_barrier_access_raytracing_acceleration_structure_read) and [writes](#d3d12_barrier_access_raytracing_acceleration_structure_write). For legacy barriers, see the [fixed acceleration structure state](#d3d12_resource_state_raytracing_acceleration_structure) and [UAV barrier equivalence](#equivalent-legacy-uav-barriers).<!-- d3d12-review-inline:end:synchronization:destination:0:modified:294 --></ins>
 

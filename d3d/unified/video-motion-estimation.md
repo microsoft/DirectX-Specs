@@ -25,8 +25,7 @@ Operations against <ins><!-- d3d12-review-inline:begin:video-motion-estimation:f
 
 ## Capability queries
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-query:0:authored:migration-81a7f0aae8ba9426-0 -->Each motion [`CheckFeatureSupport`](video.md#video-check-feature-support) query
-uses a fixed payload and `FeatureSupportDataSize` equal to `sizeof` that payload.<!-- d3d12-review-inline:end:video-motion:N-query:0:authored:migration-81a7f0aae8ba9426-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:N-query:0:authored:migration-81a7f0aae8ba9426-0 -->For each motion estimation query, pass the size of the query structure as `FeatureSupportDataSize` to [`CheckFeatureSupport`](video.md#video-check-feature-support).<!-- d3d12-review-inline:end:video-motion:N-query:0:authored:migration-81a7f0aae8ba9426-0 --></ins>
 
 <!-- d3d12-review-alert:begin:video-motion-estimation:destination-20261218:6:modified:revision -->
 
@@ -275,20 +274,11 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_MOTION_ESTIMATOR_PROTECTED_RESOURCES
 
 ## Object creation and reflection
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-object:0:authored:migration-09a59cfacd8ae1aa-0 -->Both creation descriptions are input-only. Their `NodeMask` selects one
-physical node: zero for single-GPU operation, or one bit for the selected
-node in multi-node operation. Input format, block size, precision and size
-range must be supported for that node. The selected size range may be a
-subset of supported sizes to reduce allocation requirements. It must
-accommodate each actual input and reference.<!-- d3d12-review-inline:end:video-motion:N-object:0:authored:migration-09a59cfacd8ae1aa-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:N-object:0:authored:migration-09a59cfacd8ae1aa-0 -->Both creation descriptions are inputs. Set `NodeMask` to zero for a single GPU or set one bit to select a node on a multi-node device. The node must support the input format, block size, precision and size range. To reduce memory use, the application can request a narrower range that still covers every input and reference picture.<!-- d3d12-review-inline:end:video-motion:N-object:0:authored:migration-09a59cfacd8ae1aa-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-object:1:authored:migration-c0b4a4d0009c62d6-0 -->Each creation method
-copies its CPU description during the call. The caller need not retain the
-description's storage after the call returns.<!-- d3d12-review-inline:end:video-motion:N-object:1:authored:migration-c0b4a4d0009c62d6-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:N-object:1:authored:migration-c0b4a4d0009c62d6-0 -->The runtime copies each description during creation. The caller can release its storage when the method returns.<!-- d3d12-review-inline:end:video-motion:N-object:1:authored:migration-c0b4a4d0009c62d6-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-object:2:authored:migration-127d10e91c026ec5-0 -->Each `GetDesc` returns a value copy of the immutable creation description.
-Changing that returned copy does not reconfigure the object. Different
-creation parameters require a new object.<!-- d3d12-review-inline:end:video-motion:N-object:2:authored:migration-127d10e91c026ec5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:N-object:2:authored:migration-127d10e91c026ec5-0 -->`GetDesc` returns a copy of the creation description. To change the parameters, create a new object.<!-- d3d12-review-inline:end:video-motion:N-object:2:authored:migration-127d10e91c026ec5-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:10:modified:revision -->`pProtectedResourceSession` may be null for unprotected operation.
 For [protected input](video.md#protected-video-support), the estimator and vector heap must be created with a
@@ -564,20 +554,11 @@ The globally unique identifier (GUID) for the `ID3D12ProtectedResourceSession` i
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:architecture:4:modified:objects -->`Reset` and `ClearState` do not clear motion vector heap contents or recreate a motion estimator.<!-- d3d12-review-inline:end:video-motion-estimation:architecture:4:modified:objects --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-search:3:authored:migration-54e43a80756075ad-0 -->Both motion objects derive from `ID3D12Pageable`.
-The estimator, output and hint heaps, and input, reference and resolved output
-[resources](video.md#video-resource-contract) must [remain alive](execution.md#lifetime)
-for their recorded uses that will execute and until [those GPU uses finish](execution.md#completion-lifetime).
-CPU descriptions and argument structures are [recording inputs](execution.md#command-storage).<!-- d3d12-review-inline:end:video-motion:N-search:3:authored:migration-54e43a80756075ad-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:N-search:3:authored:migration-54e43a80756075ad-0 -->The estimator and motion vector heap derive from `ID3D12Pageable`. For commands that will execute, the estimator, output and hint heaps, and input, reference and resolved output [resources](video.md#video-resource-contract) must [remain alive](execution.md#lifetime) from recording until [those GPU uses finish](execution.md#completion-lifetime). CPU descriptions and argument structures are [recording inputs](execution.md#command-storage).<!-- d3d12-review-inline:end:video-motion:N-search:3:authored:migration-54e43a80756075ad-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-motion:N-search:4:authored:migration-eaccf3a92d4d05c5-0 -->Input and reference pictures are read in motion estimation. The legacy states
-are `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` for those pictures and
-`D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` for the resolve destination texture.
-The opaque heap is not an `ID3D12Resource` to which an application applies
-resource barriers. See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier), [Legacy encode barriers](synchronization.md#encode-resource-barrier), [access](synchronization.md#barrier-access), [synchronization scopes](synchronization.md#barrier-sync), and [barrier model interoperation](synchronization.md#model-interoperation).
-The application supplies any resource transitions and cross-queue fence waits
-required by `EstimateMotion` and `ResolveMotionVectorHeap`. Neither call
-inserts them.<!-- d3d12-review-inline:end:video-motion:N-search:4:authored:migration-eaccf3a92d4d05c5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-motion:N-search:4:authored:migration-eaccf3a92d4d05c5-0 -->With legacy barriers, use `D3D12_RESOURCE_STATE_VIDEO_ENCODE_READ` for the input and reference pictures and `D3D12_RESOURCE_STATE_VIDEO_ENCODE_WRITE` for the resolve destination. Resource barriers apply to the pictures, not the opaque motion vector heap.
+
+The application must supply the transitions and cross-queue waits required by `EstimateMotion` and `ResolveMotionVectorHeap`. See [Enhanced encode barriers](synchronization.md#encode-enhanced-barrier), [Legacy encode barriers](synchronization.md#encode-resource-barrier), [access](synchronization.md#barrier-access), [synchronization scopes](synchronization.md#barrier-sync) and [barrier model interoperation](synchronization.md#model-interoperation).<!-- d3d12-review-inline:end:video-motion:N-search:4:authored:migration-eaccf3a92d4d05c5-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-motion-estimation:destination-20261218:4:modified:revision -->Both `EstimateMotion` and `ResolveMotionVectorHeap` are predicated.
 See [Encode predication](counters-queries-and-predication.md#videoencode-setpredication) and [predication operation matrix](counters-queries-and-predication.md#predication-operation-matrix).<!-- d3d12-review-inline:end:video-motion-estimation:destination-20261218:4:modified:revision --></ins>

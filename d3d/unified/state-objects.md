@@ -27,7 +27,7 @@ shader exports. See [Subobject association behavior](#subobject-association-beha
 
 <ins><!-- d3d12-review-inline:begin:state-objects:destination:75:modified:edit-2 -->`ID3D12StateObject` derives from `ID3D12Pageable`. A state object also exposes `ID3D12StateObjectProperties`, which derives from `IUnknown`, and `ID3D12StateObjectProperties1`, which provides [GetProgramIdentifier](#getprogramidentifier). `ID3D12StateObjectProperties2` extends `ID3D12StateObjectProperties1` with [global root signature retrieval](#global-root-signature-retrieval) for programs and shader exports.<!-- d3d12-review-inline:end:state-objects:destination:75:modified:edit-2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-identity:1:authored:migration-e955b65ae21d50f3-0 -->The application must keep the state object alive for recorded and in-flight GPU work that uses it, following [execution lifetime](execution.md#lifetime). State objects are not direct application residency targets; [residency](resources.md#residency) distinguishes runtime-managed object storage from application resources referenced by GPU addresses.<!-- d3d12-review-inline:end:state-objects:N-identity:1:authored:migration-e955b65ae21d50f3-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-identity:1:authored:migration-e955b65ae21d50f3-0 -->The application must keep the state object alive until recorded and in-flight work finishes using it. See [execution lifetime](execution.md#lifetime). The runtime manages state object storage. The application manages [residency](resources.md#residency) of the resources referenced by GPU addresses.<!-- d3d12-review-inline:end:state-objects:N-identity:1:authored:migration-e955b65ae21d50f3-0 --></ins>
 
 Applications must control when and where (on which threads) shader
 compilation occurs given the high CPU cost, particularly with large
@@ -82,7 +82,7 @@ The term "program" is used rather than "pipeline" to step away from the connotat
 
 ## Availability
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 -->Raytracing pipeline state objects require device raytracing support. On a device that reports `D3D12_RAYTRACING_TIER_NOT_SUPPORTED`, creating raytracing-related objects is not supported. Using raytracing command list APIs on such a device has undefined behavior. See [Raytracing tiers](devices-and-capabilities.md#raytracing-tiers).<!-- d3d12-review-inline:end:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 -->If the device reports `D3D12_RAYTRACING_TIER_NOT_SUPPORTED`, the application cannot create raytracing objects. Calling raytracing command list methods on that device has undefined behavior. See [Raytracing tiers](devices-and-capabilities.md#raytracing-tiers).<!-- d3d12-review-inline:end:state-objects:N-availability:0:authored:migration-c03ae05841e19232-0 --></ins>
 
 Generic programs are available to any device that supports SM6.8. <ins><!-- d3d12-review-inline:begin:state-objects:partial-programs:0:authored:availability -->Support for [partial graphics programs](#partial-graphics-programs) is reported separately by [`D3D12_FEATURE_DATA_PARTIAL_GRAPHICS_PROGRAMS`](#d3d12_feature_data_partial_graphics_programs).<!-- d3d12-review-inline:end:state-objects:partial-programs:0:authored:availability --></ins>
 
@@ -590,7 +590,7 @@ contained collections may have).
 
 For each associatable subobject type in a scope, <ins><!-- d3d12-review-inline:begin:state-objects:destination:574:modified:edit-20 -->an explicitly declared default (an association with an empty export list)<!-- d3d12-review-inline:end:state-objects:destination:574:modified:edit-20 --></ins> takes precedence over implicit default candidates. Otherwise, an implicit default exists only when the unassociated candidates have one unique definition. Identical duplicate definitions count as one. Multiple distinct candidate definitions supply no implicit default. Multiple distinct candidates do not by themselves cause creation to fail. A required association that is missing can cause creation to fail.
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-D081-resolution:1:authored:migration-7cddd7b245c0c8e5-0 -->Apply state object associations and the rules for overriding associations in directly included DXIL libraries first. If an export remains unassociated for a relevant type, resolve applicable explicit library associations targeting it: their definitions must agree, and conflicting definitions cause creation to fail. If there are no such explicit library associations, use the default of the export's originating DXIL library. Do not search unrelated peer libraries for a default. This does not permit overriding an existing association in a contained collection.<!-- d3d12-review-inline:end:state-objects:N-D081-resolution:1:authored:migration-7cddd7b245c0c8e5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-D081-resolution:1:authored:migration-7cddd7b245c0c8e5-0 -->First apply the state object associations and the override rules for directly included DXIL libraries. For each remaining unassociated export and type, use the explicit library associations targeting that export. Conflicting definitions cause creation to fail. If none applies, use the default from the library that defines the export. An association in a contained collection cannot be overridden.<!-- d3d12-review-inline:end:state-objects:N-D081-resolution:1:authored:migration-7cddd7b245c0c8e5-0 --></ins>
 
 ### Subobject associations for hit groups
 
@@ -1865,7 +1865,7 @@ Required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stat
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:4:authored:migration-99b21f6960577ffc-0 -->Returns `E_INVALIDARG` for invalid input or an invalid name, and `S_FALSE` with null output when no global root signature is associated. Otherwise, returns the HRESULT from querying the root signature for `riid`. On success, the caller owns the reference returned in `ppvRootSignature`.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:4:authored:migration-99b21f6960577ffc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:4:authored:migration-99b21f6960577ffc-0 -->The method returns `E_INVALIDARG` for invalid input, including an invalid name. If no global root signature is associated, it sets `*ppvRootSignature` to null and returns `S_FALSE`. Otherwise, it queries the root signature for `riid` and returns the resulting `HRESULT`. The caller owns the returned interface reference.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforprogram-contract:4:authored:migration-99b21f6960577ffc-0 --></ins>
 
 <a id="api-id3d12stateobjectproperties2-getglobalrootsignatureforshader"></a>
 
@@ -1900,7 +1900,7 @@ Required output storage.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stat
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:4:authored:migration-79de1d508749febb-0 -->Returns `E_INVALIDARG` for invalid input or an invalid name, and `S_FALSE` with null output when no global root signature is associated. Otherwise, returns the HRESULT from querying the root signature for `riid`. On success, the caller owns the reference returned in `ppvRootSignature`.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:4:authored:migration-79de1d508749febb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:4:authored:migration-79de1d508749febb-0 -->The method returns `E_INVALIDARG` for invalid input, including an invalid name. If no global root signature is associated, it sets `*ppvRootSignature` to null and returns `S_FALSE`. Otherwise, it queries the root signature for `riid` and returns the resulting `HRESULT`. The caller owns the returned interface reference.<!-- d3d12-review-inline:end:state-objects:AB-id3d12stateobjectproperties2-getglobalrootsignatureforshader-contract:4:authored:migration-79de1d508749febb-0 --></ins>
 
 <a id="graph-metadata"></a>
 
@@ -1993,7 +1993,7 @@ See [D3D12_SET_PROGRAM_DESC](#d3d12_set_program_desc).
 
 Work graphs can only be set within command lists of type `DIRECT` or `COMPUTE`.  `BUNDLE` is not supported. See [backing memory synchronization](synchronization.md#work-graphs).
 
-<ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 -->Generic graphics and compute programs can be selected on `DIRECT`, `COMPUTE` and `BUNDLE` recordings, not `COPY` lists. Selection itself does not make a `COMPUTE` recording a graphics work context: subsequent work still requires its own compatible program and recording type. See [Pipeline selection](command-list-state.md#pipeline-selection).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 -->The application can select generic graphics and compute programs on `DIRECT`, `COMPUTE` and `BUNDLE` command lists. Subsequent commands must be valid for both the selected program and the command list type. See [Pipeline selection](command-list-state.md#pipeline-selection).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:0:authored:migration-3f52489b57a2bef5-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:N-set-program-contexts:1:authored:pass-initialization -->[Work graph backing memory initialization](#d3d12_set_work_graph_flags) is GPU work. The application must not request it [during a render pass](output-merger.md#pass-work-graphs) or [between a suspending pass and its resuming pass](output-merger.md#suspend-and-resume).<!-- d3d12-review-inline:end:state-objects:N-set-program-contexts:1:authored:pass-initialization --></ins>
 
@@ -2539,7 +2539,7 @@ components in them) are reused across runs of an application.
 
 ### Current state object lifecycle and property services
 
-<ins><!-- d3d12-review-inline:begin:state-objects:destination:0:authored:residual-size -->For creation and incremental addition, the driver’s private size query returns the number of bytes the driver needs for the new state object.<!-- d3d12-review-inline:end:state-objects:destination:0:authored:residual-size --></ins> <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 -->Creation and addition construct driver objects in runtime-supplied private storage. The driver unwinds failed construction. Successfully created objects receive destruction, including when later runtime initialization fails. Destroy releases driver-owned state without freeing runtime-supplied storage.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:destination:0:authored:residual-size -->For creation and incremental addition, the driver’s private size query returns the number of bytes the driver needs for the new state object.<!-- d3d12-review-inline:end:state-objects:destination:0:authored:residual-size --></ins> <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 -->The driver creates the state object in runtime-provided storage. If creation or addition fails, the driver must release any state it acquired. After a successful call, the runtime calls the destruction DDI even if subsequent runtime initialization fails. The driver releases its own state and leaves the private storage for the runtime to free.<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:0:authored:migration-670efa7af9f9cf5e-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 -->The driver can reference the outer creation or addition argument only for the duration of the call. The runtime retains the [resolved subobject graph](#driver-contracts) for the state object's lifetime. Starting with DDI version 0119, [shader bytecode is an exception](pipeline-state.md#shader-bytecode-lifetime).<!-- d3d12-review-inline:end:state-objects:CS-state-lifecycle:1:authored:migration-db8226a7ff5befb8-0 --></ins>
 
@@ -2769,7 +2769,7 @@ typedef VOID ( APIENTRY* PFND3D12DDI_SET_PROGRAM_0114 )(D3D12DDI_API_HCOMMANDLIS
 
 <ins><!-- d3d12-review-inline:begin:state-objects:latest-table:0:modified:program-id -->The program identifier is passed as an opaque four-word value, not an object header handle.<!-- d3d12-review-inline:end:state-objects:latest-table:0:modified:program-id --></ins>
 
-<ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 -->The driver copies the selected CPU description values during SetProgram. Referenced backing memory and local root argument storage are GPU inputs accessed during execution.<!-- d3d12-review-inline:end:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 -->The driver copies the description values it needs during `SetProgram`. The GPU reads the backing memory and local root arguments during execution.<!-- d3d12-review-inline:end:state-objects:PS-program-values:1:authored:migration-07b178b2e9755a21-0 --></ins>
 
 ##### Parameters
 

@@ -181,7 +181,7 @@ In the Hull Shader’s Control Point phase, a thread is invoked once per patch o
 
 `OutputControlPointID` is a scalar 32-bit integer input for each Control Point identifying which one it is [0..n-1] given n declared output Control Points.
 
-<ins><!-- d3d12-review-inline:begin:tessellation:STAGES-hull-system-semantic:0:authored:migration-8947ff8dd2b9b97a-0 -->In the hull shader, the control point invocation identifier is exposed through `SV_OutputControlPointID`.<!-- d3d12-review-inline:end:tessellation:STAGES-hull-system-semantic:0:authored:migration-8947ff8dd2b9b97a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:STAGES-hull-system-semantic:0:authored:migration-8947ff8dd2b9b97a-0 -->`SV_OutputControlPointID` identifies the control point invocation in the hull shader.<!-- d3d12-review-inline:end:tessellation:STAGES-hull-system-semantic:0:authored:migration-8947ff8dd2b9b97a-0 --></ins>
 
 <a id="dxbc-patch-constant-phases"></a>
 
@@ -379,7 +379,7 @@ Since the Hull Shader has multiple phases, each of which can be instanced (e.g. 
 
 <ins><!-- d3d12-review-inline:begin:tessellation:destination-20261218:6:modified:revision -->The [DXIL hull shader properties](dxil.md#hull-shader-properties) associate the patch constant function with the hull shader and specify the stage state.<!-- d3d12-review-inline:end:tessellation:destination-20261218:6:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-properties:2:authored:maxfactor-route -->See [Tessellator State Specified Via Hull Shader Declarations](#tessellator-state). Declaring the maximum tessellation factor does not by itself enforce it. See [Declared maximum tessellation factor](#maximum-tessellation-factor).<!-- d3d12-review-inline:end:tessellation:DXIL-HS-properties:2:authored:maxfactor-route --></ins>
+<ins><!-- d3d12-review-inline:begin:tessellation:DXIL-HS-properties:2:authored:maxfactor-route -->The hull shader can declare a maximum tessellation factor, but the declaration alone does not enforce the limit. See [Tessellator State Specified Via Hull Shader Declarations](#tessellator-state) and [Declared maximum tessellation factor](#maximum-tessellation-factor).<!-- d3d12-review-inline:end:tessellation:DXIL-HS-properties:2:authored:maxfactor-route --></ins>
 
 <a id="dxil-hull-dxbc-conversion"></a>
 

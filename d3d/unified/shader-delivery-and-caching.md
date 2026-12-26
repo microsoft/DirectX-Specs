@@ -2,11 +2,7 @@
 
 # Shader delivery and caching
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:framing:2:authored:opus-opening-model -->Application cache sessions store application-selected opaque key/value data
-in caches that the application creates and identifies. They are distinct from
-the implicit caches used for driver compilations or runtime shader conversions.
-[`ShaderCacheControl`](#id3d12device9-shadercachecontrol) can enable, disable
-or clear both kinds of cache.<!-- d3d12-review-inline:end:shader-cache:framing:2:authored:opus-opening-model --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:framing:2:authored:opus-opening-model -->Applications create and identify cache sessions to store opaque values under keys they choose. The runtime and driver use implicit caches for shader conversion and compilation. [`ShaderCacheControl`](#id3d12device9-shadercachecontrol) can enable, disable or clear both kinds of cache.<!-- d3d12-review-inline:end:shader-cache:framing:2:authored:opus-opening-model --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:framing:0:authored:opus-offline-route -->[Offline driver/pipeline compilation](offline-compilation.md#compiler-runtime-design)
 produces vendor-dependent pipeline state and state object output from DXBC or
@@ -521,11 +517,7 @@ validation with a null output pointer. Validation includes resolving a
 registered path and checking for a file when `FILE` requires an existing
 file. Only an actual open checks the database contents.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:25:authored:edit-21 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:26:authored:edit-21 -->Invalid descriptions, missing required identity and unsupported explicit
-PSDB use return `E_INVALIDARG`. A disabled cache kind returns
-`DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`. An unresolved registration or missing
-required file can return `DXGI_ERROR_NOT_FOUND`. Cache open and interface
-errors propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:26:authored:edit-21 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:26:authored:edit-21 -->The method returns `E_INVALIDARG` for an invalid description, missing required identity or unsupported explicit PSDB use. It returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` if the cache kind is disabled. A missing registration or required file can cause `DXGI_ERROR_NOT_FOUND`. Errors opening the cache or querying the interface propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:26:authored:edit-21 --></ins>
 
 <a id="id3d12shadercachesession-getdesc"></a>
 
@@ -755,11 +747,7 @@ typedef struct D3D12_SHADER_CACHE_SESSION_INFO
 } D3D12_SHADER_CACHE_SESSION_INFO;
 ```
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:31:authored:edit-23 -->Each key comprises `KeySize` bytes starting at `pKey`. The pointer must be
-non-null and the size nonzero. Each typed value associates one `Type` with
-`Value`. Application sessions accept `OBJECT_CODE` and `METADATA`. The
-application must not repeat a type in one call. `ValueSize` counts bytes
-at `pValue`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:31:authored:edit-23 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:psdb-621:31:authored:edit-23 -->`pKey` must point to `KeySize` readable bytes, and `KeySize` must be nonzero. Each `Value` contains `ValueSize` bytes at `pValue`. Application sessions accept `OBJECT_CODE` and `METADATA` as `Type`. Specify each type at most once per call.<!-- d3d12-review-inline:end:shader-delivery-and-caching:psdb-621:31:authored:edit-23 --></ins>
 
 <a id="typed-cache-lookup"></a>
 
@@ -817,7 +805,7 @@ To check if a key exists without retrieving any values, pass `NumTypedValues` as
 
 `MEMORY`, `DISK`, `FILE`, and `REGISTERED` sessions accept `D3D12_CACHE_VALUE_TYPE_OBJECT_CODE` and `D3D12_CACHE_VALUE_TYPE_METADATA`. Requesting `D3D12_CACHE_VALUE_TYPE_DEBUG_PDB`, `D3D12_CACHE_VALUE_TYPE_PERFORMANCE_DATA`, an unknown type, or a duplicate type in the same call returns `E_INVALIDARG`.
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:5:authored:lookup-errors -->Invalid keys or arrays return `E_INVALIDARG`. An unavailable session returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`. Cache errors can propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:5:authored:lookup-errors --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:5:authored:lookup-errors -->The method returns `E_INVALIDARG` for invalid keys or arrays and `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE` for an unavailable session. Other cache errors propagate.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:5:authored:lookup-errors --></ins>
 
 ### ID3D12ShaderCacheSession1::StoreValue1
 
@@ -864,9 +852,7 @@ Check [`D3D12_FEATURE_DATA_SHADER_CACHE::SupportFlags`](#cache-support) for `D3D
 
 Unless `D3D12_SHADER_CACHE_STORE_FLAG_OVERWRITE` is specified and supported, this API returns `DXGI_ERROR_ALREADY_EXISTS` if a value with the supplied key and one of the supplied types already exists.
 
-<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:6:authored:store-errors -->The method returns `S_OK` on success. Invalid keys, a null array, a zero count, invalid or duplicate types and unknown flags return `E_INVALIDARG`. Space and allocation failures can return
-`DXGI_ERROR_CACHE_FULL` and `E_OUTOFMEMORY`, respectively. An unavailable
-session returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:6:authored:store-errors --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:explicit-psdb:6:authored:store-errors -->The method returns `S_OK` on success. It returns `E_INVALIDARG` for an invalid key, a null array, a zero count, invalid or duplicate types or unknown flags. It can return `DXGI_ERROR_CACHE_FULL` if the cache lacks space or `E_OUTOFMEMORY` if allocation fails. If the session is unavailable, it returns `DXGI_ERROR_NOT_CURRENTLY_AVAILABLE`.<!-- d3d12-review-inline:end:shader-delivery-and-caching:explicit-psdb:6:authored:store-errors --></ins>
 
 ### ID3D12ShaderCacheSession1::GetSessionInfo
 
@@ -1185,8 +1171,7 @@ Creates a cached pipeline library. For pipeline state objects (PSOs) that are ex
 <ins><!-- d3d12-review-inline:begin:shader-cache:contract-CreatePipelineLibrary:0:authored:migration-270fa54fdc9d8411-0 -->With `BlobLength == 0`, no input bytes are consumed. For nonzero length,
 `pLibraryBlob` must point to that many readable, unchanging bytes.<!-- d3d12-review-inline:end:shader-cache:contract-CreatePipelineLibrary:0:authored:migration-270fa54fdc9d8411-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:contract-CreatePipelineLibrary:2:authored:migration-5daca4e7085387be-0 -->The serialized format is opaque, runtime/driver/hardware-specific and not a
-portable shader or standalone PSO description.<!-- d3d12-review-inline:end:shader-cache:contract-CreatePipelineLibrary:2:authored:migration-5daca4e7085387be-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:contract-CreatePipelineLibrary:2:authored:migration-5daca4e7085387be-0 -->The serialized library uses an opaque format specific to the runtime, driver and hardware.<!-- d3d12-review-inline:end:shader-cache:contract-CreatePipelineLibrary:2:authored:migration-5daca4e7085387be-0 --></ins>
 
 `BlobLength`
 
@@ -1442,8 +1427,7 @@ Writes the contents of the library to the provided memory, to be provided back t
 
 This method returns an `HRESULT` success or error code, including `E_INVALIDARG` if the buffer provided isn’t big enough.
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:contract-Serialize:1:authored:migration-06621a3070261297-0 -->If serialization fails, the application must not treat the destination as a
-valid persisted library or assume that all destination bytes were zeroed.<!-- d3d12-review-inline:end:shader-cache:contract-Serialize:1:authored:migration-06621a3070261297-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:contract-Serialize:1:authored:migration-06621a3070261297-0 -->If serialization fails, the destination can contain partial data. The application must not use it as a serialized library.<!-- d3d12-review-inline:end:shader-cache:contract-Serialize:1:authored:migration-06621a3070261297-0 --></ins>
 
 <a id="cached-pso-blobs"></a>
 
@@ -1558,7 +1542,7 @@ typedef void ( APIENTRY* PFND3D12DDI_IMPLICITSHADERCACHECONTROL_0080 )(
 
 If the driver reports true for `DriverManagedShaderCachePresent`, then the driver should also provide a non-null <ins><!-- d3d12-review-inline:begin:shader-cache:RC-control-presence:0:modified:migration-0247d3169bd8473c-0 -->function for `D3D12DDI_DEVICE_FUNCS_CORE_0119::pfnImplicitShaderCacheControl`.<!-- d3d12-review-inline:end:shader-cache:RC-control-presence:0:modified:migration-0247d3169bd8473c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 -->Device initialization can convey an already configured disabled cache state.<!-- d3d12-review-inline:end:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 -->During device initialization, the runtime can notify the driver that the cache is already disabled.<!-- d3d12-review-inline:end:shader-cache:RC-implicit-control:1:authored:migration-614abb6111ec0254-0 --></ins>
 
 <a id="pipeline-library-driver-slots"></a>
 <a id="exact-current-slot-associations"></a>
@@ -1612,11 +1596,11 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_SERIALIZE_LIBRARY_0010 )(
 
 ### Pipeline library driver objects and initial bytes
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:PL-storage:1:authored:migration-7394b5f4fea389a5-0 -->The runtime supplies the private storage reported by the size query. The driver initializes that region and must not free it. Failed creation must unwind partial initialization without relying on a Destroy call.<!-- d3d12-review-inline:end:shader-cache:PL-storage:1:authored:migration-7394b5f4fea389a5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:PL-storage:1:authored:migration-7394b5f4fea389a5-0 -->The runtime allocates the private storage requested by the driver. The driver initializes that storage and leaves it to the runtime to free. If creation fails, the driver must release any state it acquired before returning.<!-- d3d12-review-inline:end:shader-cache:PL-storage:1:authored:migration-7394b5f4fea389a5-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:103:modified:edit -->The private size query and creation receive the same driver-private initial bytes through `pArgs` [in], not the runtime-wrapped API blob. Fresh driver-library creation uses a zero byte count and null pointer.<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:103:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 -->After successful creation, the driver may retain the immutable initial bytes for the library's lifetime. The `D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010` structure itself is borrowed for the call. The initial bytes' backing storage is caller-owned. See [pipeline library input lifetime](#id3d12device1-createpipelinelibrary).<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 -->The driver may retain the caller's immutable library data for the lifetime of the library. The `D3D12DDIARG_CREATE_PIPELINE_LIBRARY_0010` structure is valid only during creation. See [pipeline library input lifetime](#id3d12device1-createpipelinelibrary).<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:1:authored:migration-4504a6d05f2ada8a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-initial-data:2:authored:migration-04f4a8986fe131e8-0 -->Creation, not the private size query, validates the driver's serialized format.<!-- d3d12-review-inline:end:shader-cache:PL-initial-data:2:authored:migration-04f4a8986fe131e8-0 --></ins>
 
@@ -1627,7 +1611,7 @@ typedef HRESULT ( APIENTRY* PFND3D12DDI_SERIALIZE_LIBRARY_0010 )(
 
 ### Names, indices, PSOs and load references
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:0:authored:migration-534f07be3358ed29-0 -->The runtime maps [StorePipeline](#id3d12pipelinelibrary-storepipeline)'s name to a library-local `UINT PipelineIndex`. The add DDI receives that index and no name string.<!-- d3d12-review-inline:end:shader-cache:PL-indices:0:authored:migration-534f07be3358ed29-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:0:authored:migration-534f07be3358ed29-0 -->The runtime assigns the name passed to [StorePipeline](#id3d12pipelinelibrary-storepipeline) a `UINT` index local to the library. It passes that index to the driver in `PipelineIndex`.<!-- d3d12-review-inline:end:shader-cache:PL-indices:0:authored:migration-534f07be3358ed29-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:1:authored:migration-f7867774d99028e0-0 -->Multiple indices may refer to the same PSO information. Successful add makes the PSO's cache information available through that index.<!-- d3d12-review-inline:end:shader-cache:PL-indices:1:authored:migration-f7867774d99028e0-0 --></ins>
 
@@ -1639,7 +1623,7 @@ typedef struct D3D12DDI_LIBRARY_REFERENCE_0010
 } D3D12DDI_LIBRARY_REFERENCE_0010;
 ```
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:2:authored:migration-5f18135090fa3ea8-0 -->Later component/PSO creation carries the association in `D3D12DDI_LIBRARY_REFERENCE_0010`. The association must survive driver serialization and recreation of the library. There is no separate library load DDI. Loads may reuse a retained PSO or create one with the library reference and complete creation description.<!-- d3d12-review-inline:end:shader-cache:PL-indices:2:authored:migration-5f18135090fa3ea8-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:PL-indices:2:authored:migration-5f18135090fa3ea8-0 -->The driver must preserve the index associations when it serializes and recreates the library. To load a PSO, the runtime can reuse a retained PSO or create one from the full description. For creation, the runtime supplies the library and index in `D3D12DDI_LIBRARY_REFERENCE_0010`.<!-- d3d12-review-inline:end:shader-cache:PL-indices:2:authored:migration-5f18135090fa3ea8-0 --></ins>
 
 <a id="parameters-21"></a>
 <a id="pfnd3d12ddi_calc_serialized_library_size_0010"></a>
@@ -1657,7 +1641,7 @@ typedef struct D3D12DDI_LIBRARY_REFERENCE_0010
 
 <ins><!-- d3d12-review-inline:begin:shader-delivery-and-caching:destination-20261218:105:modified:edit -->`SerializeLibrary` receives no capacity argument. The runtime supplies `pBlob` [out] with the size reported for the same library contents. The driver writes only its private byte stream for [`Serialize`](#id3d12pipelinelibrary-serialize).<!-- d3d12-review-inline:end:shader-delivery-and-caching:destination-20261218:105:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:shader-cache:PL-serialization:2:authored:migration-b101deb88ce0e307-0 -->The output buffer is borrowed for the call.<!-- d3d12-review-inline:end:shader-cache:PL-serialization:2:authored:migration-b101deb88ce0e307-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:shader-cache:PL-serialization:2:authored:migration-b101deb88ce0e307-0 -->The driver must finish writing the output buffer before returning.<!-- d3d12-review-inline:end:shader-cache:PL-serialization:2:authored:migration-b101deb88ce0e307-0 --></ins>
 
 <a id="pipeline-library-driver-errors"></a>
 

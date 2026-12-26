@@ -196,7 +196,7 @@ For [Thread launch](#thread-launch-nodes), no compute shader system values are s
 
 ### Record struct
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-record-type-validation:0:authored:migration-7d885faf73428c1d-0 -->A typed node record requires a complete, nonempty structure. Scalar, vector and matrix data can be members. Vector members are limited to four components. Members are recursively checked through arrays, nested structures and base structures. Resource/object members are not node record data.<!-- d3d12-review-inline:end:work-graphs:N-record-type-validation:0:authored:migration-7d885faf73428c1d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-record-type-validation:0:authored:migration-7d885faf73428c1d-0 -->A typed node record must be a complete, nonempty structure. It can contain scalar, vector and matrix data, but not resources or other objects. Vectors can have at most four components. These rules apply recursively to arrays, nested structures and base structures.<!-- d3d12-review-inline:end:work-graphs:N-record-type-validation:0:authored:migration-7d885faf73428c1d-0 --></ins>
 
 ```hlsl
 struct MyStruct
@@ -973,7 +973,7 @@ Record access examples:
 - `myRecords.Get(i).field` - access `field` from record at index `i`
 - `myRecords[i].field` - access `field` from record at index `i`
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-shader-signatures:0:authored:migration-76e5afdf4d33913e-0 -->`index` selects a record, not a node. For coalesced input it is bounded by `Count()`, and for allocated output it is bounded by the count requested for that thread or group.<!-- d3d12-review-inline:end:work-graphs:N-shader-signatures:0:authored:migration-76e5afdf4d33913e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-shader-signatures:0:authored:migration-76e5afdf4d33913e-0 -->`index` selects a record. For coalesced input, it must be less than `Count()`. For allocated output, it must be less than the number of records requested by the thread or group.<!-- d3d12-review-inline:end:work-graphs:N-shader-signatures:0:authored:migration-76e5afdf4d33913e-0 --></ins>
 
 #### Record access examples
 
@@ -2099,7 +2099,7 @@ void main( GroupNodeInputRecords<MY_STRUCT> inputRecord,
 
 ## Graph, node and entrypoint reflection
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-reflection-context:0:authored:migration-1417e6d69985ed00-0 -->Node indices enumerate graph nodes; entrypoint indices enumerate graph entries, and are the indices used by `DispatchGraph`. A `D3D12_NODE_ID` is the [name/array index identity](#d3d12_node_id), not a shader export name or a record address.<!-- d3d12-review-inline:end:work-graphs:N-reflection-context:0:authored:migration-1417e6d69985ed00-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-reflection-context:0:authored:migration-1417e6d69985ed00-0 -->`DispatchGraph` selects graph entries by entrypoint index. Node indices enumerate all nodes in the graph. A [`D3D12_NODE_ID`](#d3d12_node_id) identifies a node by name and array index.<!-- d3d12-review-inline:end:work-graphs:N-reflection-context:0:authored:migration-1417e6d69985ed00-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:destination-20261218:28:modified:revision -->Use [GetWorkGraphIndex](#getworkgraphindex) to obtain `WorkGraphIndex`. [D3D12_WORK_GRAPH_DESC](#d3d12_work_graph_desc) describes node population order, including automatic population. Use [GetEntrypointIndex](#getentrypointindex) to look up an entrypoint index. See [executable additions](state-objects.md#executable-additions) for index assignment when extending a graph.<!-- d3d12-review-inline:end:work-graphs:destination-20261218:28:modified:revision --></ins>
 
@@ -2456,7 +2456,7 @@ Barring the above problems the system is guaranteed to be able to complete work 
 
 ## Dispatch input descriptions
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-dispatch-ownership:1:authored:migration-3285b1a4f817223e-0 -->For CPU modes, the descriptions and record payloads are consumed during recording and copied as required by the driver. GPU modes contain GPU virtual addresses, not host pointers: the nested descriptions and their payloads are read during execution.<!-- d3d12-review-inline:end:work-graphs:N-dispatch-ownership:1:authored:migration-3285b1a4f817223e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-dispatch-ownership:1:authored:migration-3285b1a4f817223e-0 -->In CPU input modes, the driver copies the input descriptions and record data it needs during recording. In GPU input modes, the GPU reads the nested descriptions and record data at the specified GPU virtual addresses during execution.<!-- d3d12-review-inline:end:work-graphs:N-dispatch-ownership:1:authored:migration-3285b1a4f817223e-0 --></ins>
 
 <a id="d3d12_dispatch_graph_desc"></a>
 
@@ -2618,13 +2618,18 @@ typedef struct D3D12_GPU_VIRTUAL_ADDRESS_AND_STRIDE
 
 ### Input layouts and bounds
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:1:authored:migration-c88437d2c95b2c74-0 -->For the GPU layouts, `D3D12_NODE_GPU_INPUT` has `EntrypointIndex` at byte 0, `NumRecords` at byte 4 and `Records` at byte 8 (`StartAddress` at byte 8 and `StrideInBytes` at byte 16), totaling 24 bytes. `D3D12_MULTI_NODE_GPU_INPUT` has `NumNodeInputs` at byte 0 and `NodeInputs` at byte 8, including the intervening alignment padding, totaling 24 bytes. GPU-resident descriptions are 8-byte aligned. A shader producing these descriptions must reproduce these layouts, including padding, rather than place a 64-bit address immediately after the first 32-bit count.<!-- d3d12-review-inline:end:work-graphs:N-layout:1:authored:migration-c88437d2c95b2c74-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:1:authored:migration-c88437d2c95b2c74-0 -->Both GPU input structures occupy 24 bytes and require 8-byte alignment. A shader that writes them must use the following byte offsets, including the padding in `D3D12_MULTI_NODE_GPU_INPUT`:
+
+- `D3D12_NODE_GPU_INPUT`: `EntrypointIndex` at 0, `NumRecords` at 4, `Records.StartAddress` at 8 and `Records.StrideInBytes` at 16.
+- `D3D12_MULTI_NODE_GPU_INPUT`: `NumNodeInputs` at 0, four bytes of padding at 4 and `NodeInputs` at 8.<!-- d3d12-review-inline:end:work-graphs:N-layout:1:authored:migration-c88437d2c95b2c74-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:2:authored:migration-eb0fc730cd23b1a7-0 -->The CPU descriptions use host pointers and follow the host C ABI. In a 64-bit host ABI the two node input descriptions have corresponding 24-byte layouts.<!-- d3d12-review-inline:end:work-graphs:N-layout:2:authored:migration-eb0fc730cd23b1a7-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:3:authored:migration-c65c4608c949a25e-0 -->A record containing an 8-byte scalar requires an 8-byte aligned address/stride. A vector does not introduce an extra vector-sized alignment in the C-style member packing.<!-- d3d12-review-inline:end:work-graphs:N-layout:3:authored:migration-c65c4608c949a25e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:3:authored:migration-c65c4608c949a25e-0 -->If a record contains an 8-byte scalar, its address and stride must be multiples of 8 bytes. C-style packing aligns vector members according to their component type.<!-- d3d12-review-inline:end:work-graphs:N-layout:3:authored:migration-c65c4608c949a25e-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:4:authored:migration-d957549d40aeda55-0 -->For a count `N`, byte stride `S` and record size `R`, records occur at `base + i*S` for `0 <= i < N`. For nonempty records and `N > 0`, the last accessed record ends at `base + (N-1)*S + R`. For a batch of descriptors the same arithmetic applies using the appropriate CPU or GPU descriptor size and `NodeInputStrideInBytes` or `NodeInputs.StrideInBytes`. Address and byte range calculations must be representable and must identify accessible storage. Integer wrap does not create a valid range. Counts are 32-bit unsigned values while GPU addresses and byte strides are 64-bit values. A caller computing byte ranges must not truncate the multiplication to 32 bits.<!-- d3d12-review-inline:end:work-graphs:N-layout:4:authored:migration-d957549d40aeda55-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:4:authored:migration-d957549d40aeda55-0 -->For `N` records of size `R` and byte stride `S`, record `i` starts at `base + i*S` for `0 <= i < N`. If `N` and `R` are nonzero, the byte immediately after the last record is at `base + (N-1)*S + R`. For arrays of input descriptions, use the CPU or GPU description size and the corresponding `NodeInputStrideInBytes` or `NodeInputs.StrideInBytes`.
+
+All ranges must fit in accessible storage. Counts are 32-bit unsigned values. GPU addresses and byte strides are 64-bit values. Compute offsets without overflow or truncation to 32 bits.<!-- d3d12-review-inline:end:work-graphs:N-layout:4:authored:migration-d957549d40aeda55-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:work-graphs:N-layout:5:authored:migration-ffdcba99d9fdbe75-0 -->`NumRecords == 0` supplies no records. `NumNodeInputs == 0` supplies no node input descriptions. In a GPU mode, the outer description address must meet its alignment requirement, must be nonzero and must reference an accessible description, even if a count within that description is zero. Each supplied node input description must select a valid entrypoint in [`[0, GetNumEntrypoints(WorkGraphIndex))`](#getnumentrypoints), where `WorkGraphIndex` identifies the bound graph.<!-- d3d12-review-inline:end:work-graphs:N-layout:5:authored:migration-ffdcba99d9fdbe75-0 --></ins>
 
@@ -3238,7 +3243,7 @@ Runtime API command list handle.
 
 ##### Graph dispatch recording boundary
 
-<ins><!-- d3d12-review-inline:begin:work-graphs:CS-graph-dispatch:1:authored:migration-833d95055ead72fc-0 -->For CPU input modes, the driver copies the description graph and record bytes it needs before returning. Runtime forwarding does not provide a deep copy.<!-- d3d12-review-inline:end:work-graphs:CS-graph-dispatch:1:authored:migration-833d95055ead72fc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:work-graphs:CS-graph-dispatch:1:authored:migration-833d95055ead72fc-0 -->For CPU input, the driver must copy all nested descriptions and record bytes it needs before returning. The runtime forwards the caller's pointers.<!-- d3d12-review-inline:end:work-graphs:CS-graph-dispatch:1:authored:migration-833d95055ead72fc-0 --></ins>
 
 <a id="node-and-record-object-semantics-in-dxil"></a>
 

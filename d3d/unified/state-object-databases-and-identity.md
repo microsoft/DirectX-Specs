@@ -33,7 +33,7 @@ inputs, including their shader bytecode. It is not a driver-compiled cache.<!-- 
 
 <!-- d3d12-review-alert:end:sodb-input:creation-owners:1:authored:migration-0bed3f80f521e149-0 -->
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 -->The bytecode and serialized root signature blobs are opaque to storage.<!-- d3d12-review-inline:end:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 -->The database stores shader bytecode and serialized root signatures as opaque blobs.<!-- d3d12-review-inline:end:sodb-input:creation-owners:2:authored:migration-712c7c52a70012f9-0 --></ins>
 
 <a id="keys-and-versions"></a>
 
@@ -41,31 +41,17 @@ inputs, including their shader bytecode. It is not a driver-compiled cache.<!-- 
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-keys:0:authored:edit-1 -->A group key is an opaque sequence of bytes and its byte count. Within a database, each group key identifies one pipeline state or state object description and one 32-bit version. The database also identifies the stored description by a content key. Several group keys can name the same description with different versions.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-keys:0:authored:edit-1 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 -->A stored state object addition is a graph node: its description contains the
-additions and its parent key identifies the already stored base. Existing
-collections referenced by key are [other dependencies](#id3d12stateobjectdatabase1-getstateobjectdependencies), with their export
-selection retained. Reconstructing only the addition's subobject array is not
-equivalent to reconstructing the resulting grown object.<!-- d3d12-review-inline:end:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 -->For a state object addition, the database stores the new subobjects and a key identifying the previously stored parent. Reconstruction requires both. Existing collections are [other dependencies](#id3d12stateobjectdatabase1-getstateobjectdependencies) identified by key, together with the selected exports.<!-- d3d12-review-inline:end:sodb-input:identity-separation:3:authored:migration-2bd593fed85bdd55-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:shared-key-contract:0:modified:migration-9a748a7db9a48673-0 -->The application can choose a group key independently of the description. When the description for a given key changes across revised databases, update the version. For example, this allows a shader to change without modifying the calling code that references it by key. The version matches the inputs to [a group of precompiled binaries](offline-compilation.md#compiler-group-keys) in a PSDB, which also stores only one version per group key.<!-- d3d12-review-inline:end:sodb-input:shared-key-contract:0:modified:migration-9a748a7db9a48673-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:0:authored:migration-51928ddfa827ff8a-0 -->The single-key methods use group keys. The store methods, reconstruction callbacks and [`FindObjectVersion`](#id3d12stateobjectdatabase-findobjectversion) use the same group version, distinct from the 64-bit application version and the database format version.<!-- d3d12-review-inline:end:sodb-input:identity-separation:0:authored:migration-51928ddfa827ff8a-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:1:authored:migration-0d47c139623d30ff-0 -->Storing the same group key, version and description is idempotent and returns
-`S_OK`. Storing a different version, description or object kind under an
-existing key returns `DXGI_ERROR_ALREADY_EXISTS`.
-Description identity is the stored canonical input identity, not equality of
-transient CPU pointer values or a requirement for bit-identical input buffers.
-The existing entry remains unchanged on this conflict.<!-- d3d12-review-inline:end:sodb-input:identity-separation:1:authored:migration-0d47c139623d30ff-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:1:authored:migration-0d47c139623d30ff-0 -->Storing the same group key, version and description again returns `S_OK`. The database compares canonical descriptions rather than pointer values or raw input buffers. If the version, description or object kind differs, the method returns `DXGI_ERROR_ALREADY_EXISTS` and leaves the existing entry unchanged.<!-- d3d12-review-inline:end:sodb-input:identity-separation:1:authored:migration-0d47c139623d30ff-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-storepipelinestatedesc1:0:authored:edit-70 -->[`StorePipelineStateDesc1`](#id3d12stateobjectdatabase1-storepipelinestatedesc1) and [`StoreStateObjectDesc1`](#id3d12stateobjectdatabase1-storestateobjectdesc1) store a description and its group mappings together. With no explicit groups, the database uses the content key as a group key with version zero. If any mapping conflicts, the database rolls back the changes made by this store, including any earlier mappings in the same call. An enclosing transaction remains active.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-storepipelinestatedesc1:0:authored:edit-70 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:2:authored:migration-fe7698f635f0df8b-0 -->The application must supply a nonnull `pKey` and a nonzero `KeySize` to
-`StorePipelineStateDesc`, `FindPipelineStateDesc`, `StoreStateObjectDesc`,
-`FindStateObjectDesc` and `FindObjectVersion`. The same requirement applies to
-the key in `D3D12_EXISTING_COLLECTION_BY_KEY_DESC`. Null or zero-size object keys
-are invalid and do not request enumeration. Key bytes must be readable for the
-specified count during the call.<!-- d3d12-review-inline:end:sodb-input:identity-separation:2:authored:migration-fe7698f635f0df8b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-separation:2:authored:migration-fe7698f635f0df8b-0 -->The application must supply a nonnull `pKey` and a nonzero `KeySize` to `StorePipelineStateDesc`, `FindPipelineStateDesc`, `StoreStateObjectDesc`, `FindStateObjectDesc` and `FindObjectVersion`. The same requirement applies to the key in `D3D12_EXISTING_COLLECTION_BY_KEY_DESC`. Key bytes must be readable for the specified count during the call.<!-- d3d12-review-inline:end:sodb-input:identity-separation:2:authored:migration-fe7698f635f0df8b-0 --></ins>
 
 <a id="d3d12_database_group_key"></a>
 
@@ -191,14 +177,7 @@ A 64-bit encoding of four 16-bit values to define a four-part version as X.X.X.X
 
 A 16-bit array representation of the version number.
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:version-abi-order:0:authored:migration-145b9d54f8521743-0 -->`VersionParts` overlays `Version`. It is not a separate most-significant-part
-array. On the Windows little-endian ABI, `VersionParts[0]` is the least
-significant 16 bits (revision), `[1]` is build, `[2]` is minor and `[3]` is
-major. Thus version 1.93.1.0 has `Version == 0x0001005D00010000` and array
-elements `{0, 1, 93, 1}`. Version 4.3.0.0 has
-`Version == 0x0004000300000000` and elements `{0, 0, 3, 4}`.
-Each component is a `UINT16`; shifting and combining four parts must be done
-in a 64-bit unsigned value.<!-- d3d12-review-inline:end:sodb-input:version-abi-order:0:authored:migration-145b9d54f8521743-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:version-abi-order:0:authored:migration-145b9d54f8521743-0 -->`VersionParts` overlays `Version`. On the Windows little-endian ABI, `VersionParts[0]` is the least significant 16 bits (revision), `[1]` is build, `[2]` is minor and `[3]` is major. Thus version 1.93.1.0 has `Version == 0x0001005D00010000` and array elements `{0, 1, 93, 1}`. Version 4.3.0.0 has `Version == 0x0004000300000000` and elements `{0, 0, 3, 4}`. Use a 64-bit unsigned value to shift and combine the four `UINT16` components.<!-- d3d12-review-inline:end:sodb-input:version-abi-order:0:authored:migration-145b9d54f8521743-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:version-abi-order:1:authored:migration-3745ce313a653aba-0 -->The [shader cache ABI query](devices-and-capabilities.md#d3d12_feature_data_shadercache_abi_support)
 uses this same type for compiler and application profile versions.<!-- d3d12-review-inline:end:sodb-input:version-abi-order:1:authored:migration-3745ce313a653aba-0 --></ins>
@@ -280,14 +259,9 @@ global default identity used in subsequent device creation. Use
 with the same class identifier for a factory's identity configuration.
 Both expose `ID3D12ApplicationIdentity`, derived from `IUnknown`.<!-- d3d12-review-inline:end:sodb-input:identity-scope:0:authored:migration-4f4ed27e1ab1bce3-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 -->See [factory snapshot rules](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate) and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate). Changing the
-global identity does not mutate a previously taken factory snapshot. Changing
-configuration does not retroactively change identity already used for an
-existing device. Set the intended configuration before the corresponding
-device creation. The input strings and values are copied into configuration.
-The caller need not keep their buffers alive after the call returns.<!-- d3d12-review-inline:end:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 -->Set the application identity before creating the device. The configuration copies the input strings and values during the call. Later changes do not affect existing devices. A factory retains its snapshot when the global identity changes. See [factory snapshot rules](devices-and-capabilities.md#id3d12devicefactory-initializefromglobalstate) and [ApplyToGlobalState](devices-and-capabilities.md#id3d12devicefactory-applytoglobalstate).<!-- d3d12-review-inline:end:sodb-input:identity-scope:1:authored:migration-8387ad95644bfa0c-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 -->See [Effective runtime identity](runtime-cache-discovery.md#effective-identity). See [PSDB compatibility](runtime-cache-discovery.md#compatibility).<!-- d3d12-review-inline:end:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 -->See [Effective runtime identity](runtime-cache-discovery.md#effective-identity) and [PSDB compatibility](runtime-cache-discovery.md#compatibility).<!-- d3d12-review-inline:end:sodb-input:D144-effective-identity:0:authored:migration-0bc0bdcfcd1dc86c-0 --></ins>
 
 #### Parameters
 
@@ -304,7 +278,7 @@ self-identifying. It must not be `GUID_NULL` when `pDesc` is nonnull.<!-- d3d12-
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:identity-returns:0:authored:migration-aa8b25d3a33c800e-0 -->The method returns `S_OK` on success, including reset. It returns `E_INVALIDARG` for a mismatched null description/`GUID_NULL` pair. If the runtime cannot obtain or resolve the executable path for a missing filename, the method returns the resulting error. Allocation failure can return `E_OUTOFMEMORY`. The nonempty application name requirement holds whether or not the runtime detects a violation. No general rollback of configuration changes is guaranteed after an allocation failure.<!-- d3d12-review-inline:end:sodb-input:identity-returns:0:authored:migration-aa8b25d3a33c800e-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:identity-returns:0:authored:migration-aa8b25d3a33c800e-0 -->The method returns `S_OK` on success, including a reset. It returns `E_INVALIDARG` if `pDesc` is null and `AppId` differs from `GUID_NULL`, or if `pDesc` is non-null and `AppId` is `GUID_NULL`. The application name must be nonempty even if the runtime does not check it. If the runtime cannot resolve a missing filename from the executable path, it returns the resulting error. On `E_OUTOFMEMORY`, the configuration may have changed.<!-- d3d12-review-inline:end:sodb-input:identity-returns:0:authored:migration-aa8b25d3a33c800e-0 --></ins>
 
 <a id="database-capture-configuration"></a>
 
@@ -358,15 +332,9 @@ instantiating this GUID in a translation unit.<!-- d3d12-review-inline:end:sodb-
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-interface:0:authored:edit-10 -->`ID3D12StateObjectDatabase1` derives from `ID3D12StateObjectDatabase`. An application can obtain it by calling `QueryInterface` on the database returned by [CreateStateObjectDatabaseFromFile](#id3d12stateobjectdatabasefactory-createstateobjectdatabasefromfile).<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-interface:0:authored:edit-10 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:file-mode-contract:1:authored:migration-a87ad15717a4f45f-0 -->The returned database object's COM lifetime controls the open database state.
-Releasing the caller's factory reference does not invalidate a returned database. Callers retain
-ownership of the filename buffer and can release it after creation returns.<!-- d3d12-review-inline:end:sodb-input:file-mode-contract:1:authored:migration-a87ad15717a4f45f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:file-mode-contract:1:authored:migration-a87ad15717a4f45f-0 -->The database stays open for the lifetime of the database object. After creation, the caller can release its factory reference and filename buffer.<!-- d3d12-review-inline:end:sodb-input:file-mode-contract:1:authored:migration-a87ad15717a4f45f-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:file-mode-contract:2:authored:migration-c3dada15c3f93047-0 -->Opening can fail because a required existing file is missing, file access is
-denied, the database is corrupt or its format is unsupported, the flags are
-invalid, the requested interface is unsupported, or allocation fails. These
-conditions produce a failing `HRESULT`. No single mapping from these conditions
-to filesystem error codes is guaranteed.<!-- d3d12-review-inline:end:sodb-input:file-mode-contract:2:authored:migration-c3dada15c3f93047-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:file-mode-contract:2:authored:migration-c3dada15c3f93047-0 -->Opening a database can fail if a required file is missing, access is denied, the database is corrupt or its format is unsupported. Invalid flags, unsupported interfaces and allocation failures also cause the method to return a failing `HRESULT`.<!-- d3d12-review-inline:end:sodb-input:file-mode-contract:2:authored:migration-c3dada15c3f93047-0 --></ins>
 
 <a id="d3d12_state_object_database_flags"></a>
 
@@ -477,7 +445,7 @@ rules.<!-- d3d12-review-inline:end:sodb-input:parameters-CreateStateObjectDataba
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:returns-CreateStateObjectDatabaseFromFile:0:authored:migration-9b0142d7bba7dcc7-0 -->The method returns `S_OK` on success or `E_NOINTERFACE` for an unsupported interface. See [Database factory and files](#database-factory) for other opening failures. Only a successful call conveys a usable database reference. The method does not guarantee output initialization on failure.<!-- d3d12-review-inline:end:sodb-input:returns-CreateStateObjectDatabaseFromFile:0:authored:migration-9b0142d7bba7dcc7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:returns-CreateStateObjectDatabaseFromFile:0:authored:migration-9b0142d7bba7dcc7-0 -->The method returns `S_OK` on success or `E_NOINTERFACE` for an unsupported interface. On failure, the output may be uninitialized. See [Database factory and files](#database-factory) for other opening failures.<!-- d3d12-review-inline:end:sodb-input:returns-CreateStateObjectDatabaseFromFile:0:authored:migration-9b0142d7bba7dcc7-0 --></ins>
 
 <a id="id3d12stateobjectdatabasefactory1-createstateobjectdatabasefromfile1"></a>
 
@@ -532,16 +500,9 @@ HRESULT CreateStateObjectDatabaseFromFile1(
 
 ## Reconstruction callbacks
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 -->The caller supplies the callback and optional `pContext`. The database passes
-that context through and does not take ownership of it or of the caller's key.
-The callback and caller-owned key/context storage must remain valid until the
-calling method returns. A callback key can refer to the caller's original input key.<!-- d3d12-review-inline:end:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 -->The caller must keep the callback, key bytes and optional `pContext` valid until the method returns. The database passes `pContext` through unchanged and may pass the original key to the callback.<!-- d3d12-review-inline:end:sodb-input:callback-context:0:authored:migration-c187e59b1df4ac99-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 -->Reconstruction and callback invocation are synchronous within the calling
-method. Reconstructed descriptions and all reachable borrowed data, including
-any returned parent key data, remain valid until the callback returns. Consume
-or copy them during that interval. The application must not free
-runtime-provided reconstruction buffers.<!-- d3d12-review-inline:end:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 -->The database reconstructs descriptions and calls the callback synchronously. The description, the data it references and any parent key are valid only during the callback. Copy anything needed later. The application must not free these buffers.<!-- d3d12-review-inline:end:sodb-input:callback-context:1:authored:migration-ef823282cef514df-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-borrowed:0:authored:edit-14 -->For `ID3D12StateObjectDatabase1`, copy any key bytes, group arrays or descriptions needed after the callback returns. The database passes the same `pContext` to all callbacks for one operation.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-borrowed:0:authored:edit-14 --></ins>
 
@@ -573,10 +534,7 @@ call.<!-- d3d12-review-inline:end:sodb-input:SetApplicationDesc-parameters:1 -->
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:returns-SetApplicationDesc:0:authored:migration-93e13e503f1808d4-0 -->Successful storage returns `S_OK`. The database copies the description's string
-and value data into storage; caller buffers need only remain valid during the
-call. Null `pApplicationDesc`, null/empty `pExeFilename`, or null/empty `pName`
-returns `E_INVALIDARG`. Read-only storage returns `DXGI_ERROR_ACCESS_DENIED`.<!-- d3d12-review-inline:end:sodb-input:returns-SetApplicationDesc:0:authored:migration-93e13e503f1808d4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:returns-SetApplicationDesc:0:authored:migration-93e13e503f1808d4-0 -->The method copies the description and its strings during the call and returns `S_OK` on success. It returns `E_INVALIDARG` if `pApplicationDesc` is null or if `pExeFilename` or `pName` is null or empty. It returns `DXGI_ERROR_ACCESS_DENIED` for a read-only database.<!-- d3d12-review-inline:end:sodb-input:returns-SetApplicationDesc:0:authored:migration-93e13e503f1808d4-0 --></ins>
 
 <a id="d3d12applicationdescfunc"></a>
 
@@ -862,12 +820,7 @@ Optional input. <ins><!-- d3d12-review-inline:begin:sodb-input:existing-members:
 per-object [PSDB selection](runtime-cache-discovery.md#psdb-selection)
 again. Otherwise the device's selection applies.<!-- d3d12-review-inline:end:state-object-databases-and-identity:psdb-621:1:authored:edit-51 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 -->Creation can occur during a reconstruction callback after these substitutions.
-Creating the pipeline state or state object has
-its own `HRESULT`, validation and capability requirements. Failure in a
-`void` callback has no callback return value through which to report that
-creation failure: record it in caller-owned context and check it separately
-from the lookup result.<!-- d3d12-review-inline:end:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 -->After making these substitutions, the application can create the object in the reconstruction callback. Creation performs its own validation and capability checks. A `void` callback cannot return the creation result to the lookup method. Save the creation `HRESULT` in the application context and check it separately.<!-- d3d12-review-inline:end:sodb-input:restore-graph:2:authored:migration-fc401d8440e1a06c-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 -->For offline compilation, see the [compiler input and ownership contract](offline-compilation.md#input-ownership) for serialized root signatures, live compiler collections and live addition parents after restoring database key dependencies. See [Compiler output groups](offline-compilation.md#id3d12compilercachesession-storegroupvaluekeys). An SODB object mapping is not a PSDB group or compiled value.<!-- d3d12-review-inline:end:sodb-input:D131-compiler-reconstruction-forward:0:authored:migration-83a582e32bf6f31a-0 --></ins>
 
@@ -995,13 +948,7 @@ Input. <ins><!-- d3d12-review-inline:begin:sodb-input:StorePipelineStateDesc-par
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:store-pso-completion:0:authored:migration-1ab20eb013569f13-0 -->Successful storage, including an identical insertion under the same key/version,
-returns `S_OK`. A different group version, canonical input description or object
-kind under an existing key returns `DXGI_ERROR_ALREADY_EXISTS`, leaving the
-existing entry unchanged. Read-only storage returns `DXGI_ERROR_ACCESS_DENIED`.
-The stream and its referenced data are consumed during the call, not retained
-as caller pointers. Parsing/storage failures are reported by `HRESULT`;
-successful storage is not GPU or driver capability validation.<!-- d3d12-review-inline:end:sodb-input:store-pso-completion:0:authored:migration-1ab20eb013569f13-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:store-pso-completion:0:authored:migration-1ab20eb013569f13-0 -->The method reads the stream and its referenced data during the call. It returns `S_OK` for a new or identical entry, `DXGI_ERROR_ALREADY_EXISTS` if the key already names a different version, description or object kind, or `DXGI_ERROR_ACCESS_DENIED` for a read-only database. A conflict leaves the existing entry unchanged. Parsing and storage errors propagate.<!-- d3d12-review-inline:end:sodb-input:store-pso-completion:0:authored:migration-1ab20eb013569f13-0 --></ins>
 
 <a id="d3d12pipelinestatefunc"></a>
 
@@ -1083,9 +1030,7 @@ This method returns a compatible desc to what was stored, but may not be a bit e
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 -->The key must identify a PSO:
-the PSO finder does not reinterpret a state object entry as a pipeline stream.
-Successful retrieval returns `S_OK`. The method returns `DXGI_ERROR_NOT_FOUND` for a missing entry or an entry [skipped by feature filtering](#enumeration-and-dependencies). See [Reconstruction callbacks](#reconstruction-callbacks) and [Driver-independent description forms](#storage-only-forms).<!-- d3d12-review-inline:end:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 -->The key must identify a pipeline state description. The method returns `S_OK` on success or `DXGI_ERROR_NOT_FOUND` if the entry is missing or [skipped by feature filtering](#enumeration-and-dependencies). See [Reconstruction callbacks](#reconstruction-callbacks) and [Driver-independent description forms](#storage-only-forms).<!-- d3d12-review-inline:end:sodb-input:find-pso-completion:0:authored:migration-a76a7507fbc75c55-0 --></ins>
 
 <a id="id3d12stateobjectdatabase1-storepipelinestatedesc1"></a>
 
@@ -1306,14 +1251,9 @@ Input. <ins><!-- d3d12-review-inline:begin:sodb-input:StoreStateObjectDesc-param
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 -->Successful storage, including an identical insertion under the same key/version,
-returns `S_OK`. A different group version, canonical input description or object
-kind under an existing key returns `DXGI_ERROR_ALREADY_EXISTS`, leaving the
-existing entry unchanged. Read-only storage returns `DXGI_ERROR_ACCESS_DENIED`.
-The description and all reachable input data are consumed during the call.
-Parent and existing-collection keys identify already stored state object inputs,
-not live COM pointers. An unrelated PSO cannot satisfy those dependencies.
-See [Restoring stored input graphs](#restoring-stored-input-graphs).<!-- d3d12-review-inline:end:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 -->The method reads the description and its referenced data during the call. Parent and existing collection keys must identify stored state object descriptions. See [Restoring stored input graphs](#restoring-stored-input-graphs).
+
+The method returns `S_OK` for a new or identical entry, `DXGI_ERROR_ALREADY_EXISTS` if the key already names a different version, description or object kind, or `DXGI_ERROR_ACCESS_DENIED` for a read-only database. A conflict leaves the existing entry unchanged.<!-- d3d12-review-inline:end:sodb-input:completion-StoreStateObjectDesc:0:authored:migration-b072588b70238641-0 --></ins>
 
 <a id="d3d12stateobjectfunc"></a>
 
@@ -1405,12 +1345,7 @@ This method returns a compatible desc to what was stored, but may not be a bit e
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:completion-FindStateObjectDesc:0:authored:migration-60e6a84a8a4ff539-0 -->Successful retrieval returns `S_OK` after invoking `CallbackFunc`. The method returns `DXGI_ERROR_NOT_FOUND` for a missing entry or an entry [skipped by feature filtering](#enumeration-and-dependencies). A PSO key is not reinterpreted as a
-state object description. The callback receives the group version and
-the growth parent key/size, or no parent for an ordinary creation description.
-The callback's description can contain driver-independent root signature and
-existing-collection-by-key forms. [Restore dependencies and substitute API objects](#restoring-stored-input-graphs)
-before actual creation. Borrowed reconstruction buffers are transient.<!-- d3d12-review-inline:end:sodb-input:completion-FindStateObjectDesc:0:authored:migration-60e6a84a8a4ff539-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:completion-FindStateObjectDesc:0:authored:migration-60e6a84a8a4ff539-0 -->The key must identify a state object. The method returns `S_OK` after invoking `CallbackFunc` or `DXGI_ERROR_NOT_FOUND` if the entry is missing or [skipped by feature filtering](#enumeration-and-dependencies). The callback receives the group version and, for an addition, the parent key and its size. The description can contain serialized root signatures and references to existing collections by key. [Restore dependencies and substitute API objects](#restoring-stored-input-graphs) before creating the object.<!-- d3d12-review-inline:end:sodb-input:completion-FindStateObjectDesc:0:authored:migration-60e6a84a8a4ff539-0 --></ins>
 
 <a id="id3d12stateobjectdatabase1-storestateobjectdesc1"></a>
 
@@ -2146,7 +2081,7 @@ HRESULT Checkpoint(
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-checkpoint:0:authored:edit-159 -->Checkpoints the write-ahead log, then requests the specified journal mode. With no write-ahead log, there are no log pages to transfer.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-checkpoint:0:authored:edit-159 --></ins>
+<ins><!-- d3d12-review-inline:begin:state-object-databases-and-identity:sodb-620-checkpoint:0:authored:edit-159 -->Checkpoints the write-ahead log, if present, then requests the specified journal mode.<!-- d3d12-review-inline:end:state-object-databases-and-identity:sodb-620-checkpoint:0:authored:edit-159 --></ins>
 
 #### Parameters
 
@@ -2170,14 +2105,7 @@ HRESULT Checkpoint(
 
 ## Examples
 
-<ins><!-- d3d12-review-inline:begin:sodb-input:example-context:0:authored:migration-8101398f5974a694-0 -->The following source example is illustrative application code, not a standalone
-program. It assumes the application's `VERIFY_SUCCEEDED`, `GetSODBPath`,
-`DefaultIL`, DXC helper `m_DXILHelper`, shader/profile inputs
-(`RootSignatureVS`, `RootSignaturePS1`, `PositionColorVS`, `PositionColorPS`,
-`m_vsTargetProfile`, `m_psTargetProfile`), D3DX12 helpers and preexisting `vs`/`ps`
-shader blobs used by the first generic program fragment. Its HLSL
-frontend calls produce bytecode; none of these storage calls invokes an offline
-driver compiler. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of the description pointers.<!-- d3d12-review-inline:end:sodb-input:example-context:0:authored:migration-8101398f5974a694-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:sodb-input:example-context:0:authored:migration-8101398f5974a694-0 -->The example uses D3DX12 and the application's `VERIFY_SUCCEEDED`, `GetSODBPath`, `DefaultIL` and `m_DXILHelper` helpers. The application supplies `RootSignatureVS`, `RootSignaturePS1`, `PositionColorVS`, `PositionColorPS`, `m_vsTargetProfile` and `m_psTargetProfile`. The first generic program uses existing `vs` and `ps` blobs. DXC produces the shader bytecode. The database stores the creation inputs for later offline compilation. See [Reconstruction callbacks](#reconstruction-callbacks) for the lifetime of the description pointers.<!-- d3d12-review-inline:end:sodb-input:example-context:0:authored:migration-8101398f5974a694-0 --></ins>
 
 ```cpp
 #include <initguid.h>

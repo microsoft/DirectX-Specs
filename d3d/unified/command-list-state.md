@@ -8,7 +8,7 @@ A draw or dispatch uses state established by earlier commands, such as the selec
 
 A *recording* is the command sequence produced between `CreateCommandList` or a successful `Reset` and `Close`.
 
-The initial values in this reference apply at the start of each recording. `CreateCommandList1` creates an initially closed object. Its first recording begins with `Reset`. A new direct/compute recording does not inherit the previous recording's bindings. A bundle instead combines its explicitly recorded state with the <ins><!-- d3d12-review-inline:begin:command-list-state:structure:0:modified:bundle -->[permitted incoming state](#base-bundle-state)<!-- d3d12-review-inline:end:command-list-state:structure:0:modified:bundle --></ins> of the direct list that executes it.
+The initial values in this reference apply at the start of each recording. `CreateCommandList1` creates an initially closed object. Its first recording begins with `Reset`. A new direct/compute recording does not inherit the previous recording's bindings. A bundle instead combines its explicitly recorded state with the [permitted incoming state](#base-bundle-state) of the direct list that executes it.
 
 Resetting a command list does not initialize resource or query data, reclaim allocator storage, or establish GPU completion. See [recorded commands and allocator storage](execution.md#command-storage).
 
@@ -26,7 +26,7 @@ It installs the supplied or default [PSO](#pipeline-selection) and restores [res
 
 ## State families
 
-<ins><!-- d3d12-review-inline:begin:command-list-state:structure:1:authored:clear -->For the state restored within a recording and the exception for outstanding queries, see [Clearing command list state](#clear-state).<!-- d3d12-review-inline:end:command-list-state:structure:1:authored:clear --></ins>
+See [Clearing command list state](#clear-state) for which state `ClearState` restores and how it handles outstanding queries.
 
 | State family | Canonical definition |
 |---|---|
@@ -262,8 +262,6 @@ to apply on the parent command list upon returning. Note that
 `ExecuteBundle` is not a predicated operation. Note that bundles cannot
 inherit pipeline state (because the `CreateCommandList` or `Reset` call defines the
 initial pipeline state). Bundles also do not inherit primitive topology.
-
-<ins><!-- d3d12-review-inline:begin:command-list-state:structure:2:authored:mask -->See also [view instance mask inheritance](#view-mask).<!-- d3d12-review-inline:end:command-list-state:structure:2:authored:mask --></ins>
 
 <a id="stencil-references"></a>
 

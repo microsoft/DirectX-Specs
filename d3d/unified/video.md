@@ -29,7 +29,7 @@ video interface creates the decoder and decoder heap. See
 
 ## Video processing
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:D158-processing-route:0:authored:migration-cd72d6a269910155-0 -->A [video processor](video-processing.md#process-model) fixes [input and output stream descriptions](video-processing.md#process-stream-types). Each [processing call](video-processing.md#process-argument-rules) supplies current/reference pictures and per-call operation arguments. [Processing capabilities](video-processing.md#process-discovery) define the supported tuple and stream limits.<!-- d3d12-review-inline:end:video-foundation:D158-processing-route:0:authored:migration-cd72d6a269910155-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:D158-processing-route:0:authored:migration-cd72d6a269910155-0 -->A [video processor](video-processing.md#process-model) fixes the [input and output stream descriptions](video-processing.md#process-stream-types) at creation. Each [processing call](video-processing.md#process-argument-rules) supplies the current pictures, reference pictures and operation arguments. Query [Processing capabilities](video-processing.md#process-discovery) for the supported combinations and stream limits.<!-- d3d12-review-inline:end:video-foundation:D158-processing-route:0:authored:migration-cd72d6a269910155-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:D158-processing-route:1:authored:migration-08c69cec1fb1d6f4-0 -->A video process command list has type `D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS` and is submitted to a compatible video process queue.<!-- d3d12-review-inline:end:video-foundation:D158-processing-route:1:authored:migration-08c69cec1fb1d6f4-0 --></ins>
 
@@ -51,17 +51,13 @@ in the decoded picture buffer (DPB). See [Video encoding](video-encoding.md#enco
 
 ## Extension commands
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:D161-extension-route:0:authored:migration-0ff860bb1a517834-0 -->An [extension command](video-extension-commands.md#extension-discovery) is identified by a command GUID and command-defined parameter structures. Its reflected stages distinguish creation, GPU initialization/execution, capability queries and CPU device execution. [GPU recording](video-extension-commands.md#extension-recording) uses the reported compatible video family. [Device execution](video-extension-commands.md#videodevice2-executeextensioncommand) completes before return. The extension's own contract defines its algorithm and additional sequencing requirements.<!-- d3d12-review-inline:end:video-foundation:D161-extension-route:0:authored:migration-0ff860bb1a517834-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:D161-extension-route:0:authored:migration-0ff860bb1a517834-0 -->A GUID identifies each [extension command](video-extension-commands.md#extension-discovery). The command defines separate parameters for creation, GPU initialization and execution, capability queries and CPU execution. For [GPU recording](video-extension-commands.md#extension-recording), use a video command list type supported by the command. [Device execution](video-extension-commands.md#videodevice2-executeextensioncommand) completes before the method returns. Each extension defines its algorithm and any additional ordering requirements.<!-- d3d12-review-inline:end:video-foundation:D161-extension-route:0:authored:migration-0ff860bb1a517834-0 --></ins>
 
 <a id="video-device-model"></a>
 
 ## Device and capability model
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:migration-9c5305079ce5e2e7-0 -->`ID3D12VideoDevice` is obtained through `QueryInterface` on the D3D12
-device and derives directly from `IUnknown`. Its
-[`CheckFeatureSupport`](#video-check-feature-support) takes
-`D3D12_FEATURE_VIDEO` and video-specific payloads. It is not
-[`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport).<!-- d3d12-review-inline:end:video-foundation:N-discovery:0:authored:migration-9c5305079ce5e2e7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:N-discovery:0:authored:migration-9c5305079ce5e2e7-0 -->Obtain `ID3D12VideoDevice` by calling `QueryInterface` on the D3D12 device. This interface derives directly from `IUnknown`. Use its [`CheckFeatureSupport`](#video-check-feature-support) method for `D3D12_FEATURE_VIDEO` selectors and video query structures. Use [`ID3D12Device::CheckFeatureSupport`](devices-and-capabilities.md#id3d12device-checkfeaturesupport) for core device features.<!-- d3d12-review-inline:end:video-foundation:N-discovery:0:authored:migration-9c5305079ce5e2e7-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:D160-family-availability:0:authored:migration-29ce7529301be73c-0 -->The common [command family availability query](#video-feature-area-support-api) reports decode, process and encode availability separately. Operation-specific capability queries determine support for each requested configuration.<!-- d3d12-review-inline:end:video-foundation:D160-family-availability:0:authored:migration-29ce7529301be73c-0 --></ins>
 
@@ -760,7 +756,7 @@ typedef struct D3D12DDI_VIDEO_SCALE_SUPPORT_0032
 
 ### Private object storage and extension command results
 
-<ins><!-- d3d12-review-inline:begin:video-foundation:CS-video-shared:1:authored:migration-d758997e8d59af04-0 -->The runtime allocates the reported private CPU object storage. The driver unwinds failed creation and destroys successfully created objects without freeing runtime-provided storage. Picture allocations and L0/L1 memory requirements are separate. The driver-private CPU object sizing DDIs are distinct from the [decoder heap size query](video-decode.md#d3d12-feature-data-video-decoder-heap-size).<!-- d3d12-review-inline:end:video-foundation:CS-video-shared:1:authored:migration-d758997e8d59af04-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-foundation:CS-video-shared:1:authored:migration-d758997e8d59af04-0 -->The runtime allocates the private CPU storage requested by the driver. If creation fails, the driver must release any state it acquired. At destruction, the driver releases its own state and the runtime frees the private storage. Picture allocations and the L0 and L1 sizes reported by the [decoder heap size query](video-decode.md#d3d12-feature-data-video-decoder-heap-size) are separate from this CPU storage.<!-- d3d12-review-inline:end:video-foundation:CS-video-shared:1:authored:migration-d758997e8d59af04-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-foundation:CS-video-shared:2:authored:migration-15c54b1c9bab358b-0 -->Extension command initialization/execution has a distinct [HRESULT error protocol](video-extension-commands.md#pfnd3d12ddi_initialize_video_extension_command_0063). Device CPU execution uses its [synchronous output contract](video-extension-commands.md#videodevice2-executeextensioncommand).<!-- d3d12-review-inline:end:video-foundation:CS-video-shared:2:authored:migration-15c54b1c9bab358b-0 --></ins>
 

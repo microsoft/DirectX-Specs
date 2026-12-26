@@ -1380,7 +1380,7 @@ The GENERIC profile guarantees creation of COMPUTE command queues, allocators an
 
 `D3D_FEATURE_LEVEL_1_0_CORE` (`0x1000`) adds compute-shader execution to the GENERIC baseline. A CORE device supports compute pipeline states and root signatures, COMPUTE and COPY command families, predication, and placed resources for valid supported resource/heap combinations. Video functionality is optional and is reported through the video capability queries. Graphics shaders, rasterization, render targets, swap chains and input assembly are not part of the CORE profile.
 
-The CORE shader baseline is Shader Model 5.0. The runtime translates supported DXBC 5.x compute programs to DXIL 6.0 for the driver. Query [shader-model support](#shader-model-negotiation) for additional versions. [CORE binding requirements](binding.md#core-binding-model) define its Tier 1 differences; [CORE resource requirements](resources.md#core-resource-model) define its resource and alignment restrictions.
+The CORE shader baseline is Shader Model 5.0. The runtime translates supported DXBC 5.x compute programs to DXIL 6.0 for the driver. Query [shader-model support](#shader-model-negotiation) for additional versions. See [CORE binding requirements](binding.md#core-binding-model) and [accelerator resource support](resources.md#accelerator-resource-support).
 
 The [compute-only custom-heap and write-watch rules](resources.md#compute-only-heap-support) classify the device by its maximum supported feature level, not merely by the minimum passed to device creation.
 
@@ -1413,7 +1413,7 @@ This table highlights baseline supported features. Higher supported tiers, versi
 | [Root signature version](binding.md#d3d-root-signature-version) | 1.0 | 1.0 | 1.0 | 1.0 | 1.1 |
 | [Depth bounds testing](output-merger.md#depth-bounds) | ➖ | ➖ | ➖ | ➖ | ✅ |
 | [WriteBufferImmediate command-list support](resource-operations.md#writebufferimmediate-contract) | ➖ | ➖ | ➖ | ➖ | DIRECT, COMPUTE, BUNDLE |
-| [GPU virtual address bits per resource and process, 64-bit processes](resources.md#d3d12-feature-data-gpu-virtual-address-support) | 🔎 | 🔎 | 40 | 40 | 40 |
+| [GPU virtual address bits per resource and process, 64-bit processes](resources.md#d3d12-feature-data-gpu-virtual-address-support) | 🔎 | 🔎 | 🔎 | 🔎 | 40 |
 | [Wave operations](common-shader-internals.md#waves) | ➖ | ➖ | ➖ | ➖ | ✅ |
 | [VP/RT array index from any shader feeding rasterization](#d3d12_feature_data_d3d12_options) | ➖ | ➖ | ➖ | ➖ | ✅ |
 | [Copy-queue timestamp queries](counters-queries-and-predication.md#timestamps) | ➖ | ➖ | ➖ | ➖ | ✅ |
@@ -2763,14 +2763,7 @@ typedef struct D3D12_FEATURE_DATA_DISPLAYABLE {
 
 [out] Uses [D3D12_SHARED_RESOURCE_COMPATIBILITY_TIER](sharing-and-interoperability.md#cross-api-compatibility).
 
-<!-- d3d12-review-context:begin:devices-capabilities:displayable-fields:1:authored:migration-efc90209bfa9074d-0 -->
-
-> [!WARNING]
-> **Authored synthesis - human review pending.**
-
 > **Draft qualification:** The precise resource/heap flags and shapes governed by `DisplayableTexture`, and the scope of `SharedResourceCompatibilityTier` within this query, remain unresolved pending feature owner follow-up. This query is not a presentability guarantee.
-
-<!-- d3d12-review-context:end:devices-capabilities:displayable-fields:1:authored:migration-efc90209bfa9074d-0 -->
 
 <a id="d3d12_feature_data_protected_resource_session_support"></a>
 

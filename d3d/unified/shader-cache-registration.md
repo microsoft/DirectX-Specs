@@ -61,7 +61,7 @@ This diagram demonstrates the interactions between the Game Store/Installer and 
 
 <ins><!-- d3d12-review-inline:begin:shader-cache-registration:destination-20261218:10:modified:revision -->Without an application description, installer discovery applies no application preference filter, skips the profile query and sets `ApplicationProfileVersion` to zero. This allows initial negotiation with a service without application identity. Before downloading PSDBs, the installer should check `ApplicationProfileVersion` for compatibility. To restrict discovery to preferred adapters, the installer must supply application identity.<!-- d3d12-review-inline:end:shader-cache-registration:destination-20261218:10:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:application-target-ordering:1:authored:migration-09936a0cd4311d7a-0 -->An explorer's explicit device or adapter context is caller-selected and scopes discovery to that context. A system application preference list must not silently discard that explicitly selected context. A catalog-only explorer has no adapter targets.<!-- d3d12-review-inline:end:cache-registration:application-target-ordering:1:authored:migration-09936a0cd4311d7a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:application-target-ordering:1:authored:migration-09936a0cd4311d7a-0 -->If the caller selects a device or adapter, the explorer must use that selection even when the system lists other application preferences. A catalog-only explorer has no adapter targets.<!-- d3d12-review-inline:end:cache-registration:application-target-ordering:1:authored:migration-09936a0cd4311d7a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:registration-profile-query:0:authored:migration-4d4f7426b728f11d-0 -->For an application-dependent profile query, registration resolves the adapter's family in its registered compiler, enumerates that compiler's [supported family ABI set](offline-compilation.md#id3d12compilerfactory-enumerateadapterfamilyabiversions), and chooses the greatest member within the driver's inclusive minimum/maximum ABI interval. It queries the [application profile](offline-compilation.md#id3d12compilerfactory-getapplicationprofileversion) for that compiler target and the supplied application metadata.<!-- d3d12-review-inline:end:cache-registration:registration-profile-query:0:authored:migration-4d4f7426b728f11d-0 --></ins>
 
@@ -155,8 +155,7 @@ typedef struct SC_HANDLE__ *SC_HANDLE;
 | `IID_ID3DShaderCacheExplorer` | `90432322-32f5-487f-9264-e9390fa58b2a` |
 | `IID_ID3DShaderCacheInstallerFactory` | `09b2dfe4-840f-401a-804c-0dd8aadc9e9f` |
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:field-semantics:0:authored:migration-4d6aa9bfbe07587c-0 -->`D3D_VERSION_NUMBER` uses the common version encoding. See
-[Version numbers](state-object-databases-and-identity.md#d3d12_version_number) for that encoding.<!-- d3d12-review-inline:end:cache-registration:field-semantics:0:authored:migration-4d6aa9bfbe07587c-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:field-semantics:0:authored:migration-4d6aa9bfbe07587c-0 -->`D3D_VERSION_NUMBER` uses the encoding described in [Version numbers](state-object-databases-and-identity.md#d3d12_version_number).<!-- d3d12-review-inline:end:cache-registration:field-semantics:0:authored:migration-4d6aa9bfbe07587c-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:target-flags-meaning:0:modified:migration-150647814bfad294-0 -->`D3D_SHADER_CACHE_TARGET_FLAGS` contains flags to modify target lookup behavior. The flags are currently reserved.<!-- d3d12-review-inline:end:cache-registration:target-flags-meaning:0:modified:migration-150647814bfad294-0 --></ins>
 
@@ -422,7 +421,7 @@ HRESULT RemoveApplication( ID3DShaderCacheApplication* pApplication);
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-removeapplication-returns:0:authored:migration-b95629787f483bf4-0 -->`S_OK` on success; `E_INVALIDARG` for a null object or an object whose installer identity does not match; allocation, permission and catalog failures can propagate. The supplied object can be invalidated before a persistent deletion later fails, so failure does not guarantee its continued usability.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-removeapplication-returns:0:authored:migration-b95629787f483bf4-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-removeapplication-returns:0:authored:migration-b95629787f483bf4-0 -->The method returns `S_OK` on success or `E_INVALIDARG` for a null object or a mismatched installer identity. Allocation, permission and catalog errors can also occur. The method can invalidate the object before deletion from the catalog fails.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-removeapplication-returns:0:authored:migration-b95629787f483bf4-0 --></ins>
 
 <a id="id3dshadercacheinstaller-getapplicationcount"></a>
 
@@ -544,7 +543,9 @@ HRESULT GetPrecompileTargets( const D3D_SHADER_CACHE_APPLICATION_DESC* pApplicat
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-getprecompiletargets-returns:0:authored:migration-9a623693f0ae6b2b-0 -->`S_OK` when the available count fits the supplied capacity, including an empty result. `DXGI_ERROR_MORE_DATA` when the count exceeds capacity. The updated count describes available entries and a prefix may already have been written. `E_INVALIDARG` for nonzero reserved flags. `DXGI_ERROR_DRIVER_INTERNAL_ERROR` for an incompatible compiler family or no supported compiler ABI in the inclusive driver interval. Allocation and other discovery failures propagate. A count query and a later fill are separate calls.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-getprecompiletargets-returns:0:authored:migration-9a623693f0ae6b2b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-getprecompiletargets-returns:0:authored:migration-9a623693f0ae6b2b-0 -->The method writes the available count and returns `S_OK` if all entries fit, including when the count is zero. If the count exceeds capacity, it returns `DXGI_ERROR_MORE_DATA` and may have written a prefix of the entries. The count can change between calls.
+
+The method returns `E_INVALIDARG` for nonzero reserved flags or `DXGI_ERROR_DRIVER_INTERNAL_ERROR` if the compiler family is incompatible or no supported compiler ABI falls within the driver interval. Allocation and discovery errors propagate.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-getprecompiletargets-returns:0:authored:migration-9a623693f0ae6b2b-0 --></ins>
 
 <a id="id3dshadercacheinstaller-registerdriverupdatelistener"></a>
 
@@ -586,7 +587,7 @@ HRESULT UnregisterDriverUpdateListener();
 
 <ins><!-- d3d12-review-inline:begin:cache-registration:STYLE-D1:0:modified:UnregisterListener -->Returns `S_OK` on successful removal. With no registered listener, the method returns `E_INVALIDARG`. Notification teardown failure returns `E_FAIL`.<!-- d3d12-review-inline:end:cache-registration:STYLE-D1:0:modified:UnregisterListener --></ins>
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-unregisterdriverupdatelistener-returns:0:authored:migration-93363f47a10ce64b-0 -->A failed removal must not be treated as proof that callbacks can no longer occur.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-unregisterdriverupdatelistener-returns:0:authored:migration-93363f47a10ce64b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheinstaller-unregisterdriverupdatelistener-returns:0:authored:migration-93363f47a10ce64b-0 -->Callbacks may continue after a failed removal.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheinstaller-unregisterdriverupdatelistener-returns:0:authored:migration-93363f47a10ce64b-0 --></ins>
 
 <a id="id3dshadercacheinstaller-registerservicedriverupdatetrigger"></a>
 
@@ -692,7 +693,7 @@ HRESULT GetExePath( const wchar_t** pExePath);
 
 #### Behavior
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getexepath-behavior:0:authored:migration-b179c58ea4afaf1d-0 -->Returns the object's stored full executable path. This is the registration lookup path, not the canonical application `pExeFilename` metadata.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getexepath-behavior:0:authored:migration-b179c58ea4afaf1d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getexepath-behavior:0:authored:migration-b179c58ea4afaf1d-0 -->Retrieves the full executable path used to look up the registration. This path can differ from the application's `pExeFilename` metadata.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getexepath-behavior:0:authored:migration-b179c58ea4afaf1d-0 --></ins>
 
 #### Parameters
 
@@ -702,7 +703,7 @@ HRESULT GetExePath( const wchar_t** pExePath);
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getexepath-returns:0:authored:migration-c7ac6b08434b3957-0 -->`S_OK` on success; `E_INVALIDARG` for a null output; `DXGI_ERROR_NOT_CURRENT` for an explicitly invalidated application. Failure does not clear an otherwise valid output variable.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getexepath-returns:0:authored:migration-c7ac6b08434b3957-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getexepath-returns:0:authored:migration-c7ac6b08434b3957-0 -->The method returns `S_OK` on success, `E_INVALIDARG` for a null output pointer or `DXGI_ERROR_NOT_CURRENT` if the application has been explicitly invalidated. On failure, the method does not clear a valid output variable.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getexepath-returns:0:authored:migration-c7ac6b08434b3957-0 --></ins>
 
 <a id="id3dshadercacheapplication-getdesc"></a>
 
@@ -726,7 +727,7 @@ HRESULT GetDesc( D3D_SHADER_CACHE_APPLICATION_DESC* pApplicationDesc);
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getdesc-returns:0:authored:migration-f5f178f4b0702586-0 -->`S_OK` on success; `E_INVALIDARG` for null output; `DXGI_ERROR_NOT_CURRENT` for an explicitly invalidated application. Failure does not promise to zero the structure or initialize its pointers.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getdesc-returns:0:authored:migration-f5f178f4b0702586-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getdesc-returns:0:authored:migration-f5f178f4b0702586-0 -->The method returns `S_OK` on success, `E_INVALIDARG` for a null output pointer or `DXGI_ERROR_NOT_CURRENT` if the application has been explicitly invalidated. On failure, the structure and its pointers may be uninitialized.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getdesc-returns:0:authored:migration-f5f178f4b0702586-0 --></ins>
 
 <a id="id3dshadercacheapplication-getinstallername"></a>
 
@@ -746,11 +747,11 @@ HRESULT GetInstallerName( const wchar_t** pInstallerName);
 
 `pInstallerName`
 
-[out] <ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getinstallername-parameters:1:authored:migration-cabc7d8bb402fe88-0 -->`pInstallerName` is required. It receives a borrowed NUL-terminated wide string pointer with application object lifetime.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getinstallername-parameters:1:authored:migration-cabc7d8bb402fe88-0 --></ins>
+[out] <ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getinstallername-parameters:1:authored:migration-cabc7d8bb402fe88-0 -->`pInstallerName` is required. The returned pointer addresses a NUL-terminated wide string valid for the lifetime of the application object.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getinstallername-parameters:1:authored:migration-cabc7d8bb402fe88-0 --></ins>
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getinstallername-returns:0:authored:migration-6f5e25a8792645fc-0 -->`S_OK` on success; `E_INVALIDARG` for a null output; `DXGI_ERROR_NOT_CURRENT` for an explicitly invalidated application. Failure does not promise output clearing.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getinstallername-returns:0:authored:migration-6f5e25a8792645fc-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getinstallername-returns:0:authored:migration-6f5e25a8792645fc-0 -->The method returns `S_OK` on success, `E_INVALIDARG` for a null output pointer or `DXGI_ERROR_NOT_CURRENT` if the application has been explicitly invalidated. On failure, the output may remain unchanged.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getinstallername-returns:0:authored:migration-6f5e25a8792645fc-0 --></ins>
 
 <a id="id3dshadercacheapplication-registercomponent"></a>
 
@@ -824,7 +825,7 @@ HRESULT RemoveComponent( ID3DShaderCacheComponent* pComponent);
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-removecomponent-returns:0:authored:migration-cc49511e8c0f53eb-0 -->`S_OK` on success; `E_INVALIDARG` for a null component; permission, allocation and catalog errors can propagate. The supplied object can be invalidated before later deletion failure.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-removecomponent-returns:0:authored:migration-cc49511e8c0f53eb-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-removecomponent-returns:0:authored:migration-cc49511e8c0f53eb-0 -->The method returns `S_OK` on success or `E_INVALIDARG` for a null component. Permission, allocation and catalog errors can also occur. The method can invalidate the component before deletion from the catalog fails.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-removecomponent-returns:0:authored:migration-cc49511e8c0f53eb-0 --></ins>
 
 <a id="id3dshadercacheapplication-getcomponentcount"></a>
 
@@ -874,7 +875,7 @@ HRESULT GetComponent( UINT index, REFIID riid, void** ppvComponent);
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getcomponent-returns:0:authored:migration-96c92e51823a87f7-0 -->`S_OK` only when acquisition succeeds and returns the requested component interface; `E_INVALIDARG` for an index outside the currently enumerated components; `E_NOINTERFACE` for an unsupported requested interface. Enumeration, read and open failures, including a change between enumeration and opening, must be propagated as a failure `HRESULT`. No single error code is required for every catalog change race, and no `S_FALSE` end marker or stable snapshot is specified.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getcomponent-returns:0:authored:migration-96c92e51823a87f7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercacheapplication-getcomponent-returns:0:authored:migration-96c92e51823a87f7-0 -->On success, the method supplies the requested component interface and returns `S_OK`. It returns `E_INVALIDARG` for an index outside the current enumeration or `E_NOINTERFACE` for an unsupported interface. Enumeration, read and open errors propagate, including failures caused by catalog changes between enumeration and opening.<!-- d3d12-review-inline:end:cache-registration:id3dshadercacheapplication-getcomponent-returns:0:authored:migration-96c92e51823a87f7-0 --></ins>
 
 <a id="id3dshadercacheapplication-getprecompiletargetcount"></a>
 
@@ -958,7 +959,7 @@ Retrieves the name of the component.
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getcomponentname-returns:0:authored:migration-d4d2db511f803c3f-0 -->`S_OK` on success; `E_INVALIDARG` for a null output; `DXGI_ERROR_NOT_CURRENT` after explicit invalidation. On that invalidated-object path this getter sets a valid `*pName` to null.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getcomponentname-returns:0:authored:migration-d4d2db511f803c3f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getcomponentname-returns:0:authored:migration-d4d2db511f803c3f-0 -->The method returns `S_OK` on success or `E_INVALIDARG` for a null output pointer. If the component has been explicitly invalidated, it sets `*pName` to null and returns `DXGI_ERROR_NOT_CURRENT`.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getcomponentname-returns:0:authored:migration-d4d2db511f803c3f-0 --></ins>
 
 <a id="id3dshadercachecomponent-getstateobjectdatabasepath"></a>
 
@@ -982,7 +983,7 @@ HRESULT GetStateObjectDatabasePath( const wchar_t** pPath);
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getstateobjectdatabasepath-returns:0:authored:migration-00915f9865486e3d-0 -->`S_OK` on success; `E_INVALIDARG` for a null output; `DXGI_ERROR_NOT_CURRENT` after explicit invalidation. Unlike `GetComponentName`, this getter does not promise to null the output on invalidation.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getstateobjectdatabasepath-returns:0:authored:migration-00915f9865486e3d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getstateobjectdatabasepath-returns:0:authored:migration-00915f9865486e3d-0 -->The method returns `S_OK` on success, `E_INVALIDARG` for a null output pointer or `DXGI_ERROR_NOT_CURRENT` after explicit invalidation. On invalidation, the output pointer may retain its previous value.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getstateobjectdatabasepath-returns:0:authored:migration-00915f9865486e3d-0 --></ins>
 
 <a id="id3dshadercachecomponent-getprecompiledcachepath"></a>
 
@@ -1058,7 +1059,7 @@ HRESULT GetPrecompiledShaderDatabases( UINT ArraySize, D3D_SHADER_CACHE_PSDB_PRO
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getprecompiledshaderdatabases-returns:0:authored:migration-addf015b2ee23885-0 -->`S_OK` when the array size exactly matches and the output is non-null; `E_INVALIDARG` for mismatched size or null array, including a null array with zero size; `DXGI_ERROR_NOT_CURRENT` after explicit invalidation. Failure does not promise to initialize the array.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getprecompiledshaderdatabases-returns:0:authored:migration-addf015b2ee23885-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:cache-registration:id3dshadercachecomponent-getprecompiledshaderdatabases-returns:0:authored:migration-addf015b2ee23885-0 -->The method returns `S_OK` on success. The array size must match the count exactly and the pointer must be non-null even for a zero count. Otherwise, the method returns `E_INVALIDARG`. Explicit invalidation causes `DXGI_ERROR_NOT_CURRENT`. Array contents are unspecified on failure.<!-- d3d12-review-inline:end:cache-registration:id3dshadercachecomponent-getprecompiledshaderdatabases-returns:0:authored:migration-addf015b2ee23885-0 --></ins>
 
 <a id="registration-example"></a>
 

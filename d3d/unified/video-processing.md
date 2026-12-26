@@ -4,11 +4,7 @@
 
 <ins><!-- d3d12-review-inline:begin:video-processing:introduction:0:authored:model -->Video processing transforms one or more input picture streams into an output stream. For example, a processor can scale a decoded picture, convert its color space or composite it with another input stream.<!-- d3d12-review-inline:end:video-processing:introduction:0:authored:model --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-entry:0:authored:migration-05ae9c3d48234999-0 -->A processor fixes the input and output
-stream descriptions. Each processing call supplies the current surfaces,
-reference surfaces and operation arguments. Capability results apply to the
-queried format, color space, size, field, stereo and rate combination, not to
-arbitrary combinations of individually reported features.<!-- d3d12-review-inline:end:video-process:N-entry:0:authored:migration-05ae9c3d48234999-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-entry:0:authored:migration-05ae9c3d48234999-0 -->The input and output stream descriptions are fixed at creation. Each processing call supplies the current pictures, reference pictures and operation arguments. Query support for the complete combination of format, color space, size, field type, stereo mode and rate.<!-- d3d12-review-inline:end:video-process:N-entry:0:authored:migration-05ae9c3d48234999-0 --></ins>
 
 <a id="process-model"></a>
 
@@ -16,19 +12,9 @@ arbitrary combinations of individually reported features.<!-- d3d12-review-inlin
 
 <a id="processing-model-and-shared-contracts"></a>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-route:2:authored:migration-3146418e9760fe45-0 -->Processing uses a command list and allocator of type
-`D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS`, submitted to a queue of that type.
-Recording and submission must use compatible device/node associations for
-the processor, list, allocator, queue and picture resource objects. See [creation](execution.md#creation) and [submission validation](execution.md#validation).<!-- d3d12-review-inline:end:video-process:N-route:2:authored:migration-3146418e9760fe45-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-route:2:authored:migration-3146418e9760fe45-0 -->Use a command list, allocator and queue of type `D3D12_COMMAND_LIST_TYPE_VIDEO_PROCESS`. The processor, list, allocator, queue and picture resources must use compatible devices and nodes. See [creation](execution.md#creation) and [submission validation](execution.md#validation).<!-- d3d12-review-inline:end:video-process:N-route:2:authored:migration-3146418e9760fe45-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-route:3:authored:migration-83b9de45b66c0c81-0 -->The processor is an `ID3D12Pageable` object.
-The application must keep its processor and all referenced resources [alive](execution.md#lifetime) for every recorded use that will execute,
-including uses in unsubmitted recordings, and until the corresponding GPU
-uses [finish](execution.md#completion-lifetime). Residency for GPU use follows
-the [video resource contract](video.md#video-resource-contract).
-CPU argument structures and arrays are recording inputs. See the
-[nested CPU pointer qualification](#process-nested-arrays) for their
-unresolved retention and null-array behavior.<!-- d3d12-review-inline:end:video-process:N-route:3:authored:migration-83b9de45b66c0c81-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-route:3:authored:migration-83b9de45b66c0c81-0 -->The processor derives from `ID3D12Pageable`. For commands that will execute, the application must keep the processor and its resources [alive](execution.md#lifetime) from recording until their GPU uses [finish](execution.md#completion-lifetime). See the [video resource contract](video.md#video-resource-contract) for residency and the [nested CPU pointer qualification](#process-nested-arrays) for the lifetime of nested arrays and the use of null pointers.<!-- d3d12-review-inline:end:video-process:N-route:3:authored:migration-83b9de45b66c0c81-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:23:modified:frames -->Processing reads current and reference pictures and writes output pictures.
 The corresponding legacy states are `D3D12_RESOURCE_STATE_VIDEO_PROCESS_READ`
@@ -40,7 +26,7 @@ for [processing calls](#process-frames). See
 [Queue waits](execution.md#queue-waits) for ordering with decode, graphics,
 compute or another queue.<!-- d3d12-review-inline:end:video-processing:retailvideo621:23:modified:frames --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 -->See [SetPredication](counters-queries-and-predication.md#videoprocess-setpredication) and [video processing predication policies](counters-queries-and-predication.md#predication-operation-matrix). See [Process queries](counters-queries-and-predication.md#videoprocess-beginquery) and [ResolveQueryData](counters-queries-and-predication.md#videoprocess-resolvequerydata).<!-- d3d12-review-inline:end:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 -->See [SetPredication](counters-queries-and-predication.md#videoprocess-setpredication) and [video processing predication policies](counters-queries-and-predication.md#predication-operation-matrix) for predication, and [Process queries](counters-queries-and-predication.md#videoprocess-beginquery) and [ResolveQueryData](counters-queries-and-predication.md#videoprocess-resolvequerydata) for queries.<!-- d3d12-review-inline:end:video-process:N-route:5:authored:migration-5a95f5fe1ba0f959-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-process:D162-reference-only-dpb-processing-forward:0:authored:migration-6331d25699e9e27f-0 -->Video processing can downscale reference-only encoder DPB pictures for lower-resolution frame analysis when [`D3D12_VIDEO_SCALE_SUPPORT_FLAG_DPB_ENCODER_RESOURCES`](video.md#d3d12-video-scale-support-flags) is supported. See [Reference-only DPB scaling](#source-s08-032) for restrictions, including the unresolved destination extent. Readable reconstructed textures use the ordinary processing path.<!-- d3d12-review-inline:end:video-process:D162-reference-only-dpb-processing-forward:0:authored:migration-6331d25699e9e27f-0 --></ins>
 
@@ -48,14 +34,7 @@ compute or another queue.<!-- d3d12-review-inline:end:video-processing:retailvid
 
 ## Capability queries
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-query-protocol:0:authored:migration-4192c9f0f19ff45b-0 -->See
-[`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support)
-for the query protocol and return values. For each processing case below,
-`FeatureSupportDataSize` must equal `sizeof` the named payload. Initialize its
-input fields before the call. Inspect output fields only on success.
-`NodeIndex` is a zero-based node index, whereas the processor size queries and
-creation take a `NodeMask`. A successful query does not itself mean that the
-requested processing operation is supported.<!-- d3d12-review-inline:end:video-process:N-query-protocol:0:authored:migration-4192c9f0f19ff45b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-query-protocol:0:authored:migration-4192c9f0f19ff45b-0 -->For each [`ID3D12VideoDevice::CheckFeatureSupport`](video.md#video-check-feature-support) call, set `FeatureSupportDataSize` to the size of the selected structure and initialize its input fields. `NodeIndex` is a zero-based index. Processor size queries and processor creation use `NodeMask`. After the query succeeds, check the output fields for support.<!-- d3d12-review-inline:end:video-process:N-query-protocol:0:authored:migration-4192c9f0f19ff45b-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-processing:retailvideo621:26:modified:queries -->These cases use fixed-size payloads. Each processor size query takes an input array of exactly `NumInputStreamDescs` descriptions and reports allocation sizes.<!-- d3d12-review-inline:end:video-processing:retailvideo621:26:modified:queries --></ins>
 
@@ -443,11 +422,7 @@ typedef enum D3D12_VIDEO_PROCESS_FEATURE_FLAGS
 | `D3D12_VIDEO_PROCESS_FEATURE_FLAG_ALPHA_BLENDING` | Alpha blending and a planar alpha may be set in the **AlphaBlending** member of the [D3D12_VIDEO_PROCESS_INPUT_STREAM_ARGUMENTS](#d3d12-video-process-input-stream-arguments) structure. For more information see [D3D12_VIDEO_PROCESS_ALPHA_BLENDING](#d3d12-video-process-alpha-blending). |
 | `D3D12_VIDEO_PROCESS_FEATURE_FLAG_PIXEL_ASPECT_RATIO` | The driver supports changing the pixel aspect ratio. If the driver does not report this capability, then the **SourceAspectRatio** and **DestinationAspectRatio** members of <ins><!-- d3d12-review-inline:begin:video-processing:destination-20261218:54:modified:revision -->[D3D12_VIDEO_PROCESS_INPUT_STREAM_DESC](#d3d12-video-process-input-stream-desc)<!-- d3d12-review-inline:end:video-processing:destination-20261218:54:modified:revision --></ins> structure must indicate a 1:1 aspect ratio. |
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-feature-qualification:0:authored:migration-d641ac09f5e282e5-0 -->**Aspect-ratio qualification:** When PIXEL_ASPECT_RATIO is unavailable, the
-inspected creation validation compares the source and destination rational
-fields for equality. That check does not establish that arbitrary equal
-non-unit ratios are universally legal. The published 1:1 restriction does not
-further define 1:1 or rational equivalence.<!-- d3d12-review-inline:end:video-process:N-feature-qualification:0:authored:migration-d641ac09f5e282e5-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-feature-qualification:0:authored:migration-d641ac09f5e282e5-0 -->**Aspect ratio:** Without `PIXEL_ASPECT_RATIO`, the specified ratio is 1:1. The inspected runtime compares the source and destination rational fields for equality at creation. Whether equivalent fractions are accepted and whether equal non-unit ratios are valid remain unresolved.<!-- d3d12-review-inline:end:video-process:N-feature-qualification:0:authored:migration-d641ac09f5e282e5-0 --></ins>
 
 <a id="d3d12-video-process-filter"></a>
 
@@ -685,11 +660,7 @@ typedef enum D3D12_VIDEO_PROCESS_DEINTERLACE_FLAGS
 
 <a id="process-reference-limits"></a>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-deinterlace-qualification:0:authored:migration-349d211313fdc75f-0 -->**Reference qualification:** Processor creation declares the queried required
-counts. The selected public material does not completely define short or null
-per-call reference arrays, temporal array ordering, stream start and end
-padding or the boundary between bob fallback and invalid usage. The bob
-fallback is not permission to pass arbitrary missing or malformed references.<!-- d3d12-review-inline:end:video-process:N-deinterlace-qualification:0:authored:migration-349d211313fdc75f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-deinterlace-qualification:0:authored:migration-349d211313fdc75f-0 -->**Reference pictures:** At creation, specify the past and future reference counts reported by the query. The rules for short or null arrays, temporal order, padding at stream boundaries and when bob fallback applies remain unresolved.<!-- d3d12-review-inline:end:video-process:N-deinterlace-qualification:0:authored:migration-349d211313fdc75f-0 --></ins>
 
 <a id="process-stream-types"></a>
 
@@ -1194,11 +1165,7 @@ A pointer to a memory block that receives a pointer to the [ID3D12VideoProcessor
 
 To change the parameters set during creation, you must recreate the video processor object.
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-creation-validation:0:authored:migration-dcf2f398041fcc23-0 -->The application must provide at least one input stream description and no more
-simultaneously enabled streams than the node's reported limit.
-The input/reference and output resources are supplied later, not allocated
-by this call. The runtime copies the creation descriptions. Their caller-owned
-storage is not retained as mutable processor state.<!-- d3d12-review-inline:end:video-process:N-creation-validation:0:authored:migration-dcf2f398041fcc23-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-creation-validation:0:authored:migration-dcf2f398041fcc23-0 -->Supply at least one input stream description. The number of simultaneously enabled streams must not exceed the node's reported limit. The runtime copies the descriptions during creation. Supply the input, reference and output pictures when recording the processing operation.<!-- d3d12-review-inline:end:video-process:N-creation-validation:0:authored:migration-dcf2f398041fcc23-0 --></ins>
 
 <a id="protected-video-api-contracts"></a>
 
@@ -1381,7 +1348,7 @@ HRESULT GetInputStreamDescs(
 
 <a id="reflection-contract"></a>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-reflection-count:0:authored:migration-541cbf83912d3050-0 -->On the inspected reflection path, the runtime returns `E_INVALIDARG` for a mismatched count or null output pointer. Otherwise it writes the descriptions and returns `S_OK`.<!-- d3d12-review-inline:end:video-process:N-reflection-count:0:authored:migration-541cbf83912d3050-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-reflection-count:0:authored:migration-541cbf83912d3050-0 -->In the inspected implementation, the method returns `E_INVALIDARG` for a mismatched count or a null output pointer. Otherwise, it copies the descriptions and returns `S_OK`.<!-- d3d12-review-inline:end:video-process:N-reflection-count:0:authored:migration-541cbf83912d3050-0 --></ins>
 
 <a id="video-processor-get-input-stream-descs1"></a>
 
@@ -1457,9 +1424,7 @@ Receives that interface with a caller-owned COM reference.<!-- d3d12-review-inli
 
 #### Return values
 
-<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:4:authored:migration-9a454cb07437c167-0 -->Returns the interface query's HRESULT. With no associated session it returns
-`DXGI_ERROR_NOT_FOUND` and a null output. An unsupported requested interface
-returns `E_NOINTERFACE`.<!-- d3d12-review-inline:end:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:4:authored:migration-9a454cb07437c167-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:4:authored:migration-9a454cb07437c167-0 -->If no session is associated with the object, the method sets `*ppProtectedSession` to null and returns `DXGI_ERROR_NOT_FOUND`. Otherwise, it queries the session for `riid` and returns the resulting `HRESULT`, including `E_NOINTERFACE` for an unsupported interface.<!-- d3d12-review-inline:end:video-process:AB-id3d12videoprocessor1-getprotectedresourcesession-contract:4:authored:migration-9a454cb07437c167-0 --></ins>
 
 <a id="process-recording"></a>
 
@@ -1477,8 +1442,7 @@ Both reset predication to disabled (null buffer, zero offset,
 During [Close](#process-close), the runtime can perform queued
 [query resolution](counters-queries-and-predication.md#videoprocess-resolvequerydata) work before it calls the close DDI.<!-- d3d12-review-inline:end:video-process:N-recording:1:authored:migration-84fbe69c38d7f57b-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 -->See [Command list annotations](diagnostics.md#command-list-annotations).
-See [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 -->See [Command list annotations](diagnostics.md#command-list-annotations) and [Annotation state](command-list-state.md#annotations).<!-- d3d12-review-inline:end:video-process:LA-video-annotation-owner:0:authored:migration-e3b1864c01851463-0 --></ins>
 
 <a id="process-clear-state"></a>
 
@@ -1614,14 +1578,7 @@ The recording methods report errors through [Close](#process-close).
 
 <a id="process-nested-arrays"></a>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-call-contract:3:authored:migration-136f732ed0d47197-0 -->**Nested CPU pointer qualification:** The published reference-set contract
-allows null subresource arrays to mean subresource zero. The inspected runtime
-validation path indexes these arrays directly, and recording forwards some
-subresource pointers to the driver. It is not established that every
-implementation honors the published default. No universal post-call release
-point is established for every nested CPU array. See
-[Processing model and common contracts](#process-model) for resource and object
-lifetime through GPU completion.<!-- d3d12-review-inline:end:video-process:N-call-contract:3:authored:migration-136f732ed0d47197-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-call-contract:3:authored:migration-136f732ed0d47197-0 -->**Nested arrays:** The reference set defines a null subresource array to mean subresource zero for all references. The inspected runtime indexes the arrays directly during validation and may fail to honor this default. It also forwards some nested pointers to the driver. How long the application must retain those arrays after recording remains unresolved. For GPU object lifetimes, see [Processing model and common contracts](#process-model).<!-- d3d12-review-inline:end:video-process:N-call-contract:3:authored:migration-136f732ed0d47197-0 --></ins>
 
 <a id="source-s08-032"></a>
 
@@ -1763,11 +1720,7 @@ The rotation and flip operation to apply to the source. Source and Destination r
 
 For stereo formats, the orientation is applied before the stereo format is applied.
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-rect-qualification:0:authored:migration-dfb1f428e9d44e96-0 -->The per-stream `DestinationRectangle`
-positions that stream. The output `TargetRectangle` bounds the region that is
-drawn or background-filled. **Coordinate qualification:** This reference does not define chroma-edge
-alignment, clipping, interpolation, sample positions or a vendor-independent
-coordinate or precision algorithm.<!-- d3d12-review-inline:end:video-process:N-rect-qualification:0:authored:migration-dfb1f428e9d44e96-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-rect-qualification:0:authored:migration-dfb1f428e9d44e96-0 -->`DestinationRectangle` positions each input stream. `TargetRectangle` bounds the output area that the processor draws or fills with the background color. Chroma alignment, clipping, interpolation, sample positions and coordinate precision remain unspecified here.<!-- d3d12-review-inline:end:video-process:N-rect-qualification:0:authored:migration-dfb1f428e9d44e96-0 --></ins>
 
 <a id="d3d12-video-process-orientation"></a>
 
@@ -1908,10 +1861,7 @@ where:
 - Ap = The planar alpha value
 - Ae = The palette-entry alpha value, or 1.0 (palette-entry alpha values apply only to palettized color formats)
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-blend-qualification:0:authored:migration-3f4d89dda8f3eb4b-0 -->**Numeric qualification:** The expression describes color blending. It is not
-a complete precision, rounding, saturation or color space conversion
-specification. The palette entry term does not establish support for any
-palettized resource format. For the linear-light blending sequence with LUTs, see [ProcessFrames2](#process-frames2).<!-- d3d12-review-inline:end:video-process:N-blend-qualification:0:authored:migration-3f4d89dda8f3eb4b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-blend-qualification:0:authored:migration-3f4d89dda8f3eb4b-0 -->The expression describes blending, not the precision, rounding, saturation or color space conversion rules. The palette term applies only where the resource format is supported. For linear-light blending with lookup tables, see [ProcessFrames2](#process-frames2).<!-- d3d12-review-inline:end:video-process:N-blend-qualification:0:authored:migration-3f4d89dda8f3eb4b-0 --></ins>
 
 <a id="d3d12-video-process-input-stream-arguments"></a>
 
@@ -2297,7 +2247,7 @@ The CSC output is clamped to `[0, 1]` before being passed to the 1D LUT as input
 
 ### Capability queries and representations
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-ddi-intro:0:authored:migration-ad1a931abe7f5c5d-0 -->Private processor sizing reports CPU object storage. The separate processor size capability query reports memory pool requirements.<!-- d3d12-review-inline:end:video-process:N-ddi-intro:0:authored:migration-ad1a931abe7f5c5d-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-ddi-intro:0:authored:migration-ad1a931abe7f5c5d-0 -->The private size DDI reports CPU storage for the processor object. The processor size query reports the memory required in each memory pool.<!-- d3d12-review-inline:end:video-process:N-ddi-intro:0:authored:migration-ad1a931abe7f5c5d-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-process:N-ddi-table:1:authored:migration-9434527b82b2ce92-0 -->The runtime queries video processing capabilities through `pfnGetCaps` in the device table.
 `D3D12DDICAPS_TYPE_VIDEO_0020_PROCESS_SUPPORT` uses [D3D12DDI_VIDEO_PROCESS_SUPPORT_DATA_0032](#d3d12ddi-video-process-support-data-0032).
@@ -2309,7 +2259,7 @@ For LUT support the runtime uses `D3D12DDICAPS_TYPE_VIDEO_0106_PROCESS_SUPPORT1`
 
 <ins><!-- d3d12-review-inline:begin:video-processing:protection-fixes:1:authored:size2 -->For [`PROCESSOR_SIZE2`](#d3d12-feature-data-video-processor-size2), the runtime passes `Protected` and the converted input stream descriptions in [`D3D12DDI_VIDEO_PROCESSOR_SIZE2_DATA_0106`](#d3d12ddi-video-processor-size2-data-0106) with `D3D12DDICAPS_TYPE_VIDEO_0106_PROCESSOR_SIZE2`. For all three queries, `pInfo` is null and `DataSize` is the size in bytes of the selected payload.<!-- d3d12-review-inline:end:video-processing:protection-fixes:1:authored:size2 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-process:N-ddi-shared:0:authored:migration-01c75846824167a7-0 -->DDI stereo uses `MONO = 0`, whereas the API distinguishes `NONE = 0` and `MONO = 1`. The DDI automatic-processing `CUSTOM` bit is `0x100`, not API `0x80000000`. DDI orientation names the value-5 180-degree/horizontal-flip alias. `D3D12DDI_VIDEO_PROCESS_MAX_FILTERS_0020` is 32.<!-- d3d12-review-inline:end:video-process:N-ddi-shared:0:authored:migration-01c75846824167a7-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-process:N-ddi-shared:0:authored:migration-01c75846824167a7-0 -->The DDI uses `MONO = 0` for stereo mode. The API distinguishes `NONE = 0` and `MONO = 1`. The `CUSTOM` automatic processing bit is `0x100` in the DDI and `0x80000000` in the API. The DDI orientation enum names the alias for a 180-degree rotation with a horizontal flip (value 5). `D3D12DDI_VIDEO_PROCESS_MAX_FILTERS_0020` is 32.<!-- d3d12-review-inline:end:video-process:N-ddi-shared:0:authored:migration-01c75846824167a7-0 --></ins>
 
 <a id="d3d12ddi-video-field-type-0020"></a>
 

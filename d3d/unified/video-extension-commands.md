@@ -4,7 +4,7 @@
 
 <ins><!-- d3d12-review-inline:begin:video-extension-commands:introduction:0:authored:model -->Video extension commands let a driver expose hardware-specific video operations through a common D3D12 interface.<!-- d3d12-review-inline:end:video-extension-commands:introduction:0:authored:model --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-route:0:authored:migration-2a0e5003d0a0d664-0 -->Opaque extension commands are identified by a command GUID. Each command defines its own parameter structure for each parameter stage. An application creates an `ID3D12VideoExtensionCommand` object for a command. It then records the command on a compatible video command list or executes it on the device.<!-- d3d12-review-inline:end:video-extension:N-route:0:authored:migration-2a0e5003d0a0d664-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension:N-route:0:authored:migration-2a0e5003d0a0d664-0 -->A GUID identifies each extension command. The command defines a parameter structure for each stage. The application creates an `ID3D12VideoExtensionCommand` and either records it on a compatible video command list or executes it on the device.<!-- d3d12-review-inline:end:video-extension:N-route:0:authored:migration-2a0e5003d0a0d664-0 --></ins>
 
 <a id="extension-discovery"></a>
 
@@ -37,10 +37,7 @@ Caller arrays and blobs must accommodate their declared counts or byte sizes.
 A successful support query HRESULT is not itself a command-defined support result.
 The size query describes residency allocations, not the size of the private driver object.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:1:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-query:3:authored:migration-b4154af9a045e1bf-0 -->The driver must allocate and retain the wide strings referenced by command info
-`Name` and parameter info `Name` for the device lifetime. Ownership of neither string transfers to the caller.
-The arrays themselves are allocated by the caller at the API boundary and
-by the runtime at the driver boundary.<!-- d3d12-review-inline:end:video-extension:N-query:3:authored:migration-b4154af9a045e1bf-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension:N-query:3:authored:migration-b4154af9a045e1bf-0 -->The driver must allocate the command and parameter `Name` strings and keep them valid for the lifetime of the device. The application allocates the API result arrays. The runtime allocates the arrays passed to the driver.<!-- d3d12-review-inline:end:video-extension:N-query:3:authored:migration-b4154af9a045e1bf-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:2:modified:revision -->In the inspected runtime, the count, enumeration, support and size queries return `E_INVALIDARG` for an out-of-range `NodeIndex`. Invalid driver packing or
 metadata, or a driver failure for an asserted supported parameter set, can
@@ -377,14 +374,9 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_PARAMETERS {
 
 <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:3:modified:revision -->Each stage has its own ordered parameter list and packing. The runtime translates `RESOURCE` parameters from `ID3D12Resource*` to `D3D12DDI_HRESOURCE`.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:3:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-packing:1:authored:migration-bf2786b46148f377-0 -->**Inspected runtime packing:** the inspected runtime accepts packing
-values 1, 2, 4 or 8 from the driver. Starting at byte offset zero, each member
-is aligned to `min(natural_alignment(type), ParameterPacking)`, then occupies
-its scalar size (or pointer size for `RESOURCE`). In notation,
-`offset[i] = align_up(end[i-1], min(alignment[i], packing))` and
-`end[i] = offset[i] + size[i]`, with `end[-1] = 0`.
-The helper copies the supplied byte range, zeroes inter-member and remaining
-padding, and translates resource members.<!-- d3d12-review-inline:end:video-extension:N-packing:1:authored:migration-bf2786b46148f377-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension:N-packing:1:authored:migration-bf2786b46148f377-0 -->The inspected runtime accepts `ParameterPacking` values of 1, 2, 4 or 8. It aligns each member to the smaller of its natural alignment and `ParameterPacking`. Each member occupies its scalar size, or the size of a pointer for `RESOURCE`.
+
+Starting with `end[-1] = 0`, the runtime computes `offset[i] = align_up(end[i-1], min(alignment[i], packing))` and `end[i] = offset[i] + size[i]`. It copies the supplied bytes, zeroes padding between members and at the end of the structure, and translates resource members.<!-- d3d12-review-inline:end:video-extension:N-packing:1:authored:migration-bf2786b46148f377-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:4:modified:revision -->Simple data parameters use `FLAG_NONE`. Resource flags describe read and
 write usage. The inspected runtime metadata validation requires a nonzero read
@@ -487,7 +479,7 @@ typedef struct D3D12_FEATURE_DATA_VIDEO_EXTENSION_COMMAND_SIZE {
 
 #### Residency size qualification
 
-<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:48:authored:revision -->The inspected runtime does not forward the creation parameters or their size to the driver for this query. The accuracy of the returned sizes when allocations depend on those parameters is unresolved.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:48:authored:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:48:authored:revision -->The inspected runtime omits the creation parameters and their size when it forwards this query to the driver. The accuracy of the reported sizes for commands whose allocation depends on these parameters remains unresolved.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:48:authored:revision --></ins>
 
 <a id="extension-objects"></a>
 
@@ -686,13 +678,9 @@ A pointer to the execution output parameters structure, which is defined by the 
 
 <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:26:modified:revision -->The extension’s contract must establish when initialization is required, which state can be reused, the ordering of re-initialization and any restrictions on concurrent use.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:26:modified:revision --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 -->All six GPU methods use the [extension-defined predication policy](counters-queries-and-predication.md#predication-operation-matrix).
-Initialization is not specified to ignore predication. No generic dirty state
-mask or automatic ClearState policy is imposed by these methods.
-See [Recording storage](execution.md#command-storage), [object/resource lifetime](execution.md#lifetime), [completion and lifetime](execution.md#completion-lifetime), [submission and ordering](execution.md#submission), [CPU threading](execution.md#threading), and [submission threading](execution.md#submission-threading).
-The command and all resources needed by recorded uses that will execute
-must remain alive while recorded but unsubmitted, and through completion of
-those GPU uses. Recording is not an automatic `AddRef` guarantee.<!-- d3d12-review-inline:end:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 -->All six GPU methods, including initialization, follow the [extension-defined predication policy](counters-queries-and-predication.md#predication-operation-matrix). They specify no common dirty state mask or automatic `ClearState` operation.
+
+For commands that will execute, the application must retain its own references to the command and its resources from recording through completion of their GPU use. See [Recording storage](execution.md#command-storage), [object/resource lifetime](execution.md#lifetime), [completion and lifetime](execution.md#completion-lifetime), [submission and ordering](execution.md#submission), [CPU threading](execution.md#threading) and [submission threading](execution.md#submission-threading).<!-- d3d12-review-inline:end:video-extension:N-record:1:authored:migration-dc1ccfddfb8f574a-0 --></ins>
 
 <ins><!-- d3d12-review-inline:begin:video-extension-commands:destination-20261218:27:modified:revision -->The inspected runtime copies nonempty parameter blobs into command list temporary storage and translates resource pointers before calling the recording DDI.<!-- d3d12-review-inline:end:video-extension-commands:destination-20261218:27:modified:revision --></ins>
 
@@ -1551,7 +1539,7 @@ typedef HRESULT(APIENTRY* PFND3D12DDI_EXECUTEDEVICEVIDEOEXTENSIONCOMMAND_0076)(
 
 ### GPU recording DDIs
 
-<ins><!-- d3d12-review-inline:begin:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 -->The GPU extension DDIs return HRESULT even though their API recording methods return void.<!-- d3d12-review-inline:end:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 -->The GPU extension DDIs return an `HRESULT`. The corresponding API recording methods return `void`.<!-- d3d12-review-inline:end:video-extension:N-ddi:0:authored:migration-ca82eaa8e2d6b100-0 --></ins>
 
 ```cpp
 typedef HRESULT(APIENTRY* PFND3D12DDI_INITIALIZE_VIDEO_EXTENSION_COMMAND_0063)(

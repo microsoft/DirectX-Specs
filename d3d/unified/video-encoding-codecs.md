@@ -533,7 +533,7 @@ The QP map dimensions can be calculated using the current resolution and D3D12_F
 
 ### H264 Sequence Parameter Set expected values
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:3:authored:revision -->Support for `pic_order_cnt_type` 1 is not established. The GOP description permits types 0 through 2, but the SPS table permits only 0 and 2. The cropping directions also remain unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:3:authored:revision --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:destination-20261218:3:authored:revision -->The GOP description permits `pic_order_cnt_type` values 0 through 2, but the SPS table lists only 0 and 2. Support for type 1 and the cropping directions remain unconfirmed.<!-- d3d12-review-inline:end:video-encoding-codecs:destination-20261218:3:authored:revision --></ins>
 
 | Syntax element | Expected default value | Notes |
 |--------|------------|------------|
@@ -1254,7 +1254,7 @@ MaxDPBCapacity should be the maximum number of unique pictures that can be used 
 
 ## <ins><!-- d3d12-review-inline:begin:video-encoding-codecs:architecture:3:authored:group -->Legacy HEVC headers<!-- d3d12-review-inline:end:video-encoding-codecs:architecture:3:authored:group --></ins>
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 -->These tables give the expected header values for HEVC Main/Main10 4:2:0 on the legacy reference list path. The HEVC VPS/SPS/PPS tables do not describe the higher-profile or HEVC2 path. Their enum-to-header arithmetic must not be extended to higher profiles. See [HEVC higher-profile configuration](#family-hevc-422-444) and [HEVC2 complete temporary reference lists](#family-hevc-referencelistextension). <!-- d3d12-review-inline:end:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 -->These VPS, SPS and PPS tables apply only to HEVC Main and Main10 4:2:0 with legacy reference lists. For other profiles or reference lists, see [HEVC higher-profile configuration](#family-hevc-422-444) and [HEVC2 complete temporary reference lists](#family-hevc-referencelistextension). Do not use the enum-to-header calculations below for higher profiles.<!-- d3d12-review-inline:end:video-encoding-codecs:qualification-H264_HEVC:0:authored:migration-73da8abf6606695b-0 --></ins>
 
 <a id="source-s01-106"></a>
 
@@ -1772,7 +1772,7 @@ Defines the set of enabled features. Flags can be combined based on the reported
 
 `OrderHintBitsMinus1`
 
-<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-039:0:authored:vi07-order-hint-width -->The order-hint width minus one, corresponding to AV1 `order_hint_bits_minus_1`. In the [AV1 sequence-header syntax](https://github.com/AOMediaCodec/av1-spec/blob/master/06.bitstream.syntax.md#general-sequence-header-obu-syntax), when `enable_order_hint` is 1 this is a three-bit value from 0 through 7, and `OrderHintBits = order_hint_bits_minus_1 + 1`. When `enable_order_hint` is 0, that syntax element is not coded and `OrderHintBits` is 0. [AV1 sequence-header semantics](https://github.com/AOMediaCodec/av1-spec/blob/master/07.bitstream.semantics.md#general-sequence-header-obu-semantics) define `OrderHintBits` as the number of bits used for the `order_hint` syntax element.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-039:0:authored:vi07-order-hint-width --></ins>
+<ins><!-- d3d12-review-inline:begin:video-encoding-codecs:S02-039:0:authored:vi07-order-hint-width -->The number of bits used for `order_hint`, minus one. When `enable_order_hint` is 1, the [AV1 sequence-header syntax](https://github.com/AOMediaCodec/av1-spec/blob/master/06.bitstream.syntax.md#general-sequence-header-obu-syntax) encodes `order_hint_bits_minus_1` in three bits (0 through 7). The [AV1 sequence-header semantics](https://github.com/AOMediaCodec/av1-spec/blob/master/07.bitstream.semantics.md#general-sequence-header-obu-semantics) define `OrderHintBits` as `order_hint_bits_minus_1 + 1`. When `enable_order_hint` is 0, the field is absent and `OrderHintBits` is zero.<!-- d3d12-review-inline:end:video-encoding-codecs:S02-039:0:authored:vi07-order-hint-width --></ins>
 
 <a id="source-s02-048"></a>
 

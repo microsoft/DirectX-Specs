@@ -28,7 +28,7 @@ Instanced geometry rendering is enabled by allowing the sequential traversal, in
 
 ### Input elements and buffer views
 
-<ins><!-- d3d12-review-inline:begin:geometry:feature-level-input-slots:0:authored:profile-restructure -->The input assembler has 32 vertex-buffer input slots, numbered 0 through 31 (`D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT`), at every graphics feature level.<!-- d3d12-review-inline:end:geometry:feature-level-input-slots:0:authored:profile-restructure --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:feature-level-input-slots:0:authored:profile-restructure -->At every graphics feature level, the input assembler has 32 vertex buffer slots (`D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT`), numbered 0 through 31.<!-- d3d12-review-inline:end:geometry:feature-level-input-slots:0:authored:profile-restructure --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-layout:0 -->Input layout elements declare 1D Buffer structure layout. Structure fields are defined with format and offset, plus a shader input semantic. Multiple elements (from one or more structures) can not feed a single register.<!-- d3d12-review-inline:end:geometry:H-layout:0 --></ins>
 
@@ -583,7 +583,7 @@ An interesting property of all the topologies with adjacency (except line strips
 
 <ins><!-- d3d12-review-inline:begin:vertex-processing:destination-20261218:651:modified:edit -->An enabled cut index also takes effect for non-strip topologies and can leave a [partially completed primitive](#partial-primitives).<!-- d3d12-review-inline:end:vertex-processing:destination-20261218:651:modified:edit --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-restart:0:authored:integration -->For triangle fans, a cut ends the current fan and discards its shared center. The first index after the cut selects the center of the next fan. A cut does not reset `PrimitiveID`; the counter continues across fans within the same instance.<!-- d3d12-review-inline:end:geometry:triangle-fan-restart:0:authored:integration --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-restart:0:authored:integration -->A cut ends the current triangle fan. The first index after the cut selects the center of the next fan. `PrimitiveID` continues across fans within the same instance.<!-- d3d12-review-inline:end:geometry:triangle-fan-restart:0:authored:integration --></ins>
 
 <ins><!-- d3d12-review-inline:begin:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 -->`D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_DISABLED` disables index value restart. The two enabled cut values are 0xffff and 0xffffffff. `IsCutIndex` in the pseudocode tests the fetched index against the enabled cut value before adding `BaseVertexLocation`. The PSO's `IBStripCutValue` selects the static cut value. See [dynamic index buffer strip-cut selection](#iasetindexbufferstripcutvalue).<!-- d3d12-review-inline:end:geometry:N-cut-state:0:authored:migration-74572e5e2dc3318d-0 --></ins>
 
@@ -612,7 +612,7 @@ If a Draw*() call produces incomplete primitives (not enough vertices), either a
 
 For the purpose of assigning constant vertex attributes to primitives, there must be a way to map a vertex to a primitive. Let us identify the vertex in a primitive which supplies its per-primitive constant data as the "leading vertex". A primitive topology can have multiple leading vertices, one for each primitive in the topology. The leading vertex for an individual primitive in a topology is the first non-adjacent vertex in the primitive. For the triangle strip with adjacency above, the leading vertices are 0, 2, 4, 6, etc. For the line strip with adjacency, the leading vertices are 1, 2, 3 etc.
 
-<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-leading:0:authored:integration -->For triangle-fan triangle `i`, the leading vertex is `v[i + 1]` in the [fan's vertex sequence](#triangle-fans), not the shared center `v[0]`.<!-- d3d12-review-inline:end:geometry:triangle-fan-leading:0:authored:integration --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:triangle-fan-leading:0:authored:integration -->For triangle `i` in the [fan's vertex sequence](#triangle-fans), the leading vertex is `v[i + 1]` rather than the shared center `v[0]`.<!-- d3d12-review-inline:end:geometry:triangle-fan-leading:0:authored:integration --></ins>
 
 Note that adjacent primitives have no leading vertex. This means that there is no primitive data associated with adjacent primitives. With the strip topologies, a given interior primitive has some adjacent primitives which are also interior to the topology, and so actually can have primitive data. However, as far as the Geometry Shader is concerned (it sees a single primitive and its neighboring primitives in an invocation), only the single interior primitive defining the Geometry Shader invocation can have Primitive Data, and adjacent primitives, whether they are interior to the strip or adjacent primitives on the strip, never come with Primitive Data.
 
@@ -859,7 +859,7 @@ DrawIndexedInstanced(17, 3, 3, 2, 6);
 
 <ins><!-- d3d12-review-inline:begin:geometry:H-example-result:0:modified:migration-2fd623b98793dd12-0 -->![Indexed instancing: fetched vertices, IDs and generated primitives](../archive/images/d3d11/D3D11_3_IAExample3.png)<!-- d3d12-review-inline:end:geometry:H-example-result:0:modified:migration-2fd623b98793dd12-0 --></ins>
 
-<ins><!-- d3d12-review-inline:begin:geometry:N-example-caption:0:authored:migration-5acf3886124c3490-0 -->The topology label in the historical artwork denotes `D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP_ADJ`. The figure shows the same index sequence for each instance, PrimitiveID continuing across the explicit cut and restarting for the next instance, and InstanceID values 0, 1 and 2 rather than the instance data offsets 6, 7 and 8.<!-- d3d12-review-inline:end:geometry:N-example-caption:0:authored:migration-5acf3886124c3490-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:N-example-caption:0:authored:migration-5acf3886124c3490-0 -->The figure shows `D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP_ADJ`. Each instance uses the same index sequence. `PrimitiveID` continues across the cut and restarts for the next instance. `InstanceID` takes the values 0, 1 and 2 while the instance data offsets are 6, 7 and 8.<!-- d3d12-review-inline:end:geometry:N-example-caption:0:authored:migration-5acf3886124c3490-0 --></ins>
 
 <a id="vertex-processing"></a>
 
@@ -895,7 +895,7 @@ See [Hull shader (HS)](tessellation.md#hull-shader) and [Domain shader (DS)](tes
 
 <!-- d3d12-review-alert:end:geometry:STAGES-common-interface-capacities:1:authored:migration-7ea22b87d9a69f50-0 -->
 
-<ins><!-- d3d12-review-inline:begin:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 -->These are logical slot/storage budgets. The DXBC tables' 32-bit notation does not prohibit supported minimum-precision or native lower-precision component types, and narrower types do not by themselves double these capacities. See [View-dependent interface storage](#geometry-view-storage).<!-- d3d12-review-inline:end:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 --></ins>
+<ins><!-- d3d12-review-inline:begin:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 -->The capacities count logical components. Supported minimum-precision and native lower-precision types can occupy these slots despite the 32-bit notation in the DXBC tables. Using narrower types does not double the capacity. See [View-dependent interface storage](#geometry-view-storage).<!-- d3d12-review-inline:end:geometry:STAGES-common-interface-capacities:2:authored:migration-d1c2762425719d9f-0 --></ins>
 
 <a id="vertex-logical-interfaces"></a>
 <a id="dxbc-vertex-stage-interfaces"></a>
